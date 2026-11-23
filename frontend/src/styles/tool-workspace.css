@@ -294,6 +294,26 @@
   background: rgba(17, 24, 39, 0.85);
 }
 
+.pk-thumb-replace[data-slot="button"] {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  left: 6px;
+  height: auto;
+  min-height: 28px;
+  padding: 4px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  border-radius: var(--radius-control);
+  background: rgba(17, 24, 39, 0.72);
+  color: var(--card-bg);
+  font-size: 12px;
+}
+
+.pk-thumb-replace[data-slot="button"]:hover {
+  background: rgba(17, 24, 39, 0.88);
+  color: var(--card-bg);
+}
+
 .pk-thumb-add {
   aspect-ratio: 1;
   border-radius: var(--radius-control);

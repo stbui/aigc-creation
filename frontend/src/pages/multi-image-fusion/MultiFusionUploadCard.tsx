@@ -10,6 +10,7 @@ import {
 } from './constants';
 import {
   Badge,
+  Button,
   Field,
   FieldTitle,
   ImageDropzone,
@@ -87,6 +88,16 @@ export function MultiFusionUploadCard({
               onOpenLibrary={onOpenLibrary}
               onOpenMobile={onOpenMobile}
             />
+            {subject && (
+              <Button
+                type="button"
+                variant="ghost"
+                className="ml-auto h-auto px-0 text-xs font-normal text-brand"
+                onClick={pickSubject}
+              >
+                替换主体图
+              </Button>
+            )}
           </div>
 
           {subject ? (

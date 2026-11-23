@@ -83,6 +83,7 @@ export function ToolImageDropzone({
   const [dragging, setDragging] = useState(false);
   const { accept: configuredAccept, maxMb } = useUploadLimits();
   const effectiveAccept = accept ?? configuredAccept;
+  const canPick = images.length < max || (single && images.length > 0);
 
   return (
     <div className={`pk-section${sectionClassName ? ` ${sectionClassName}` : ''}`}>
@@ -113,7 +114,7 @@ export function ToolImageDropzone({
 
       <div
         className={`pk-dropzone${dropzoneClassName ? ` ${dropzoneClassName}` : ''}${dragging ? ' pk-dropzone-dragging' : ''}${images.length > 0 ? ' pk-dropzone-filled' : ''}`}
-        onClick={() => images.length < max && fileInputRef.current?.click()}
+        onClick={() => canPick && fileInputRef.current?.click()}
         onDragOver={(e) => {
           e.preventDefault();
           setDragging(true);
@@ -168,6 +169,19 @@ export function ToolImageDropzone({
                 >
                   <X size={12} className="size-[12px]" />
                 </Button>
+                {single && (
+                  <Button
+                    variant="ghost"
+                    className="pk-thumb-replace"
+                    aria-label={`替换${noun}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      fileInputRef.current?.click();
+                    }}
+                  >
+                    替换图片
+                  </Button>
+                )}
               </div>
             ))}
             {!single && images.length < max && (
