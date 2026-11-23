@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { SegmentedControl } from '../segmented-control';
 import { TextAction } from '../text-action';
 import { ImageDropzone } from '../dropzone';
+import { ImageUploadArea } from '../image-upload-area';
 
 describe('TextAction', () => {
   it('是按钮语义而不是链接，并把点击交给回调', () => {
@@ -50,18 +51,31 @@ describe('SegmentedControl', () => {
   });
 });
 
-describe('ImageDropzone', () => {
-  it('点击触发文件选择，拖拽落点回传文件列表', () => {
+describe('ImageDropzone with ImageUploadArea', () => {
+  it('空态按钮触发点击，拖拽由外层命中区回传文件列表', () => {
     const onClick = vi.fn();
     const onFiles = vi.fn();
-    render(<ImageDropzone title="点击上传" hint="支持 PNG" onClick={onClick} onFiles={onFiles} />);
+    render(
+      <ImageUploadArea
+        images={[]}
+        max={1}
+        ariaLabel="上传参考图"
+        onFiles={onFiles}
+        onRemove={() => undefined}
+        emptyContent={() => (
+          <ImageDropzone title="点击上传" hint="支持 PNG" onClick={onClick} />
+        )}
+      />,
+    );
 
     const button = screen.getByRole('button', { name: /点击上传/ });
     fireEvent.click(button);
     expect(onClick).toHaveBeenCalledTimes(1);
 
     const file = new File(['image'], 'a.png', { type: 'image/png' });
-    fireEvent.drop(button, { dataTransfer: { files: [file] } });
+    fireEvent.drop(screen.getByRole('group', { name: '上传参考图' }), {
+      dataTransfer: { files: [file] },
+    });
     expect(onFiles).toHaveBeenCalledTimes(1);
     expect(onFiles.mock.calls[0][0][0]).toBe(file);
   });
@@ -70,17 +84,23 @@ describe('ImageDropzone', () => {
     const onClick = vi.fn();
     const onFiles = vi.fn();
     render(
-      <ImageDropzone
-        title="点击上传"
-        hint="支持 PNG"
+      <ImageUploadArea
+        images={[]}
+        max={1}
         disabled
-        onClick={onClick}
+        ariaLabel="上传参考图"
         onFiles={onFiles}
+        onRemove={() => undefined}
+        emptyContent={() => (
+          <ImageDropzone title="点击上传" hint="支持 PNG" disabled onClick={onClick} />
+        )}
       />,
     );
     const button = screen.getByRole('button', { name: /点击上传/ });
     fireEvent.click(button);
-    fireEvent.drop(button, { dataTransfer: { files: [new File(['x'], 'a.png')] } });
+    fireEvent.drop(screen.getByRole('group', { name: '上传参考图' }), {
+      dataTransfer: { files: [new File(['x'], 'a.png')] },
+    });
     expect(onClick).not.toHaveBeenCalled();
     expect(onFiles).not.toHaveBeenCalled();
   });
