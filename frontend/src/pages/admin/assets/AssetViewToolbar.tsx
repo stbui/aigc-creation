@@ -1,5 +1,5 @@
 import { Grid3x3, List } from 'lucide-react';
-import { ActionButton, CheckboxField, ExportCsvButton, SegmentedGroup } from './components';
+import { ActionButton, BatchBar, CheckboxField, RefreshButton, SegmentedGroup } from './components';
 
 interface AssetViewToolbarProps {
   view: 'grid' | 'table';
@@ -8,8 +8,8 @@ interface AssetViewToolbarProps {
   selectable: boolean;
   canHide: boolean;
   canDelete: boolean;
-  canExport: boolean;
   busy: boolean;
+  loading: boolean;
   allPageSelected: boolean;
   somePageSelected: boolean;
   onBatchHide: () => void;
@@ -18,10 +18,10 @@ interface AssetViewToolbarProps {
   onClearSelection: () => void;
   onToggleSelectPage: (checked: boolean) => void;
   onViewChange: (view: 'grid' | 'table') => void;
-  onExport: () => void;
+  onRefresh: () => void;
 }
 
-/** 素材列表工具条：批量动作、本页全选、视图切换与导出。 */
+/** 素材列表工具条：批量动作、本页全选、刷新与视图切换。 */
 export function AssetViewToolbar({
   view,
   itemCount,
@@ -29,8 +29,8 @@ export function AssetViewToolbar({
   selectable,
   canHide,
   canDelete,
-  canExport,
   busy,
+  loading,
   allPageSelected,
   somePageSelected,
   onBatchHide,
@@ -39,22 +39,26 @@ export function AssetViewToolbar({
   onClearSelection,
   onToggleSelectPage,
   onViewChange,
-  onExport,
+  onRefresh,
 }: AssetViewToolbarProps) {
   return (
     <div className="flex items-center gap-2">
+      {/* 面板头里的批量段：与 tasks/List.tsx 同法，BatchBar 压平嵌进行内工具条 */}
       {selectedCount > 0 && (
-        <div role="status" data-testid="admin-bulk-bar" className="flex items-center gap-2 border-r border-border pr-2">
-          <span className="text-xs font-medium text-foreground">已选 {selectedCount} 张</span>
+        <BatchBar
+          count={selectedCount}
+          unit="张"
+          className="mb-0 h-8 rounded-md border-0 bg-muted/60 px-2.5 py-0"
+        >
           {canHide && (
-            <>
-              <ActionButton variant="secondary" size="sm" onClick={onBatchHide} disabled={busy}>
-                批量下架
-              </ActionButton>
-              <ActionButton variant="secondary" size="sm" onClick={onBatchShow} disabled={busy}>
-                批量恢复
-              </ActionButton>
-            </>
+            <ActionButton variant="secondary" size="sm" onClick={onBatchHide} disabled={busy}>
+              批量下架
+            </ActionButton>
+          )}
+          {canHide && (
+            <ActionButton variant="secondary" size="sm" onClick={onBatchShow} disabled={busy}>
+              批量恢复
+            </ActionButton>
           )}
           {canDelete && (
             <ActionButton variant="destructive" size="sm" onClick={onBatchDelete} disabled={busy}>
@@ -64,7 +68,7 @@ export function AssetViewToolbar({
           <ActionButton variant="ghost" size="sm" onClick={onClearSelection}>
             清空选择
           </ActionButton>
-        </div>
+        </BatchBar>
       )}
       {view === 'grid' && itemCount > 0 && selectable && (
         <CheckboxField
@@ -100,7 +104,7 @@ export function AssetViewToolbar({
           },
         ]}
       />
-      {canExport && <ExportCsvButton size="default" onExport={onExport} />}
+      <RefreshButton loading={loading} onRefresh={onRefresh} />
     </div>
   );
 }

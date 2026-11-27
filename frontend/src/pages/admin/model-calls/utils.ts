@@ -59,7 +59,7 @@ export function readInitialFilters(
     model: searchParams.get('model') ?? '',
     channelId: searchParams.get('channelId') ?? '',
     taskId: searchParams.get('taskId') ?? '',
-    userId: searchParams.get('userId') ?? '',
+    userEmail: searchParams.get('userEmail') ?? '',
     from: searchParams.get('from') ?? '',
     to: searchParams.get('to') ?? '',
   };
@@ -91,7 +91,7 @@ export function readAppliedFilters(
     model: text(params.model),
     channelId: text(params.channelId),
     taskId: text(params.taskId),
-    userId: text(params.userId),
+    userEmail: text(params.userEmail),
     from: text(params.from),
     to: text(params.to),
   };
@@ -113,7 +113,7 @@ export function hasAnyFilter(values: ModelCallFilterValues): boolean {
     values.model,
     values.channelId,
     values.taskId,
-    values.userId,
+    values.userEmail,
     values.from,
     values.to,
   ].some(Boolean);

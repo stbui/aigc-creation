@@ -2,9 +2,11 @@ import {
   ActionButton,
   AppliedFilters,
   ClearableField,
+  DateRangeField,
   FilterActions,
   FilterBar,
   SelectField,
+  type SelectFieldOption,
   type AppliedFilter,
 } from './components';
 import { BACKEND_OPTIONS, KIND_OPTIONS, STATUS_OPTIONS } from './constants';
@@ -14,11 +16,19 @@ interface AssetFilterBarProps {
   kind: string | undefined;
   status: string | undefined;
   backend: string | undefined;
+  capability: string | undefined;
+  email: string;
+  from: string;
+  to: string;
+  capabilityOptions: SelectFieldOption[];
   appliedChips: AppliedFilter[];
   onKeywordChange: (value: string) => void;
   onKindChange: (value: string | undefined) => void;
   onStatusChange: (value: string | undefined) => void;
   onBackendChange: (value: string | undefined) => void;
+  onCapabilityChange: (value: string | undefined) => void;
+  onEmailChange: (value: string) => void;
+  onRangeChange: (range: { from: string; to: string }) => void;
   onApply: () => void;
   onReset: () => void;
 }
@@ -29,11 +39,19 @@ export function AssetFilterBar({
   kind,
   status,
   backend,
+  capability,
+  email,
+  from,
+  to,
+  capabilityOptions,
   appliedChips,
   onKeywordChange,
   onKindChange,
   onStatusChange,
   onBackendChange,
+  onCapabilityChange,
+  onEmailChange,
+  onRangeChange,
   onApply,
   onReset,
 }: AssetFilterBarProps) {
@@ -74,6 +92,34 @@ export function AssetFilterBar({
         onChange={onBackendChange}
         options={BACKEND_OPTIONS}
       />
+      <SelectField
+        className="w-40"
+        ariaLabel="按能力筛选"
+        allowClear
+        clearLabel="全部能力"
+        value={capability}
+        onChange={onCapabilityChange}
+        options={capabilityOptions}
+      />
+      {/*
+       * 邮箱按唯一标识等值筛；后台用户可能很多，下拉不如直接粘贴快。
+       * 上传时间沿用全站 `YYYY-MM-DD` 日期范围，与列表查询同口径。
+       */}
+      <ClearableField
+        className="w-44"
+        ariaLabel="按用户邮箱筛选"
+        placeholder="用户邮箱"
+        value={email}
+        onChange={onEmailChange}
+        onEnter={onApply}
+      />
+      <DateRangeField
+        className="w-56"
+        ariaLabel="按上传时间筛选"
+        from={from}
+        to={to}
+        onChange={onRangeChange}
+      />
       <FilterActions>
         <ActionButton variant="default" onClick={onApply}>
           查询
@@ -81,7 +127,17 @@ export function AssetFilterBar({
         <ActionButton
           variant="secondary"
           onClick={onReset}
-          disabled={appliedChips.length === 0 && !keyword && !kind && !status && !backend}
+          disabled={
+            appliedChips.length === 0 &&
+            !keyword &&
+            !kind &&
+            !status &&
+            !backend &&
+            !capability &&
+            !email &&
+            !from &&
+            !to
+          }
         >
           重置
         </ActionButton>

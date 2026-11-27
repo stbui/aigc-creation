@@ -32,9 +32,7 @@ export function assetLabel(a: AssetRow): string {
  * 不输出「—」占位 —— 原始上传没有生成信息，显示空串比显示破折号更干净。
  */
 export function generationLine(generation: NonNullable<AssetRow['generation']>): string {
-  return [generation.modelName, generation.ratio, generation.quality]
-    .filter(Boolean)
-    .join(' · ');
+  return [generation.modelName, generation.ratio, generation.quality].filter(Boolean).join(' · ');
 }
 
 /**
@@ -46,4 +44,5 @@ export function generationLine(generation: NonNullable<AssetRow['generation']>):
 export const thumbOf = (url: string): string => toAbsoluteUrl(url) ?? url;
 
 /** 列表 / 网格用的方形缩略图；查看大图仍用 thumbOf 的完整地址 */
-export const thumbSrc = (url: string, size = 320): string => assetThumbUrl(url, size) ?? thumbOf(url);
+export const thumbSrc = (url: string, size = 320): string =>
+  assetThumbUrl(url, size) ?? thumbOf(url);

@@ -23,14 +23,8 @@ describe('SavedViewBar', () => {
       />,
     );
 
-    expect(screen.getByRole('button', { name: '执行中积压' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    expect(screen.getByRole('button', { name: '近 24h 失败' })).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    );
+    expect(screen.getByRole('radio', { name: '执行中积压' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: '近 24h 失败' })).not.toBeChecked();
   });
 
   it('草稿未应用时给出提示、提供应用动作，并禁止保存当前筛选', async () => {
@@ -76,7 +70,7 @@ describe('SavedViewBar', () => {
       />,
     );
 
-    await user.click(screen.getByRole('button', { name: '我处理中' }));
+    await user.click(screen.getByRole('radio', { name: '我处理中' }));
     expect(onApply).toHaveBeenCalledWith({
       status: 'processing',
       assigneeId: 'admin-1',

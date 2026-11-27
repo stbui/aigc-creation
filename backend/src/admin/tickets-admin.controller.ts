@@ -1,18 +1,16 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   Patch,
   Post,
   Query,
-  Res,
 } from "@nestjs/common";
-import type { Response } from "express";
-import { AdminUser, RequireAllPermissions, RequirePermission } from "./admin.decorator";
+import { AdminUser, RequirePermission } from "./admin.decorator";
 import type { AdminUser as AdminUserType } from "./admin.decorator";
 import { PERMISSIONS } from "./permissions";
-import { sendCsv } from "../common/csv-response";
 import { TicketsService } from "../tickets/tickets.service";
 import {
   AdminTicketListQueryDto,
@@ -41,20 +39,6 @@ export class AdminTicketsController {
   @RequirePermission(PERMISSIONS.ticketRead)
   stats() {
     return this.tickets.stats();
-  }
-
-  /**
-   * 导出（CSV）。
-   *
-   * 文件流直接写响应，不能走统一信封（否则会被包成 JSON 字符串）。
-   *
-   * ⚠️ 路由必须声明在 `:id` 之前，否则 `export` 会被当成工单 id。
-   */
-  @Get("export")
-  @RequireAllPermissions(PERMISSIONS.ticketRead, PERMISSIONS.dataExport)
-  async export(@Query() query: AdminTicketListQueryDto, @Res() res: Response) {
-    const csv = await this.tickets.exportCsv(query);
-    sendCsv(res, "tickets", csv);
   }
 
   /**
@@ -117,5 +101,18 @@ export class AdminTicketsController {
     @AdminUser() actor: AdminUserType,
   ) {
     return this.tickets.adminUpdate(id, dto, actor);
+  }
+
+  /**
+   * 删除工单。
+   *
+   * 只允许 `closed`；回复流随外键级联清理，订单 / 积分 / 退款一概不碰。
+   * 单独用 `ticket.delete` 而不是复用 `ticket.handle` —— 删除不可恢复，
+   * 不能顺手给所有能回复用户的人。
+   */
+  @Delete(":id")
+  @RequirePermission(PERMISSIONS.ticketDelete)
+  remove(@Param("id") id: string) {
+    return this.tickets.adminRemove(id);
   }
 }

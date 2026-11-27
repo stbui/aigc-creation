@@ -5,7 +5,6 @@ import {
   IsInt,
   IsOptional,
   IsString,
-  Max,
   MaxLength,
   Min,
   MinLength,
@@ -39,6 +38,23 @@ export class AdminTicketListQueryDto {
   @IsString()
   @MaxLength(40)
   assigneeId?: string;
+
+  /** 用户邮箱：精确匹配；查无此人时结果为空集 */
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  userEmail?: string;
+
+  /** `YYYY-MM-DD`；`to` 含当天。非法日期由 service 返回 400 */
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  from?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  to?: string;
 
   /** 工单号 / 标题 / 正文 */
   @IsOptional()
@@ -141,14 +157,4 @@ export class AdminTicketBatchDto {
     message: "status 取值非法",
   })
   status?: string;
-}
-
-/** 导出可带上与列表相同的筛选条件 */
-export class AdminTicketExportQueryDto extends AdminTicketListQueryDto {
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(5000)
-  limit?: number;
 }

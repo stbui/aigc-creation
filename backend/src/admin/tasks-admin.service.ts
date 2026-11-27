@@ -13,7 +13,7 @@ import { SignedUrlService } from '../common/signed-url.service';
 export interface TaskListQueryInput extends PageQueryInput {
   status?: 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled';
   capability?: string;
-  userId?: string;
+  email?: string;
   projectId?: string;
   errorCode?: string;
   from?: string;
@@ -205,7 +205,9 @@ export class TasksAdminService {
     const where: Record<string, unknown> = {};
     if (query.status) where['status'] = query.status;
     if (query.capability) where['capability'] = query.capability;
-    if (query.userId) where['ownerId'] = query.userId;
+    // 邮箱是运营与用户沟通时的自然标识，与列表「用户」列展示口径一致；
+    // Email 为唯一索引，等值查询走索引，不用 contains 全表扫。
+    if (query.email) where['owner'] = { email: query.email };
     if (query.projectId) where['projectId'] = query.projectId;
     if (query.errorCode) where['errorCode'] = query.errorCode;
     if (query.from || query.to) {

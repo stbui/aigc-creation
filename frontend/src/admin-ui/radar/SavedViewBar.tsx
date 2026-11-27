@@ -1,17 +1,28 @@
 import { Bookmark, CircleAlert, Plus, X } from 'lucide-react';
+import { Badge } from '../components/ui/badge';
+import { Button } from './Button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '../components/ui/dialog';
+import { Input } from '../components/ui/input';
+import { RadioGroup, RadioGroupItem } from '../components/ui/radio-group';
 import { cn } from '../lib/cn';
 import { useSavedViewBar } from './saved-view-state';
 import type { AdminViewFilters } from '../../lib/admin-saved-views';
-import { ActionButton } from './action-bits';
-import { TextField } from './forms';
-import { ModalDialog } from './overlays';
 
 /**
- * 保存视图条（Radar 视觉）。
+ * 保存视图条：shadcn 原生组合（RadioGroup / Badge / Button / Dialog / Input）。
  *
+ * 视图互斥单选，语义上就是 radio：`RadioGroupItem` 视觉隐藏，由外层
+ * `Badge` 承担选中/未选中样式，箭头键即可在视图间切换。
  * 数据与交互逻辑由 `useSavedViewBar`（见 `saved-view-state`）提供，
- * 这里只负责展示：中性灰底、1px 细线、零阴影，选中视图用近黑动作色而不是
- * 品牌紫。
+ * 这里只负责展示。保留 `admin-saved-views` / `admin-saved-view-draft`
+ * 两个 testid，便于页面级测试定位。
  */
 export function SavedViewBar({
   pageKey,
@@ -44,95 +55,127 @@ export function SavedViewBar({
     remove,
   } = useSavedViewBar({ pageKey, appliedFilters, draftFilters, onApply });
 
+  const activeId = items.find(({ active }) => active)?.view.id;
+
   return (
     <div
-      className={cn('flex flex-wrap items-center gap-1.5', className)}
+      className={cn('flex flex-wrap items-center gap-x-1.5 gap-y-1 py-1.5', className)}
       data-testid="admin-saved-views"
     >
-      <span className="inline-flex items-center gap-1 text-[13px] text-radar-ink-500">
+      <span className="inline-flex items-center gap-1 text-[13px] text-muted-foreground">
         <Bookmark className="size-3.5" aria-hidden />
         视图
       </span>
-      {items.map(({ view, active }) => (
-        <span
-          key={view.id}
-          className={cn(
-            'inline-flex items-center gap-1 rounded-[8px] border px-2 py-1 text-[13px] transition-colors',
-            active
-              ? 'border-radar-ink-300 bg-radar-ink-100 text-radar-ink-950'
-              : 'border-radar-ink-200 bg-radar-surface text-radar-ink-500 hover:bg-radar-surface-hover',
-          )}
-        >
-          <button
-            type="button"
-            aria-pressed={active}
-            className="outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-radar-accent"
-            onClick={() => apply(view)}
+      <RadioGroup
+        value={activeId ?? ''}
+        onValueChange={(id) => {
+          const item = items.find(({ view }) => view.id === id);
+          if (item) apply(item.view);
+        }}
+        className="flex flex-wrap items-center gap-1.5"
+      >
+        {items.map(({ view, active }) => (
+          <label
+            key={view.id}
+            className={cn(
+              'relative inline-flex cursor-pointer rounded-[8px] transition-[color,box-shadow]',
+              'focus-within:ring-[3px] focus-within:ring-ring/50',
+            )}
           >
-            {view.name}
-          </button>
-          {!view.builtin && (
-            <button
-              type="button"
-              aria-label={`删除视图 ${view.name}`}
-              className="text-radar-ink-400 transition-colors hover:text-radar-alert focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-radar-accent"
-              onClick={() => remove(view.id)}
+            <RadioGroupItem value={view.id} className="sr-only" />
+            <Badge
+              variant={active ? 'default' : 'outline'}
+              className={cn(
+                'gap-1 rounded-[8px] px-2.5 py-1 text-[13px] font-normal',
+                active
+                  ? 'shadow-xs'
+                  : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+              )}
             >
-              <X className="size-3" aria-hidden />
-            </button>
-          )}
-        </span>
-      ))}
+              {view.name}
+              {!view.builtin && (
+                <span
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`删除视图 ${view.name}`}
+                  className="-mr-0.5 ml-0.5 rounded-full p-0.5 transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+                  onClick={(event) => {
+                    // 点删除时不要触发外层 label 的选中。
+                    event.preventDefault();
+                    event.stopPropagation();
+                    remove(view.id);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      remove(view.id);
+                    }
+                  }}
+                >
+                  <X className="size-3" aria-hidden />
+                </span>
+              )}
+            </Badge>
+          </label>
+        ))}
+      </RadioGroup>
       {hasUnappliedChanges && (
-        <span
+        <Badge
+          variant="outline"
           role="status"
           data-testid="admin-saved-view-draft"
-          className="inline-flex items-center gap-1 rounded-[8px] border border-radar-code-border bg-radar-code-subtle px-2 py-1 text-[13px] text-radar-code"
+          className="gap-1 rounded-[8px] border-amber-300 bg-amber-50 px-2.5 py-1 text-[13px] font-normal text-amber-700 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-400"
         >
           <CircleAlert className="size-3.5" aria-hidden />
           筛选有未应用修改
           {onApplyDraft && (
             <button
               type="button"
-              className="font-semibold underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-radar-accent"
+              className="font-semibold underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               onClick={onApplyDraft}
             >
               应用筛选
             </button>
           )}
-        </span>
+        </Badge>
       )}
-      <ActionButton variant="ghost" size="sm" icon={Plus} disabled={!canSave} onClick={openSave}>
+      <Button variant="ghost" size="sm" disabled={!canSave} onClick={openSave}>
+        <Plus aria-hidden />
         保存当前筛选
-      </ActionButton>
+      </Button>
 
-      <ModalDialog
+      <Dialog
         open={saveOpen}
         onOpenChange={(open) => {
           if (!open) closeSave();
         }}
-        title="保存当前筛选为视图"
-        description="只保存已应用的筛选；视图保存在本机浏览器，不改变其他同事看到的内容。"
-        width={420}
-        footer={
-          <div className="flex justify-end gap-2">
-            <ActionButton variant="secondary" size="sm" onClick={closeSave}>
-              取消
-            </ActionButton>
-            <ActionButton variant="default" size="sm" disabled={!name.trim()} onClick={save}>
-              保存
-            </ActionButton>
-          </div>
-        }
       >
-        <TextField
-          ariaLabel="视图名称"
-          value={name}
-          onChange={setName}
-          placeholder="例如：今天的退款单"
-          maxLength={30}
-        />
-      </ModalDialog>
+        <DialogContent showCloseButton={false} className="max-w-[420px]">
+          <DialogHeader>
+            <DialogTitle>保存当前筛选为视图</DialogTitle>
+            <DialogDescription>
+              只保存已应用的筛选；视图保存在本机浏览器，不改变其他同事看到的内容。
+            </DialogDescription>
+          </DialogHeader>
+          <Input
+            aria-label="视图名称"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            placeholder="例如：今天的退款单"
+            maxLength={30}
+            autoFocus
+          />
+          <DialogFooter>
+            <Button variant="outline" size="sm" onClick={closeSave}>
+              取消
+            </Button>
+            <Button size="sm" disabled={!name.trim()} onClick={save}>
+              保存
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

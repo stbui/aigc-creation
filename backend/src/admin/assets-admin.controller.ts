@@ -7,9 +7,7 @@ import {
   Patch,
   Post,
   Query,
-  Res,
 } from "@nestjs/common";
-import type { Response } from "express";
 import {
   ArrayMaxSize,
   IsArray,
@@ -17,12 +15,11 @@ import {
   IsOptional,
   IsString,
 } from "class-validator";
-import { AdminUser, RequireAllPermissions, RequirePermission, type AdminUser as AdminUserType } from "./admin.decorator";
+import { AdminUser, RequirePermission, type AdminUser as AdminUserType } from "./admin.decorator";
 import { AdminRoleService } from "./admin-role.service";
 import { AdminAssetsService } from "./assets-admin.service";
 import { PERMISSIONS } from "./permissions";
 import { AppError } from "../common/app.exception";
-import { sendCsv } from "../common/csv-response";
 // 必须用运行时导入: `import type` 会让 Nest 的 design:paramtypes 退化成
 // Object/Function, ValidationPipe 无法转换 pageSize, 分页会静默退回默认 20。
 import {
@@ -159,14 +156,6 @@ export class AdminAssetsController {
       throw new AppError(40301, `没有执行该批量动作的权限（${needed}）`, 403);
     }
     return this.assets.batchAction(dto.ids, dto.action);
-  }
-
-  /** 素材导出 (CSV)。文件流直接写响应，走统一信封会变成 JSON 字符串而不是可下载文件 */
-  @Get("assets/export")
-  @RequireAllPermissions(PERMISSIONS.assetRead, PERMISSIONS.dataExport)
-  async export(@Query() query: AssetListQueryDto, @Res() res: Response) {
-    const csv = await this.assets.exportCsv(query);
-    sendCsv(res, "assets", csv);
   }
 
   /** 删除素材 (B-27): 连带磁盘文件与产出任务, 不可逆 */

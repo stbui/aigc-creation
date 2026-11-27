@@ -151,6 +151,8 @@ npm run test:coverage   # v8 覆盖率，产物在 backend/coverage（已 gitign
 | `common/archive/zip-reader.spec.ts` | stored/deflate、路径穿越、符号链接/不支持压缩、ZIP 内无 CSV、条目数上限 |
 | `common/setting-image.service.spec.ts` | 设置帮助图片的稳定存储引用解析、未知后端 / 目录穿越拒绝、本地与云存储预览地址生成、历史外链兼容 |
 | `model/proxy/proxy.payload.spec.ts` | 流式 Chat Completions 的 `stream_options.include_usage` 注入：非流式原样返回、缺失时补上、保留已有字段、非法 JSON / 非对象报文 / 非对象 `stream_options` 一律拒绝 |
+| `model/protocol/timeout.config.spec.ts` | 上游超时只读配置树：`MODEL_HTTP_TIMEOUT_MS` / `MODEL_MEDIA_TIMEOUT_MS` 生效、缺失与非正数（0 / -1 / NaN / 字符串）一律回落、**回落值必须与 `ENV_SPECS` 的 `def` 逐字一致**（防止再长出第二份数值） |
+| `model/channels/channel-runtime.service.spec.ts` | 派发装配把配置值写进 runtime：请求与素材下载各用一条预算、两次不同配置得到不同超时（历史上恒为写死的 300000，改环境变量不生效）、配置缺失回落到默认值而非 `undefined`（否则出站层当成 60s）、渠道停用仍在装配前抛 `ChannelUnavailableError` |
 | `model/infra/outbound.spec.ts` | 自定义中转的 IPv6 保留网段拦截：`100::/64`（discard-only）、`2001:db8::/32`（文档网段）、IPv4-mapped loopback；普通出站不把保留网段当私网拦 |
 | `prompts/prompts.service.spec.ts` | 提示词库：标签解析与归一（去重 / 截断 / 最多 8 条）、配图解析（丢弃空 `ref`、保留 `assetId` / `name`）、配图按 `ref` 去重并限 9 张、列表 `enabled=false` 不丢、关键词同时匹配标题 / 正文 / 标签、正文必填而标题可空、创建补齐默认值、更新不存在返回 404 且不写库、空上传返回 400、multer 落盘后按 path 读文件上传、删除 / 更新后只回收 `prompts/` 前缀且仍被引用的对象不删、写库失败不删对象、回收查询失败不影响删除结果 |
 | `capabilities/capabilities.service.spec.ts` | C 端按钮价与实扣同源：`creditCost` 必须叠加当前用户分组倍率并**向上取整**（零头不向下截断成低于实扣的价）、不足 1 积分显示 1 而不是被读成「免费」的 0、后台售价优先于定义 `creditCost`、命中限时免费恒为 0、匿名身份按默认分组出价、分组配置损坏如实抛错（不回落默认分组冒充 1.0 倍率） |
@@ -212,7 +214,7 @@ npm run test:coverage   # v8 覆盖率，产物在 backend/coverage（已 gitign
 | | `smoke-backup.js` | 未验证备份不可下载、保留策略、路径穿越拦截 |
 | | `smoke-scheduler.js` | 定时任务真的改数据（订单超时、积分到期等） |
 | | `smoke-storage.js` | 多存储后端语义、路径穿越、下架不可读 |
-| | `smoke-tickets-search.js` | 工单状态机 / 越权 404 / 全局搜索 / 批量 / CSV 导入导出 |
+| | `smoke-tickets-search.js` | 工单状态机 / 越权 404 / 全局搜索 / 批量 / CSV 导入 / 工单删除（仅已关闭、回复级联） |
 | 交易 | `smoke-commerce.js` | 余额由批次推导、FEFO、幂等、退款回收积分 |
 | | `smoke-membership.js` | 免费档兜底、并发上限、加油包折扣、月度积分 |
 | | `smoke-membership-order.js` | 会员下单 → 支付 → 激活唯一路径、无订单拒绝、重复激活、退款 |

@@ -15,11 +15,10 @@ import { Injectable } from '@nestjs/common';
 import { OutboundHeader, outboundRequest } from '../infra/outbound';
 import { applyProtocolAuth, getHeader, setHeader, type ProtocolCredentials } from './auth';
 import type { MediaReference, ProtocolRequestFilePart, ProtocolRequestSpec } from './runtime';
+import { DEFAULT_HTTP_TIMEOUT_MS, DEFAULT_MEDIA_TIMEOUT_MS } from './timeout.config';
 
 /** 单次上游响应的体积上限（与参考实现 `maxProviderResponseBytes` 一致） */
 export const MAX_PROVIDER_RESPONSE_BYTES = 64 << 20;
-/** 单次上游请求的超时（与参考实现 `providerHTTPTimeout` 一致） */
-export const PROVIDER_HTTP_TIMEOUT_MS = 5 * 60 * 1000;
 /** 素材下载体积上限：视频结果可能较大，但仍必须有上界 */
 export const MAX_MEDIA_BYTES = 256 << 20;
 
@@ -30,7 +29,15 @@ export interface ProtocolChannelRuntime {
   /** 渠道级自定义请求头 */
   headers?: OutboundHeader[];
   proxyUrl?: string | null;
+  /** 单次上游请求超时；缺省回落 `MODEL_HTTP_TIMEOUT_MS`（见 `timeout.config.ts`） */
   timeoutMs?: number;
+  /**
+   * 素材字节下载超时；缺省回落 `MODEL_MEDIA_TIMEOUT_MS`。
+   *
+   * 与 `timeoutMs` 分开：一次 20MB 的产出下载和一次轮询 GET 的合理预算不同，
+   * 共用一个值时「为慢模型调大超时」会把轮询的失败探测一起拖长。
+   */
+  mediaTimeoutMs?: number;
   /** 自定义渠道：启用更严格的保留网段判定 */
   strictRelay?: boolean;
 }
@@ -146,7 +153,12 @@ export function decodeDataUrl(value: string): { mimeType: string; data: Buffer }
   return { mimeType, data };
 }
 
-/** 素材字节：data URL 直接解包，URL 走统一出站请求下载 */
+/**
+ * 素材字节：data URL 直接解包，URL 走统一出站请求下载。
+ *
+ * 用 `mediaTimeoutMs` 而不是请求超时 —— 这里传的是字节（输入图与产出图 / 视频），
+ * 体积上限也因此是 `MAX_MEDIA_BYTES`。
+ */
 export async function resolveMediaBytes(reference: MediaReference, channel: ProtocolChannelRuntime): Promise<{ data: Buffer; mimeType: string }> {
   const dataUrl = String(reference.dataUrl ?? '').trim();
   if (dataUrl !== '') {
@@ -158,7 +170,7 @@ export async function resolveMediaBytes(reference: MediaReference, channel: Prot
   if (url === '') throw new Error('素材既没有 url 也没有 dataUrl');
   const response = await outboundRequest(url, {
     method: 'GET',
-    timeoutMs: channel.timeoutMs ?? PROVIDER_HTTP_TIMEOUT_MS,
+    timeoutMs: channel.mediaTimeoutMs ?? DEFAULT_MEDIA_TIMEOUT_MS,
     proxyUrl: channel.proxyUrl ?? null,
     strictRelay: channel.strictRelay ?? false,
     maxBodyBytes: MAX_MEDIA_BYTES,
@@ -308,7 +320,7 @@ export class ProtocolExecutor {
       method: spec.method,
       headers,
       body: body ?? undefined,
-      timeoutMs: channel.timeoutMs ?? PROVIDER_HTTP_TIMEOUT_MS,
+      timeoutMs: channel.timeoutMs ?? DEFAULT_HTTP_TIMEOUT_MS,
       proxyUrl: channel.proxyUrl ?? null,
       strictRelay: channel.strictRelay ?? false,
       maxBodyBytes: MAX_PROVIDER_RESPONSE_BYTES,

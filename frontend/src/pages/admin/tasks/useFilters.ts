@@ -21,24 +21,24 @@ function readStatus(params: URLSearchParams): string | undefined {
   return value && STATUS_VALUES.has(value) ? value : undefined;
 }
 
-interface UseTaskFiltersOptions {
+interface UseFiltersOptions {
   /** 已生效查询变化时通知页面清理跨页选择。 */
   onQueryChange?: () => void;
 }
 
 /**
- * 任务列表的筛选、URL 同步、分面选项与导出。
+ * 任务列表的筛选、URL 同步与分面选项。
  *
  * 输入草稿与已生效查询分离：下拉和输入框改动不会立即发请求，只有「查询」
  * 或回车才提交。URL 只同步已生效条件，刷新、深链和浏览器前进后退都能恢复。
  */
-export function useTaskFilters({ onQueryChange }: UseTaskFiltersOptions = {}) {
+export function useFilters({ onQueryChange }: UseFiltersOptions = {}) {
   const toast = useToast();
   const [searchParams] = useSearchParams();
 
   const initialStatus = readStatus(searchParams);
   const initialCapability = searchParams.get('capability') ?? undefined;
-  const initialOwner = searchParams.get('userId') ?? '';
+  const initialOwner = searchParams.get('email') ?? '';
   const initialProject = searchParams.get('projectId') ?? '';
   const initialErrorCode = searchParams.get('errorCode') ?? '';
   const initialFrom = searchParams.get('from') ?? '';
@@ -51,8 +51,6 @@ export function useTaskFilters({ onQueryChange }: UseTaskFiltersOptions = {}) {
   const [errorCode, setErrorCode] = useState(initialErrorCode);
   const [from, setFrom] = useState(initialFrom);
   const [to, setTo] = useState(initialTo);
-  const [exporting, setExporting] = useState(false);
-  const exportingRef = useRef(false);
   const appliedUrlStatus = useRef<string | undefined>(initialStatus);
   const appliedUrlProject = useRef(initialProject);
   const onQueryChangeRef = useRef(onQueryChange);
@@ -68,7 +66,7 @@ export function useTaskFilters({ onQueryChange }: UseTaskFiltersOptions = {}) {
       pageSize: numberValue(raw.pageSize, 20),
       status: stringValue(raw.status),
       capability: stringValue(raw.capability),
-      userId: stringValue(raw.userId),
+      email: stringValue(raw.email),
       projectId: stringValue(raw.projectId),
       errorCode: stringValue(raw.errorCode),
       from: stringValue(raw.from),
@@ -82,7 +80,7 @@ export function useTaskFilters({ onQueryChange }: UseTaskFiltersOptions = {}) {
       sort: 'createdAt:desc',
       ...(initialStatus ? { status: initialStatus } : {}),
       ...(initialCapability ? { capability: initialCapability } : {}),
-      ...(initialOwner ? { userId: initialOwner } : {}),
+      ...(initialOwner ? { email: initialOwner } : {}),
       ...(initialProject ? { projectId: initialProject } : {}),
       ...(initialErrorCode ? { errorCode: initialErrorCode } : {}),
       ...(initialFrom ? { from: initialFrom } : {}),
@@ -112,7 +110,7 @@ export function useTaskFilters({ onQueryChange }: UseTaskFiltersOptions = {}) {
   useAdminUrlFilterSync({
     status: stringValue(params.status),
     capability: stringValue(params.capability),
-    userId: stringValue(params.userId),
+    email: stringValue(params.email),
     projectId: stringValue(params.projectId),
     errorCode: stringValue(params.errorCode),
     from: stringValue(params.from),
@@ -130,7 +128,7 @@ export function useTaskFilters({ onQueryChange }: UseTaskFiltersOptions = {}) {
 
   const appliedStatus = stringValue(params.status);
   const appliedCapability = stringValue(params.capability);
-  const appliedOwner = stringValue(params.userId) ?? '';
+  const appliedOwner = stringValue(params.email) ?? '';
   const appliedProject = stringValue(params.projectId) ?? '';
   const appliedErrorCode = stringValue(params.errorCode) ?? '';
   const appliedFrom = stringValue(params.from) ?? '';
@@ -148,6 +146,11 @@ export function useTaskFilters({ onQueryChange }: UseTaskFiltersOptions = {}) {
       appliedTo,
   );
 
+  const setRange = (range: { from: string; to: string }) => {
+    setFrom(range.from);
+    setTo(range.to);
+  };
+
   const applyFilters = () => {
     const nextProject = project.trim();
     appliedUrlStatus.current = status;
@@ -156,10 +159,10 @@ export function useTaskFilters({ onQueryChange }: UseTaskFiltersOptions = {}) {
     setQuery({
       status,
       capability,
-      userId: owner.trim() || undefined,
+      email: owner.trim() || undefined,
       projectId: nextProject || undefined,
       errorCode: errorCode.trim() || undefined,
-      // datetime-local 的值没有时区，后端 parseDate 与本机 new Date() 口径一致。
+      // DateRangeField 传 `YYYY-MM-DD`，后端 parseDate 与全站日期筛选同口径。
       from: from || undefined,
       to: to || undefined,
     });
@@ -179,7 +182,7 @@ export function useTaskFilters({ onQueryChange }: UseTaskFiltersOptions = {}) {
     setQuery({
       status: undefined,
       capability: undefined,
-      userId: undefined,
+      email: undefined,
       projectId: undefined,
       errorCode: undefined,
       from: undefined,
@@ -191,7 +194,7 @@ export function useTaskFilters({ onQueryChange }: UseTaskFiltersOptions = {}) {
   const applyView = (next: {
     status?: string;
     capability?: string;
-    userId?: string;
+    email?: string;
     projectId?: string;
     errorCode?: string;
     from?: string;
@@ -201,7 +204,7 @@ export function useTaskFilters({ onQueryChange }: UseTaskFiltersOptions = {}) {
     appliedUrlProject.current = next.projectId ?? '';
     setStatus(next.status);
     setCapability(next.capability);
-    setOwner(next.userId ?? '');
+    setOwner(next.email ?? '');
     setProject(next.projectId ?? '');
     setErrorCode(next.errorCode ?? '');
     setFrom(next.from ?? '');
@@ -210,7 +213,7 @@ export function useTaskFilters({ onQueryChange }: UseTaskFiltersOptions = {}) {
     setQuery({
       status: next.status,
       capability: next.capability,
-      userId: next.userId,
+      email: next.email,
       projectId: next.projectId,
       errorCode: next.errorCode,
       from: next.from,
@@ -232,7 +235,7 @@ export function useTaskFilters({ onQueryChange }: UseTaskFiltersOptions = {}) {
   const clearOwner = () => {
     setOwner('');
     notifyQueryChange();
-    setQuery({ userId: undefined });
+    setQuery({ email: undefined });
   };
   const clearProject = () => {
     appliedUrlProject.current = '';
@@ -273,8 +276,8 @@ export function useTaskFilters({ onQueryChange }: UseTaskFiltersOptions = {}) {
       : null,
     appliedOwner
       ? {
-          key: 'userId',
-          label: `用户 ID：${appliedOwner}`,
+          key: 'email',
+          label: `用户邮箱：${appliedOwner}`,
           onClear: clearOwner,
         }
       : null,
@@ -311,42 +314,10 @@ export function useTaskFilters({ onQueryChange }: UseTaskFiltersOptions = {}) {
     (item): item is AppliedFilter => item !== null,
   );
 
-  const exportTasks = useCallback(async () => {
-    if (exportingRef.current) return;
-    exportingRef.current = true;
-    setExporting(true);
-    try {
-      // 导出与屏幕上的列表同口径，使用已生效参数而不是输入框草稿。
-      await adminTasksApi.exportCsv({
-        status: appliedStatus,
-        capability: appliedCapability,
-        userId: appliedOwner || undefined,
-        projectId: appliedProject || undefined,
-        errorCode: appliedErrorCode || undefined,
-        from: appliedFrom || undefined,
-        to: appliedTo || undefined,
-      });
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : '导出失败');
-    } finally {
-      exportingRef.current = false;
-      setExporting(false);
-    }
-  }, [
-    appliedCapability,
-    appliedErrorCode,
-    appliedFrom,
-    appliedOwner,
-    appliedProject,
-    appliedStatus,
-    appliedTo,
-    toast,
-  ]);
-
   const appliedFilters = {
     status: appliedStatus,
     capability: appliedCapability,
-    userId: appliedOwner || undefined,
+    email: appliedOwner || undefined,
     projectId: appliedProject || undefined,
     errorCode: appliedErrorCode || undefined,
     from: appliedFrom || undefined,
@@ -355,7 +326,7 @@ export function useTaskFilters({ onQueryChange }: UseTaskFiltersOptions = {}) {
   const draftFilters = {
     status,
     capability,
-    userId: owner.trim() || undefined,
+    email: owner.trim() || undefined,
     projectId: project.trim() || undefined,
     errorCode: errorCode.trim() || undefined,
     from: from || undefined,
@@ -374,9 +345,8 @@ export function useTaskFilters({ onQueryChange }: UseTaskFiltersOptions = {}) {
     errorCode,
     setErrorCode,
     from,
-    setFrom,
     to,
-    setTo,
+    setRange,
     capOptions,
     appliedFilters,
     draftFilters,
@@ -387,13 +357,11 @@ export function useTaskFilters({ onQueryChange }: UseTaskFiltersOptions = {}) {
     error,
     params,
     sort,
-    exporting,
     setQuery,
     setPage,
     reload,
     applyFilters,
     applyView,
     resetFilters,
-    exportTasks,
   };
 }

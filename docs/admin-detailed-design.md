@@ -194,7 +194,7 @@ const { data, total, loading, error, reload, setPage, setFilters } = useAdminLis
 
 ### 3.1 接口
 
-`projects`（列表 / 删除）、`assets/stats`、`assets`（列表）、`assets/:id/impact`、`assets/:id/status`、`assets/batch-status`、`assets/batch`、`assets/export`、`assets/:id`（删除）。
+`projects`（列表 / 删除）、`assets/stats`、`assets`（列表）、`assets/:id/impact`、`assets/:id/status`、`assets/batch-status`、`assets/batch`、`assets/:id`（删除）。
 
 ### 3.2 规则
 
@@ -237,7 +237,7 @@ const { data, total, loading, error, reload, setPage, setFilters } = useAdminLis
 | GET | `/admin/tickets/:id` | 详情含回复流 |
 | POST | `/admin/tickets/:id/replies` | 回复；客服首次回复即 `open → processing` 并自动认领 |
 | PATCH | `/admin/tickets/:id` | 改状态或指派 |
-| GET | `/admin/tickets/export` | CSV 导出 |
+| DELETE | `/admin/tickets/:id` | 删除工单（仅 `closed`；回复流级联清理，`ticket.delete`） |
 
 状态机只在 `tickets.service.ts` 的 `TRANSITIONS` 定义（`open → processing → resolved/closed`、`processing → resolved/closed/open`、`resolved → closed/open`、`closed → open`），跳步返回 400。指派只能给启用中的后台账号，`assigneeId: null` 表示取消指派。越权访问一律 404 而非 403，不泄露 id 是否存在。
 
@@ -621,7 +621,7 @@ C 端读取接口在 `marketing.controller.ts`（公开的 `/marketing/campaigns
 
 ### 20.2 导出
 
-`/admin/{users,assets,tickets,orders,payments,credits}/export`（领域读权限 + `data.export`）。CSV 走 `common/csv.ts`，前端独立下载不走信封。
+`/admin/{users,orders,payments,credits}/export`（领域读权限 + `data.export`）。CSV 走 `common/csv.ts`，前端独立下载不走信封。工单不提供 CSV 导出。
 
 ### 20.3 导入
 

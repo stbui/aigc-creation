@@ -67,6 +67,7 @@ export const PERMISSION_LABELS: Record<string, string> = {
   "message.write": "发送站内信与公告",
   "ticket.read": "查看工单",
   "ticket.handle": "处理工单",
+  "ticket.delete": "删除工单",
   "setting.read": "查看系统设置",
   "setting.write": "修改系统设置",
   "role.read": "查看角色权限",

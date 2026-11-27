@@ -17,7 +17,7 @@ const EMPTY_FILTERS: ModelCallFilterValues = {
   model: '',
   channelId: '',
   taskId: '',
-  userId: '',
+  userEmail: '',
   from: '',
   to: '',
 };
@@ -40,7 +40,7 @@ function passThrough(params: Record<string, unknown>): ModelCallFilterValues {
     model: params.model as string,
     channelId: params.channelId as string,
     taskId: params.taskId as string,
-    userId: params.userId as string,
+    userEmail: params.userEmail as string,
     from: params.from as string,
     to: params.to as string,
   };
@@ -82,11 +82,11 @@ export function useModelCallFilters() {
   }, []);
 
   const applyFilters = () => {
-    /* 模型 / 渠道 / 任务 / 用户 ID 常从别处复制粘贴，首尾空白不算用户输入 */
+    /* 模型 / 渠道 / 任务 / 用户邮箱常从别处复制粘贴，首尾空白不算用户输入 */
     const model = draft.model.trim();
     const channelId = draft.channelId.trim();
     const taskId = draft.taskId.trim();
-    const userId = draft.userId.trim();
+    const userEmail = draft.userEmail.trim();
     setQuery({
       status: draft.status,
       requestKind: draft.requestKind,
@@ -96,7 +96,7 @@ export function useModelCallFilters() {
       model: model || undefined,
       channelId: channelId || undefined,
       taskId: taskId || undefined,
-      userId: userId || undefined,
+      userEmail: userEmail || undefined,
       from: draft.from || undefined,
       to: draft.to || undefined,
     });
@@ -113,7 +113,7 @@ export function useModelCallFilters() {
       model: undefined,
       channelId: undefined,
       taskId: undefined,
-      userId: undefined,
+      userEmail: undefined,
       from: undefined,
       to: undefined,
     });
@@ -152,9 +152,9 @@ export function useModelCallFilters() {
     patchDraft({ taskId: '' });
     setQuery({ taskId: undefined });
   };
-  const clearUserId = () => {
-    patchDraft({ userId: '' });
-    setQuery({ userId: undefined });
+  const clearUserEmail = () => {
+    patchDraft({ userEmail: '' });
+    setQuery({ userEmail: undefined });
   };
   const clearDateRange = () => {
     patchDraft({ from: '', to: '' });
@@ -213,8 +213,8 @@ export function useModelCallFilters() {
     applied.taskId
       ? { key: 'taskId', label: `任务：${applied.taskId}`, onClear: clearTaskId }
       : null,
-    applied.userId
-      ? { key: 'userId', label: `用户：${applied.userId}`, onClear: clearUserId }
+    applied.userEmail
+      ? { key: 'userEmail', label: `用户邮箱：${applied.userEmail}`, onClear: clearUserEmail }
       : null,
     dateChip ? { key: 'date', label: dateChip, onClear: clearDateRange } : null,
   ];

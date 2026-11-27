@@ -1,4 +1,4 @@
-import { request, toQuery, downloadCsv } from "./api";
+import { request, toQuery } from "./api";
 import type { AdminTicketAssignee, AdminTicketDetail, AdminTicketListResult, BroadcastPayload, BroadcastResult, CreateTicketPayload, DeletionPreview, DeliveryChannelStatusMap, EmailTestResult, MessageTemplateItem, MyProfile, NotificationList, Ticket, TicketListResult, TicketStats } from "../types/api";
 
 /**
@@ -128,6 +128,11 @@ export const adminTicketsApi = {
       type?: string;
       priority?: string;
       assigneeId?: string;
+      /** 用户邮箱：精确匹配 */
+      userEmail?: string;
+      /** `YYYY-MM-DD`，`from` 起、`to` 含当天 */
+      from?: string;
+      to?: string;
       q?: string;
       limit?: number;
       offset?: number;
@@ -171,14 +176,12 @@ export const adminTicketsApi = {
       body: payload,
     }),
 
-  exportCsv: (
-    params: {
-      status?: string;
-      type?: string;
-      priority?: string;
-      assigneeId?: string;
-      q?: string;
-    } = {},
-  ) => downloadCsv(`/admin/tickets/export${toQuery(params)}`),
+  /**
+   * 删除工单。仅 `closed` 可删；回复流随工单一起清理，不动订单与积分。
+   */
+  remove: (id: string) =>
+    request<{ id: string; ticketNo: string; deleted: boolean }>(`/admin/tickets/${id}`, {
+      method: "DELETE",
+    }),
 };
 

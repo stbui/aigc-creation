@@ -29,7 +29,8 @@ export class ApiLogListQueryDto extends PageQueryDto {
   @IsOptional() @IsString() operation?: string;
   @IsOptional() @IsString() channelId?: string;
   @IsOptional() @IsString() taskId?: string;
-  @IsOptional() @IsString() userId?: string;
+  /** 用户邮箱：`ApiCallLog` 只存 userId，service 先换 id 再筛 */
+  @IsOptional() @IsString() userEmail?: string;
   @IsOptional() @IsString() model?: string;
   /** 'true'/'false' 之外的值由 service 的 where 归一化忽略 */
   @IsOptional() @IsString() billable?: string;

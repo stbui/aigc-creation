@@ -11,7 +11,9 @@
  */
 
 import { Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { currentClientIp } from '../../common/request-context';
+import type { AppConfigValues } from '../../config/env.validation';
 import { PrismaService } from '../../prisma/prisma.service';
 import { SecretCipher } from '../infra/secret-cipher';
 import { badRequest } from '../domain/json';
@@ -22,6 +24,7 @@ import { ProtocolCatalogService } from './protocol-catalog.service';
 import { previewCallPayload, previewCallText, truncateCallPayload } from './call-payload';
 import { ProtocolRegistry } from './registry';
 import { ProtocolExecutor, type ProtocolChannelRuntime } from './executor';
+import { readChannelTimeouts } from './timeout.config';
 import type {
   GenerationRequest,
   ProtocolAdapter,
@@ -86,6 +89,7 @@ export class ProtocolTestService {
     private readonly executor: ProtocolExecutor,
     private readonly registry: ProtocolRegistry,
     private readonly catalog: ProtocolCatalogService,
+    private readonly config: ConfigService<AppConfigValues, true>,
   ) {}
 
   async test(channelId: string, input: ProtocolTestRequest, actorId: string): Promise<ProtocolTestResult> {
@@ -114,6 +118,13 @@ export class ProtocolTestService {
     const providerModelKey = String(input.providerModelKey ?? saved?.providerModelKey ?? input.modelKey ?? '').trim();
     if (!providerModelKey) throw badRequest('测试需要指定上游模型键');
 
+    /*
+     * 超时与真实派发路径同源（`MODEL_HTTP_TIMEOUT_MS` / `MODEL_MEDIA_TIMEOUT_MS`）：
+     * 本服务的前提是「复用真实协议、真实出站策略与真实凭证」，测试用的超时若与线上
+     * 不同，后台点了「测试」通过、真实任务却超时，结论就是误导性的。
+     * 与下面的 `input.timeoutMs` 是两件事 —— 那是等待异步结果的**总时长**，不是单次请求超时。
+     */
+    const timeouts = readChannelTimeouts(this.config);
     const runtime: ProtocolChannelRuntime = {
       baseUrl: String(channel.baseUrl ?? '').trim(),
       credentials: {
@@ -122,6 +133,8 @@ export class ProtocolTestService {
       },
       headers: this.parseHeaders(channel.headersJson),
       proxyUrl: String(channel.proxyUrl ?? '').trim() || null,
+      timeoutMs: timeouts.requestMs,
+      mediaTimeoutMs: timeouts.mediaMs,
     };
 
     const rawConfig = input.capabilityConfig !== undefined && input.capabilityConfig !== null

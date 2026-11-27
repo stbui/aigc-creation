@@ -1,12 +1,17 @@
 import { useCallback, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { Copy, ExternalLink, ImageOff } from 'lucide-react';
+import { AlertCircle, Copy, ExternalLink, ImageOff } from 'lucide-react';
 import {
   ActionButton,
   AdminModal,
+  Alert,
+  AlertDescription,
   Descriptions,
   DetailSection,
-  Notice,
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
   StatusTag,
 } from './components';
 import { adminTasksApi, assetThumbUrl, toAbsoluteUrl } from './api';
@@ -182,58 +187,56 @@ export function Detail({
 
         return (
           <div className="flex flex-col gap-5">
-            <section
-              aria-labelledby="task-detail-heading"
-              className="rounded-lg border border-border bg-muted/30 p-4"
-            >
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <StatusTag status={d.status} />
-                    <code className="rounded bg-card px-1.5 py-0.5 font-mono text-[12px] text-muted-foreground">
-                      {d.capability}
-                    </code>
-                  </div>
-                  <h2
-                    id="task-detail-heading"
-                    className="mt-2 text-lg leading-7 font-semibold text-foreground"
-                  >
-                    {d.capabilityName}
-                  </h2>
-                  <p className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-muted-foreground">
-                    <span className="shrink-0">任务 ID</span>
-                    <code className="min-w-0 font-mono break-all text-foreground">{d.id}</code>
-                  </p>
-                </div>
-                <ActionButton
-                  variant="outline"
-                  size="sm"
-                  icon={Copy}
-                  ariaLabel="复制任务 ID"
-                  onClick={() => void copyText('任务 ID', d.id)}
-                >
-                  复制 ID
-                </ActionButton>
-              </div>
-            </section>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-border pb-3">
+              <StatusTag status={d.status} />
+              <h2
+                id="task-detail-heading"
+                className="text-[15px] leading-5 font-semibold text-foreground"
+              >
+                {d.capabilityName}
+              </h2>
+              <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[12px] text-muted-foreground">
+                {d.capability}
+              </code>
+              <code
+                className="min-w-0 font-mono text-[12px] break-all text-muted-foreground"
+                title={d.id}
+              >
+                {d.id}
+              </code>
+              <ActionButton
+                variant="ghost"
+                size="xs"
+                icon={Copy}
+                ariaLabel="复制任务 ID"
+                className="ml-auto shrink-0"
+                onClick={() => void copyText('任务 ID', d.id)}
+              >
+                复制 ID
+              </ActionButton>
+            </div>
 
             {d.status === 'failed' && (
-              <Notice tone="danger" title="任务失败" className="mb-0">
-                <div className="flex flex-col gap-1">
-                  <span>{errorLabel ?? '未登记错误说明，请结合生成参数与模型调用记录排查。'}</span>
+              <Alert variant="destructive" className="px-3 py-2 text-[12px]">
+                <AlertCircle aria-hidden />
+                <AlertDescription className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px]">
                   {d.errorCode && (
-                    <span>
-                      错误码：<code className="font-mono">{d.errorCode}</code>
-                    </span>
+                    <code className="rounded bg-destructive/10 px-1.5 py-0.5 font-mono text-[12px] font-medium">
+                      {d.errorCode}
+                    </code>
                   )}
+                  <span>{errorLabel ?? '未登记错误说明，请结合生成参数与模型调用记录排查。'}</span>
                   {/* 42204 无可用线路 / 42205 无遮罩编辑线路：原因在供应侧，给一键入口 */}
                   {(d.errorCode === '42204' || d.errorCode === '42205') && canReadChannels && (
-                    <Link className="text-radar-ink-950 hover:underline" to={adminChannelHref()}>
-                      前往模型商品检查线路
+                    <Link
+                      className="ml-auto shrink-0 font-medium whitespace-nowrap underline underline-offset-2"
+                      to={adminChannelHref()}
+                    >
+                      检查线路
                     </Link>
                   )}
-                </div>
-              </Notice>
+                </AlertDescription>
+              </Alert>
             )}
 
             <DetailSection title="任务概要">
@@ -392,14 +395,18 @@ export function Detail({
                   </div>
                 </div>
               ) : (
-                <div className="flex items-start gap-2 rounded-lg border border-dashed border-border bg-muted/30 p-3 text-xs leading-5 text-muted-foreground">
-                  <ImageOff className="mt-0.5 size-4 shrink-0" aria-hidden />
-                  <p>
-                    {d.status === 'succeeded'
-                      ? '任务已完成但未关联产出图，数据可能异常，请核对任务记录。'
-                      : '任务尚未产出图片。'}
-                  </p>
-                </div>
+                <Empty className="gap-2.5 border border-dashed py-6">
+                  <EmptyHeader>
+                    <EmptyMedia variant="icon" className="size-8">
+                      <ImageOff className="size-4" aria-hidden />
+                    </EmptyMedia>
+                    <EmptyDescription className="text-[12px]">
+                      {d.status === 'succeeded'
+                        ? '任务已完成但未关联产出图，数据可能异常，请核对任务记录。'
+                        : '任务尚未产出图片。'}
+                    </EmptyDescription>
+                  </EmptyHeader>
+                </Empty>
               )}
             </DetailSection>
 

@@ -4,8 +4,8 @@ import {
   ClearableField,
   FilterActions,
   FilterBar,
+  DateRangeField,
   SelectField,
-  TextField,
   type AppliedFilter,
   type SelectFieldOption,
 } from './components';
@@ -23,9 +23,8 @@ interface TaskFiltersProps {
   errorCode: string;
   onErrorCodeChange: (value: string) => void;
   from: string;
-  onFromChange: (value: string) => void;
   to: string;
-  onToChange: (value: string) => void;
+  onRangeChange: (range: { from: string; to: string }) => void;
   capabilityOptions: SelectFieldOption[];
   appliedChips: AppliedFilter[];
   onApply: () => void;
@@ -33,7 +32,7 @@ interface TaskFiltersProps {
 }
 
 /** 任务列表的筛选条；只维护受控输入并转发查询动作。 */
-export function TaskFilters({
+export function Filters({
   status,
   onStatusChange,
   capability,
@@ -45,9 +44,8 @@ export function TaskFilters({
   errorCode,
   onErrorCodeChange,
   from,
-  onFromChange,
   to,
-  onToChange,
+  onRangeChange,
   capabilityOptions,
   appliedChips,
   onApply,
@@ -74,14 +72,14 @@ export function TaskFilters({
         options={capabilityOptions}
       />
       {/*
-       * 用户/项目用 id 直填而非下拉：
-       * 后台用户可能有成千上万，下拉搜索反而不如粘贴 id 快
-       * （运营手上通常正有从工单/日志里复制的 id）。
+       * 用户按邮箱、项目按 id 直填而非下拉：
+       * 后台用户可能有成千上万，下拉搜索反而不如粘贴快；邮箱与表格
+       * 「用户」列展示口径一致，运营从工单里复制的也是邮箱。
        */}
       <ClearableField
-        className="w-32"
-        ariaLabel="按用户 ID 筛选"
-        placeholder="用户 ID"
+        className="w-40"
+        ariaLabel="按用户邮箱筛选"
+        placeholder="用户邮箱"
         value={owner}
         onChange={onOwnerChange}
         onEnter={onApply}
@@ -102,21 +100,12 @@ export function TaskFilters({
         onChange={onErrorCodeChange}
         onEnter={onApply}
       />
-      <TextField
-        className="w-44"
-        type="datetime-local"
-        ariaLabel="开始时间"
-        value={from}
-        onChange={onFromChange}
-        onEnter={onApply}
-      />
-      <TextField
-        className="w-44"
-        type="datetime-local"
-        ariaLabel="结束时间"
-        value={to}
-        onChange={onToChange}
-        onEnter={onApply}
+      <DateRangeField
+        className="w-56"
+        ariaLabel="按创建时间筛选"
+        from={from}
+        to={to}
+        onChange={onRangeChange}
       />
       <FilterActions>
         <ActionButton variant="default" size="sm" onClick={onApply}>

@@ -32,7 +32,7 @@ export type ModelCallFilterValues = {
   model: string;
   channelId: string;
   taskId: string;
-  userId: string;
+  userEmail: string;
   from: string;
   to: string;
 };

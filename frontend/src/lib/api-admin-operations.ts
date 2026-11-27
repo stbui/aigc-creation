@@ -24,7 +24,7 @@ export const adminTasksApi = {
       pageSize?: number;
       status?: string;
       capability?: string;
-      userId?: string;
+      email?: string;
       projectId?: string;
       errorCode?: string;
       from?: string;
@@ -48,7 +48,7 @@ export const adminTasksApi = {
     params: {
       status?: string;
       capability?: string;
-      userId?: string;
+      email?: string;
       projectId?: string;
       errorCode?: string;
       from?: string;

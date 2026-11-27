@@ -2,20 +2,14 @@ import {
   ActionButton,
   AppliedFilters,
   ClearableField,
+  DateRangeField,
   FilterActions,
   FilterBar,
   SelectField,
   type AppliedFilter,
 } from './components';
 import { STATUS_OPTIONS, TYPE_OPTIONS } from './constants';
-
-/** 筛选条上的四个下拉草稿。均未提交，点「查询」或回车才写进查询条件。 */
-export interface TicketFilterDraft {
-  status?: string;
-  type?: string;
-  priority?: string;
-  assigneeId?: string;
-}
+import type { TicketFilterDraft } from './types';
 
 const PRIORITY_OPTIONS = [
   { value: 'high', label: '高' },
@@ -28,11 +22,11 @@ const ASSIGNEE_OPTIONS = [{ value: 'unassigned', label: '仅未指派' }];
 /**
  * 工单列表的筛选条。
  *
- * 四个下拉与关键词**同一时机提交**：原先下拉是选中即 `setQuery`、关键词要按「查询」，
+ * 所有条件**同一时机提交**：原先下拉是选中即 `setQuery`、关键词要按「查询」，
  * 同一条筛选条里两种时机，而「查询」按钮实际不管那四个下拉 —— 运营按了查询，
  * 以为是它生效的。现在全部走草稿，`onApply` 一次提交。
  */
-export function TicketFilterBar({
+export function Filters({
   draft,
   onDraftChange,
   keyword,
@@ -51,6 +45,12 @@ export function TicketFilterBar({
 }) {
   return (
     <FilterBar>
+      <DateRangeField
+        from={draft.from}
+        to={draft.to}
+        onChange={({ from, to }) => onDraftChange({ from, to })}
+        className="w-60"
+      />
       <SelectField
         className="w-32"
         ariaLabel="按状态筛选"
@@ -86,6 +86,14 @@ export function TicketFilterBar({
         value={draft.assigneeId}
         onChange={(value) => onDraftChange({ assigneeId: value })}
         options={ASSIGNEE_OPTIONS}
+      />
+      <ClearableField
+        className="w-56"
+        placeholder="用户邮箱"
+        ariaLabel="用户邮箱"
+        value={draft.userEmail}
+        onChange={(value) => onDraftChange({ userEmail: value })}
+        onEnter={onApply}
       />
       <ClearableField
         className="w-56"

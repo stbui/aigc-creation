@@ -20,7 +20,12 @@
 export { cn } from '../lib/cn';
 
 /* ── 数据逻辑 ── */
-export { useAdminList, useAdminResource, useAdminUrlFilterSync, useAdminDetailParam } from '../hooks/useAdminList';
+export {
+  useAdminList,
+  useAdminResource,
+  useAdminUrlFilterSync,
+  useAdminDetailParam,
+} from '../hooks/useAdminList';
 export { useSelectionPrune } from '../hooks/useSelection';
 export { useAdminExport } from '../hooks/useAdminExport';
 export { useDiscardConfirm, useUnsavedGuard } from '../hooks/useUnsavedGuard';
@@ -45,6 +50,7 @@ export {
 } from '../lib/format';
 
 /* ── shadcn 原子件转出 ── */
+export { Alert, AlertTitle, AlertDescription } from '../components/ui/alert';
 export {
   Card,
   CardHeader,
@@ -54,11 +60,21 @@ export {
   CardDescription,
   CardContent,
 } from '../components/ui/card';
+export {
+  Empty,
+  EmptyHeader,
+  EmptyTitle,
+  EmptyDescription,
+  EmptyContent,
+  EmptyMedia,
+} from '../components/ui/empty';
 export { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 export { Badge } from '../components/ui/badge';
 export { Button } from './Button';
 export { Separator } from '../components/ui/separator';
 export { Spinner } from '../components/ui/spinner';
+/** ui 的占位条原子件。radar 自己的 `Skeleton` 是「N 行」组合件，两者名字已占，这里按用途转出。 */
+export { Skeleton as SkeletonBar } from '../components/ui/skeleton';
 export { Toggle } from '../components/ui/toggle';
 export {
   AlertDialog,
@@ -100,7 +116,15 @@ export {
 } from '../components/ui/input-group';
 
 /* ── 页面骨架与内容块 ── */
-export { RadarPage, PageHeader, Panel, StatCard, StatCards, Segmented, type StatCardItem } from './blocks';
+export {
+  RadarPage,
+  PageHeader,
+  Panel,
+  StatCard,
+  StatCards,
+  Segmented,
+  type StatCardItem,
+} from './blocks';
 export { EmptyState, ListError, StaleError } from './states';
 export { WorkQueue, WorkQueueSection } from './workQueue';
 export { AdminPage, AdminTabs } from './page';
@@ -108,21 +132,60 @@ export { SaveBar, DetailSection, BatchBar } from './layout';
 
 /* ── 展示件 ── */
 export { RadarBadge } from './Badge';
-export { StatusTag, Notice, MiniStat, Descriptions, Meter, Pagination, FilterBar, FilterActions, AppliedFilters, type AppliedFilter, type TagTone } from './feedback';
+export {
+  StatusTag,
+  Notice,
+  MiniStat,
+  Descriptions,
+  Meter,
+  Pagination,
+  FilterBar,
+  FilterActions,
+  AppliedFilters,
+  type AppliedFilter,
+  type TagTone,
+} from './feedback';
 export { ContextBanner } from './context-banner';
 export { TrendBarChart } from './chart';
 
 /* ── 表单与控制 ── */
-export { FormField, TextField, TextAreaField, NumberField, SelectField, ClearableField, type SelectFieldOption, type Tone } from './forms';
-export { SwitchField, CheckboxField, RangeField, SegmentedTabs, SegmentedGroup } from './choice-fields';
+export {
+  FormField,
+  TextField,
+  TextAreaField,
+  NumberField,
+  SelectField,
+  ClearableField,
+  type SelectFieldOption,
+  type Tone,
+} from './forms';
+export {
+  SwitchField,
+  CheckboxField,
+  RangeField,
+  SegmentedTabs,
+  SegmentedGroup,
+} from './choice-fields';
 export { ActionButton, IconButton, ToneBadge, HelpTip } from './action-bits';
 export { FilePicker, ColorField, SuggestField } from './fields';
 export { DateField, DateRangeField } from './date-fields';
-export { ExportCsvButton, RefreshButton, type ExportCsvButtonProps, type RefreshButtonProps } from './actions';
+export {
+  ExportCsvButton,
+  RefreshButton,
+  type ExportCsvButtonProps,
+  type RefreshButtonProps,
+} from './actions';
 
 /* ── 浮层 ── */
 export { Drawer, DRAWER_WIDTH, type DrawerSize } from './Drawer';
-export { ModalDialog, ConfirmDialog, RowMenu, MODAL_WIDTH, type ModalSize, type RowMenuItem } from './overlays';
+export {
+  ModalDialog,
+  ConfirmDialog,
+  RowMenu,
+  MODAL_WIDTH,
+  type ModalSize,
+  type RowMenuItem,
+} from './overlays';
 export { ConfirmAlert } from './ConfirmAlert';
 export { FormDrawer } from './formDrawer';
 export { AdminDrawer, AdminModal } from './DetailDialog';
@@ -130,4 +193,12 @@ export { SavedViewBar } from './SavedViewBar';
 
 /* ── 数据表格与占位 ── */
 export { AdminDataTable, type AdminColumn, type AdminDataTableProps } from './table';
-export { PageSkeleton, SkeletonPanel, SkeletonStats, SkeletonCards, SkeletonTabs, SkeletonBody, Skeleton } from './skeleton';
+export {
+  PageSkeleton,
+  SkeletonPanel,
+  SkeletonStats,
+  SkeletonCards,
+  SkeletonTabs,
+  SkeletonBody,
+  Skeleton,
+} from './skeleton';

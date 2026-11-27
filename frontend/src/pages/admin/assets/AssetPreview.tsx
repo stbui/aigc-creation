@@ -13,7 +13,7 @@ import {
 import { ActionButton, Button, StatusTag } from './components';
 import { formatDateTime } from './utils';
 import { useBodyScrollLock } from './hooks';
-import { BACKEND_LABEL, type AssetRow } from './constants';
+import { ASSET_STATUS_META, BACKEND_LABEL, type AssetRow } from './constants';
 import { assetLabel, fmtBytes, fmtFormat, thumbOf } from './utils';
 import type { AssetStatus } from './types';
 
@@ -176,17 +176,21 @@ export function AssetPreview({
         <header className="flex items-start gap-3 border-b border-border px-4 py-3">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="min-w-0 truncate text-base leading-6 font-semibold" title={assetLabel(asset)}>
+              <h2
+                className="min-w-0 truncate text-base leading-6 font-semibold"
+                title={assetLabel(asset)}
+              >
                 {assetLabel(asset)}
               </h2>
               <StatusTag
                 status={asset.status}
-                label={asset.status === 'visible' ? '已上架' : '已下架'}
-                tone={asset.status === 'visible' ? 'success' : 'warn'}
+                label={ASSET_STATUS_META[asset.status].label}
+                tone={ASSET_STATUS_META[asset.status].tone}
               />
             </div>
             <p className="mt-0.5 text-[12px] leading-5 text-muted-foreground">
-              {asset.kind === 'original' ? '原始上传' : '生成图'} · {formatDateTime(asset.createdAt)}
+              {asset.kind === 'original' ? '原始上传' : '生成图'} ·{' '}
+              {formatDateTime(asset.createdAt)}
             </p>
           </div>
           <ActionButton variant="ghost" size="sm" ariaLabel="关闭预览" onClick={onClose}>
@@ -197,7 +201,10 @@ export function AssetPreview({
         <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-4 py-4">
           {generation && (
             <section aria-labelledby="asset-generation-heading">
-              <h3 id="asset-generation-heading" className="mb-2 text-sm font-medium text-foreground">
+              <h3
+                id="asset-generation-heading"
+                className="mb-2 text-sm font-medium text-foreground"
+              >
                 生成信息
               </h3>
               <InfoList
@@ -290,7 +297,12 @@ export function AssetPreview({
             </ActionButton>
           )}
           {canDelete && (
-            <ActionButton variant="destructive" size="sm" icon={Trash2} onClick={() => onDelete(asset)}>
+            <ActionButton
+              variant="destructive"
+              size="sm"
+              icon={Trash2}
+              onClick={() => onDelete(asset)}
+            >
               删除
             </ActionButton>
           )}

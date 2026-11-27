@@ -94,9 +94,7 @@ export function ProjectsPanel({ onDataChanged }: { onDataChanged?: () => void })
 
   const onDeleted = (result: ProjectDeleteResult) => {
     toast.success(
-      result.movedAssets > 0
-        ? `项目已删除，${result.movedAssets} 个素材已迁移`
-        : '项目已删除',
+      result.movedAssets > 0 ? `项目已删除，${result.movedAssets} 个素材已迁移` : '项目已删除',
     );
     setDeleteTarget(null);
     onDataChanged?.();
@@ -104,78 +102,83 @@ export function ProjectsPanel({ onDataChanged }: { onDataChanged?: () => void })
     else reload();
   };
 
-  const columns = useMemo<Array<AdminColumn<AdminProject>>>(() => [
-    {
-      key: 'name',
-      title: '项目名称',
-      width: 220,
-      cellTitle: (project) => project.name,
-      render: (project) => <span className="block max-w-[220px] truncate font-medium">{project.name}</span>,
-    },
-    {
-      key: 'ownerName',
-      title: '所属用户',
-      width: 230,
-      cellTitle: (project) => project.ownerEmail,
-      render: (project) => (
-        <div className="min-w-0">
-          <div className="truncate">{project.ownerName || '未命名用户'}</div>
-          <div className="truncate text-xs text-muted-foreground">{project.ownerEmail}</div>
-        </div>
-      ),
-    },
-    {
-      key: 'assetCount',
-      title: '素材数',
-      width: 90,
-      align: 'right',
-      render: (project) => <span className="tabular-nums">{project.assetCount}</span>,
-    },
-    {
-      key: 'taskCount',
-      title: '任务数',
-      width: 90,
-      align: 'right',
-      render: (project) => <span className="tabular-nums">{project.taskCount}</span>,
-    },
-    {
-      key: 'createdAt',
-      title: '创建时间',
-      width: 170,
-      render: (project) => formatDateTime(project.createdAt),
-    },
-    {
-      key: 'ops',
-      title: '操作',
-      width: 150,
-      align: 'right',
-      fixed: 'right',
-      render: (project) => (
-        <div className="flex items-center justify-end gap-1">
-          {canWrite && (
-            <ActionButton
-              variant="ghost"
-              size="sm"
-              icon={Pencil}
-              onClick={() => openEdit(project)}
-            >
-              编辑
-            </ActionButton>
-          )}
-          {canDelete && (
-            <ActionButton
-              variant="ghost"
-              size="sm"
-              icon={Trash2}
-              onClick={() => setDeleteTarget(project)}
-            >
-              删除
-            </ActionButton>
-          )}
-        </div>
-      ),
-    },
-  ], [canDelete, canWrite]);
+  const columns = useMemo<Array<AdminColumn<AdminProject>>>(
+    () => [
+      {
+        key: 'name',
+        title: '项目名称',
+        width: 220,
+        cellTitle: (project) => project.name,
+        render: (project) => (
+          <span className="block max-w-[220px] truncate font-medium">{project.name}</span>
+        ),
+      },
+      {
+        key: 'ownerName',
+        title: '所属用户',
+        width: 230,
+        cellTitle: (project) => project.ownerEmail,
+        render: (project) => (
+          <div className="min-w-0">
+            <div className="truncate">{project.ownerName || '未命名用户'}</div>
+            <div className="truncate text-xs text-muted-foreground">{project.ownerEmail}</div>
+          </div>
+        ),
+      },
+      {
+        key: 'assetCount',
+        title: '素材数',
+        width: 90,
+        align: 'right',
+        render: (project) => <span className="tabular-nums">{project.assetCount}</span>,
+      },
+      {
+        key: 'taskCount',
+        title: '任务数',
+        width: 90,
+        align: 'right',
+        render: (project) => <span className="tabular-nums">{project.taskCount}</span>,
+      },
+      {
+        key: 'createdAt',
+        title: '创建时间',
+        width: 170,
+        render: (project) => formatDateTime(project.createdAt),
+      },
+      {
+        key: 'ops',
+        title: '操作',
+        width: 150,
+        align: 'right',
+        fixed: 'right',
+        render: (project) => (
+          <div className="flex items-center justify-end gap-1">
+            {canWrite && (
+              <ActionButton
+                variant="ghost"
+                size="sm"
+                icon={Pencil}
+                onClick={() => openEdit(project)}
+              >
+                编辑
+              </ActionButton>
+            )}
+            {canDelete && (
+              <ActionButton
+                variant="ghost"
+                size="sm"
+                icon={Trash2}
+                onClick={() => setDeleteTarget(project)}
+              >
+                删除
+              </ActionButton>
+            )}
+          </div>
+        ),
+      },
+    ],
+    [canDelete, canWrite],
+  );
 
   const emptyAction = canWrite ? (
     <ActionButton variant="default" size="sm" icon={FolderPlus} onClick={openCreate}>
@@ -197,7 +200,9 @@ export function ProjectsPanel({ onDataChanged }: { onDataChanged?: () => void })
           onEnter={applyFilters}
         />
         <FilterActions>
-          <ActionButton variant="default" onClick={applyFilters}>查询</ActionButton>
+          <ActionButton variant="default" onClick={applyFilters}>
+            查询
+          </ActionButton>
           <ActionButton
             variant="secondary"
             onClick={resetFilters}
@@ -211,11 +216,13 @@ export function ProjectsPanel({ onDataChanged }: { onDataChanged?: () => void })
       <Panel
         title="项目分类"
         note={`${data?.total ?? 0} 个项目`}
-        extra={canWrite ? (
-          <ActionButton variant="default" size="sm" icon={FolderPlus} onClick={openCreate}>
-            新建项目
-          </ActionButton>
-        ) : undefined}
+        extra={
+          canWrite ? (
+            <ActionButton variant="default" size="sm" icon={FolderPlus} onClick={openCreate}>
+              新建项目
+            </ActionButton>
+          ) : undefined
+        }
       >
         <AdminDataTable
           rows={data?.items ?? []}

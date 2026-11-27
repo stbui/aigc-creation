@@ -137,8 +137,10 @@ export const PERMISSIONS = {
   messageWrite: "message.write",
   ticketHandle: "ticket.handle",
 
-  // 工单 (B7 预留; B4 先把权限点落定, 避免角色矩阵二次迁移)
+  // 工单
   ticketRead: "ticket.read",
+  /** 物理删除工单及其回复流，不可恢复 */
+  ticketDelete: "ticket.delete",
 
   // 系统
   settingRead: "setting.read",
@@ -226,6 +228,7 @@ export const ROLE_PERMISSIONS: Record<AdminRoleCode, Permission[]> = {
     PERMISSIONS.messageWrite,
     PERMISSIONS.ticketRead,
     PERMISSIONS.ticketHandle,
+    PERMISSIONS.ticketDelete,
     PERMISSIONS.settingRead,
     PERMISSIONS.roleRead,
     PERMISSIONS.dataExport,
@@ -276,6 +279,7 @@ export const HIGH_RISK_PERMISSIONS: Permission[] = [
   PERMISSIONS.assetDelete,
   PERMISSIONS.projectDelete,
   PERMISSIONS.taskDelete,
+  PERMISSIONS.ticketDelete,
   PERMISSIONS.productDelete,
   PERMISSIONS.orderRefund,
   PERMISSIONS.orderDelete,

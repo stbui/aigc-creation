@@ -5,8 +5,9 @@
  * operator / finance），避免前端测试 import 后端包。后端角色矩阵调整时同步改这里
  * —— 判定逻辑本身不依赖具体权限点，只有这层数据会漂移。
  *
- * 2026-11-24 基线：admin = 全部 70 点；operator 37 点；finance 27 点
- * （T-054 已从 finance 撤掉 `product.price`，与 origin/main 一致）。
+ * 2026-11-27 基线：admin = 全部 72 点；operator 38 点；finance 27 点
+ * （T-054 已从 finance 撤掉 `product.price`，与 origin/main 一致；工单删除
+ * `ticket.delete` 仅 admin / operator 持有：财务不需要物理删除沟通记录）。
  *
  * `financeLegacy` 另行给出「旧授权还没清干净」的过渡态：生产库的角色权限持久化在
  * `AdminRole.permissions`，代码默认值只对 seed 生效，财务角色在角色页保存前可能仍
@@ -79,6 +80,7 @@ const ALL: string[] = [
   'message.write',
   'ticket.read',
   'ticket.handle',
+  'ticket.delete',
   'setting.read',
   'setting.write',
   'role.read',
@@ -123,6 +125,7 @@ const operator: string[] = [
   'message.write',
   'ticket.read',
   'ticket.handle',
+  'ticket.delete',
   'setting.read',
   'role.read',
   'data.export',

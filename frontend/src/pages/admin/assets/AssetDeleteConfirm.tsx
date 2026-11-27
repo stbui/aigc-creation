@@ -1,5 +1,16 @@
 import { useEffect, useState } from 'react';
-import { ActionButton, ConfirmDialog, SkeletonBody } from './components';
+import {
+  ActionButton,
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  SkeletonBody,
+} from './components';
 import { adminAssetsApi } from './api';
 import { BACKEND_LABEL, type AssetDeleteTarget } from './constants';
 import { assetLabel, fmtBytes } from './utils';
@@ -51,49 +62,57 @@ export function AssetDeleteConfirm({
     };
   }, [singleId, reloadKey]);
 
+  const impactList = [
+    '对象存储文件同步删除，不可恢复',
+    '引用该素材的任务记录会被连带清理',
+    '用户端素材库立即不可见',
+  ];
+
   return (
-    <ConfirmDialog
+    <AlertDialog
       open
-      title={target.kind === 'single' ? '删除素材' : `批量删除 ${target.count} 张素材`}
-      confirmText={target.kind === 'single' ? '确认删除' : '确认批量删除'}
-      danger
-      loading={loading}
-      onCancel={onCancel}
-      onConfirm={onConfirm}
-      description={
-        target.kind === 'single' ? (
-          <>
-            <p>
-              素材：<strong>{assetLabel(target.row)}</strong>
-            </p>
-            <p className="mt-1 text-danger-text">
-              删除会同时移除对象存储文件，且无法恢复；需要暂时隐藏请改用「下架」。
-            </p>
-          </>
-        ) : (
-          <p className="text-danger-text">
-            将永久删除当前选中的 {target.count} 张素材及其对象存储文件，无法恢复。
-            需要暂时隐藏请改用「批量下架」。
-          </p>
-        )
-      }
-      impact={[
-        '对象存储文件同步删除，不可恢复',
-        '引用该素材的任务记录会被连带清理',
-        '用户端素材库立即不可见',
-      ]}
-      extra={
-        target.kind === 'single' ? (
+      onOpenChange={(next) => {
+        if (!next && !loading) onCancel();
+      }}
+    >
+      <AlertDialogContent data-testid="admin-confirm-action">
+        <AlertDialogHeader>
+          <AlertDialogTitle>
+            {target.kind === 'single' ? '删除素材' : `批量删除 ${target.count} 张素材`}
+          </AlertDialogTitle>
+          <AlertDialogDescription asChild>
+            <div>
+              {target.kind === 'single' ? (
+                <>
+                  <p>
+                    素材：<strong>{assetLabel(target.row)}</strong>
+                  </p>
+                  <p className="mt-1 text-danger-text">
+                    删除会同时移除对象存储文件，且无法恢复；需要暂时隐藏请改用「下架」。
+                  </p>
+                </>
+              ) : (
+                <p className="text-danger-text">
+                  将永久删除当前选中的 {target.count} 张素材及其对象存储文件，无法恢复。
+                  需要暂时隐藏请改用「批量下架」。
+                </p>
+              )}
+              <ul className="mt-1.5 list-disc pl-4">
+                {impactList.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </div>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+
+        {target.kind === 'single' && (
           <div className="rounded-lg border border-border px-3 py-2">
             <div className="text-[12px] text-muted-foreground">将删除的数据</div>
             {impactError ? (
               <div className="mt-1 flex items-center gap-2 text-xs text-danger-text">
                 <span className="min-w-0 flex-1">{impactError}</span>
-                <ActionButton
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setReloadKey((n) => n + 1)}
-                >
+                <ActionButton variant="ghost" size="sm" onClick={() => setReloadKey((n) => n + 1)}>
                   重试
                 </ActionButton>
               </div>
@@ -112,8 +131,23 @@ export function AssetDeleteConfirm({
               </div>
             )}
           </div>
-        ) : undefined
-      }
-    />
+        )}
+
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={loading}>取消</AlertDialogCancel>
+          <AlertDialogAction
+            variant="destructive"
+            disabled={loading}
+            onClick={(event) => {
+              // 请求结束后再由父级关闭，避免加载期间弹框提前消失。
+              event.preventDefault();
+              onConfirm();
+            }}
+          >
+            {target.kind === 'single' ? '确认删除' : '确认批量删除'}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

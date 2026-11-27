@@ -491,7 +491,7 @@ interface AdminWorkGroup {
 
 ### 7.4 权限
 
-- 不新增权限点；沿用 `ticket.handle`、`order.refund`、`finance.reconcile`、`invoice.write`、`billing_order.resolve`、`channel.*`、`logical_model.*`。
+- 新增 `ticket.delete`（高危，仅 admin / operator 默认持有）：工单删除只对 `closed` 开放，物理删除工单与回复流，不触碰订单、积分与退款。
 - 工作台返回的 `items` 不含无权字段；`actions` 只给有权限的入口，但前端隐藏不作为安全边界。
 - 高危动作继续要求原因：退款、积分调整、账单处置、角色/设置变更。
 

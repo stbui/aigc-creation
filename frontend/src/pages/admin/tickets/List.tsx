@@ -17,7 +17,7 @@ import type { AdminTicketRow } from './types';
  * 行内只保留「处理」一个入口 —— 状态流转与回复都在详情抽屉里完成，避免在
  * 列表上误点流转动到不该动的工单。
  */
-export function TicketTable({
+export function List({
   rows,
   loading,
   error,
@@ -48,42 +48,55 @@ export function TicketTable({
 }) {
   const columns: Array<AdminColumn<AdminTicketRow>> = [
     {
+      key: 'ticketNo',
+      title: '工单号',
+      width: 140,
+      render: (row) => <code className="font-mono text-[12px] text-muted-foreground">{row.ticketNo}</code>,
+    },
+    {
       key: 'subject',
-      title: '工单 / 标题',
-      width: 280,
+      title: '标题',
+      width: 260,
       render: (row) => (
-        <div className="flex flex-col gap-0.5">
-          <Button
-            variant="link"
-            size="sm"
-            className="h-auto max-w-[260px] justify-start overflow-hidden p-0 text-radar-ink-950"
-            title={row.subject}
-            onClick={() => onOpen(row.id)}
-          >
-            {row.subject}
-          </Button>
-          <span className="text-[12px] text-muted-foreground">
-            <code className="font-mono">{row.ticketNo}</code> ·{' '}
-            {row.typeLabel || TYPE_LABELS[row.type]}
-          </span>
-        </div>
+        <Button
+          variant="link"
+          size="sm"
+          className="h-auto max-w-[240px] justify-start overflow-hidden p-0 text-radar-ink-950"
+          title={row.subject}
+          onClick={() => onOpen(row.id)}
+        >
+          {row.subject}
+        </Button>
       ),
     },
     {
-      key: 'user',
-      title: '提交人',
-      width: 180,
+      key: 'type',
+      title: '类型',
+      width: 90,
       render: (row) => (
-        <div className="flex flex-col gap-0.5">
-          <span>{row.userName || '—'}</span>
-          <Link
-            className="block max-w-[170px] truncate text-[12px] text-radar-ink-950 hover:underline"
-            title={row.userEmail}
-            to={adminUserDetailHref(row.userId)}
-          >
-            {row.userEmail}
-          </Link>
-        </div>
+        <span className="text-[12px] text-muted-foreground">
+          {row.typeLabel || TYPE_LABELS[row.type]}
+        </span>
+      ),
+    },
+    {
+      key: 'userName',
+      title: '提交人',
+      width: 120,
+      render: (row) => <span className="block truncate">{row.userName || '—'}</span>,
+    },
+    {
+      key: 'userEmail',
+      title: '邮箱',
+      width: 200,
+      render: (row) => (
+        <Link
+          className="block max-w-[190px] truncate text-[12px] text-radar-ink-950 hover:underline"
+          title={row.userEmail}
+          to={adminUserDetailHref(row.userId)}
+        >
+          {row.userEmail}
+        </Link>
       ),
     },
     {
@@ -116,14 +129,23 @@ export function TicketTable({
       ),
     },
     {
-      key: 'time',
-      title: '提交 / 更新',
-      width: 170,
+      key: 'createdAt',
+      title: '提交时间',
+      width: 160,
       render: (row) => (
-        <div className="flex flex-col gap-0.5 text-[12px] tabular-nums text-muted-foreground">
-          <span>{formatDateTime(row.createdAt)}</span>
-          <span>{formatDateTime(row.updatedAt)}</span>
-        </div>
+        <span className="text-[12px] tabular-nums text-muted-foreground">
+          {formatDateTime(row.createdAt)}
+        </span>
+      ),
+    },
+    {
+      key: 'updatedAt',
+      title: '更新时间',
+      width: 160,
+      render: (row) => (
+        <span className="text-[12px] tabular-nums text-muted-foreground">
+          {formatDateTime(row.updatedAt)}
+        </span>
       ),
     },
     {
@@ -154,7 +176,7 @@ export function TicketTable({
       loading={loading}
       error={error}
       onRetry={onRetry}
-      minWidth={1000}
+      minWidth={1530}
       emptyText={
         hasFilter
           ? '当前筛选下没有工单。清除筛选后可查看全部工单。'

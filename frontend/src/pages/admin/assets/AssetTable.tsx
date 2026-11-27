@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { ActionButton, AdminDataTable, StatusTag, type AdminColumn } from './components';
 import { formatDateTime } from './utils';
 import { AssetThumb } from './AssetThumb';
-import { BACKEND_LABEL, type AssetRow } from './constants';
+import { ASSET_STATUS_META, BACKEND_LABEL, type AssetRow } from './constants';
 import { assetLabel, fmtBytes, fmtFormat, generationLine, thumbSrc } from './utils';
 import type { AssetStatus } from './types';
 
@@ -150,12 +150,12 @@ export function AssetTable({
         key: 'status',
         title: '状态',
         width: 80,
-        // visible / hidden 不在 STATUS_META 里：素材语境下要读作「上架 / 下架」
+        // visible / hidden 不在全局 STATUS_META 里：素材语境下要读作「上架 / 下架」
         render: (row) => (
           <StatusTag
             status={row.status}
-            label={row.status === 'visible' ? '已上架' : '已下架'}
-            tone={row.status === 'visible' ? 'success' : 'warn'}
+            label={ASSET_STATUS_META[row.status].label}
+            tone={ASSET_STATUS_META[row.status].tone}
           />
         ),
       },

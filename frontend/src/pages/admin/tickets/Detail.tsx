@@ -77,7 +77,7 @@ function Message({
  * 独立详情页每次都要返回并重新定位列表位置。关闭时的未发送回复确认由页面
  * 的 `useDiscardConfirm` 提供，抽屉只负责展示与触发。
  */
-export function TicketDetailDrawer({
+export function Detail({
   open,
   detail,
   loading,
@@ -86,6 +86,7 @@ export function TicketDetailDrawer({
   busy,
   canHandle,
   canRefund,
+  canDelete,
   replyDirty,
   assignees,
   hasPrev,
@@ -100,6 +101,7 @@ export function TicketDetailDrawer({
   onAssignSelf,
   onUnassign,
   onOpenTransfer,
+  onDelete,
   onPrev,
   onNext,
 }: {
@@ -111,6 +113,7 @@ export function TicketDetailDrawer({
   busy: boolean;
   canHandle: boolean;
   canRefund: boolean;
+  canDelete: boolean;
   replyDirty: boolean;
   assignees: AdminTicketAssignee[];
   hasPrev: boolean;
@@ -125,6 +128,7 @@ export function TicketDetailDrawer({
   onAssignSelf: () => void;
   onUnassign: () => void;
   onOpenTransfer: () => void;
+  onDelete: () => void;
   onPrev: () => void;
   onNext: () => void;
 }) {
@@ -225,6 +229,7 @@ export function TicketDetailDrawer({
 
           <Descriptions
             columns={2}
+            inline
             items={[
               {
                 label: '状态',
@@ -486,6 +491,20 @@ export function TicketDetailDrawer({
               <p className="mt-2 text-[12px] text-muted-foreground">
                 关闭后用户无法继续回复，只能新建工单；如问题仍在，可重新打开接回原上下文。
               </p>
+            </DetailSection>
+          )}
+
+          {/* 删除只对已关闭工单开放：会话还在进行的工单删掉等于让用户的问题凭空消失 */}
+          {canDelete && detail.status === 'closed' && (
+            <DetailSection title="危险操作">
+              <div className="flex flex-wrap items-center gap-2">
+                <ActionButton variant="destructive" disabled={busy} onClick={onDelete}>
+                  删除工单
+                </ActionButton>
+                <span className="text-[12px] text-muted-foreground">
+                  连同全部回复一并删除，不可恢复；订单与积分不受影响。
+                </span>
+              </div>
             </DetailSection>
           )}
         </div>

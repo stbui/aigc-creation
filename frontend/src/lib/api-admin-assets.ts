@@ -1,4 +1,4 @@
-import { downloadCsv, request, toQuery } from "./api";
+import { request } from "./api";
 
 import type {
   AdminAssetListResult,
@@ -94,9 +94,6 @@ export const adminAssetsApi = {
       body: { ids, action },
     }),
 
-  /** 导出当前筛选结果 (CSV) */
-  exportCsv: (params: Record<string, string | number | undefined> = {}) =>
-    downloadCsv(`/admin/assets/export${toQuery(params)}`),
 };
 
 /** 存储后端管理 (B-62/B-63)。2026-11 起凭据支持页面编辑（加密落库） */

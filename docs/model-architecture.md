@@ -311,12 +311,17 @@ C 端目录接口：`GET /models?capability=`（可选身份，登录后按分�
 | `MODEL_PLUGIN_INSTALL_DIR` | `plugins-installed` | 后台上传插件的安装目录（可卸载） |
 | `MODEL_PROVIDER_CATALOG_URL` | 空 | 服务商目录来源 |
 | `MODEL_ACTIVE_TASK_LIMIT` | 64 | 本进程同时执行的任务数上限（1–64） |
-| `MODEL_HTTP_TIMEOUT_MS` | 120000 | 单次上游请求超时 |
-| `MODEL_MEDIA_TIMEOUT_MS` | 180000 | 媒体下载超时 |
+| `MODEL_HTTP_TIMEOUT_MS` | 120000 | 单次上游请求超时（create / poll） |
+| `MODEL_MEDIA_TIMEOUT_MS` | 180000 | 素材字节下载超时：multipart 输入图与产出图 / 视频 |
 | `MODEL_SLOT_WAIT_MS` | 60000 | 渠道并发槽等槽上限；超时即切线 / `429` |
 | `MODEL_ALLOW_PRIVATE_UPSTREAMS` / `MODEL_ALLOWED_PRIVATE_UPSTREAM_HOSTS` | false / 空 | 是否允许私网上游（本地联调才开） |
 | `MODEL_PROXY_*` | 见 env.validation | 中转的开关、体积、超时、并发 |
 | `ASSET_PUBLIC_BASE` | 空 | 参考图回传基址；留空取 `http://localhost:<PORT>` |
+
+两条超时由 `model/protocol/timeout.config.ts` 的 `readChannelTimeouts` 单点读取，
+在 `ChannelRuntimeService.prepare` 每次派发时装配进 runtime（与凭证同一口径，
+改 env 后重启即生效）；请求与素材下载各用一条预算，互不牵连。后台「测试」按钮
+走同一份配置，否则测试通过、真实任务超时，结论不可用。
 
 **生成通道没有 `GATEWAY_*`**：渠道、商品、绑定、售价全部在后台配置。零绑定 = 能力
 `unavailable`，提交直接被拦（`40005`）。

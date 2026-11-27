@@ -82,7 +82,7 @@ export function adminBillingOrderDetailHref(billingOrderId: string): string {
   return href('/admin/billing-orders', { id: billingOrderId });
 }
 
-export function adminTasksHref(filters: { userId?: string; projectId?: string }): string {
+export function adminTasksHref(filters: { email?: string; projectId?: string }): string {
   return href('/admin/tasks', filters);
 }
 

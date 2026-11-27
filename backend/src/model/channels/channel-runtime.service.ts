@@ -12,13 +12,15 @@
  */
 
 import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import type { AppConfigValues } from '../../config/env.validation';
 import { PrismaService } from '../../prisma/prisma.service';
 import { SecretCipher } from '../infra/secret-cipher';
 import { parseOutboundHeaders, type OutboundHeader } from '../infra/outbound';
 import { ProtocolRegistry } from '../protocol/registry';
 import type { ProtocolChannelRuntime } from '../protocol/executor';
 import type { ProtocolAdapter } from '../protocol/runtime';
-import { PROVIDER_HTTP_TIMEOUT_MS } from '../protocol/executor';
+import { readChannelTimeouts } from '../protocol/timeout.config';
 
 /** 渠道在派发前就不可用：请求**没有**发出去，切线是安全的 */
 export class ChannelUnavailableError extends Error {
@@ -53,6 +55,7 @@ export class ChannelRuntimeService {
     private readonly prisma: PrismaService,
     private readonly cipher: SecretCipher,
     private readonly registry: ProtocolRegistry,
+    private readonly config: ConfigService<AppConfigValues, true>,
   ) {}
 
   async prepare(channelModelId: string): Promise<ChannelExecution> {
@@ -80,6 +83,10 @@ export class ChannelRuntimeService {
       throw new ChannelUnavailableError(`协议 ${protocol || '(空)'} 尚未注册执行器`, 'protocol_missing');
     }
 
+    // 超时每次派发现读，与凭证同一口径：改 env 后重启即生效。
+    // 原先这里写死 5 分钟常量，`MODEL_HTTP_TIMEOUT_MS` / `MODEL_MEDIA_TIMEOUT_MS`
+    // 两个环境变量因此没有任何消费点。
+    const timeouts = readChannelTimeouts(this.config);
     return {
       channelId: channel.id,
       channelName: channel.name,
@@ -98,7 +105,8 @@ export class ChannelRuntimeService {
         },
         headers: this.parseHeaders(channel.headersJson),
         proxyUrl: String(channel.proxyUrl ?? '').trim() || null,
-        timeoutMs: PROVIDER_HTTP_TIMEOUT_MS,
+        timeoutMs: timeouts.requestMs,
+        mediaTimeoutMs: timeouts.mediaMs,
       },
     };
   }

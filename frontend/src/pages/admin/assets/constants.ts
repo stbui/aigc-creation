@@ -30,6 +30,17 @@ export const STATUS_OPTIONS = [
   { value: 'hidden', label: '已下架' },
 ];
 
+/**
+ * 素材上下架状态的标签语义（文案 + 色调），表格、预览与筛选芯片共用。
+ *
+ * 不进全局 `STATUS_META`：那里的 `visible/hidden` 属于别的状态机语境，素材
+ * 语境必须读作「上架 / 下架」。
+ */
+export const ASSET_STATUS_META = {
+  visible: { label: '已上架', tone: 'success' },
+  hidden: { label: '已下架', tone: 'warn' },
+} as const;
+
 /** 网格适合扫图，一页 60 张 */
 export const GRID_PAGE_SIZE = 60;
 

@@ -210,7 +210,7 @@ export function UserDetailDrawer({
             </CardHeader>
             <CardContent className="grid grid-cols-3 gap-2 px-4 pb-4">
               <Button variant="outline" size="sm" className="bg-background/80" asChild>
-                <Link to={adminTasksHref({ userId: d.id })}>任务记录</Link>
+                <Link to={adminTasksHref({ email: d.email })}>任务记录</Link>
               </Button>
               <Button variant="outline" size="sm" className="bg-background/80" asChild>
                 <Link to={adminOrderHref({ email: d.email })}>订单记录</Link>
@@ -308,7 +308,7 @@ export function UserDetailDrawer({
             email={d.email}
           />
 
-          <UserGenerationSection generation={d.generation} userId={d.id} />
+          <UserGenerationSection generation={d.generation} email={d.email} />
 
           {/* 登录记录：权限点 user.read，无权限时静默显示说明而非报错 */}
           <RecentLoginsSection userId={d.id} />

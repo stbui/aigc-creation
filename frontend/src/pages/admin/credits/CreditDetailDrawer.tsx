@@ -248,7 +248,7 @@ export function CreditDetailDrawer({
                   <Link className="text-radar-ink-950 hover:underline" to={adminOrderHref({ email: user.email })}>
                     订单记录
                   </Link>
-                  <Link className="text-radar-ink-950 hover:underline" to={adminTasksHref({ userId: user.userId })}>
+                  <Link className="text-radar-ink-950 hover:underline" to={adminTasksHref({ email: user.email })}>
                     任务记录
                   </Link>
                 </span>

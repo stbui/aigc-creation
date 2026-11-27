@@ -89,10 +89,10 @@ export function Filters({
         className="w-40"
       />
       <ClearableField
-        ariaLabel="用户 ID"
-        value={draft.userId}
-        onChange={(value) => onChange({ userId: value })}
-        placeholder="用户 ID"
+        ariaLabel="用户邮箱"
+        value={draft.userEmail}
+        onChange={(value) => onChange({ userEmail: value })}
+        placeholder="用户邮箱"
         onEnter={onApply}
         className="w-40"
       />

@@ -13,13 +13,6 @@ import { adminApiLogsApi } from './api';
 import { useAdminResource } from './hooks';
 import { adminModelCallsHref, formatDateTime, formatDuration } from './utils';
 
-const REQUEST_KIND_LABELS: Record<string, string> = {
-  create: '创建',
-  poll: '轮询',
-  task: '连通性测试',
-  proxy: '中转',
-};
-
 const STATUS_META: Record<string, { label: string; tone: TagTone }> = {
   success: { label: '成功', tone: 'success' },
   failed: { label: '失败', tone: 'danger' },
@@ -38,8 +31,8 @@ const COLUMNS: Array<AdminColumn<ApiLogView>> = [
     ),
   },
   {
-    key: 'requestKind',
-    title: '类型 / 结果',
+    key: 'result',
+    title: '结果',
     width: 140,
     render: (row) => {
       const meta: { label: string; tone: TagTone } = STATUS_META[row.status] ?? {
@@ -47,33 +40,35 @@ const COLUMNS: Array<AdminColumn<ApiLogView>> = [
         tone: 'muted',
       };
       return (
-        <div className="flex flex-col items-start gap-1 text-[12px]">
-          <span>{REQUEST_KIND_LABELS[row.requestKind] ?? (row.requestKind || '—')}</span>
-          <span className="flex items-center gap-1.5">
-            <StatusTag status={row.status} label={meta.label} tone={meta.tone} />
-            {row.statusCode > 0 && (
-              <span className="whitespace-nowrap text-muted-foreground tabular-nums">
-                HTTP {row.statusCode}
-              </span>
-            )}
-          </span>
-        </div>
+        <span className="flex items-center gap-1.5 text-[12px]">
+          <StatusTag status={row.status} label={meta.label} tone={meta.tone} />
+          {row.statusCode > 0 && (
+            <span className="whitespace-nowrap text-muted-foreground tabular-nums">
+              HTTP {row.statusCode}
+            </span>
+          )}
+        </span>
       );
     },
   },
   {
     key: 'channel',
-    title: '渠道 / 模型',
-    width: 180,
+    title: '渠道',
+    width: 140,
     render: (row) => (
-      <div className="min-w-0 text-[12px]">
-        <div className="truncate text-foreground" title={row.channelName || row.channelId}>
-          {row.channelName || row.channelId || '—'}
-        </div>
-        <div className="truncate font-mono text-muted-foreground" title={row.model}>
-          {row.model || '—'}
-        </div>
-      </div>
+      <span className="block truncate text-[12px] text-foreground" title={row.channelName || row.channelId}>
+        {row.channelName || row.channelId || '—'}
+      </span>
+    ),
+  },
+  {
+    key: 'model',
+    title: '模型',
+    width: 140,
+    render: (row) => (
+      <span className="block truncate font-mono text-[12px] text-muted-foreground" title={row.model}>
+        {row.model || '—'}
+      </span>
     ),
   },
   {
@@ -145,7 +140,7 @@ function TaskModelCallsContent({ taskId }: { taskId: string }) {
           error={data ? null : error}
           onRetry={() => void reload()}
           emptyText="该任务尚无上游调用"
-          minWidth={720}
+          minWidth={840}
         />
       </div>
     </DetailSection>

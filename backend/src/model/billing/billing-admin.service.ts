@@ -109,7 +109,7 @@ export interface ApiLogQuery {
   operation?: string;
   channelId?: string;
   taskId?: string;
-  userId?: string;
+  userEmail?: string;
   model?: string;
   billable?: string;
   from?: string;
@@ -397,7 +397,7 @@ export class BillingAdminService {
     query: ApiLogQuery,
   ): Promise<PageResult<ApiLogView> & { summary: ApiLogSummary }> {
     const { page, pageSize, skip, take } = paging(query);
-    const where = apiLogWhere(query);
+    const where = apiLogWhere(query, await this.userIdByEmail(query.userEmail));
     // summary 已经统计了同一 where 的总数，不再单独 count 一次。
     const [rows, summary] = await Promise.all([
       this.prisma.apiCallLog.findMany({
@@ -456,6 +456,23 @@ export class BillingAdminService {
       requestBytes: row.requestBytes,
       responseBytes: row.responseBytes,
     };
+  }
+
+  /**
+   * 用户邮箱 → 用户 id（`User.email` 唯一，等值查询走索引）。
+   *
+   * `ApiCallLog` 只有 `userId` 标量、没有 User 关系，按邮箱筛必须先换 id。
+   * 无匹配返回 `null`，由 `apiLogWhere` 落成恒假条件 —— 不能退化成「不筛」，
+   * 否则查一个不存在的邮箱会看到全量调用记录。
+   */
+  private async userIdByEmail(email?: string): Promise<string | null> {
+    const value = String(email ?? '').trim();
+    if (value === '') return null;
+    const user = await this.prisma.user.findUnique({
+      where: { email: value },
+      select: { id: true },
+    });
+    return user?.id ?? null;
   }
 
   /**
@@ -538,7 +555,7 @@ export class BillingAdminService {
    */
   async exportApiLogsCsv(query: ApiLogQuery): Promise<string> {
     const rows = await this.prisma.apiCallLog.findMany({
-      where: apiLogWhere(query),
+      where: apiLogWhere(query, await this.userIdByEmail(query.userEmail)),
       orderBy: { createdAt: 'desc' },
       take: CSV_EXPORT_MAX_ROWS,
       select: API_LOG_VIEW_SELECT,
@@ -802,7 +819,13 @@ async function orderWhere(
   return where;
 }
 
-function apiLogWhere(query: ApiLogQuery): Prisma.ApiCallLogWhereInput {
+/** 邮箱查无此人时的占位 userId：恒不在库里，用来把结果落成空集 */
+const NO_MATCH_USER_ID = '__no_matching_user__';
+
+function apiLogWhere(
+  query: ApiLogQuery,
+  matchedUserId?: string | null,
+): Prisma.ApiCallLogWhereInput {
   const where: Prisma.ApiCallLogWhereInput = {};
   const statuses = splitCsv(query.status);
   if (statuses.length > 0) where.status = { in: statuses };
@@ -811,7 +834,9 @@ function apiLogWhere(query: ApiLogQuery): Prisma.ApiCallLogWhereInput {
   if (query.operation?.trim()) where.operation = query.operation.trim();
   if (query.channelId?.trim()) where.channelId = query.channelId.trim();
   if (query.taskId?.trim()) where.taskId = query.taskId.trim();
-  if (query.userId?.trim()) where.userId = query.userId.trim();
+  // 按用户筛：先由调用方把邮箱换成 userId。空串是「系统调用」的 userId，
+  // 不能拿来表示「没这个人」，否则会筛出一批不属于任何用户的调用。
+  if (query.userEmail?.trim()) where.userId = matchedUserId ?? NO_MATCH_USER_ID;
   if (query.model?.trim()) where.model = query.model.trim();
   if (query.billable === '1' || query.billable === 'true') where.billable = true;
   if (query.billable === '0' || query.billable === 'false') where.billable = false;

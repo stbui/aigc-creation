@@ -23,10 +23,7 @@ export function AssetThumb({
   if (failed) {
     return (
       <span
-        className={cn(
-          'flex items-center justify-center bg-muted text-muted-foreground',
-          className,
-        )}
+        className={cn('flex items-center justify-center bg-muted text-muted-foreground', className)}
         role="img"
         aria-label={`${alt}，缩略图加载失败`}
       >

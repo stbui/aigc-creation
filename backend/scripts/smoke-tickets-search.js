@@ -1,5 +1,5 @@
 /**
- * 工单 / 全局搜索 / 批量与 CSV 导入导出冒烟测试 (B7)。
+ * 工单 / 全局搜索 / 批量与 CSV 导入 / 工单删除冒烟测试 (B7)。
  *
  * 守住的承诺:
  *   1. 工单按用户隔离 —— 别人点开我的工单是 404, 不是 403（不泄露 id 存在）
@@ -8,6 +8,7 @@
  *   4. 客服回复会认领工单并推送站内消息
  *   5. 全局搜索只对 data.search 开放, 且单字符不放大成全表扫描
  *   6. 批量启停逐条返回结果; CSV 导入按邮箱匹配并逐行报告
+ *   7. 工单删除只对已关闭工单开放, 回复随工单级联清理
  *
  * 用法（测试档, 禁止指向开发库）:
  *   NODE_ENV=test API_BASE=http://127.0.0.1:4100 node scripts/smoke-tickets-search.js
@@ -84,6 +85,7 @@ async function rawCall(method, path, token, body) {
 const NEED_PERMS = [
   'ticket.read',
   'ticket.handle',
+  'ticket.delete',
   'data.search',
   'data.export',
   'user.read',
@@ -331,13 +333,6 @@ async function ensureAdminRole() {
   );
   check('导出含 UTF-8 BOM（Excel 打开中文不乱码）', exportUsers.text.charCodeAt(0) === 0xfeff);
 
-  const exportTickets = await rawCall('GET', '/admin/tickets/export', adminToken);
-  check(
-    '工单 CSV 导出返回 text/csv',
-    exportTickets.status === 200 && exportTickets.contentType.includes('text/csv'),
-    `${exportTickets.status} ${exportTickets.contentType}`,
-  );
-
   const balanceBefore = await call('GET', '/credits/balance', t1);
   const csv = `email,delta,reason\n${u1.data?.user?.email},120,冒烟 CSV 导入\n`;
   const form = new FormData();
@@ -387,6 +382,28 @@ async function ensureAdminRole() {
     body: form,
   });
   check('普通用户不能导入积分', importForbidden.status === 403, String(importForbidden.status));
+
+  console.log('\n【删除工单】');
+  const deleteForbidden = await call('DELETE', `/admin/tickets/${ticket?.id}`, t2);
+  check('普通用户不能删除工单', deleteForbidden.status === 403, deleteForbidden.message);
+
+  // 上一步已重开为 open：未关闭的工单必须拒绝删除，先关闭再删
+  const deleteOpen = await call('DELETE', `/admin/tickets/${ticket?.id}`, adminToken);
+  check('未关闭工单不能删除', deleteOpen.status === 400, deleteOpen.message);
+
+  await call('PATCH', `/admin/tickets/${ticket?.id}`, adminToken, { status: 'closed' });
+  const deleteClosed = await call('DELETE', `/admin/tickets/${ticket?.id}`, adminToken);
+  check(
+    '已关闭工单可删除',
+    deleteClosed.status === 200 && deleteClosed.data?.deleted === true,
+    `status=${deleteClosed.status} ${deleteClosed.message}`,
+  );
+
+  const gone = await call('GET', `/admin/tickets/${ticket?.id}`, adminToken);
+  check('删除后详情返回 404', gone.status === 404, gone.message);
+
+  const leftoverReplies = await prisma.ticketReply.count({ where: { ticketId: ticket?.id } });
+  check('回复记录随工单级联清理', leftoverReplies === 0, `replies=${leftoverReplies}`);
 
   console.log('\n【清理】');
   await prisma.ticketReply.deleteMany({ where: { ticketId: { in: createdTicketIds } } });

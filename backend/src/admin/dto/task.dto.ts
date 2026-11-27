@@ -22,10 +22,11 @@ export class TaskListQueryDto extends PageQueryDto {
   @MaxLength(64)
   capability?: string;
 
+  /** 按用户邮箱筛；与表格「用户」列展示口径一致，运营可直接粘贴邮箱 */
   @IsOptional()
   @IsString()
-  @MaxLength(64)
-  userId?: string;
+  @MaxLength(254)
+  email?: string;
 
   @IsOptional()
   @IsString()

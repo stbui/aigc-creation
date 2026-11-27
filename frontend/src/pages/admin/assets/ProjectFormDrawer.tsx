@@ -86,12 +86,14 @@ export function ProjectFormDrawer({ open, editing, onClose, onSaved }: ProjectFo
       }
       return options;
     }
-    return [{
-      value: editing.ownerId,
-      label: editing.ownerName
-        ? `${editing.ownerName} · ${editing.ownerEmail}`
-        : editing.ownerEmail,
-    }];
+    return [
+      {
+        value: editing.ownerId,
+        label: editing.ownerName
+          ? `${editing.ownerName} · ${editing.ownerEmail}`
+          : editing.ownerEmail,
+      },
+    ];
   }, [editing, ownerId, selectedOwnerLabel, users]);
 
   const canSave = name.trim().length > 0 && (Boolean(editing) || Boolean(ownerId));

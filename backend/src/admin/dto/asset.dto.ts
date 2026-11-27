@@ -34,6 +34,12 @@ export class AssetListQueryDto extends PageQueryDto {
   @IsString()
   ownerId?: string;
 
+  /** 按用户邮箱筛；与素材列表「用户」列展示口径一致，运营可直接粘贴邮箱 */
+  @IsOptional()
+  @IsString()
+  @MaxLength(254)
+  email?: string;
+
   @IsOptional()
   @IsString()
   projectId?: string;

@@ -1,7 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AppError } from '../common/app.exception';
-import { CSV_EXPORT_MAX_ROWS, toCsv } from '../common/csv';
 import { runBatch } from '../common/batch';
 import { NotificationsService } from '../notifications/notifications.service';
 
@@ -77,6 +76,11 @@ export interface TicketListQuery {
   type?: string;
   priority?: string;
   assigneeId?: string;
+  /** 用户邮箱：精确匹配 */
+  userEmail?: string;
+  /** `YYYY-MM-DD`；`from` 起、`to` 含当天 */
+  from?: string;
+  to?: string;
   /** 工单号 / 标题 / 正文模糊匹配 */
   q?: string;
   limit?: number;
@@ -276,39 +280,6 @@ export class TicketsService {
       total,
       counts: Object.fromEntries(byStatus.map((r) => [r.status, r._count._all])),
     };
-  }
-
-  /**
-   * 导出工单 (CSV)。
-   *
-   * 与列表共用同一个 where 构造器: 分别写两份筛选条件时,
-   * 「列表里筛出来的」和「导出出去的」迟早不是同一批数据, 而导出通常就是
-   * 为了核对列表上看到的数字。
-   *
-   * 上限 5000 行: 再大应走数据备份, 而不是让一个同步请求跑几十秒。
-   */
-  async exportCsv(query: TicketListQuery): Promise<string> {
-    const rows = await this.prisma.ticket.findMany({
-      where: this.adminWhere(query),
-      orderBy: [{ status: 'asc' }, { createdAt: 'desc' }],
-      take: CSV_EXPORT_MAX_ROWS,
-      include: { user: { select: { email: true } } },
-    });
-    return toCsv(
-      [
-        { label: '工单号', value: (t) => t.ticketNo },
-        { label: '用户', value: (t) => t.user?.email ?? '' },
-        { label: '类型', value: (t) => TICKET_TYPE_LABELS[t.type as TicketType] ?? t.type },
-        { label: '标题', value: (t) => t.subject },
-        { label: '状态', value: (t) => TICKET_STATUS_LABELS[t.status as TicketStatus] ?? t.status },
-        { label: '优先级', value: (t) => t.priority },
-        { label: '描述', value: (t) => t.content },
-        { label: '关联订单', value: (t) => t.orderId ?? '' },
-        { label: '创建时间', value: (t) => t.createdAt },
-        { label: '解决时间', value: (t) => t.resolvedAt ?? '' },
-      ],
-      rows,
-    );
   }
 
   async adminDetail(id: string) {
@@ -566,6 +537,34 @@ export class TicketsService {
     );
   }
 
+  /**
+   * 删除工单（后台）。
+   *
+   * 只允许删除 `closed` 工单：open / processing / resolved 还挂着用户正在等的
+   * 会话，直接删掉等于让用户的问题凭空消失。先关闭再删除，把「会话已结束」
+   * 这一步留在状态机里，操作日志上也能看出是谁关的。
+   *
+   * 回复流由 `TicketReply.ticketId` 的外键级联清理；订单 / 积分 / 退款一概
+   * 不碰 —— 工单只是沟通记录，删它不应连带任何资金数据。
+   */
+  async adminRemove(id: string) {
+    const ticket = await this.prisma.ticket.findUnique({
+      where: { id },
+      select: { status: true, ticketNo: true },
+    });
+    if (!ticket) throw new AppError(40400, '工单不存在', 404);
+    if (ticket.status !== 'closed') {
+      throw new AppError(40000, '只有已关闭的工单可以删除，请先关闭工单', 400);
+    }
+
+    await this.prisma.$transaction([
+      this.prisma.ticketReply.deleteMany({ where: { ticketId: id } }),
+      this.prisma.ticket.delete({ where: { id } }),
+    ]);
+    this.logger.warn(`工单 ${ticket.ticketNo}(${id}) 被后台删除，回复记录已一并清理`);
+    return { id, ticketNo: ticket.ticketNo, deleted: true };
+  }
+
   /** 侧栏/看板用的各状态计数（与列表 counts 同源） */
   async stats() {
     const rows = await this.prisma.ticket.groupBy({ by: ['status'], _count: { _all: true } });
@@ -584,6 +583,8 @@ export class TicketsService {
   /** 后台筛选条件。列表 / 导出 / 计数共用，避免三处各写一份 */
   private adminWhere(query: TicketListQuery): Record<string, unknown> {
     const q = query.q?.trim();
+    const userEmail = query.userEmail?.trim();
+    const range = ticketCreatedRange(query.from, query.to);
     return {
       ...(query.status ? { status: query.status } : {}),
       ...(query.type ? { type: query.type } : {}),
@@ -593,6 +594,8 @@ export class TicketsService {
         : query.assigneeId
           ? { assigneeId: query.assigneeId }
           : {}),
+      ...(userEmail ? { user: { email: userEmail } } : {}),
+      ...(range ? { createdAt: range } : {}),
       ...(q
         ? {
             OR: [
@@ -642,4 +645,35 @@ export class TicketsService {
     if (withReplies) base.replies = ticket.replies ?? [];
     return base;
   }
+}
+
+/**
+ * `from` / `to` 解析为 `createdAt` 过滤条件。
+ *
+ * `to` 含当天：运营写 `2026-10-21` 想看到的是这一整天。只写日期的值补到
+ * 23:59:59.999。日期按业务时区 `+08:00` 解释，不交给 `new Date` 按服务器
+ * 本地时区猜 —— 容器通常在 UTC，猜出来会整体偏 8 小时。
+ *
+ * 非法日期直接 400：静默忽略会让导出结果与筛选条件不符且看不出来。
+ */
+function ticketCreatedRange(
+  from?: string,
+  to?: string,
+): { gte?: Date; lte?: Date } | undefined {
+  const parse = (raw: string | undefined, endOfDay: boolean): Date | undefined => {
+    if (!raw?.trim()) return undefined;
+    const value = raw.trim();
+    const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(value);
+    const date = new Date(
+      dateOnly ? `${value}T${endOfDay ? '23:59:59.999' : '00:00:00.000'}+08:00` : value,
+    );
+    if (Number.isNaN(date.getTime())) {
+      throw new AppError(40001, `日期格式非法: ${value}`, 400);
+    }
+    return date;
+  };
+  const gte = parse(from, false);
+  const lte = parse(to, true);
+  if (!gte && !lte) return undefined;
+  return { ...(gte ? { gte } : {}), ...(lte ? { lte } : {}) };
 }

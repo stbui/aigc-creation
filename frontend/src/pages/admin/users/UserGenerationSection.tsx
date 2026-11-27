@@ -20,10 +20,10 @@ function successRateClass(rate: number | null): string {
  */
 export function UserGenerationSection({
   generation,
-  userId,
+  email,
 }: {
   generation: AdminUserGeneration;
-  userId: string;
+  email: string;
 }) {
   const maxDaily = Math.max(...generation.trend.map((d) => d.total), 1);
 
@@ -198,7 +198,7 @@ export function UserGenerationSection({
         <div className="mt-2 text-right">
           <Link
             className="text-xs font-medium text-radar-ink-950 hover:underline"
-            to={adminTasksHref({ userId })}
+            to={adminTasksHref({ email })}
           >
             查看全部任务
           </Link>

@@ -1,5 +1,17 @@
 import { useEffect, useState } from 'react';
-import { ConfirmDialog, Notice, SelectField, TextField } from './components';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  Notice,
+  SelectField,
+  TextField,
+} from './components';
 import { adminAssetsApi } from './api';
 import type { AdminProject } from './types';
 
@@ -55,7 +67,9 @@ export function ProjectDeleteConfirm({ target, onCancel, onDeleted }: ProjectDel
           const next = result.items.filter((project) => project.id !== target.id);
           setCandidates(next);
           setMoveTarget((current) =>
-            current && next.some((project) => project.id === current) ? current : (next[0]?.id ?? ''),
+            current && next.some((project) => project.id === current)
+              ? current
+              : (next[0]?.id ?? ''),
           );
         })
         .catch((caught: unknown) => {
@@ -76,7 +90,12 @@ export function ProjectDeleteConfirm({ target, onCancel, onDeleted }: ProjectDel
   }, [keyword, target.assetCount, target.id, target.ownerId]);
 
   const needsMove = target.assetCount > 0;
-  const confirmDisabled = needsMove && !moveTarget;
+  const confirmDisabled = (needsMove && !moveTarget) || loading;
+  const impact = [
+    needsMove ? `${target.assetCount} 个素材将迁移到所选目标项目` : '当前项目没有素材，无需迁移',
+    `${target.taskCount} 个历史任务保留原项目归属，不会随素材迁移`,
+    `所属用户：${target.ownerEmail}`,
+  ];
 
   const remove = async () => {
     if (confirmDisabled || submitting) return;
@@ -93,29 +112,32 @@ export function ProjectDeleteConfirm({ target, onCancel, onDeleted }: ProjectDel
   };
 
   return (
-    <ConfirmDialog
+    <AlertDialog
       open
-      title={`删除项目「${target.name}」？`}
-      description="项目执行软删除，素材、任务和对象存储文件都不会被物理删除。"
-      impact={[
-        needsMove
-          ? `${target.assetCount} 个素材将迁移到所选目标项目`
-          : '当前项目没有素材，无需迁移',
-        `${target.taskCount} 个历史任务保留原项目归属，不会随素材迁移`,
-        `所属用户：${target.ownerEmail}`,
-      ]}
-      danger
-      loading={submitting}
-      confirmDisabled={confirmDisabled || loading}
-      confirmText="删除项目"
-      onCancel={onCancel}
-      onConfirm={() => void remove()}
-      extra={
-        needsMove ? (
-          <div className="flex flex-col gap-3">
-            <div className="rounded-lg border border-warn-soft bg-warn-soft/60 px-3 py-2 text-xs leading-5 text-warn-text">
-              有素材的项目不能直接删除，请选择一个同用户的未删除项目接收素材。
+      onOpenChange={(next) => {
+        if (!next && !submitting) onCancel();
+      }}
+    >
+      <AlertDialogContent data-testid="admin-confirm-action">
+        <AlertDialogHeader>
+          <AlertDialogTitle>删除项目「{target.name}」？</AlertDialogTitle>
+          <AlertDialogDescription asChild>
+            <div>
+              <p>项目执行软删除，素材、任务和对象存储文件都不会被物理删除。</p>
+              <ul className="mt-1.5 list-disc pl-4">
+                {impact.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
             </div>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+
+        {needsMove ? (
+          <div className="flex flex-col gap-3">
+            <Notice tone="warn" className="mb-0 text-xs leading-5">
+              有素材的项目不能直接删除，请选择一个同用户的未删除项目接收素材。
+            </Notice>
             <TextField
               ariaLabel="搜索迁移目标项目"
               value={keyword}
@@ -147,10 +169,25 @@ export function ProjectDeleteConfirm({ target, onCancel, onDeleted }: ProjectDel
               </p>
             )}
           </div>
-        ) : error ? (
-          <Notice tone="danger">{error}</Notice>
-        ) : undefined
-      }
-    />
+        ) : (
+          error && <Notice tone="danger">{error}</Notice>
+        )}
+
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={submitting}>取消</AlertDialogCancel>
+          <AlertDialogAction
+            variant="destructive"
+            disabled={confirmDisabled || submitting}
+            onClick={(event) => {
+              // 请求结束后再由父级关闭，避免加载期间弹框提前消失。
+              event.preventDefault();
+              void remove();
+            }}
+          >
+            删除项目
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

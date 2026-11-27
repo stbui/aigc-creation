@@ -15,7 +15,7 @@ export interface AdminApiLogQuery {
   operation?: string;
   channelId?: string;
   taskId?: string;
-  userId?: string;
+  userEmail?: string;
   model?: string;
   billable?: string;
   from?: string;

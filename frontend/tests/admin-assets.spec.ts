@@ -84,7 +84,7 @@ test.describe('素材管理', () => {
     await cells(page).first().waitFor({ state: 'visible', timeout: 20000 });
 
     await page.getByRole('checkbox', { name: /^选择 / }).first().check();
-    const bulkBar = page.getByTestId('admin-bulk-bar');
+    const bulkBar = page.getByTestId('admin-batch-bar');
     await expect(bulkBar).toBeVisible();
     await expect(bulkBar).toContainText('已选 1 张');
     await expect(bulkBar.getByRole('button', { name: '批量下架' })).toBeVisible();

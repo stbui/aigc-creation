@@ -19,6 +19,17 @@ export {
   readAdminDone,
 } from '../../../lib/admin-context-link';
 
+/**
+ * 时间条件的 chip 文案。只填一头时给出「起 / 截至」，否则用户看不出这半截
+ * 范围到底排除了哪一侧。
+ */
+export function dateChipLabel(from: string, to: string): string | null {
+  if (from && to) return `时间：${from} ~ ${to}`;
+  if (from) return `时间：${from} 起`;
+  if (to) return `时间：截至 ${to}`;
+  return null;
+}
+
 /** 状态流转动作的界面文案（与目标状态一一对应） */
 export function transitionLabel(to: TicketStatus): string {
   return to === 'processing'

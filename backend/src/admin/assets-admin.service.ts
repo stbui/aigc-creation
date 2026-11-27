@@ -2,7 +2,6 @@ import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AppError } from '../common/app.exception';
 import { runBatch } from '../common/batch';
-import { CSV_EXPORT_MAX_ROWS, toCsv } from '../common/csv';
 import { StorageService } from '../storage/storage.service';
 import { SignedUrlService } from '../common/signed-url.service';
 import { buildPage, paginate, type PageQueryInput, type PageResult } from './dto/page-query.dto';
@@ -15,6 +14,7 @@ export interface AssetListQueryInput extends PageQueryInput {
   capability?: string;
   status?: string;
   ownerId?: string;
+  email?: string;
   projectId?: string;
   backend?: StorageBackend;
   from?: Date;
@@ -314,43 +314,6 @@ export class AdminAssetsService {
   }
 
   /**
-   * 导出素材 (CSV)。
-   *
-   * sourceUrl 用 displayUrl（签名开启时带签）—— 导出的表格里如果只有
-   * 裸路径，打开就是 403，运营会以为"素材丢了"。
-   */
-  async exportCsv(query: AssetListQueryInput): Promise<string> {
-    const rows = await this.prisma.asset.findMany({
-      where: this.listWhere(query),
-      orderBy: { createdAt: 'desc' },
-      take: CSV_EXPORT_MAX_ROWS,
-      include: {
-        owner: { select: { email: true } },
-        project: { select: { name: true } },
-      },
-    });
-    return toCsv(
-      [
-        { label: '素材 ID', value: (a) => a.id },
-        { label: '类型', value: (a) => a.kind },
-        { label: '能力', value: (a) => a.capability ?? '' },
-        { label: '状态', value: (a) => a.status },
-        { label: '宽', value: (a) => a.width ?? '' },
-        { label: '高', value: (a) => a.height ?? '' },
-        { label: '格式', value: (a) => a.format },
-        { label: '大小(字节)', value: (a) => a.sizeBytes },
-        { label: '存储后端', value: (a) => a.storageBackend },
-        { label: '存储键', value: (a) => a.storageKey ?? '' },
-        { label: '用户', value: (a) => a.owner.email },
-        { label: '项目', value: (a) => a.project.name },
-        { label: '地址', value: (a) => this.signedUrl.displayUrl(a.sourceUrl) },
-        { label: '创建时间', value: (a) => a.createdAt },
-      ],
-      rows,
-    );
-  }
-
-  /**
    * 批量下架 / 恢复 / 删除（B7）。
    *
    * 与 `setStatusMany` 的区别：后者用一条 `updateMany`，快但只有总数、
@@ -374,6 +337,8 @@ export class AdminAssetsService {
     if (query.capability) where.capability = query.capability;
     if (query.status) where.status = query.status;
     if (query.ownerId) where.ownerId = query.ownerId;
+    // Email 为唯一索引，等值查询走索引；与任务页邮箱筛选同口径。
+    if (query.email) where.owner = { email: query.email };
     if (query.projectId) where.projectId = query.projectId;
     if (query.backend) where.storageBackend = query.backend;
 

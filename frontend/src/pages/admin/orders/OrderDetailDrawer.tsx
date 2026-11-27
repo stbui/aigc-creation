@@ -287,7 +287,7 @@ export function OrderDetailDrawer({
                       </Link>
                       <Link
                         className="text-[12px] text-radar-ink-950 hover:underline"
-                        to={adminTasksHref({ userId: d.userId })}
+                        to={adminTasksHref({ email: d.user.email })}
                       >
                         任务记录
                       </Link>

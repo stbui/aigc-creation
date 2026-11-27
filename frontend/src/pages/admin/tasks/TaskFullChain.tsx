@@ -1,6 +1,16 @@
 import { ExternalLink, GitBranch, ImageOff, Image as ImageIcon, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { DetailSection, StatusTag, type TagTone } from './components';
+import {
+  Alert,
+  AlertDescription,
+  DetailSection,
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  StatusTag,
+  type TagTone,
+} from './components';
 import type { AdminTaskDetail, AdminTaskRouteAttempt } from './types';
 import { TaskBillingOrders } from './TaskBillingOrders';
 import { TaskModelCalls } from './TaskModelCalls';
@@ -216,9 +226,16 @@ function RouteAttempts({ task, attempts }: { task: AdminTaskDetail; attempts: Ad
       </div>
 
       {attempts.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-border bg-muted/30 px-3 py-3 text-[12px] leading-5 text-muted-foreground">
-          该任务尚未记录线路派发。排队任务或历史任务可能没有 RouteAttempt 快照。
-        </div>
+        <Empty className="gap-4 border border-dashed py-6">
+          <EmptyHeader>
+            <EmptyMedia variant="icon" className="size-8 text-muted-foreground/70">
+              <GitBranch className="size-4" aria-hidden />
+            </EmptyMedia>
+            <EmptyDescription className="text-[12px]">
+              该任务尚未记录线路派发。排队任务或历史任务可能没有 RouteAttempt 快照。
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       ) : (
         <ol className="flex flex-col gap-2">
           {attempts.map((attempt) => (
@@ -314,28 +331,26 @@ export function TaskFullChain({
           canReadModelCalls={canReadModelCalls}
         />
 
-        <div className="flex items-start gap-2 rounded-md border border-border bg-muted/20 px-3 py-2 text-[12px] leading-5 text-muted-foreground">
-          <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-success-text" aria-hidden />
-          <span>
+        <Alert className="px-3 py-2 text-[12px] [&>svg]:mt-0.5">
+          <ShieldCheck className="text-success-text" aria-hidden />
+          <AlertDescription>
             链路事实均关联同一任务 ID。线路失败先看派发状态，资金是否已处理以账单终态为准；
             系统对账退款不会进入人工核对队列。
-          </span>
-        </div>
+          </AlertDescription>
+        </Alert>
 
         <RouteAttempts task={task} attempts={attempts} />
         <TaskBillingOrders taskId={task.id} canRead={canReadBilling} />
         <TaskModelCalls taskId={task.id} canRead={canReadModelCalls} />
 
-        <div className="flex items-start gap-2 rounded-md bg-muted/40 px-3 py-2 text-[12px] leading-5 text-muted-foreground">
+        <Alert className="px-3 py-2 text-[12px] [&>svg]:mt-0.5">
           {task.outputAsset ? (
-            <ImageIcon className="mt-0.5 size-3.5 shrink-0 text-success-text" aria-hidden />
+            <ImageIcon className="text-success-text" aria-hidden />
           ) : (
-            <ImageOff className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+            <ImageOff aria-hidden />
           )}
-          <span>
-            产出：{outputStateFor(task)}
-          </span>
-        </div>
+          <AlertDescription>产出：{outputStateFor(task)}</AlertDescription>
+        </Alert>
       </div>
     </DetailSection>
   );
