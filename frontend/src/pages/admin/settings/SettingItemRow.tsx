@@ -385,7 +385,7 @@ export function SettingItemRow({
             </span>
           )}
           {item.linkTo && (
-            <Link className="text-radar-ink-950 hover:underline" to={item.linkTo}>
+            <Link className="text-foreground hover:underline" to={item.linkTo}>
               前往配置 →
             </Link>
           )}
@@ -409,7 +409,6 @@ export function SettingItemRow({
             )}
           </div>
         )}
-      </div>
-    </div>
+      </div>    </div>
   );
 }

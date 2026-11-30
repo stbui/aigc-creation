@@ -1,9 +1,9 @@
 /**
- * 左栏礼盒插画 —— 原创内联 SVG (参考站 .auth-showcase-gift 实测 221x214)。
+ * 左栏礼盒插画 —— 原创内联 SVG (线上实拍 .auth-showcase-gift 实测 221x214)。
  *
  * 2026-11-15 从 `AuthCard` 抽出：纯展示，无 props、无状态。
- * 不引参考站位图资源, 同 ToolEmptyIllustration 的纪律。
- * 参考站原图是紫色礼盒 + 金币 + 宝石的插画, 这里用同构的矢量版本重绘。
+ * 不引线上实拍位图资源, 同 ToolEmptyIllustration 的纪律。
+ * 线上实拍原图是紫色礼盒 + 金币 + 宝石的插画, 这里用同构的矢量版本重绘。
  */
 export function LoginGiftArt() {
   return (

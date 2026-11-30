@@ -18,7 +18,7 @@ import { StateSkeleton } from './StateViews';
  * 「插画 + 标题 + 描述 (+ 流程步骤 / 来源披露)」。
  *
  * 只抽空态，**结果栏本体不抽**：各页的结果网格 class（`pk-result-grid` /
- * `tool-result-grid` 等）是参考站逐页 1:1 实拍值，强行统一会破坏复刻。
+ * `tool-result-grid` 等）是线上实拍逐页 1:1 实拍值，强行统一会破坏复刻。
  *
  * 2026-10-20: 插画改从 `illustrations.tsx` 取，解掉与 ToolShell 的循环依赖
  * （此前此处 import ToolShell，而 ToolShell 又 import 本文件）。
@@ -62,7 +62,7 @@ export function ToolEmptyState({
   );
 }
 
-/** 流程步骤条（配置参数 → 提交生成 → 查看结果），参考站结果栏空态的固定三步 */
+/** 流程步骤条（配置参数 → 提交生成 → 查看结果），线上实拍结果栏空态的固定三步 */
 export function ToolWorkflowSteps() {
   return (
     <div className="pk-workflow-steps u-font-12">

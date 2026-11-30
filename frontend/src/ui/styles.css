@@ -4,7 +4,8 @@
  * 后台的 `styles/admin.css` 只扫描 `admin-ui` / `pages/admin` / `components/admin`，
  * C 端组件不在它的 source 白名单里，因此这里单独生成 utilities。扫描范围 =
  * C 端目录 + `admin-ui/components/ui` + `admin-ui/providers`（ui 取用层组合了它们）。
- * 主题映射与后台共用 `styles/tailwind-theme.css`，本文件不再单独声明 `@theme`。
+ * Tailwind 语义映射（bg-background / text-primary / border-border 等）已不再由本仓注册，
+ * 这些类回退到 Tailwind v4 默认行为；本文件不单独声明 `@theme`。
  */
 @layer theme, base, components, utilities;
 
@@ -27,10 +28,6 @@
  */
 @source '../admin-ui/components/ui';
 @source '../admin-ui/providers';
-
-/* 主题映射与后台共用一份，见 styles/tailwind-theme.css */
-@import '../styles/tailwind-theme.css';
-
 
 @layer base {
   /*

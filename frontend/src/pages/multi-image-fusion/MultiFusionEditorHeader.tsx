@@ -4,7 +4,7 @@ import { sceneLabel } from './utils';
 import { Button } from './components';
 
 /**
- * 工作区顶栏 —— 流程第 2 步的头部（参考站 §4.1，无文字标题只有返回图标）。
+ * 工作区顶栏 —— 流程第 2 步的头部（线上实拍 §4.1，无文字标题只有返回图标）。
  *
  * 标题取场景中文名；场景值未知时原样回显，不让标题空白。
  * 返回键是 shadcn `Button`（`variant="outline" size="icon-sm"`），30x30 方块，

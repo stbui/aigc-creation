@@ -16,4 +16,4 @@ export {
   StaleError,
   TrendBarChart,
   WorkQueue,
-} from '~/admin-ui/radar';
+} from '~/admin-ui/components/admin';

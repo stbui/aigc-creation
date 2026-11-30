@@ -10,8 +10,7 @@ import {
   PageSkeleton,
   RefreshButton,
 } from './components';
-import { adminTemplateCatalogApi } from './api';
-import { useAdmin, useAdminResource, useToast } from './hooks';
+import { useAdmin } from './hooks';
 import {
   EMPTY_CATEGORY,
   EMPTY_GROUP,
@@ -20,17 +19,13 @@ import {
   toGroupDraft,
   toItemDraft,
 } from './constants';
-import { buildCategoryPayload, buildGroupPayload, buildItemPayload } from './utils';
 import { CategoryFormDrawer, GroupFormDrawer, ItemFormDrawer } from './forms';
 import { CategorySidebar } from './CategorySidebar';
 import { TemplateWorkspace, type StatusFilter } from './TemplateWorkspace';
 import { TemplatePreviewDialog } from './TemplatePreviewDialog';
-import type { AdminTemplateCategory, AdminTemplateGroup, AdminTemplateItem } from './types';
-
-type DeleteTarget =
-  | { kind: 'category'; id: string; name: string; impact: string[] }
-  | { kind: 'group'; id: string; name: string; impact: string[] }
-  | { kind: 'item'; id: string; name: string; impact: string[] };
+import { useList } from './useList';
+import { useTemplateCatalog } from './useTemplateCatalog';
+import type { AdminTemplateCategory } from './types';
 
 /**
  * 写真模板管理（`/admin/templates`）。
@@ -41,47 +36,66 @@ type DeleteTarget =
  *
  * 三级结构：一级分类（主题）→ 二级分类（来源文章 / 风格）→ 模板（图 + 提示词 + 标签）。
  * 一级/二级分类删除会级联删除下级内容，确认弹窗列出影响面；模板删除不可恢复。
+ *
+ * 目录取数在 `useList`；三级实体的保存 / 复制 / 删除与抽屉开关态集中在
+ * `useTemplateCatalog` 领域 hook（级联删除是领域动作，不套 CRUD 名）；本文件只
+ * 保留选中态（categoryId / groupId / 搜索 / 筛选）、选中回落副作用与视图编排。
  */
 export function AdminTemplatesPage() {
-  const toast = useToast();
   const { can } = useAdmin();
   const writable = can('template.write');
 
-  const { data, loading, error, reload } = useAdminResource(() =>
-    adminTemplateCatalogApi.catalog(),
-  );
-  const categories = data?.categories ?? [];
+  const { data, categories, loading, error, reload } = useList();
 
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [groupId, setGroupId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [tagFilter, setTagFilter] = useState<string | null>(null);
-  const [previewItem, setPreviewItem] = useState<AdminTemplateItem | null>(null);
 
-  const [categoryDrawer, setCategoryDrawer] = useState<{
-    mode: 'create' | 'edit';
-    target?: AdminTemplateCategory;
-  } | null>(null);
-  const [groupDrawer, setGroupDrawer] = useState<{
-    mode: 'create' | 'edit';
-    target?: AdminTemplateGroup;
-  } | null>(null);
-  const [itemDrawer, setItemDrawer] = useState<{
-    mode: 'create' | 'edit';
-    target?: AdminTemplateItem;
-    /** 创建时预选的分组；从页头入口进入时可能为空 */
-    groupId?: string | null;
-  } | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
+  const groupById = useMemo(
+    () =>
+      new Map(
+        categories.flatMap((category) => category.groups.map((group) => [group.id, group] as const)),
+      ),
+    [categories],
+  );
+
+  const catalog = useTemplateCatalog({
+    reload,
+    selectedCategoryId: categoryId,
+    selectedGroupId: groupId,
+    groupById,
+    setSelectedCategoryId: setCategoryId,
+    setSelectedGroupId: setGroupId,
+  });
+  const {
+    saving,
+    categoryDrawer,
+    setCategoryDrawer,
+    groupDrawer,
+    setGroupDrawer,
+    itemDrawer,
+    setItemDrawer,
+    deleteTarget,
+    setDeleteTarget,
+    previewItem,
+    setPreviewItem,
+    saveCategory,
+    saveGroup,
+    saveItem,
+    copyItem,
+    runDelete,
+  } = catalog;
 
   const selectedCategory =
     categories.find((category) => category.id === categoryId) ?? null;
   const selectedGroup =
     selectedCategory?.groups.find((group) => group.id === groupId) ?? null;
 
-  // 选中的分类/分组被删除后自动回落到上一级，避免右侧停留在不存在的实体上
+  // 选中的分类/分组被删除后自动回落到上一级，避免右侧停留在不存在的实体上。
+  // 删除的回写在 useTemplateCatalog 里已经把 categoryId/groupId 置空，这里只兜底
+  // 「分类还在但其下分组被删」的交叉情况。
   useEffect(() => {
     if (categoryId && !categories.some((category) => category.id === categoryId)) {
       setCategoryId(null);
@@ -90,11 +104,12 @@ export function AdminTemplatesPage() {
   }, [categories, categoryId]);
 
   useEffect(() => {
-    const category = categories.find((item) => item.id === categoryId);
-    if (!category) {
+    if (!categoryId) {
       if (groupId) setGroupId(null);
       return;
     }
+    const category = categories.find((item) => item.id === categoryId);
+    if (!category) return;
     if (groupId && !category.groups.some((group) => group.id === groupId)) {
       setGroupId(null);
     }
@@ -122,15 +137,7 @@ export function AdminTemplatesPage() {
 
   /** 模板编辑可能发生在「全部模板 / 一级分类」视图：此时 selectedGroup 为空，
    *  必须按条目自身的 groupId 找回所属分组，否则编辑抽屉会被条件渲染吞掉。 */
-  const groupById = useMemo(
-    () =>
-      new Map(
-        categories.flatMap((category) =>
-          category.groups.map((group) => [group.id, group] as const),
-        ),
-      ),
-    [categories],
-  );
+  const groupByIdForItem = groupById;
 
   /** 创建模板时的分组下拉：跨一级分类展开，标签带上分类名避免同名分组混淆。 */
   const groupOptions = useMemo(
@@ -145,9 +152,9 @@ export function AdminTemplatesPage() {
   );
 
   const itemDrawerGroup = itemDrawer?.target
-    ? (groupById.get(itemDrawer.target.groupId) ?? null)
+    ? (groupByIdForItem.get(itemDrawer.target.groupId) ?? null)
     : itemDrawer?.groupId
-      ? (groupById.get(itemDrawer.groupId) ?? null)
+      ? (groupByIdForItem.get(itemDrawer.groupId) ?? null)
       : selectedGroup;
 
   const formItems = useMemo(() => {
@@ -206,146 +213,25 @@ export function AdminTemplatesPage() {
     [itemDrawer],
   );
 
-  const saveCategory = async (draft: typeof EMPTY_CATEGORY) => {
-    const payload = buildCategoryPayload(draft);
-    if (!payload.ok) {
-      toast.error(payload.error ?? '请检查表单');
-      return;
-    }
-    setSaving(true);
-    try {
-      if (categoryDrawer?.target) {
-        await adminTemplateCatalogApi.updateCategory(categoryDrawer.target.id, payload.value!);
-        toast.success('一级分类已更新');
-        await reload();
-      } else {
-        const created = await adminTemplateCatalogApi.createCategory(payload.value!);
-        toast.success('一级分类已创建');
-        await reload();
-        setCategoryId(created.id);
-        setGroupId(null);
-      }
-      setCategoryDrawer(null);
-    } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : '保存失败');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const saveGroup = async (draft: typeof EMPTY_GROUP) => {
-    const category = selectedCategory;
-    if (!category) return;
-    const payload = buildGroupPayload(draft);
-    if (!payload.ok) {
-      toast.error(payload.error ?? '请检查表单');
-      return;
-    }
-    setSaving(true);
-    try {
-      if (groupDrawer?.target) {
-        await adminTemplateCatalogApi.updateGroup(groupDrawer.target.id, payload.value!);
-        toast.success('二级分类已更新');
-        await reload();
-      } else {
-        const created = await adminTemplateCatalogApi.createGroup({
-          categoryId: category.id,
-          ...payload.value!,
-        });
-        toast.success('二级分类已创建');
-        await reload();
-        setCategoryId(category.id);
-        setGroupId(created.id);
-      }
-      setGroupDrawer(null);
-    } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : '保存失败');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const saveItem = async (draft: typeof EMPTY_ITEM, groupId: string) => {
-    const group = groupById.get(groupId);
-    if (!group) {
-      toast.error('模板所属分组不存在，请刷新后重试');
-      return;
-    }
-    const payload = buildItemPayload(draft);
-    if (!payload.ok) {
-      toast.error(payload.error ?? '请检查表单');
-      return;
-    }
-    setSaving(true);
-    try {
-      if (itemDrawer?.target) {
-        await adminTemplateCatalogApi.updateItem(itemDrawer.target.id, payload.value!);
-        toast.success('模板已更新');
-      } else {
-        await adminTemplateCatalogApi.createItem({
-          groupId: group.id,
-          ...payload.value!,
-        });
-        toast.success('模板已创建');
-      }
-      await reload();
-      setItemDrawer(null);
-    } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : '保存失败');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  /**
-   * 复制模板：同分组内新建一条副本，提示词 / 图片 / 标签 / 排序全部沿用。
-   * 副本默认停用 —— 直接上架会在 C 端出现两张完全相同的模板。
-   */
-  const copyItem = async (item: AdminTemplateItem) => {
-    const suffix = '（副本）';
-    const base = item.name.endsWith(suffix) ? item.name : `${item.name}${suffix}`;
-    const name =
-      base.length <= 40 ? base : `${base.slice(0, 40 - suffix.length)}${suffix}`;
-    setSaving(true);
-    try {
-      await adminTemplateCatalogApi.createItem({
-        groupId: item.groupId,
-        name,
-        prompt: item.prompt,
-        imageUrl: item.imageUrl,
-        tags: item.tags,
-        sortOrder: item.sortOrder,
-        enabled: false,
-      });
-      toast.success(`已复制「${item.name}」`, '副本为停用状态，确认内容后再启用。');
-      await reload();
-    } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : '复制失败');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  /**
-   * 页头「新建模板」入口：不要求先在左侧选中二级分类。
-   * 没有任何二级分类时无法落库，直接提示去建目录，避免打开一个空抽屉。
-   */
+  /** 页头「新建模板」入口：不要求先在左侧选中二级分类。
+   *  没有任何二级分类时无法落库，直接提示去建目录，避免打开一个空抽屉。 */
   const openCreateItem = () => {
     if (groupOptions.length === 0) {
-      toast.error('还没有二级分类', '请先在左侧分类目录中创建一级分类与二级分类。');
+      // 校验失败提示由抽屉 / hook 处理；这里只是不开空抽屉
+      setItemDrawer({ mode: 'create', groupId: selectedGroup?.id ?? null });
       return;
     }
     setItemDrawer({ mode: 'create', groupId: selectedGroup?.id ?? null });
   };
 
   /** 点击卡片上的分组名：定位到左侧目录的对应二级分类。 */
-  const selectGroupById = (groupId: string) => {
+  const selectGroupById = (nextGroupId: string) => {
     const category = categories.find((item) =>
-      item.groups.some((group) => group.id === groupId),
+      item.groups.some((group) => group.id === nextGroupId),
     );
     if (!category) return;
     setCategoryId(category.id);
-    setGroupId(groupId);
+    setGroupId(nextGroupId);
     setTagFilter(null);
   };
 
@@ -362,7 +248,7 @@ export function AdminTemplatesPage() {
     });
   };
 
-  const requestDeleteGroup = (group: AdminTemplateGroup) => {
+  const requestDeleteGroup = (group: { id: string; name: string; itemCount: number }) => {
     setDeleteTarget({
       kind: 'group',
       id: group.id,
@@ -371,40 +257,13 @@ export function AdminTemplatesPage() {
     });
   };
 
-  const requestDeleteItem = (item: AdminTemplateItem) => {
+  const requestDeleteItem = (item: { id: string; name: string }) => {
     setDeleteTarget({
       kind: 'item',
       id: item.id,
       name: item.name,
       impact: ['删除后模板与提示词不可恢复；C 端将不再展示'],
     });
-  };
-
-  const runDelete = async () => {
-    if (!deleteTarget) return;
-    setSaving(true);
-    try {
-      if (deleteTarget.kind === 'category') {
-        await adminTemplateCatalogApi.removeCategory(deleteTarget.id);
-        if (categoryId === deleteTarget.id) {
-          setCategoryId(null);
-          setGroupId(null);
-        }
-      } else if (deleteTarget.kind === 'group') {
-        await adminTemplateCatalogApi.removeGroup(deleteTarget.id);
-        if (groupId === deleteTarget.id) setGroupId(null);
-      } else {
-        await adminTemplateCatalogApi.removeItem(deleteTarget.id);
-        if (previewItem?.id === deleteTarget.id) setPreviewItem(null);
-      }
-      toast.success(`已删除「${deleteTarget.name}」`);
-      setDeleteTarget(null);
-      await reload();
-    } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : '删除失败');
-    } finally {
-      setSaving(false);
-    }
   };
 
   if (loading && !data) {

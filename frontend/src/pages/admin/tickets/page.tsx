@@ -1,10 +1,10 @@
-import { AdminPage, ConfirmDialog, Panel, SavedViewBar, StaleError } from './components';
+import { AdminPage, ConfirmDialog, Panel, RefreshButton, SavedViewBar, StaleError } from './components';
 import { useAdmin } from './hooks';
-import { Filters } from './Filters';
-import { List } from './List';
-import { Detail } from './Detail';
+import { FiltersView } from './FiltersView';
+import { ListView } from './ListView';
+import { ShowView } from './ShowView';
 import { TicketTransferDialog } from './TicketTransferDialog';
-import { useFilters } from './useFilters';
+import { useList } from './useList';
 import { useTicketActions } from './useTicketActions';
 
 /**
@@ -29,12 +29,13 @@ import { useTicketActions } from './useTicketActions';
  *
  * ## 模块划分
  *
- * 筛选 / URL 同步在 `useFilters`，详情与写操作在 `useTicketActions`；
- * 本文件只做编排与布局。
+ * 筛选 / URL 同步在 `useList`，详情与写操作在 `useTicketActions`；
+ * 本文件只做编排与布局。状态机动作（领取 / 流转 / 指派 / 回复 / 删除）是领域
+ * 动作而非字段 CRUD，故保留领域名 hook，不套 `useUpdate`。
  */
 export function AdminTicketsPage() {
   const { can } = useAdmin();
-  const filters = useFilters();
+  const filters = useList();
   const actions = useTicketActions({
     reload: filters.reload,
     items: filters.data?.items ?? [],
@@ -44,11 +45,12 @@ export function AdminTicketsPage() {
     <AdminPage
       title="工单处理"
       description="用户提交的问题、投诉与咨询集中在这里。关联订单与素材只读展示，退款与积分补偿请回订单模块执行。"
+      actions={<RefreshButton loading={filters.loading} onRefresh={() => void filters.reload()} />}
     >
       {/* 刷新失败但手上还有上一次的数据：只挂提示，不把整个列表藏起来 */}
       {filters.error && filters.data && <StaleError error={filters.error} onRetry={filters.reload} />}
 
-      <Filters
+      <FiltersView
         draft={filters.draft}
         onDraftChange={filters.patchDraft}
         keyword={filters.keyword}
@@ -67,7 +69,7 @@ export function AdminTicketsPage() {
       />
 
       <Panel title="工单列表" note="按日期、状态、类型、优先级、用户邮箱与关键词筛选">
-        <List
+        <ListView
           rows={filters.data?.items ?? []}
           loading={filters.loading}
           error={filters.error}
@@ -84,7 +86,7 @@ export function AdminTicketsPage() {
         />
       </Panel>
 
-      <Detail
+      <ShowView
         open={actions.detailId !== null}
         detail={actions.detail}
         loading={actions.detailLoading}

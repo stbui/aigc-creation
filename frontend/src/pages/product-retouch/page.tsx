@@ -15,7 +15,7 @@ import { useToolTask } from './hooks';
 import { retouchPayload } from './utils';
 
 /**
- * 产品精修 —— 1:1 复刻参考站 https://ijihua.cn/product-retouch。
+ * 产品精修 —— 1:1 复刻线上实拍 线上实拍
  *
  * 实拍结构 (product-retouch-page):
  *   上传卡: * 上传图片
@@ -26,7 +26,7 @@ import { retouchPayload } from './utils';
  *   提交: 立即生成 (消耗价由后端下发); 描述: 商品图去瑕疵，提高清晰度
  *
  * 诚实披露: enhance 只走真实图像模型；本地不执行亮度/锐化等像素处理，也不会在
- * 无模型通道时伪造精修结果。6 个模式映射的参考站模板码只留在任务参数快照里
+ * 无模型通道时伪造精修结果。6 个模式映射的线上实拍模板码只留在任务参数快照里
  * （上游是服务端模板 ID，本地没有模板系统），实际提示词由后端按 mode 生成
  * 6 条差异化画面要求；比例 / 画质走协议字段，不写进提示词。
  */

@@ -1,13 +1,12 @@
 import { useMemo, useState } from 'react';
 import { adminSettingsApi } from './api';
-import { HIDDEN_SETTING_GROUP_KEYS } from './constants';
 import { useAdminResource, useToast, useUnsavedGuard } from './hooks';
 import type { AdminSettingValue, SettingChange } from './types';
 import {
   UPLOAD_LIMITS_CHANGED_EVENT,
   displayValue,
   effectForSetting,
-  isSettingsTabKey,
+  isSettingSectionKey,
 } from './utils';
 
 /**
@@ -15,7 +14,7 @@ import {
  *
  * 草稿（`draft`）与「恢复默认」（`clears`）是两套独立意图，同一 key 不能同时存在：
  * 改值要清掉该 key 的待恢复标记，恢复默认要从草稿里删掉它。`changedKeys` 是两者
- * 的并集，也是未保存守卫、页签角标与保存确认的唯一口径。
+ * 的并集，也是未保存守卫、分区角标与保存确认的唯一口径。
  */
 export function useSettingsDraft() {
   const toast = useToast();
@@ -26,14 +25,9 @@ export function useSettingsDraft() {
 
   const { data: settings, loading, error, reload } = useAdminResource(() => adminSettingsApi.read());
 
+  // 只取本页平铺的三个分区；其余配置域（支付、退款、邮箱、保留期）各有独立工作台。
   const visibleGroups = useMemo(
-    () =>
-      settings?.groups.filter(
-        (group) =>
-          isSettingsTabKey(group.key) &&
-          group.key !== 'security' &&
-          !HIDDEN_SETTING_GROUP_KEYS.has(group.key),
-      ) ?? [],
+    () => settings?.groups.filter((group) => isSettingSectionKey(group.key)) ?? [],
     [settings],
   );
 

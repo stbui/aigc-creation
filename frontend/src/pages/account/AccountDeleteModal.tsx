@@ -53,7 +53,7 @@ export function AccountDeleteModal({
           <DialogTitle>确认注销账号</DialogTitle>
         </DialogHeader>
         <div className="flex flex-col gap-3">
-          <Alert className="border-warn-border bg-warn-soft text-warn-text">
+          <Alert variant="destructive">
             <AlertTitle>此操作不可撤销</AlertTitle>
             <AlertDescription>
               {previewLoading

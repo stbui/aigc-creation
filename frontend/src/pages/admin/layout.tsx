@@ -113,12 +113,16 @@ export function AdminLayout() {
               <Route path="users" element={<AdminUsersPage />} />
               <Route path="roles" element={<AdminRolesPage />} />
               <Route path="email" element={<AdminEmailPage />} />
-              {/* 系统设置只接受四个显式页签路由；其他设置路径按未知页面处理。 */}
-              <Route path="settings" element={<Navigate to="/admin/settings/generate" replace />} />
-              <Route path="settings/generate" element={<AdminSettingsPage group="generate" />} />
-              <Route path="settings/upload" element={<AdminSettingsPage group="upload" />} />
-              <Route path="settings/backup" element={<AdminSettingsPage group="backup" />} />
-              <Route path="settings/security" element={<AdminSettingsPage group="security" />} />
+              {/*
+               * 系统设置单页平铺，不再分页签。旧页签深链（generate / upload / backup /
+               * security）保留为重定向，书签与外部链接不落 404；路由表本身不变，
+               * `adminRouteAccess` 仍按「系统设置」菜单项的 setting.read 判定。
+               */}
+              <Route path="settings" element={<AdminSettingsPage />} />
+              <Route path="settings/generate" element={<Navigate to="/admin/settings" replace />} />
+              <Route path="settings/upload" element={<Navigate to="/admin/settings" replace />} />
+              <Route path="settings/backup" element={<Navigate to="/admin/settings" replace />} />
+              <Route path="settings/security" element={<Navigate to="/admin/settings" replace />} />
               {/*
                * 系统信息已拆为独立页。旧地址重定向到 /admin/performance。它仍作为
                * /admin/settings 的子路径命中「系统设置」菜单项，守卫照常按 setting.read 判定。

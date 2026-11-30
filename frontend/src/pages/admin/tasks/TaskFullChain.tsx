@@ -217,7 +217,7 @@ function RouteAttempts({ task, attempts }: { task: AdminTaskDetail; attempts: Ad
           </span>
         </div>
         <Link
-          className="inline-flex items-center gap-1 text-[12px] text-radar-ink-950 hover:underline"
+          className="inline-flex items-center gap-1 text-[12px] text-foreground hover:underline"
           to={adminModelCallsHref({ taskId: task.id })}
         >
           查看全部模型调用
@@ -331,7 +331,7 @@ export function TaskFullChain({
           canReadModelCalls={canReadModelCalls}
         />
 
-        <Alert className="px-3 py-2 text-[12px] [&>svg]:mt-0.5">
+        <Alert>
           <ShieldCheck className="text-success-text" aria-hidden />
           <AlertDescription>
             链路事实均关联同一任务 ID。线路失败先看派发状态，资金是否已处理以账单终态为准；
@@ -343,7 +343,7 @@ export function TaskFullChain({
         <TaskBillingOrders taskId={task.id} canRead={canReadBilling} />
         <TaskModelCalls taskId={task.id} canRead={canReadModelCalls} />
 
-        <Alert className="px-3 py-2 text-[12px] [&>svg]:mt-0.5">
+        <Alert>
           {task.outputAsset ? (
             <ImageIcon className="text-success-text" aria-hidden />
           ) : (

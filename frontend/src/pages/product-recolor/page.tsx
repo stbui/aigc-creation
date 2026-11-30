@@ -22,7 +22,7 @@ import {
 import { useApp } from '../../ui';
 
 /**
- * 商品换色 —— 1:1 复刻参考站 https://ijihua.cn/product-recolor。
+ * 商品换色 —— 1:1 复刻线上实拍 线上实拍
  *
  * 实拍结构 (product-recolor-page):
  *   上传卡: * 上传图片
@@ -36,7 +36,7 @@ import { useApp } from '../../ui';
  * 诚实披露: recolor 由真实图像模型完成换色，要求保持材质、高光与阴影。
  */
 
-/** 默认选白色 —— 色板第一项，与参考站一致 */
+/** 默认选白色 —— 色板第一项，与线上实拍一致 */
 const DEFAULT_COLOR = RECOLOR_COLOR_SWATCHES[0].value;
 
 export function ProductRecolorPage() {

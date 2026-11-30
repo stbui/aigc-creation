@@ -43,7 +43,7 @@ export { useAuth } from '../../context/AuthContext';
 export { notifyCreditsChanged } from '../../context/CreditsContext';
 
 /**
- * 包含模块的多选状态 (上限 {@link MAX_SECTIONS}, 与参考站「已选 N/10」一致)。
+ * 包含模块的多选状态 (上限 {@link MAX_SECTIONS}, 与线上实拍「已选 N/10」一致)。
  *
  * `toggle` 必须是稳定引用: 模块卡片是 memo 组件, 回调每次重建会让它跟着
  * 页面一起重渲染。顺序按模块固定顺序归一化, 不按点击先后重排。

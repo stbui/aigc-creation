@@ -1,13 +1,13 @@
 import { useRef, useState } from 'react';
 import { useAdmin, useToast } from './hooks';
 import { adminUsersApi } from './api';
-import { BATCH_DELETE_CONFIRM } from './components';
 import type { UserCardAction } from './UserCard';
+import { useDelete } from './useDelete';
+import { useDeleteMany } from './useDeleteMany';
 import type {
   AdminPasswordReset,
   AdminUserRole,
   AdminUserRow,
-  DeleteUserTarget,
 } from './types';
 
 interface Options {
@@ -30,11 +30,8 @@ export function useUserActions({ reload, onChanged, onDeleted, onBatchDeleted }:
   const { can, me } = useAdmin();
   const [statusTarget, setStatusTarget] = useState<AdminUserRow | null>(null);
   const [roleTarget, setRoleTarget] = useState<AdminUserRow | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<DeleteUserTarget | null>(null);
-  const [batchDeleteTarget, setBatchDeleteTarget] = useState<AdminUserRow[] | null>(
-    null,
-  );
   const [logoutTarget, setLogoutTarget] = useState<AdminUserRow | null>(null);
+  const [passwordTarget, setPasswordTarget] = useState<AdminUserRow | null>(null);
   const [tempPassword, setTempPassword] = useState<AdminPasswordReset | null>(
     null,
   );
@@ -112,50 +109,19 @@ export function useUserActions({ reload, onChanged, onDeleted, onBatchDeleted }:
     }, '批量操作失败');
   };
 
-  const confirmDelete = async () => {
-    if (!deleteTarget) return;
-    await run(async () => {
-      await adminUsersApi.remove(deleteTarget.id, false);
-      setDeleteTarget(null);
-      onDeleted();
-      refresh();
-      toast.success('用户已注销，资金记录已匿名保留');
-    }, '删除失败');
-  };
+  // 删除（单条 / 批量）拆成 scheme 名 hook（useDelete / useDeleteMany），但注入同
+  // 一写操作执行器 `run` 与 `refresh` —— 删除是资金相关高危动作，必须与启停 / 改
+  // 角色共用同一把互斥锁，连点或跨动作不会并发落库。目标状态由这两个 hook 持有。
+  const singleDelete = useDelete({ onDeleted, run, refresh });
+  const batchDelete = useDeleteMany({ onBatchDeleted, run, refresh });
 
-  /**
-   * 批量注销：确认弹框只负责摊开影响面与收集意图，不再要求键入确认词；
-   * 真正的拦截在服务端（确认词、权限、上限 20 条、逐条规则），这里按成功/失败数回显，不吞失败明细。
-   */
-  const openBatchDelete = (rows: AdminUserRow[]) => {
-    if (rows.length === 0) return;
-    setBatchDeleteTarget(rows);
-  };
-
-  const confirmBatchDelete = async () => {
-    if (!batchDeleteTarget || batchDeleteTarget.length === 0) return;
-    const ids = batchDeleteTarget.map((row) => row.id);
-    await run(async () => {
-      const summary = await adminUsersApi.batch(ids, 'delete', BATCH_DELETE_CONFIRM);
-      setBatchDeleteTarget(null);
-      onBatchDeleted();
-      refresh();
-      if (summary.failed > 0) {
-        const first = summary.results.find((item) => !item.ok)?.message;
-        toast.error(
-          `批量注销完成：成功 ${summary.succeeded} 个，失败 ${summary.failed} 个${first ? `（${first}）` : ''}`,
-        );
-      } else {
-        toast.success(
-          `已注销 ${summary.succeeded} 个账号，资金记录已匿名保留`,
-        );
-      }
-    }, '批量注销失败');
-  };
-
-  const resetPassword = async (target: AdminUserRow) => {
+  /** 重置密码是生成一次性凭证的高危动作：先确认，再请求，成功后才展示临时密码。 */
+  const confirmResetPassword = async () => {
+    if (!passwordTarget) return;
+    const target = passwordTarget;
     await run(async () => {
       const result = await adminUsersApi.resetPassword(target.id);
+      setPasswordTarget(null);
       setTempPassword(result);
       refresh();
     }, '重置密码失败');
@@ -195,7 +161,7 @@ export function useUserActions({ reload, onChanged, onDeleted, onBatchDeleted }:
           key: 'password',
           label: '重置密码',
           disabled: busy,
-          onSelect: () => void resetPassword(row),
+          onSelect: () => setPasswordTarget(row),
         }
         : null,
       can('user.delete') && mutable && !isSelf
@@ -204,7 +170,7 @@ export function useUserActions({ reload, onChanged, onDeleted, onBatchDeleted }:
           label: '删除用户',
           danger: true,
           disabled: busy,
-          onSelect: () => setDeleteTarget(row),
+          onSelect: () => singleDelete.openDelete(row),
         }
         : null,
     ];
@@ -214,27 +180,29 @@ export function useUserActions({ reload, onChanged, onDeleted, onBatchDeleted }:
   return {
     statusTarget,
     roleTarget,
-    deleteTarget,
-    batchDeleteTarget,
+    deleteTarget: singleDelete.deleteTarget,
+    batchDeleteTarget: batchDelete.batchDeleteTarget,
     logoutTarget,
+    passwordTarget,
     tempPassword,
     busy,
     rowActions,
     updateStatus,
     updateRole,
-    confirmDelete,
+    confirmDelete: singleDelete.confirmDelete,
     confirmLogout,
-    resetPassword,
+    confirmResetPassword,
     batchStatus,
-    openBatchDelete,
+    openBatchDelete: batchDelete.openBatchDelete,
     /** 详情抽屉的删除入口：只有 id/email 也能驱动同一个确认弹框与写锁 */
-    openDelete: (target: DeleteUserTarget) => setDeleteTarget(target),
-    confirmBatchDelete,
+    openDelete: singleDelete.openDelete,
+    confirmBatchDelete: batchDelete.confirmBatchDelete,
     closeStatus: () => setStatusTarget(null),
     closeRole: () => setRoleTarget(null),
-    closeDelete: () => setDeleteTarget(null),
-    closeBatchDelete: () => setBatchDeleteTarget(null),
+    closeDelete: singleDelete.closeDelete,
+    closeBatchDelete: batchDelete.closeBatchDelete,
     closeLogout: () => setLogoutTarget(null),
+    closePassword: () => setPasswordTarget(null),
     closeTempPassword: () => setTempPassword(null),
   };
 }

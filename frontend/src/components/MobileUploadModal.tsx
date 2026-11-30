@@ -20,7 +20,7 @@ import {
  * 手机上传二维码弹窗
  * `mobile-upload-modal` 弹窗。
  *
- * ## 参考站实拍数值 (2026-10-20 取证: 线上样式表 index-glaqVozH.css)
+ * ## 线上实拍实拍数值 (2026-10-20 取证: 线上样式表 index-glaqVozH.css)
  *
  *   backdrop   inset 0, 背景 #14122180, grid 居中, padding 20
  *   modal      宽 min(440px, 100vw-40px), 圆角 20, 白底, 阴影 0 24px 80px #1c163b3d
@@ -55,7 +55,7 @@ export interface MobileUploadModalProps {
   /**
    * 手机端收到图片后回调。
    *
-   * ⚠️ 参考站支持一次多张, 故这里传**数组**且**顺序即构图顺序** ——
+   * ⚠️ 线上实拍支持一次多张, 故这里传**数组**且**顺序即构图顺序** ——
    * 电脑端按此顺序把图片放进参考图位。
    */
   onReceived: (assets: MobileUploadAsset[]) => void;

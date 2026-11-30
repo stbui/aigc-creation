@@ -1,6 +1,5 @@
-import { AlertTriangle, Trash2 } from 'lucide-react';
 import type { ReactElement, ReactNode } from 'react';
-import { ConfirmAlert } from '~/admin-ui/radar';
+import { ConfirmAlert } from '~/admin-ui/components/admin';
 
 /**
  * 用户注销（删除）确认的统一壳 —— 单个删除与批量删除共用。
@@ -17,7 +16,7 @@ import { ConfirmAlert } from '~/admin-ui/radar';
  *   后由父级清空 target 才关闭，避免加载态闪退；
  * - `confirmDisabled` 交给调用方（影响面未加载 / 超过单次上限）。
  *
- * 视觉层由 `ConfirmAlert` 统一：12px 圆角、1px 细线、零阴影、15px 标题。
+ * 视觉层由 `ConfirmAlert` 统一：标准 `Alert` + `AlertDialog` 原子件，无自定义样式。
  */
 export function DeleteUsersConfirmDialog({
   testId,
@@ -32,9 +31,7 @@ export function DeleteUsersConfirmDialog({
 }: {
   testId: string;
   title: ReactNode;
-  /** `AlertDialogDescription` 用 asChild，必须是单个元素 */
   description: ReactElement;
-  /** 影响面区域：由调用方各自组装，壳只负责限高与滚动 */
   children: ReactNode;
   confirmText: string;
   loading?: boolean;
@@ -47,10 +44,7 @@ export function DeleteUsersConfirmDialog({
       testId={testId}
       title={title}
       description={description}
-      icon={AlertTriangle}
-      confirmIcon={Trash2}
       body={children}
-      bodyScroll
       confirmText={confirmText}
       loading={loading}
       confirmDisabled={confirmDisabled}

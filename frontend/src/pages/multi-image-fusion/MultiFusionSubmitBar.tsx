@@ -2,7 +2,7 @@ import { MultiFusionOutputSettings } from './MultiFusionOutputSettings';
 import { Button, Alert, AlertDescription, Spinner } from './components';
 
 /**
- * 提交区（参考站 §5.13 的 sticky 白底容器）。
+ * 提交区（线上实拍 §5.13 的 sticky 白底容器）。
  *
  * 2026-11-21 由同时挂 `image-tool-submit-area`（共享 CSS 覆盖游戏）改为
  * shadcn 结构：容器用 `sticky bottom-0` + 卡片底，禁止原因用 `Alert`，
@@ -76,7 +76,7 @@ export function MultiFusionSubmitBar({
 
       {blockedReason && (
         <Alert variant="destructive">
-          <AlertDescription className="text-xs">{blockedReason}</AlertDescription>
+          <AlertDescription>{blockedReason}</AlertDescription>
         </Alert>
       )}
     </div>

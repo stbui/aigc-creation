@@ -72,7 +72,7 @@ export function EmailEvents({
               aria-labelledby={`email-event-${group.title}`}
             >
               <div className="flex items-start gap-3 border-b border-border bg-muted/20 px-4 py-3">
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-radar-ink-100 text-radar-ink-950">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-foreground">
                   <GroupIcon className="size-4" aria-hidden />
                 </span>
                 <div className="min-w-0 flex-1">

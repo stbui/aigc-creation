@@ -23,7 +23,7 @@ import { LocalRedrawStage } from './LocalRedrawStage';
 import { LocalRedrawUploadPreview } from './LocalRedrawUploadPreview';
 
 /**
- * 局部重绘 —— 1:1 复刻参考站 https://ijihua.cn/local-redraw。
+ * 局部重绘 —— 1:1 复刻线上实拍 线上实拍
  *
  * ## 画布交互 (2026-10-25 重构)
  *
@@ -54,7 +54,7 @@ import { LocalRedrawUploadPreview } from './LocalRedrawUploadPreview';
 /**
  * 页面根栅格（挂在 ToolShell 根节点，不额外包一层 div）。
  *
- * 参考站三栏：输入 432 / 画布自适应（中栏有 560 的下限）/ 历史 192；
+ * 线上实拍三栏：输入 432 / 画布自适应（中栏有 560 的下限）/ 历史 192；
  * 收起历史时宽屏仍保留第三列，只隐藏列表，≤1200 才让历史栏彻底让位。
  * 超宽屏（>1366）用紧凑三栏 390/520/176：1367 起外壳恢复 176 侧栏，按 432/560 会挤掉画布；
  * 1500 这个中间档没有对应刻度，已并入 1367 以上同一套数值。
@@ -72,7 +72,7 @@ const PAGE_COLUMNS_COLLAPSED =
 const PAGE_MOBILE =
   'max-[901px]:grid-cols-1! max-[901px]:-mx-2.5! max-[901px]:-mt-4! max-[901px]:-mb-6! max-[901px]:h-auto max-[901px]:max-h-none max-[901px]:gap-3! max-[901px]:grid-rows-[auto]! max-[901px]:content-start max-[901px]:overflow-visible! max-[901px]:p-4';
 
-/** 上传区参考站底色 #f6f7f9 / 虚线边 #d9dee8；已上传时收成 160px 的居中预览框 */
+/** 上传区线上实拍底色 #f6f7f9 / 虚线边 #d9dee8；已上传时收成 160px 的居中预览框 */
 const DROPZONE =
   'bg-[var(--surface-5)]! border-[var(--tool-border-4)]! p-0! gap-2! [&>[data-slot=image-upload-prompt]]:w-full [&>[data-slot=image-upload-prompt]]:min-h-0 [&>[data-slot=image-upload-prompt]]:gap-2 [&_[data-slot=image-upload-thumbs][data-single]]:w-40! [&_[data-slot=image-upload-thumbs][data-single]]:max-w-full! [&[data-filled]]:flex! [&[data-filled]]:h-40! [&[data-filled]]:min-h-40! [&[data-filled]]:items-center! [&[data-filled]]:justify-center! [&[data-filled]]:border-0! [&[data-filled]]:rounded-none [&[data-filled]]:bg-card! [&[data-filled]]:hover:border-0! [&[data-filled]]:hover:bg-card! [&[data-filled]]:hover:ring-0!';
 

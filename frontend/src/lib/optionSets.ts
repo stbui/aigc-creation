@@ -88,14 +88,14 @@ export function qualityOptions(capabilityId?: string): ParamOption[] {
 }
 
 export type ResolutionOption = ParamOption & {
-  /** 卡片副文。参考站是 `{multiplier}倍消耗`（bundle 字符串表 index 0x4ab4） */
+  /** 卡片副文。线上实拍是 `{multiplier}倍消耗`（bundle 字符串表 index 0x4ab4） */
   sub: string;
-  /** 画质倍率。多图融合与参考站 billing-config 对齐，其余能力按 1 倍。 */
+  /** 画质倍率。多图融合与线上实拍 billing-config 对齐，其余能力按 1 倍。 */
   multiplier: number;
-  /** 参考站卡片标题的短文案（多图融合为 1K/2K/4K，不带像素说明）。 */
+  /** 线上实拍卡片标题的短文案（多图融合为 1K/2K/4K，不带像素说明）。 */
   shortLabel?: string;
   disabled?: boolean;
-  /** 不可选原因。参考站卡片不显示原因，只作 hover 提示 */
+  /** 不可选原因。线上实拍卡片不显示原因，只作 hover 提示 */
   disabledReason?: string;
 };
 
@@ -114,7 +114,7 @@ export type ResolutionOption = ParamOption & {
  *   - 都不提供 → 「拿不到证据就不放开」，4K 禁用。
  *     不隐藏 —— 隐藏会让用户以为没这个档位。
  *
- * 副文（2026-10-28 改）：多图融合按参考站 `billing-config` 使用
+ * 副文（2026-10-28 改）：多图融合按线上实拍 `billing-config` 使用
  * `1K=1倍 / 2K=2倍 / 4K=3倍`，后端扣费同口径；其它能力仍按基础价 1 倍。
  */
 export function resolutionOptions(

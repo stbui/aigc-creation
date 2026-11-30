@@ -11,7 +11,7 @@ import { SitemapTopbar } from './SitemapTopbar';
 /**
  * 网站地图
  *
- * 版面尺寸沿用参考站实拍 (2026-10-17, 1280 视口)，样式全部走 Tailwind
+ * 版面尺寸沿用线上实拍实拍 (2026-10-17, 1280 视口)，样式全部走 Tailwind
  * 语义类与 `tokens.css` 令牌，本页不再有独占样式表：
  *   顶部条: 品牌 + 「本页即站点索引」说明 + 「返回首页 ↗」
  *   hero 宽 1100: eyebrow「HUOJUE AI / SITE INDEX」+ h1「网站地图.」

@@ -175,27 +175,30 @@ function BillingOrderItem({ order, index }: { order: BillingOrderView; index: nu
         )}
       </div>
 
-      <div
-        className={
+      <Notice
+        tone={
           isSystemResolved || order.status === 'settled'
-            ? 'mt-2 flex items-start gap-1.5 rounded-md bg-success-soft px-2.5 py-2 text-[12px] leading-5 text-success-text'
+            ? 'success'
             : order.reviewable
-              ? 'mt-2 flex items-start gap-1.5 rounded-md bg-danger-soft px-2.5 py-2 text-[12px] leading-5 text-danger-text'
-              : 'mt-2 flex items-start gap-1.5 rounded-md bg-warn-soft px-2.5 py-2 text-[12px] leading-5 text-warn-text'
+              ? 'danger'
+              : 'warn'
+        }
+        className="mt-2 mb-0 text-[12px]"
+        icon={
+          isSystemResolved || order.status === 'settled' ? (
+            <ShieldCheck className="size-3.5 shrink-0" aria-hidden />
+          ) : (
+            <AlertTriangle className="size-3.5 shrink-0" aria-hidden />
+          )
         }
       >
-        {isSystemResolved || order.status === 'settled' ? (
-          <ShieldCheck className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-        ) : (
-          <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-        )}
         <span className="flex-1">{review.note}</span>
         {resolveHref && (
           <Link className="shrink-0 font-medium underline" to={resolveHref}>
             去核对
           </Link>
         )}
-      </div>
+      </Notice>
 
       {order.resolutionNote && (
         <p className="mt-1.5 line-clamp-3 break-words text-[12px] leading-5 text-muted-foreground">
@@ -246,7 +249,7 @@ function TaskBillingOrdersContent({ taskId }: { taskId: string }) {
           )}
         </div>
         <Link
-          className="inline-flex items-center gap-1 text-[12px] text-radar-ink-950 hover:underline"
+          className="inline-flex items-center gap-1 text-[12px] text-foreground hover:underline"
           to={adminBillingOrdersHref({ taskId })}
         >
           查看账单列表

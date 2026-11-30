@@ -4,7 +4,7 @@
  * 从 `styles/global.css` 迁出；设计令牌与全局骨架仍留在全局。
  */
 
-/* ───────── 背景/商品颜色色板 (参考站 background-color-options 实拍) ───────── */
+/* ───────── 背景/商品颜色色板 (线上实拍 background-color-options 实拍) ───────── */
 .background-color-options {
   display: flex;
   flex-wrap: wrap;
@@ -67,7 +67,7 @@
   background: url('/static/color.svg') 50% / cover no-repeat;
 }
 
-/* 参考站色板是 40px 圆形；当前页原先把商品主图的 32px 圆角方块直接搬来，
+/* 线上实拍色板是 40px 圆形；当前页原先把商品主图的 32px 圆角方块直接搬来，
  * 既改变单行数量，也让移动端色卡高度少了约 60px。 */
 .background-color-option {
   flex: 0 0 40px;

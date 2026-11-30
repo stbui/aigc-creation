@@ -11,14 +11,14 @@ import { useApp, useCreditCost, useToolTask } from './hooks';
 import { colorLabelOf, isValidHexColor, normalizeHexColor } from './utils';
 
 /**
- * 一键抠图 —— 1:1 复刻参考站 https://ijihua.cn/background-remove。
+ * 一键抠图 —— 1:1 复刻线上实拍 线上实拍
  *
  * 实拍结构 (background-remove-page):
  *   上传卡: * 上传图片 (同 local-redraw 共享 dropzone 样式)
  *   背景颜色卡 (background-color-card): 7 项色板 ——
  *     透明底(棋盘格, 默认) / 白色 / 浅蓝 #82CEF3 / 蓝色 #3988E9 /
  *     红色 #FF0B22 / 深红 #A8001B / 自定义颜色 (调色盘图标 + HEX 输入)
- *   高级设置: 仅"比例 原比例" (参考站该页无画质档位, 输出保持输入分辨率)
+ *   高级设置: 仅"比例 原比例" (线上实拍该页无画质档位, 输出保持输入分辨率)
  *   提交: 开始抠图 (creditCost=0, 即「限时免费」的价格语义); 描述: 上传图片后，自动去除图片背景
  *
  * 诚实披露: matting 由真实图像模型完成主体分割与背景替换；
@@ -29,7 +29,7 @@ import { colorLabelOf, isValidHexColor, normalizeHexColor } from './utils';
  * `BackgroundResultPane`；颜色状态与提交仍留在 `page.tsx`。
  */
 
-/** 上传区参考站底色 #f6f7f9 / 虚线边 #d9dee8；有图后收成 160px 居中预览 */
+/** 上传区线上实拍底色 #f6f7f9 / 虚线边 #d9dee8；有图后收成 160px 居中预览 */
 const DROPZONE = [
   'bg-[var(--surface-5)]! border-[var(--tool-border-4)]! p-0! gap-2!',
   '[&_[data-slot=image-upload-thumbs][data-single]]:w-40! [&_[data-slot=image-upload-thumbs][data-single]]:max-w-full!',

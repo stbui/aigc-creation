@@ -1,11 +1,10 @@
 import { launchChromium } from './browser.mjs';
 
 /**
- * 设置页「上传」分组截图（2026-11-01）。
+ * 系统设置单页截图（2026-11-01，2026-11-27 改为单页平铺）。
  *
- * 该分组有 3 个可编辑项（文本 / 数字 / 枚举），能一次看清文本框、数字框、
- * 下拉、开关四种控件在新骨架下的样子。默认落在「站点」分组（全是只读项），
- * 看不到控件。
+ * 「图片上传限制」分区有 3 个可编辑项（文本 / 数字 / 枚举），能一次看清文本框、
+ * 数字框、下拉、开关四种控件在新骨架下的样子。单页平铺后无需切页签。
  */
 
 
@@ -30,8 +29,7 @@ await page.waitForTimeout(2500);
 await page.goto('http://localhost:5100/admin/settings', { waitUntil: 'networkidle' });
 await page.waitForTimeout(2000);
 
-// 切到「上传」分组（有可编辑项）
-await page.getByRole('tab', { name: /上传/ }).click();
+// 单页平铺：上传分区与其余分区同页可见，不再切页签
 await page.waitForTimeout(800);
 await page.screenshot({ path: '/tmp/shot-admin-settings-upload.png', fullPage: true });
 console.log('已截图 → /tmp/shot-admin-settings-upload.png');

@@ -3,7 +3,7 @@
  */
 import type { CategoryDraft, GroupDraft, ItemDraft } from './constants';
 
-export { cn } from '~/admin-ui/radar';
+export { cn } from '~/admin-ui/components/admin';
 export function parseTagInput(raw: string): string[] {
   return [
     ...new Set(

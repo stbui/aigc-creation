@@ -112,7 +112,7 @@ export function MultiFusionResultStage({
     return (
       <FusionStage ratio={ratio}>
         <Empty className="size-full border-0 p-5.5">
-          {/* D-84: 参考站是 96x78 三卡片斜叠插画 (-9deg / 0 / +9deg), 非共用插画组件 */}
+          {/* D-84: 线上实拍是 96x78 三卡片斜叠插画 (-9deg / 0 / +9deg), 非共用插画组件 */}
           <EmptyMedia className="mb-2 h-[78px] w-24 bg-transparent">
             <span className="relative block size-full" aria-hidden>
               <span className="absolute top-3 left-0.75 grid size-12.5 -rotate-9 place-items-center rounded-lg border border-border bg-card text-brand shadow-card">
@@ -159,7 +159,7 @@ export function MultiFusionResultStage({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {/* D-86: 参考站成功态是棋盘格预览舞台 + 缩略图网格, 不是本地详情卡 */}
+      {/* D-86: 线上实拍成功态是棋盘格预览舞台 + 缩略图网格, 不是本地详情卡 */}
       <div className="multi-image-fusion-stage-frame">
         <AspectRatio ratio={previewRatio} className="multi-image-fusion-stage">
           <img

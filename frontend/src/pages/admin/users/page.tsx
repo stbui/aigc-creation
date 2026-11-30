@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AdminPage, BatchDeleteUsersDialog } from './components';
+import { AdminPage, BatchDeleteUsersDialog, RefreshButton } from './components';
 
 import { useAdmin, useAdminDetailParam } from './hooks';
 import { useUserActions } from './useUserActions';
-import { useUserFilters } from './useUserFilters';
-import { UserDetailDrawer } from './UserDetailDrawer';
+import { useList } from './useList';
+import { ShowView } from './ShowView';
 import { UserDeleteConfirm } from './UserDeleteConfirm';
-import { UserFilters } from './UserFilters';
-import { UserListSection, type UserListView } from './UserListSection';
+import { FiltersView } from './FiltersView';
+import { ListView, type ListViewMode } from './ListView';
 import { UserLogoutConfirm } from './UserLogoutConfirm';
+import { UserPasswordConfirm } from './UserPasswordConfirm';
 import { UserRoleConfirm } from './UserRoleConfirm';
 import { UserStatusConfirm } from './UserStatusConfirm';
 import { TempPasswordDialog } from './TempPasswordDialog';
@@ -16,7 +17,7 @@ import { TempPasswordDialog } from './TempPasswordDialog';
 /**
  * 用户管理。
  *
- * 页面只负责组合列表、筛选与操作弹框；查询生命周期、URL 同步、导出和写操作
+ * 页面只负责组合列表、筛选与操作弹框；查询生命周期、URL 同步和写操作
  * 分别由独立 hook 承载，避免一个组件同时管理三套不相关的状态。
  *
  * 删除固定走软注销：清空作品数据并匿名化账号，资金记录依法保留。
@@ -26,9 +27,9 @@ export function AdminUsersPage() {
   const [detailId, setDetailId] = useAdminDetailParam();
   /** 写操作成功后自增，强制详情抽屉重挂载以重取快照（状态/角色/密码可能已变）。 */
   const [detailVersion, setDetailVersion] = useState(0);
-  const [view, setView] = useState<UserListView>('cards');
+  const [view, setView] = useState<ListViewMode>('cards');
   const [selected, setSelected] = useState<string[]>([]);
-  const filters = useUserFilters();
+  const filters = useList();
 
   const openUser = useCallback((id: string) => setDetailId(id), [setDetailId]);
   const closeUser = useCallback(() => setDetailId(null), [setDetailId]);
@@ -49,8 +50,12 @@ export function AdminUsersPage() {
   }, [filters.params]);
 
   return (
-    <AdminPage title="用户管理" description="管理注册用户的账号状态、角色与资源">
-      <UserFilters
+    <AdminPage
+      title="用户管理"
+      description="管理注册用户的账号状态、角色与资源"
+      actions={<RefreshButton loading={filters.loading} onRefresh={() => void filters.reload()} />}
+    >
+      <FiltersView
         keyword={filters.keyword}
         onKeywordChange={filters.setKeyword}
         role={filters.role}
@@ -72,7 +77,7 @@ export function AdminUsersPage() {
         onReset={filters.resetFilters}
       />
 
-      <UserListSection
+      <ListView
         data={filters.data}
         loading={filters.loading}
         error={filters.error}
@@ -89,9 +94,6 @@ export function AdminUsersPage() {
         selfId={me?.id ?? null}
         sort={filters.sort}
         onSortChange={(sort) => filters.setQuery({ sort })}
-        canExport={can('data.export')}
-        exporting={filters.exporting}
-        onExport={() => void filters.exportUsers()}
         onRetry={filters.reload}
         onResetFilters={filters.resetFilters}
         onOpenUser={openUser}
@@ -102,7 +104,7 @@ export function AdminUsersPage() {
         }}
       />
 
-      <UserDetailDrawer
+      <ShowView
         key={`${detailId ?? 'closed'}-${detailVersion}`}
         detailId={detailId}
         onClose={closeUser}
@@ -138,6 +140,15 @@ export function AdminUsersPage() {
           loading={actions.busy}
           onCancel={actions.closeLogout}
           onConfirm={() => void actions.confirmLogout()}
+        />
+      )}
+
+      {actions.passwordTarget && (
+        <UserPasswordConfirm
+          target={actions.passwordTarget}
+          loading={actions.busy}
+          onCancel={actions.closePassword}
+          onConfirm={() => void actions.confirmResetPassword()}
         />
       )}
 

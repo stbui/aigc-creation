@@ -1,5 +1,5 @@
 import { toCredits } from '../../../lib/microcredits';
-import { formatDateTime } from '~/admin-ui/radar';
+import { formatDateTime } from '~/admin-ui/components/admin';
 export { parseCredits, toCredits, toCreditsInput } from '../../../lib/microcredits';
 export { BILLING_MODE_OPTIONS } from '../../../lib/billing-mode';
 import type {

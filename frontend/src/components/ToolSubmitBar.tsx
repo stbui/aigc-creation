@@ -12,7 +12,7 @@ import { Button, Spinner } from '../ui';
  * `settings` 传 ToolSettingsPopover 的 props，字段为 null 时整块不渲染（ToolShell 的修图系
  * 部分页面无高级设置）。
  *
- * 登录墙（2026-10-19，与参考站 free-creation 同构）:
+ * 登录墙（2026-10-19，与线上实拍 free-creation 同构）:
  *   传 `guestLabel` 时启用 —— 未登录主文案切成 `guestLabel`（如「登录免费生成」），
  *   隐藏积分角标，点击不提交而是唤起登录弹窗；登录成功后停在原页。
  *   不传则保持原行为（未登录点提交 → api 401 → `auth:required` 事件 → 同样弹登录框）。

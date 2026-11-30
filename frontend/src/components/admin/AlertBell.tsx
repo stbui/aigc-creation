@@ -7,7 +7,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
   cn,
-} from '../../admin-ui/radar';
+} from '../../admin-ui/components/admin';
 import { ALERT_SEVERITY_META } from './AlertCenter';
 import { useAdminAlerts } from '../../hooks';
 

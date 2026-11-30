@@ -19,7 +19,7 @@ import { WatermarkRemoveStage } from './WatermarkRemoveStage';
 import { WatermarkRemoveUploadPreview } from './WatermarkRemoveUploadPreview';
 
 /**
- * 去除水印 —— 对齐参考站 watermark-remove 的上传态交互。
+ * 去除水印 —— 对齐线上实拍 watermark-remove 的上传态交互。
  *
  * 仅有抓手 / 对比（未出结果时禁用）/ 框选；默认框选。
  * 可见标注是 DOM（.mask-layer > .mask-mark），提交时才生成透明遮罩 PNG。

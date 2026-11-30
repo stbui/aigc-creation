@@ -1,15 +1,8 @@
 import { ActionButton, ModalDialog, Spinner } from './components';
-import type { ConfigTabMeta } from './types';
 import type { SettingsDraft } from './useSettingsDraft';
 
-/** 统一保存的二次确认：写库前把跨页签的全部变更与各自生效时机摊开给运营看。 */
-export function SettingsSaveDialog({
-  model,
-  activeMeta,
-}: {
-  model: SettingsDraft;
-  activeMeta: ConfigTabMeta | null;
-}) {
+/** 统一保存的二次确认：写库前把跨分区的全部变更与各自生效时机摊开给运营看。 */
+export function SettingsSaveDialog({ model }: { model: SettingsDraft }) {
   return (
     <ModalDialog
       open={model.confirming}
@@ -17,7 +10,7 @@ export function SettingsSaveDialog({
         if (!open && !model.busy) model.closeConfirm();
       }}
       title="保存系统设置"
-      description="以下变更将写入运行时配置；每项生效时机见变更说明。"
+      description="以下变更一次写入；每项生效时机见说明。"
       size="sm"
       footer={
         <>
@@ -31,11 +24,6 @@ export function SettingsSaveDialog({
         </>
       }
     >
-      {activeMeta && (
-        <p className="mb-3 text-[12px] leading-5 text-muted-foreground">
-          {activeMeta.title}：{activeMeta.note}
-        </p>
-      )}
       {model.changeSummary.length > 0 && (
         <div className="rounded-lg border border-warn-border bg-warn-soft px-3 py-2 text-xs text-warn-text">
           <div className="font-medium">本次变更</div>

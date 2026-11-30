@@ -1,5 +1,5 @@
 /**
- * 智能扩图的 placement 几何（与参考站 D_ / SMART_EXPAND 一致）。
+ * 智能扩图的 placement 几何（与线上实拍 D_ / SMART_EXPAND 一致）。
  *
  * 「原比例」沿用源图画幅，占比同时作用于宽高；固定比例则把原图按
  * `min(画布宽/原图宽, 画布高/原图高) * 占比` 放进目标画布后再归一化。
@@ -69,7 +69,7 @@ export function computeExpandPlacement(
   const width = Math.max(1, sourceWidth);
   const height = Math.max(1, sourceHeight);
   /*
-   * 「原比例」保持源图画幅，此时 occupy 同时作用于宽高（参考站默认
+   * 「原比例」保持源图画幅，此时 occupy 同时作用于宽高（线上实拍默认
    * 80% 即 80%×80%）。固定比例如 4:3 才使用目标画布做 contain 计算。
    */
   const canvas =

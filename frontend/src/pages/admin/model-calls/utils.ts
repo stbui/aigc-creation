@@ -1,4 +1,4 @@
-import { formatBytes, formatDateTime, formatDuration, formatNumber } from '~/admin-ui/radar';
+import { formatBytes, formatDateTime, formatDuration, formatNumber } from '~/admin-ui/components/admin';
 import type { ModelCallFilterValues } from './types';
 
 /**
@@ -42,7 +42,7 @@ export function formatPayloadBytes(bytes: number): string {
 /**
  * 地址栏 → 筛选初值。
  *
- * 读取在 `useState` 初始化里同步完成（见 `useModelCallFilters`），避免先按空
+ * 读取在 `useState` 初始化里同步完成（见 `useList`），避免先按空
  * 条件查一次再查第二次。这里只做字符串搬运，不做选项白名单校验：非法值后端
  * 会忽略，前端若静默改写用户分享出来的链接（下拉显示变了、地址栏没变），
  * 反而更难解释。

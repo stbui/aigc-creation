@@ -1,6 +1,13 @@
 import { useState } from 'react';
 import {
-  ConfirmAlert,
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
   FormField,
   SelectField,
   StatusTag,
@@ -28,20 +35,24 @@ export function UserRoleConfirm({
   const [next, setNext] = useState<AdminUserRole>(target.role);
 
   return (
-    <ConfirmAlert
-      testId="admin-role-dialog"
-      title="变更角色"
-      icon={null}
-      danger={false}
-      description={
-        <p>
-          确定要变更 <strong>{target.email}</strong> 的角色吗？变更后立即生效。
-        </p>
-      }
-      body={
+    <AlertDialog
+      open
+      onOpenChange={(open) => {
+        if (!open && !loading) onCancel();
+      }}
+    >
+      <AlertDialogContent data-testid="admin-role-dialog">
+        <AlertDialogHeader>
+          <AlertDialogTitle>变更角色</AlertDialogTitle>
+          <AlertDialogDescription asChild>
+            <p>
+              确定要变更 <strong>{target.email}</strong> 的角色吗？变更后立即生效。
+            </p>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
         <div className="flex flex-col gap-4">
           <div className="flex items-center gap-2 text-[13px]">
-            <span className="text-radar-ink-500">当前角色</span>
+            <span className="text-muted-foreground">当前角色</span>
             <StatusTag status={target.role} />
           </div>
           <FormField label="目标角色">
@@ -50,19 +61,26 @@ export function UserRoleConfirm({
               value={next}
               onChange={(value) => {
                 // 白名单收窄：SelectField 的 value 是宽 string，反查选项表既校验又定型
-                const next = ROLE_OPTIONS.find((option) => option.value === value)?.value;
-                if (next) setNext(next);
+                const role = ROLE_OPTIONS.find((option) => option.value === value)?.value;
+                if (role) setNext(role);
               }}
               options={ROLE_OPTIONS}
             />
           </FormField>
         </div>
-      }
-      confirmText={loading ? '变更中…' : '确认变更'}
-      loading={loading}
-      confirmDisabled={next === target.role}
-      onCancel={onCancel}
-      onConfirm={() => onConfirm(next)}
-    />
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={loading}>取消</AlertDialogCancel>
+          <AlertDialogAction
+            disabled={loading || next === target.role}
+            onClick={(event) => {
+              event.preventDefault();
+              onConfirm(next);
+            }}
+          >
+            {loading ? '变更中…' : '确认变更'}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

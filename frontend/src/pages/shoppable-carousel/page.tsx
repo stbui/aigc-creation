@@ -163,7 +163,7 @@ export function ShoppableCarouselPage() {
   /**
    * 选模板 = 切到模板生成模式。
    *
-   * 参考站实测：点模板卡的「选用」后，生成模式自动切到「模板生成」。
+   * 线上实拍实测：点模板卡的「选用」后，生成模式自动切到「模板生成」。
    */
   const selectTemplate = useCallback((template: ShoppableCarouselTemplate) => {
     setSelectedTemplateId(template.id);
@@ -173,7 +173,7 @@ export function ShoppableCarouselPage() {
   /**
    * 「换一个」：随机换一个模板，并同步右侧选中态。
    *
-   * 参考站实拍：点「换一个」后，左栏回显与右栏选中卡同时换成另一个模板，
+   * 线上实拍实拍：点「换一个」后，左栏回显与右栏选中卡同时换成另一个模板，
    * 分类保持在「全部模板」不动。
    */
   const shuffleTemplate = useCallback(() => {
@@ -187,7 +187,7 @@ export function ShoppableCarouselPage() {
   /**
    * AI 帮写：**基于图片**生成卖点文案（图文互转），不是润色已有文本。
    *
-   * 参考站实拍：空图时点「AI 帮写」提示「请先上传至少一张图片」——
+   * 线上实拍实拍：空图时点「AI 帮写」提示「请先上传至少一张图片」——
    * 说明它读的是图片内容。故走 `promptToolsApi.imageToPrompt`，
    * 与商品主图页的「AI 分析」同源。
    *

@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Copy, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { Badge } from '~/admin-ui/components/ui/badge';
 
 import {
   ActionButton,
-  Badge,
   Pagination,
   Panel,
   SegmentedGroup,
@@ -148,7 +148,7 @@ export function TemplateWorkspace({
           <Badge
             variant="outline"
             asChild
-            className="gap-1 rounded-full border-radar-ink-300 bg-radar-ink-100 py-1 text-[12px] font-normal text-radar-ink-950"
+            className="gap-1 rounded-full border-border-strong bg-surface-muted py-1 text-[12px] font-normal text-foreground"
           >
             <button
               type="button"
@@ -216,7 +216,7 @@ export function TemplateWorkspace({
                     <button
                       type="button"
                       onClick={() => onGroupClick(item.groupId)}
-                      className="shrink-0 rounded-full border border-radar-ink-300 bg-radar-ink-100 px-1.5 py-0.5 text-[12px] leading-4 text-radar-ink-950 transition-colors hover:border-radar-ink-300"
+                      className="shrink-0 rounded-full border border-border-strong bg-surface-muted px-1.5 py-0.5 text-[12px] leading-4 text-foreground transition-colors hover:border-border-strong"
                       aria-label={`只看分组${groupNameById.get(item.groupId) ?? ''}`}
                       title="只看该分组"
                     >
@@ -235,9 +235,9 @@ export function TemplateWorkspace({
                         title={`按标签「${tag}」筛选`}
                         className={cn(
                           'h-auto min-w-0 shrink-0 gap-1 rounded-full border-border bg-muted/50 px-1.5 py-0.5 text-[12px] leading-4 font-normal shadow-none',
-                          'text-muted-foreground hover:border-radar-ink-300 hover:bg-muted/50 hover:text-radar-ink-950',
-                          'data-[state=on]:border-radar-ink-300 data-[state=on]:bg-radar-ink-100 data-[state=on]:text-radar-ink-950',
-                          'data-[state=on]:hover:bg-radar-ink-100 data-[state=on]:hover:text-radar-ink-950',
+                          'text-muted-foreground hover:border-border-strong hover:bg-muted/50 hover:text-foreground',
+                          'data-[state=on]:border-border-strong data-[state=on]:bg-surface-muted data-[state=on]:text-foreground',
+                          'data-[state=on]:hover:bg-surface-muted data-[state=on]:hover:text-foreground',
                         )}
                       >
                         {tag}

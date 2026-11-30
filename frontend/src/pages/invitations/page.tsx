@@ -25,7 +25,7 @@ import { InviteStepsBlock } from './InviteStepsBlock';
 /**
  * 邀请有奖 + 每日签到 (M11 · admin-detailed-design.md §12.3 / §12.4)。
  *
- * 版式沿用参考站 https://ijihua.cn/invitations 的结构, **数据全部换成真实接口**:
+ * 版式沿用线上实拍 线上实拍
  * 邀请码来自 `GET /marketing/invites`(惰性生成并落库), 奖励数字来自真实关系表。
  *
  * ⚠ 诚实性约束 (admin-suite-design.md §3.2):

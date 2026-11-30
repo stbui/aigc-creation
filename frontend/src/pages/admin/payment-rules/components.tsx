@@ -16,7 +16,7 @@ import {
   StatCards,
   ToneBadge,
   formatDecimal,
-} from '~/admin-ui/radar';
+} from '~/admin-ui/components/admin';
 import type { AdminSettingValue } from '../../../types/api';
 import {
   PAYMENT_CONFIG_HREF,
@@ -162,7 +162,7 @@ export function OperationGuidePanel({
       >
         <dl className="flex flex-col gap-4">
           <div className="flex items-start gap-3">
-            <CircleDollarSign className="mt-0.5 size-4 shrink-0 text-radar-ink-950" aria-hidden />
+            <CircleDollarSign className="mt-0.5 size-4 shrink-0 text-foreground" aria-hidden />
             <div>
               <dt className="text-[13px] font-medium text-foreground">客户付款</dt>
               <dd className="mt-0.5 text-[12px] leading-5 text-muted-foreground">
@@ -173,7 +173,7 @@ export function OperationGuidePanel({
             </div>
           </div>
           <div className="flex items-start gap-3">
-            <RotateCcw className="mt-0.5 size-4 shrink-0 text-radar-ink-950" aria-hidden />
+            <RotateCcw className="mt-0.5 size-4 shrink-0 text-foreground" aria-hidden />
             <div>
               <dt className="text-[13px] font-medium text-foreground">退款处理</dt>
               <dd className="mt-0.5 text-[12px] leading-5 text-muted-foreground">
@@ -185,7 +185,7 @@ export function OperationGuidePanel({
             </div>
           </div>
           <div className="flex items-start gap-3">
-            <Clock3 className="mt-0.5 size-4 shrink-0 text-radar-ink-950" aria-hidden />
+            <Clock3 className="mt-0.5 size-4 shrink-0 text-foreground" aria-hidden />
             <div>
               <dt className="text-[13px] font-medium text-foreground">下单边界</dt>
               <dd className="mt-0.5 text-[12px] leading-5 text-muted-foreground">
@@ -236,11 +236,11 @@ function RelatedLink({
   return (
     <Link
       to={to}
-      className="group -mx-2 flex items-start gap-3 rounded-md px-2 py-2.5 transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-radar-ink-950"
+      className="group -mx-2 flex items-start gap-3 rounded-md px-2 py-2.5 transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
     >
-      <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground group-hover:text-radar-ink-950" aria-hidden />
+      <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground group-hover:text-foreground" aria-hidden />
       <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-1 text-[13px] font-medium text-foreground group-hover:text-radar-ink-950">
+        <span className="flex items-center gap-1 text-[13px] font-medium text-foreground group-hover:text-foreground">
           {label}
           <ArrowUpRight className="size-3.5" aria-hidden />
         </span>
@@ -327,6 +327,7 @@ export {
   NumberField,
   PageSkeleton,
   Panel,
+  RefreshButton,
   SaveBar,
   SelectField,
   SkeletonPanel,
@@ -336,4 +337,4 @@ export {
   TextAreaField,
   TextField,
   ToneBadge,
-} from '~/admin-ui/radar';
+} from '~/admin-ui/components/admin';

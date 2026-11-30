@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 
 /**
- * 剪贴板粘贴上传 —— 工具页通用能力（参考站上传区支持直接 Ctrl/Cmd+V 贴图）。
+ * 剪贴板粘贴上传 —— 工具页通用能力（线上实拍上传区支持直接 Ctrl/Cmd+V 贴图）。
  *
  * 2026-10-19 抽取。此前同一段 useEffect 在 5 处重复
  * (ToolShell + ProductKit / ProductDetail / ViralClone / FreeCreation)，

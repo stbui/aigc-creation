@@ -24,7 +24,7 @@ import { MultiFusionUploadCard } from './MultiFusionUploadCard';
  *
  * 依据 docs/multi-image-fusion-spec.md (2026-10-17 设计师产出, 唯一依据):
  *   §2  区块地图 (两步流, 无路由变化)          → 本文件 DOM 结构
- *   §4.1 参考站实测文案 (逐字照录)             → SCENE_GROUPS / 各处文案
+ *   §4.1 线上实拍实测文案 (逐字照录)             → SCENE_GROUPS / 各处文案
  *   §7  逐项差异清单 S-1~S-17 / D-1~D-96        → 实施范围
  *
  * 2026-11-21 组件层重构: 原 `multi-image-fusion-*` 控件皮肤（1902 行页面 CSS）
@@ -35,10 +35,10 @@ import { MultiFusionUploadCard } from './MultiFusionUploadCard';
  * (pk-* 同时服务 ProductKit 等页面, 改动会外溢)。
  *
  * 诚实披露 (§11 无证据清单, 禁止编造):
- *   - 15 张场景卡的 WebP 预览图 URL 参考站无证据 → 保留同图标占位, 未复刻
- *   - 搭配图槽内文案参考站无证据 → 只渲染图标 + aria-label, 未编造文案
- *   - 比例项数/顺序、画质选项列表参考站无证据 → 沿用本地既有列表, 未按猜测调整
- *   - `.multi-image-fusion-step` / `-description*` / `-scene-state` 参考站当前流程不渲染
+ *   - 15 张场景卡的 WebP 预览图 URL 线上实拍无证据 → 保留同图标占位, 未复刻
+ *   - 搭配图槽内文案线上实拍无证据 → 只渲染图标 + aria-label, 未编造文案
+ *   - 比例项数/顺序、画质选项列表线上实拍无证据 → 沿用本地既有列表, 未按猜测调整
+ *   - `.multi-image-fusion-step` / `-description*` / `-scene-state` 线上实拍当前流程不渲染
  *     → 本页不加入这些元素 (spec §4.2)
  *
  * 本文件只做编排：两步流切换、场景与输出参数、价签换算，以及把三个页面级
@@ -133,7 +133,7 @@ export function MultiFusionPage() {
   const [ratioW, ratioH] = ratio.split(':').map(Number);
   const resultRatio = task.requestedRatio ?? ratio;
   const [resultRatioW, resultRatioH] = resultRatio.split(':').map(Number);
-  // §1.3: --fusion-ratio-width/height 参考站 CSS 产物中无定义, 由 JS 按所选比例内联注入。
+  // §1.3: --fusion-ratio-width/height 线上实拍 CSS 产物中无定义, 由 JS 按所选比例内联注入。
   // 注入在页面根 (而非仅舞台), 因为空态与舞台都要按比例取值。
   const fusionRatioVars = {
     '--fusion-ratio-width': ratioW,

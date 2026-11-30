@@ -70,7 +70,7 @@ const PAGE_MOBILE = [
 export const PRODUCT_TOOL_PAGE = `${PAGE_ROOT} ${PAGE_INNER} ${PAGE_MOBILE}`;
 
 /**
- * 上传区：参考站底色 #f6f7f9 / 虚线边 #d9dee8；有图后不再保留虚线框，
+ * 上传区：线上实拍底色 #f6f7f9 / 虚线边 #d9dee8；有图后不再保留虚线框，
  * 而是 160px 高的居中预览（`productSourceUploadPreview` 自带 160×160 缩略图）。
  * 选择器挂在 `ImageUploadArea` 的 `data-slot` / `data-*` 状态槽位上，不依赖页面 class。
  */

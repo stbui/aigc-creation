@@ -11,12 +11,13 @@ import {
 } from './components';
 import { useAdmin, useAdminDetailParam, useSelectionPrune } from './hooks';
 import { readAdminActionContext, readAdminDone, withAdminDone } from './utils';
-import { OrderDetailDrawer } from './OrderDetailDrawer';
-import { OrderFilterBar } from './OrderFilterBar';
-import { OrderTable } from './OrderTable';
+import { ListView } from './ListView';
+import { ShowView } from './ShowView';
+import { FiltersView } from './FiltersView';
 import { OrderActionDialogs } from './OrderActionDialogs';
 import { useOrderActions } from './useOrderActions';
-import { useOrderFilters } from './useOrderFilters';
+import { useOrderColumns } from './useOrderColumns';
+import { useList } from './useList';
 
 /**
  * 订单管理 (B-39~B-44)。
@@ -34,7 +35,7 @@ import { useOrderFilters } from './useOrderFilters';
  *
  * ## 模块划分
  *
- * 筛选、URL 同步与导出在 `useOrderFilters`；钱的动作编排在 `useOrderActions`，
+ * 筛选、URL 同步与导出在 `useList`；钱的动作编排在 `useOrderActions`，
  * 配套弹窗集中在 `OrderActionDialogs`；详情、筛选条和表格各有展示组件。
  * 本文件只做页面编排：来源上下文、列表、抽屉与批量选择。
  */
@@ -63,7 +64,7 @@ export function AdminOrdersPage() {
     reload,
     exporting,
     exportCsv,
-  } = useOrderFilters({ onQueryChange: () => setSelected([]) });
+  } = useList({ onQueryChange: () => setSelected([]) });
 
   /*
    * 换筛选会清空勾选；翻页不经过 onQueryChange，因此再按当前页裁剪一次，
@@ -93,6 +94,17 @@ export function AdminOrdersPage() {
     setDetailId,
     returnToSource,
     onDetailChanged: () => setDetailVersion((value) => value + 1),
+  });
+
+  const columns = useOrderColumns({
+    canMarkPaid: can('order.mark_paid'),
+    canRefund: can('order.refund'),
+    canDelete: can('order.delete'),
+    canPaymentOperate: can('payment.operate'),
+    onOpenDetail: setDetailId,
+    onAction: actions.openAction,
+    onDelete: actions.requestDelete,
+    onPaymentAction: (kind, row) => actions.setPayAction({ kind, row }),
   });
 
   const fromLabel = actionContext.from?.startsWith('ticket:')
@@ -130,7 +142,7 @@ export function AdminOrdersPage() {
         />
       )}
 
-      <OrderFilterBar
+      <FiltersView
         values={values}
         onChange={updateFilter}
         onApply={applyQuery}
@@ -172,7 +184,8 @@ export function AdminOrdersPage() {
         {/* 刷新失败但手上还有上一次的数据: 只挂提示, 不把整个列表藏起来 */}
         {error && data && <StaleError error={error} onRetry={reload} />}
 
-        <OrderTable
+        <ListView
+          columns={columns}
           rows={data?.items ?? []}
           loading={loading}
           error={error && !data ? error : null}
@@ -182,23 +195,17 @@ export function AdminOrdersPage() {
           total={data?.total ?? 0}
           hasFilter={hasFilter}
           canMarkPaid={can('order.mark_paid')}
-          canRefund={can('order.refund')}
-          canDelete={can('order.delete')}
-          canPaymentOperate={can('payment.operate')}
           busy={actions.busy}
           onRetry={reload}
           onSelectedChange={setSelected}
           onPageChange={setPage}
           onOpenDetail={setDetailId}
-          onAction={actions.openAction}
-          onDelete={actions.requestDelete}
-          onPaymentAction={(kind, row) => actions.setPayAction({ kind, row })}
           onBatchMarkPaid={() => actions.setBatchOpen(true)}
           onReset={reset}
         />
       </Panel>
 
-      <OrderDetailDrawer
+      <ShowView
         key={`${detailId ?? 'closed'}-${detailVersion}`}
         detailId={detailId}
         rows={data?.items ?? []}

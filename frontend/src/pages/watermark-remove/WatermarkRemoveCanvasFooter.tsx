@@ -15,7 +15,7 @@ interface WatermarkRemoveCanvasFooterProps {
   onZoomOut: () => void;
 }
 
-/** 画布底部操作条按钮：参考站窄条，图标在上、文字在下 */
+/** 画布底部操作条按钮：线上实拍窄条，图标在上、文字在下 */
 const FOOTER_BTN =
   'redraw-footer-btn h-[18px]! w-[51px] justify-center gap-1! px-0! text-xs text-[color:var(--text-desc)]! [&>svg]:size-4 disabled:opacity-35! max-[900px]:box-border max-[900px]:w-10 max-[900px]:h-[18.5px] max-[900px]:p-px max-[900px]:px-1.5';
 

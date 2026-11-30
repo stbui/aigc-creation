@@ -10,6 +10,6 @@ export { useAdmin } from '../../../context/AdminContext';
 export { useConfirm } from '~/admin-ui/providers/ConfirmProvider';
 export { useToast } from '~/admin-ui/providers/ToastProvider';
 
-export { useAdminResource, useAdminUrlFilterSync } from '~/admin-ui/radar';
+export { useAdminResource, useAdminUrlFilterSync } from '~/admin-ui/components/admin';
 export { ConfirmProvider } from '~/admin-ui/providers/ConfirmProvider';
 export { ToastProvider } from '~/admin-ui/providers/ToastProvider';

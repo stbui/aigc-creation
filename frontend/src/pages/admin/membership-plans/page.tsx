@@ -1,23 +1,18 @@
-import { useState } from 'react';
-import { Plus } from 'lucide-react';
-import { adminMembershipPlansApi, adminUserGroupsApi } from './api';
-import {
-  AdminPage,
-  ActionButton,
-  EmptyState,
-  ListError,
-  PageSkeleton,
-  RefreshButton,
-  StaleError,
-} from './components';
-import { useAdmin, useAdminResource, useToast, useUnsavedGuard } from './hooks';
-import { EMPTY_DRAFT, type PlanDraft } from './constants';
-import { buildPlanPayload, groupOptions, toDraft } from './utils';
-import { PlanCardGrid } from './PlanCardGrid';
+import { AdminPage, StaleError } from './components';
+import { useAdmin, useToast } from './hooks';
+import { buildPlanPayload } from './utils';
+import { CreateView } from './CreateView';
+import { EditView } from './EditView';
+import { ListView } from './ListView';
 import { PlanDeleteConfirm } from './PlanDeleteConfirm';
-import { PlanFormDrawer } from './PlanFormDrawer';
 import { PlanStatusConfirm } from './PlanStatusConfirm';
-import type { AdminMembershipPlan } from './types';
+import { useCreate } from './useCreate';
+import { useDelete } from './useDelete';
+import { useList } from './useList';
+import { usePlanForm } from './usePlanForm';
+import { usePlanStatus } from './usePlanStatus';
+import { useUpdate } from './useUpdate';
+import { useWriteLock } from './useWriteLock';
 
 /**
  * 会员套餐管理（`/admin/membership-plans`）。
@@ -27,170 +22,44 @@ import type { AdminMembershipPlan } from './types';
  * 四条约束：
  * 1. 套餐编码创建后不可改（订单与外部对账靠它认套餐）；
  * 2. 下架不影响存量会员，已付周期的权益仍按 `Membership.perksSnapshot` 执行；
- * 3. 改价/改权益/上下架都必须写原因，保留业务变更依据。
+ * 3. 改价/改权益/上下架都必须写原因，保留业务变更依据；
  * 4. 只有无会员、无订单且非 free 的套餐可以删除，其余只能下架。
  *
  * ## 模块划分
  *
- * 统计条 / 列表 / 表单抽屉 / 上下架确认各自独立；本文件只保留取数、
- * 草稿状态与写操作编排。
+ * 取数在 `useList`，表单草稿在 `usePlanForm`，四条写路径共用一把互斥锁
+ * （`useWriteLock` 注入 `useCreate` / `useUpdate` / `usePlanStatus` / `useDelete`）；
+ * 上下架与删除的待确认目标由各自的 hook 持有，页面只把「请求」与「确认」两端接起来。
+ * 本文件只做编排与「校验后分发」。
  */
 export function AdminMembershipPlansPage() {
   const toast = useToast();
   const { can } = useAdmin();
   const writable = can('product.write');
 
-  const { data, loading, error, reload } = useAdminResource(() =>
-    adminMembershipPlansApi.list(),
-  );
+  const list = useList();
+  const { busy, run } = useWriteLock(() => void list.reload());
+  const form = usePlanForm();
+  const create = useCreate(run);
+  const update = useUpdate(run);
+  const status = usePlanStatus(run);
+  const del = useDelete(run);
 
-  /*
-   * 分组的读取权限与套餐写权限不是同一个权限点（`user_group.read` × `product.write`）。
-   * 没有读权限时下拉只剩「默认分组」占位，而不是报错：表单仍可用，只是不能改分组。
-   */
-  const canReadGroups = can('user_group.read');
-  const groups = useAdminResource(
-    () => (canReadGroups ? adminUserGroupsApi.list() : Promise.resolve([])),
-    [canReadGroups],
-  );
-  const groupChoices = groupOptions(groups.data ?? []);
-
-  const [editing, setEditing] = useState<AdminMembershipPlan | null>(null);
-  const [creating, setCreating] = useState(false);
-  const [draft, setDraft] = useState<PlanDraft>(EMPTY_DRAFT);
-  const [draftBase, setDraftBase] = useState<PlanDraft>(EMPTY_DRAFT);
-  const [saving, setSaving] = useState(false);
-
-  const [statusTarget, setStatusTarget] = useState<AdminMembershipPlan | null>(
-    null,
-  );
-  const [deleteTarget, setDeleteTarget] = useState<AdminMembershipPlan | null>(
-    null,
-  );
-
-  const rows = data?.items ?? [];
-
-  const openCreate = () => {
-    setDraft(EMPTY_DRAFT);
-    setDraftBase(EMPTY_DRAFT);
-    setEditing(null);
-    setCreating(true);
-  };
-
-  const openEdit = (plan: AdminMembershipPlan) => {
-    const next = toDraft(plan);
-    setDraft(next);
-    setDraftBase(next);
-    setEditing(plan);
-    setCreating(false);
-  };
-
-  const formOpen = creating || editing !== null;
-  const formDirty =
-    formOpen && JSON.stringify(draft) !== JSON.stringify(draftBase);
-  useUnsavedGuard(formDirty);
-
-  const resetForm = () => {
-    setCreating(false);
-    setEditing(null);
-  };
-
-  const patchDraft = (patch: Partial<PlanDraft>) =>
-    setDraft((prev) => ({ ...prev, ...patch }));
-
+  /** 表单校验集中在 `buildPlanPayload`：首条错误文案弹出，不落请求。 */
   const submit = async () => {
-    const payload = buildPlanPayload(draft, {
-      creating,
-      editingCode: editing?.code ?? null,
+    const payload = buildPlanPayload(form.draft, {
+      creating: form.creating,
+      editingCode: form.editing?.code ?? null,
     });
     if (!payload.ok) {
       toast.error(payload.error);
       return;
     }
-
-    setSaving(true);
-    try {
-      if (editing) {
-        await adminMembershipPlansApi.update(editing.id, payload.update);
-        toast.success('会员套餐已更新，新价格只影响之后的订单');
-      } else {
-        await adminMembershipPlansApi.create(payload.create);
-        toast.success('会员套餐已创建，当前为下架状态，确认后请手动上架');
-      }
-      resetForm();
-      void reload();
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : '保存失败');
-    } finally {
-      setSaving(false);
-    }
+    const ok = form.editing
+      ? await update.update(form.editing.id, payload.update)
+      : await create.create(payload.create);
+    if (ok) form.close();
   };
-
-  const runToggle = async () => {
-    if (!statusTarget) return;
-    setSaving(true);
-    try {
-      const next = statusTarget.status === 'active' ? 'offline' : 'active';
-      await adminMembershipPlansApi.setStatus(statusTarget.id, next);
-      toast.success(
-        next === 'active' ? '套餐已上架' : '套餐已下架，存量会员不受影响',
-      );
-      setStatusTarget(null);
-      void reload();
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : '操作失败');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  /** 有会员或订单的套餐承载历史权益，只允许下架；先在前端给出可执行提示。 */
-  const requestDelete = (plan: AdminMembershipPlan) => {
-    if (plan.code === 'free') {
-      toast.error('free 套餐由系统内置，不能删除');
-      return;
-    }
-    const usage: string[] = [];
-    if (plan.memberCount > 0) usage.push(`${plan.memberCount} 名会员`);
-    if (plan.orderCount > 0) usage.push(`${plan.orderCount} 笔订单`);
-    if (usage.length > 0) {
-      toast.error(`该套餐已有 ${usage.join('、')}，不能删除；请改为下架`);
-      return;
-    }
-    setDeleteTarget(plan);
-  };
-
-  const runDelete = async () => {
-    if (!deleteTarget) return;
-    setSaving(true);
-    try {
-      await adminMembershipPlansApi.remove(deleteTarget.id);
-      toast.success(`已删除会员套餐「${deleteTarget.name}」`);
-      setDeleteTarget(null);
-      void reload();
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : '删除失败');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  /*
-   * 页头照常渲染：加载期间标题与说明就该在位。
-   * 骨架与真实版面同构：四列套餐卡。
-   */
-  if (loading && !data) {
-    return (
-      <PageSkeleton
-        title="会员套餐"
-        description="会员按周期生效，权益在下单时快照到用户订阅上；改价或改权益只影响之后的订单。"
-        cards={8}
-      />
-    );
-  }
-  if (error && !data)
-    return <ListError error={error} onRetry={() => void reload()} />;
-  if (!data) return <EmptyState title="还没有会员套餐" />;
 
   return (
     <AdminPage
@@ -198,77 +67,64 @@ export function AdminMembershipPlansPage() {
       description="会员按周期生效，权益在下单时快照到用户订阅上；改价或改权益只影响之后的订单。"
       actions={
         writable ? undefined : (
-          <span className="text-[12px] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             当前账号无 product.write 权限，仅可查看
           </span>
         )
       }
     >
-
-      {error && data && (
-        <StaleError error={error} onRetry={() => void reload()} />
+      {list.error && list.rows.length > 0 && (
+        <StaleError error={list.error} onRetry={() => void list.reload()} />
       )}
 
-      <section
-        className="mb-4"
-        aria-labelledby="admin-membership-plans-list-title"
-      >
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h2
-              id="admin-membership-plans-list-title"
-              className="m-0 font-semibold text-[13px] text-foreground"
-            >
-              全部会员套餐
-            </h2>
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <RefreshButton loading={loading} onRefresh={() => void reload()} />
-            {writable && (
-              <ActionButton size="sm" icon={Plus} onClick={openCreate}>
-                新建套餐
-              </ActionButton>
-            )}
-          </div>
-        </div>
-        <PlanCardGrid
-          rows={rows}
-          loading={loading}
-          error={error}
-          onRetry={() => void reload()}
-          writable={writable}
-          saving={saving}
-          onCreate={openCreate}
-          onEdit={openEdit}
-          onToggle={setStatusTarget}
-          onDelete={requestDelete}
-        />
-      </section>
+      <ListView
+        rows={list.rows}
+        loading={list.loading}
+        error={list.error}
+        onRetry={() => void list.reload()}
+        writable={writable}
+        saving={busy}
+        onCreate={form.openCreate}
+        onEdit={form.openEdit}
+        onToggle={status.requestToggle}
+        onDelete={del.requestDelete}
+      />
 
-      <PlanFormDrawer
-        open={formOpen}
-        editing={editing}
-        draft={draft}
-        formDirty={formDirty}
-        saving={saving}
-        groupChoices={groupChoices}
-        onPatch={patchDraft}
-        onClose={resetForm}
+      <CreateView
+        open={form.open && form.creating}
+        draft={form.draft}
+        dirty={form.dirty}
+        saving={busy}
+        groupChoices={list.groupChoices}
+        onPatch={form.patch}
+        onClose={form.close}
+        onSubmit={() => void submit()}
+      />
+
+      <EditView
+        open={form.open && form.editing !== null}
+        plan={form.editing}
+        draft={form.draft}
+        dirty={form.dirty}
+        saving={busy}
+        groupChoices={list.groupChoices}
+        onPatch={form.patch}
+        onClose={form.close}
         onSubmit={() => void submit()}
       />
 
       <PlanStatusConfirm
-        target={statusTarget}
-        saving={saving}
-        onCancel={() => setStatusTarget(null)}
-        onConfirm={() => void runToggle()}
+        target={status.target}
+        saving={busy}
+        onCancel={status.cancel}
+        onConfirm={() => void status.toggle()}
       />
 
       <PlanDeleteConfirm
-        target={deleteTarget}
-        saving={saving}
-        onCancel={() => setDeleteTarget(null)}
-        onConfirm={() => void runDelete()}
+        target={del.target}
+        saving={busy}
+        onCancel={del.cancel}
+        onConfirm={() => void del.remove()}
       />
     </AdminPage>
   );

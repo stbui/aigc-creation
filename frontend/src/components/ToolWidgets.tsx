@@ -6,7 +6,7 @@ import { DEFAULT_CUSTOM_COLOR, type ColorOption } from '../lib/colorPalette';
 import { cn, SectionCard, Slider } from '../ui';
 
 /**
- * 修图系工具页共享控件 —— 数值均来自参考站 computed styles 实拍:
+ * 修图系工具页共享控件 —— 数值均来自线上实拍 computed styles 实拍:
  *   背景颜色 (background-color-options): 7 项, 透明白底用棋盘格, 自定义带调色盘图标
  *   原图位置 (smart-expand-position-grid): 3x3 方向键九宫格
  *   滑杆 (rotate-angle-range): 标签 + 值 + shadcn Slider
@@ -15,7 +15,7 @@ import { cn, SectionCard, Slider } from '../ui';
  * 色板取值不在这里定义 —— 见 `src/lib/colorPalette`。
  */
 
-/** 背景/商品颜色选择 (参考站 background-color-option 实拍)。 */
+/** 背景/商品颜色选择 (线上实拍 background-color-option 实拍)。 */
 export function ColorSwatchGrid({
   options,
   value,
@@ -30,7 +30,7 @@ export function ColorSwatchGrid({
   onChange: (v: string) => void;
   onCustom?: () => void;
   customActive?: boolean;
-  /** 自定义色块的当前颜色；未选中时该块仍显示参考站的彩虹图。 */
+  /** 自定义色块的当前颜色；未选中时该块仍显示线上实拍的彩虹图。 */
   customColor?: string;
   ariaLabel: string;
 }) {
@@ -105,7 +105,7 @@ const POSITION_CELLS: Array<{ value: string; glyph: string; label: string }> = [
   { value: 'bottom-right', glyph: '↘', label: '右下' },
 ];
 
-/** 原图位置九宫格 (参考站 smart-expand-position-grid; center 默认) */
+/** 原图位置九宫格 (线上实拍 smart-expand-position-grid; center 默认) */
 export function PositionGrid({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return (
     <div className="grid w-24 grid-cols-[repeat(3,28px)] gap-1" role="radiogroup" aria-label="原图位置">
@@ -134,7 +134,7 @@ export function PositionGrid({ value, onChange }: { value: string; onChange: (v:
   );
 }
 
-/** 滑杆行 (参考站 rotate-angle-range; 值实时显示在标签里) */
+/** 滑杆行 (线上实拍 rotate-angle-range; 值实时显示在标签里) */
 export function RangeRow({
   label,
   display,
@@ -174,7 +174,7 @@ export function RangeRow({
   );
 }
 
-/** 胶囊单选 (参考站 retouch-mode-options / 变体张数按钮) */
+/** 胶囊单选 (线上实拍 retouch-mode-options / 变体张数按钮) */
 export function PillOptions({
   options,
   value,
@@ -222,7 +222,7 @@ export function ToolCard({
   title?: ReactNode;
   children: ReactNode;
   actions?: ReactNode;
-  /** 参考站页面级卡片 class（如 background-color-card / product-retouch-card） */
+  /** 线上实拍页面级卡片 class（如 background-color-card / product-retouch-card） */
   className?: string;
   /** 紧凑内边距与间距（14px），用于颜色卡这类矮卡片 */
   dense?: boolean;
@@ -242,7 +242,7 @@ export function ToolCard({
   );
 }
 
-/** 开关 (参考站 image-translate-protect: role=switch, 默认开) */
+/** 开关 (线上实拍 image-translate-protect: role=switch, 默认开) */
 export function ToolSwitch({
   label,
   checked,

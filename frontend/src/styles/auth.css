@@ -4,12 +4,12 @@
  * 从 `styles/global.css` 迁出；由认证组件与页面入口共同引入。
  */
 
-/* ───────── 登录页 (1:1 复刻参考站登录弹窗 auth-card-split, 2026-10-19 实拍 1280×900) ─────────
-   偏差与证据: docs/design/web/login-design.md。字面值全部来自参考站 computed styles 实拍:
+/* ───────── 登录页 (1:1 复刻线上实拍登录弹窗 auth-card-split, 2026-10-19 实拍 1280×900) ─────────
+   偏差与证据: docs/design/web/login-design.md。字面值全部来自线上实拍 computed styles 实拍:
    卡 840x478 / radius 32 / shadow 0 20px 60px rgba(0,0,0,.18) / grid 420 420;
    右栏 padding 32px 40px / 内层 340; tab 81.3x63; input 340x48 radius 8 bg #f2f3f5;
    submit 340x48 渐变 90deg #8064f6→#5546d8 14px/600; 协议行 12px #86909c。
-   诚实差异: 扫码/短信 tab 置灰 (无通道), 左栏插画为自绘内联 SVG (不引参考站位图)。 */
+   诚实差异: 扫码/短信 tab 置灰 (无通道), 左栏插画为自绘内联 SVG (不引线上实拍位图)。 */
 
 .login-page {
   position: relative;
@@ -47,7 +47,7 @@
   /*
    * 高度改为「最小 478px」而非固定值 (2026-10-21, B2):
    * 注册态多了「手机号 + 验证码 + 协议勾选」三行, 固定高度会把提交按钮挤出卡片。
-   * 登录/短信态仍恰好是 478px, 与参考站实拍一致。
+   * 登录/短信态仍恰好是 478px, 与线上实拍实拍一致。
    */
   min-height: 478px;
   height: auto;
@@ -58,7 +58,7 @@
   position: relative;
 }
 
-/* ── 左栏礼宾面板 (参考站 .auth-showcase / .auth-showcase-bg) ── */
+/* ── 左栏礼宾面板 (线上实拍 .auth-showcase / .auth-showcase-bg) ── */
 .login-showcase {
   position: relative;
   display: flex;
@@ -67,7 +67,7 @@
   overflow: hidden;
 }
 
-/* 参考站用位图 static/login/leftbg.png (底色 #a5dffc); 本地不引第三方图片, 改用品牌紫渐变 */
+/* 线上实拍用位图 static/login/leftbg.png (底色 #a5dffc); 本地不引第三方图片, 改用品牌紫渐变 */
 .login-showcase-bg {
   position: absolute;
   inset: 0;
@@ -86,7 +86,7 @@
 .login-showcase-content {
   position: relative;
   width: 340px;
-  /* 标题要避开左上角的礼盒插画 (参考站 H1 实测 144x63 @panel内 x236, 即右对齐到内容块右缘) */
+  /* 标题要避开左上角的礼盒插画 (线上实拍 H1 实测 144x63 @panel内 x236, 即右对齐到内容块右缘) */
   padding-top: 74px;
 }
 
@@ -105,7 +105,7 @@
   gap: 16px;
 }
 
-/* 玻璃拟态卡: 参考站 radial-gradient + 双层阴影 (0 6px 20px rgba(85,70,216,.24) + inset 白光) */
+/* 玻璃拟态卡: 线上实拍 radial-gradient + 双层阴影 (0 6px 20px rgba(85,70,216,.24) + inset 白光) */
 .login-benefit {
   display: flex;
   flex-direction: column;
@@ -141,7 +141,7 @@
   white-space: nowrap;
 }
 
-/* ── 右栏表单面板 (参考站 .auth-form-panel) ── */
+/* ── 右栏表单面板 (线上实拍 .auth-form-panel) ── */
 .login-form-panel {
   position: relative;
   display: flex;
@@ -172,7 +172,7 @@
   color: var(--brand);
 }
 
-/* 参考站 .auth-form-panel-inner @ (680,243) 但 tabs @ (680,267) → 内层有 24px 顶部留白;
+/* 线上实拍 .auth-form-panel-inner @ (680,243) 但 tabs @ (680,267) → 内层有 24px 顶部留白;
    子项间距统一 8px (tabs 底 330 → form 338 → 596 → footer 604)。本地照此对齐。 */
 .login-panel-inner {
   width: 100%;
@@ -183,7 +183,7 @@
   gap: 8px;
 }
 
-/* tab 组: 参考站 .auth-login-tabs (340x63 / padding 0 24 / gap 24 / align stretch) */
+/* tab 组: 线上实拍 .auth-login-tabs (340x63 / padding 0 24 / gap 24 / align stretch) */
 .login-tabs {
   display: flex;
   align-items: stretch;
@@ -239,20 +239,20 @@
   border-radius: var(--radius-tag);
 }
 
-/* 参考站 .auth-form @ (680,338) 但首个 .auth-field @ (680,350) → 12px 上间距 */
+/* 线上实拍 .auth-form @ (680,338) 但首个 .auth-field @ (680,350) → 12px 上间距 */
 .login-form {
   display: flex;
   flex-direction: column;
   margin-top: 12px;
 }
 
-/* 参考站 .auth-field 340x48, 无 label 行 (只有 placeholder), 两框间距 18px (350→416)。
+/* 线上实拍 .auth-field 340x48, 无 label 行 (只有 placeholder), 两框间距 18px (350→416)。
    输入框形态由 shadcn Input 与文件末尾的 `.login-field` 适配规则共同承担。 */
 .login-field {
   margin-bottom: 18px;
 }
 
-/* 参考站 .auth-submit: 340x48 / linear-gradient(90deg,#8064f6,#5546d8) / 14px 600 / radius 8 */
+/* 线上实拍 .auth-submit: 340x48 / linear-gradient(90deg,#8064f6,#5546d8) / 14px 600 / radius 8 */
 .login-submit {
   height: 48px;
   border-radius: var(--radius-control);
@@ -271,7 +271,7 @@
   background: linear-gradient(90deg, var(--login-surface-brand-3), var(--login-surface-brand-2));
 }
 
-/* 注册入口: 参考站无 (走短信/扫码), 本项目邮箱注册体系需要 → 保留文字链接 */
+/* 注册入口: 线上实拍无 (走短信/扫码), 本项目邮箱注册体系需要 → 保留文字链接 */
 .login-switch {
   margin-top: 0;
   text-align: center;

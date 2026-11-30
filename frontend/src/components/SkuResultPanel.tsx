@@ -135,7 +135,7 @@ export function SkuResultPanel({
         <span className="text-xs text-muted-foreground">模型正在保持版式并替换框选区域</span>
       </div>
     ) : active.status === 'failed' || active.status === 'cancelled' ? (
-      <Alert variant="destructive" className="w-auto">
+      <Alert variant="destructive">
         <TriangleAlert aria-hidden />
         <AlertTitle>{active.label} 生成失败</AlertTitle>
         <AlertDescription>
@@ -210,11 +210,7 @@ export function SkuResultPanel({
       )}
 
       {error || notice ? (
-        <Alert
-          variant={error ? 'destructive' : 'default'}
-          className="mb-2.5"
-          role="status"
-        >
+        <Alert variant={error ? 'destructive' : 'default'}>
           <AlertDescription>{error || notice}</AlertDescription>
         </Alert>
       ) : null}

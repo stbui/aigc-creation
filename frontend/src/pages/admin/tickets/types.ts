@@ -9,7 +9,7 @@ export type { AdminTicketAssignee, AdminTicketDetail, AdminTicketListResult, Adm
 /**
  * 筛选条草稿。所有条件均未提交，点「查询」或回车才写进查询条件。
  *
- * 下拉用 `undefined` 表示「未选」，文本 / 日期用空串 —— 与 `useFilters` 的
+ * 下拉用 `undefined` 表示「未选」，文本 / 日期用空串 —— 与 `useList` 的
  * 已生效条件同形，应用保存视图时才能原样搬运而不必逐字段翻译。
  */
 export interface TicketFilterDraft {

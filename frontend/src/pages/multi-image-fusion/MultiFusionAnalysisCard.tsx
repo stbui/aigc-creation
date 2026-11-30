@@ -12,7 +12,7 @@ import {
 } from './components';
 
 /**
- * AI 分析卡（参考站 S-7：独立成卡）。
+ * AI 分析卡（线上实拍 S-7：独立成卡）。
  *
  * 「AI 分析」按主体图做真实识图，结果写进可编辑的「画面描述」；
  * 描述也可随时手动展开，不依赖分析成功。留空不报错：
@@ -61,12 +61,8 @@ export function MultiFusionAnalysisCard({
       </TextAction>
 
       {message && (
-        <Alert
-          className="mt-2 w-full"
-          variant={message.kind === 'error' ? 'destructive' : 'default'}
-          role="status"
-        >
-          <AlertDescription className="text-xs">{message.text}</AlertDescription>
+        <Alert variant={message.kind === 'error' ? 'destructive' : 'default'}>
+          <AlertDescription>{message.text}</AlertDescription>
         </Alert>
       )}
 

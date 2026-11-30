@@ -74,7 +74,7 @@ export const TOOL_ENTRIES: ToolEntry[] = [
   { label: '旋转角度', icon: 'm_jdxz', to: '/rotate-angle', capability: 'rotate' },
 ];
 
-/** 顶部菜单与参考站 `/static/menu/*.svg` 对齐的本地图标。 */
+/** 顶部菜单与线上实拍 `/static/menu/*.svg` 对齐的本地图标。 */
 export const NAV_ICONS: Record<string, string> = {
   free_create: '/menu/m_cyst.svg',
   image_to_video: '/menu/m_cyst.svg',

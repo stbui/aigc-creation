@@ -4,4 +4,4 @@
 
 export type { TagTone } from '~/components/admin/statusMeta';
 
-export { ActionButton, type AdminColumn, AdminDataTable, AdminPage, AdminTabs, ClearableField, ConfirmDialog, FilterActions, FilterBar, FormField, IconButton, ListError, Notice, NumberField, PageSkeleton, Panel, RefreshButton, SelectField, StaleError, StatusTag, SwitchField, TabsContent } from '~/admin-ui/radar';
+export { ActionButton, type AdminColumn, AdminDataTable, AdminPage, AdminTabs, ClearableField, ConfirmDialog, FilterActions, FilterBar, FormField, IconButton, ListError, Notice, NumberField, PageSkeleton, Panel, RefreshButton, SelectField, StaleError, StatusTag, SwitchField, TabsContent } from '~/admin-ui/components/admin';

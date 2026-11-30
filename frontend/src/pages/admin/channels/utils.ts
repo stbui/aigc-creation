@@ -13,7 +13,7 @@
  */
 
 /* 外部工具转出：目录内文件不直接引 `src/lib/*`，也不直接引 `~/admin-ui/lib/*` */
-export { cn, formatNumber } from '~/admin-ui/radar';
+export { cn, formatNumber } from '~/admin-ui/components/admin';
 export { formatAmount, formatMarkupPercent, markupPercent, tierPriceLines } from '../../../lib/channelCost';
 export { moveOrderItem, orderChanged, type OrderItem } from '../../../lib/channelOrder';
 export {

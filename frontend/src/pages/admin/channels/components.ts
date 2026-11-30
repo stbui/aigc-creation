@@ -3,7 +3,7 @@
  * （按 `docs/design/standards/frontend-module-conventions.md` §2）。
  *
  * 两件事收在这里：
- *   1. `~/admin-ui/radar` 的控件与配套类型 —— 目录内文件不直连 `~/admin-ui`；
+ *   1. `~/admin-ui/components/admin` 的控件与配套类型 —— 目录内文件不直连 `~/admin-ui`；
  *   2. 跨模块共享组件（`ToastProvider`）—— 测试包 Provider 时也从这里取，
  *      与页面用的是同一个模块实例。
  *
@@ -14,7 +14,7 @@
 /* 跨模块共享组件 */
 export { ToastProvider } from '~/admin-ui/providers/ToastProvider';
 
-/* admin-ui/radar UI 控件 */
+/* admin-ui/components/admin UI 控件 */
 export {
   ActionButton,
   AdminDataTable,
@@ -46,6 +46,7 @@ export {
   Notice,
   NumberField,
   Panel,
+  RefreshButton,
   RowMenu,
   SegmentedGroup,
   SelectField,
@@ -61,4 +62,4 @@ export {
   type AdminColumn,
   type SelectFieldOption,
   type StatCardItem,
-} from '~/admin-ui/radar';
+} from '~/admin-ui/components/admin';

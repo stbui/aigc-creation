@@ -1,13 +1,4 @@
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from './components';
+import { ConfirmAlert } from './components';
 import type { AdminTaskRow, TaskActionKind } from './types';
 import { shortId } from './utils';
 
@@ -91,7 +82,7 @@ interface TaskActionDialogsProps {
   onRunBatch: (kind: TaskActionKind) => Promise<void>;
 }
 
-/** 标准 AlertDialog 组合的动作确认；testid 与全站确认弹框保持一致。 */
+/** ConfirmAlert 组合的动作确认；testid 与全站确认弹框保持一致。 */
 function ActionConfirm({
   title,
   confirmText,
@@ -112,51 +103,30 @@ function ActionConfirm({
   loading: boolean;
 }) {
   return (
-    <AlertDialog
-      open
-      onOpenChange={(next) => {
-        if (!next && !loading) onCancel();
-      }}
-    >
-      <AlertDialogContent data-testid="admin-confirm-action">
-        <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription asChild>
-            <div>
-              {description}
-              <ul className="mt-1.5 list-disc pl-4">
-                {impact.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </div>
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={loading}>取消</AlertDialogCancel>
-          <AlertDialogAction
-            variant={destructive ? 'destructive' : 'default'}
-            disabled={loading}
-            onClick={(event) => {
-              // 请求结束后再由父级关闭，避免加载期间弹框提前消失。
-              event.preventDefault();
-              onConfirm();
-            }}
-          >
-            {confirmText}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmAlert
+      testId="admin-confirm-action"
+      title={title}
+      description={description}
+      body={
+        <ul className="list-disc pl-4">
+          {impact.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+      }
+      confirmText={confirmText}
+      loading={loading}
+      onCancel={onCancel}
+      onConfirm={onConfirm}
+    />
   );
 }
 
 /**
- * 任务删除确认：直接使用标准 `AlertDialog` 组合（radix）——遮罩点击不会误关、
+ * 任务删除确认：直接用 `ConfirmAlert`（危险红 + 删除图标）——遮罩点击不会误关、
  * Esc 除外，焦点锁在本次删除上。不做任何自定义包装或扩展。
  */
 function TaskDeleteDialog({
-  open,
   title,
   target,
   note,
@@ -164,7 +134,6 @@ function TaskDeleteDialog({
   onCancel,
   onConfirm,
 }: {
-  open: boolean;
   title: string;
   target: string;
   note?: string;
@@ -173,39 +142,21 @@ function TaskDeleteDialog({
   onConfirm: () => void;
 }) {
   return (
-    <AlertDialog
-      open={open}
-      onOpenChange={(next) => {
-        if (!next && !loading) onCancel();
-      }}
-    >
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription asChild>
-            <div>
-              <p>{target}</p>
-              <p>删除后无法恢复；如需保留生成结果，请先下载。</p>
-              {note && <p className="text-xs text-muted-foreground">{note}</p>}
-            </div>
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={loading}>取消</AlertDialogCancel>
-          <AlertDialogAction
-            variant="destructive"
-            disabled={loading}
-            onClick={(event) => {
-              // 请求结束后再由父级关闭，避免加载期间弹框提前消失。
-              event.preventDefault();
-              onConfirm();
-            }}
-          >
-            确认删除
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmAlert
+      testId="admin-delete-dialog"
+      title={title}
+      description={<p>删除后无法恢复；如需保留生成结果，请先下载。</p>}
+      body={
+        <div className="flex flex-col gap-1.5">
+          <p>{target}</p>
+          {note && <p className="text-xs text-muted-foreground">{note}</p>}
+        </div>
+      }
+      confirmText="确认删除"
+      loading={loading}
+      onCancel={onCancel}
+      onConfirm={onConfirm}
+    />
   );
 }
 
@@ -224,7 +175,6 @@ export function TaskActionDialogs({
     <>
       {confirm?.kind === 'delete' && (
         <TaskDeleteDialog
-          open
           title="删除任务"
           target={`任务 ${shortId(confirm.task.id)} · ${confirm.task.capabilityName}`}
           loading={busy}
@@ -249,7 +199,6 @@ export function TaskActionDialogs({
       {/* 批量重试 / 终止 / 删除：一次作用于 N 条，更需要理由留痕。 */}
       {batchKind === 'delete' && (
         <TaskDeleteDialog
-          open
           title="批量删除任务"
           target={`已选择 ${selectedCount} 个任务。`}
           note="只删除已结束且仍存在的任务；排队中、执行中或已不存在的任务会自动跳过。"

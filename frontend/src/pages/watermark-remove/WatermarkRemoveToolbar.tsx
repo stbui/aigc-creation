@@ -7,7 +7,7 @@ interface WatermarkRemoveToolbarProps {
   onToolChange: (tool: WatermarkMaskTool) => void;
 }
 
-/** 工具栏浮在画布顶部、居中固定 210px（参考站只暴露三个入口）。 */
+/** 工具栏浮在画布顶部、居中固定 210px（线上实拍只暴露三个入口）。 */
 const TOOLBAR =
   'redraw-toolbar absolute top-0 left-1/2 box-border w-[210px] max-w-[calc(100%_-_32px)]! h-10 min-h-10 py-0! px-4! flex-nowrap! gap-1.5! justify-center overflow-hidden -translate-x-1/2 shadow-[0_4px_8px_rgba(107,114,128,0.2)] max-[900px]:max-w-full!';
 

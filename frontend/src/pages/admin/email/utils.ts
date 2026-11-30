@@ -19,7 +19,7 @@ import type {
   EmailTemplateMeta,
 } from './types';
 
-export { cn } from '~/admin-ui/radar';
+export { cn } from '~/admin-ui/components/admin';
 
 /* 通道名与错误转写由 `src/lib/email-status.ts` 维护，与消息通知页共用一份口径 */
 export { deliveryProviderLabel, emailErrorText } from '../../../lib/email-status';

@@ -58,7 +58,7 @@ export function MultiFusionUploadCard({
   const subjectHint = `支持 ${allowedLabel}，单张不超过 ${maxMb}MB，可直接粘贴`;
 
   /**
-   * 参考站搭配图只有一个添加入口，槽内文案明确剩余额度。
+   * 线上实拍搭配图只有一个添加入口，槽内文案明确剩余额度。
    * 已满 5 张时不再渲染添加入口。
    */
   const renderAccentGrid = (items: ToolAsset[], controls: ImageUploadControls) => {
@@ -159,7 +159,7 @@ export function MultiFusionUploadCard({
         />
       </Field>
 
-      {/* 搭配图: 必传 1-5 张, 参考站是网格小槽 (S-8) */}
+      {/* 搭配图: 必传 1-5 张, 线上实拍是网格小槽 (S-8) */}
       <Field className="gap-2">
         <div className="flex min-h-5.5 w-full items-center gap-2">
           <FieldTitle className="text-xs font-bold text-foreground">搭配图</FieldTitle>

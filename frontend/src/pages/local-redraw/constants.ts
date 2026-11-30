@@ -67,7 +67,7 @@ export const RESIZE_HANDLES: ResizeHandle[] = [
 /**
  * 单条标注卡：标题行 + 描述，右侧 64px 参考图上传位。
  *
- * 共享 `.redraw-prompt` 是 flex 列布局，这里按参考站改成两行两列网格；
+ * 共享 `.redraw-prompt` 是 flex 列布局，这里按线上实拍改成两行两列网格；
  * 基础皮肤（底色 / 圆角 / 内边距）仍来自共享 class。
  */
 export const ANNOTATION_CARD =

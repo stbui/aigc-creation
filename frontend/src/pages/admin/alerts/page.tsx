@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronRight, RefreshCw } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { Badge } from '~/admin-ui/components/ui/badge';
+import { Button } from '~/admin-ui/components/ui/button';
 
 import {
   ALERT_CATEGORY_LABEL,
-  SEVERITY_BADGE_STYLE,
+  SEVERITY_BADGE_VARIANT,
   SEVERITY_HINT,
   SEVERITY_ICON_STYLE,
   SEVERITY_TONE,
@@ -15,13 +17,12 @@ import { useAdminAlerts, useAdminUrlFilterSync, useAdminWorkbench } from './hook
 import {
   ALERT_SEVERITY_META,
   alertTime,
-  Button,
   EmptyState,
   ListError,
   PageHeader,
   Panel,
-  RadarBadge,
   RadarPage,
+  RefreshButton,
   Segmented,
   StatCards,
   StaleError,
@@ -29,17 +30,16 @@ import {
   WorkQueue,
   WorkQueueSection,
 } from './components';
-import '../../../styles/radar-admin.css';
 import type { AdminAlertSeverity } from '../../../types/api';
 
 /**
- * 告警中心（/admin/alerts）—— 中性风格（freebie-radar 设计语言）改造版。
+ * 告警中心（/admin/alerts）—— 后台中性风格改造版。
  *
  * 本次改造只换「呈现层」：数据 Hook（`useAdminAlerts` / `useAdminUrlFilterSync`
  * / `useAdminWorkbench`）、severity 元数据、筛选与 URL 同步逻辑**全部保留**，
- * 仅把 shadcn 原语（原 `~/admin-ui/primitives`、现 `~/admin-ui/radar` 的 `AdminPage` / `Panel` / `StatCards`
+ * 仅把 shadcn 原语（原 `~/admin-ui/primitives`、现 `~/admin-ui/components/admin` 的 `AdminPage` / `Panel` / `StatCards`
  * / `SegmentedGroup` / `EmptyState` / `ListError` / `StaleError` / `SkeletonBody`
- * / `WorkQueue` 与 `AlertCenter` 的 shadcn `Button`）替换为 `admin-ui/radar`
+ * / `WorkQueue` 与 `AlertCenter` 的 shadcn `Button`）替换为 shadcn 原子件与 `admin-ui/components/admin`
  * 构建块。视觉语言改为：灰底画布 + 白底细线面板（零阴影）+ 颜色编码语义。
  *
  * 版面顺序不变：态势（统计卡）→ 清单（级别筛选 + 待处理列表）→ 明细（可处理
@@ -118,17 +118,7 @@ export function AdminAlertsPage() {
       <PageHeader
         title="告警中心"
         description="聚合待处理工单、失败任务、对账差异、退款卡单、备份与发票状态。只列需要动作的事项，每 60 秒刷新一次。"
-        actions={
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={loading}
-            onClick={() => void reload()}
-          >
-            <RefreshCw className="size-4" aria-hidden />
-            {loading ? '刷新中…' : '刷新'}
-          </Button>
-        }
+        actions={<RefreshButton loading={loading} onRefresh={() => void reload()} />}
       />
 
       {error && data && <StaleError error={error} onRetry={() => void reload()} />}
@@ -183,7 +173,7 @@ export function AdminAlertsPage() {
                 <li key={item.key}>
                   <Link
                     to={item.link}
-                    className="group flex items-center gap-3 rounded-[8px] border border-radar-ink-200 px-3.5 py-2.5 transition-colors hover:bg-radar-surface-hover"
+                    className="group flex items-center gap-3 rounded-[8px] border border-border px-3.5 py-2.5 transition-colors hover:bg-surface-hover"
                     data-testid="admin-alert-row"
                   >
                     <span className={`shrink-0 ${SEVERITY_ICON_STYLE[item.severity]}`}>
@@ -191,32 +181,32 @@ export function AdminAlertsPage() {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-2">
-                        <span className="truncate text-[13px] font-medium text-radar-ink-900">
+                        <span className="truncate text-[13px] font-medium text-foreground">
                           {item.title}
                         </span>
-                        <RadarBadge className={SEVERITY_BADGE_STYLE[item.severity]}>
+                        <Badge variant={SEVERITY_BADGE_VARIANT[item.severity]}>
                           {meta.label}
-                        </RadarBadge>
+                        </Badge>
                       </span>
                       <span
-                        className="mt-1 flex items-center gap-1.5 text-[12.5px] text-radar-ink-400"
+                        className="mt-1 flex items-center gap-1.5 text-[12.5px] text-muted-foreground"
                         title={item.detail}
                       >
                         {/* 来源用小字前缀，代替第二枚 badge —— 标题行已经没地方了 */}
-                        <span className="shrink-0 rounded bg-radar-ink-100 px-1 py-px text-[12px] leading-4 text-radar-ink-500">
+                        <span className="shrink-0 rounded bg-surface-muted px-1 py-px text-[12px] leading-4 text-ink-faint">
                           {ALERT_CATEGORY_LABEL[item.category]}
                         </span>
                         <span className="truncate">{item.detail}</span>
                       </span>
                     </span>
                     {item.count !== null && (
-                      <span className="shrink-0 text-[18px] font-semibold tabular-nums text-radar-ink-950">
+                      <span className="shrink-0 text-[18px] font-semibold tabular-nums text-foreground">
                         {item.count}
                       </span>
                     )}
                     {/* 整行是跳转，右侧给个箭头，别让「37」孤零零挂着像个数字装饰 */}
                     <ChevronRight
-                      className="size-4 shrink-0 text-radar-ink-300 transition-transform group-hover:translate-x-0.5"
+                      className="size-4 shrink-0 text-ink-strong transition-transform group-hover:translate-x-0.5"
                       aria-hidden
                     />
                   </Link>
@@ -232,14 +222,12 @@ export function AdminAlertsPage() {
           title="可处理明细"
           description="每组列出前几条可直接下钻的单据，完整列表走各模块。"
           actions={
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={workbenchLoading}
-              onClick={() => void reloadWorkbench()}
-            >
-              刷新待办
-            </Button>
+            <RefreshButton
+              label="刷新待办"
+              loadingLabel="刷新中…"
+              loading={workbenchLoading}
+              onRefresh={() => void reloadWorkbench()}
+            />
           }
         >
           <WorkQueue
@@ -255,7 +243,7 @@ export function AdminAlertsPage() {
 
       <Panel title="告警口径" note="计数是「当前待处理数」，被处理后自然消失">
         {/* 两列：六条口径是参考文献，占满整宽会把页面拉长一屏 */}
-        <ul className="list-disc pl-4 text-[12.5px] leading-5 text-radar-ink-400 lg:columns-2 lg:gap-x-10">
+        <ul className="list-disc pl-4 text-[12.5px] leading-5 text-muted-foreground lg:columns-2 lg:gap-x-10">
           <li className="mb-1.5 break-inside-avoid">
             工单：存在尚未受理的「待回复」工单；已受理但仍在处理中的不重复告警；最早一条等待超过
             24 小时升为紧急。
@@ -274,7 +262,7 @@ export function AdminAlertsPage() {
           </li>
           <li className="mb-1.5 break-inside-avoid">发票：存在待开具申请。</li>
         </ul>
-        <p className="mt-3 text-[12px] leading-4 text-radar-ink-400">
+        <p className="mt-3 text-[12px] leading-4 text-muted-foreground">
           不引入「已读」状态：事项被处理后自然消失，避免出现「点过就算解决」的假象。
         </p>
       </Panel>

@@ -15,7 +15,7 @@ export const QUICK_PERCENTS = [100, 80, 60, 50];
 export const OCCUPY_MIN = 1;
 /** 自定义占比上限 (%) */
 export const OCCUPY_MAX = 99;
-/** 默认档位: 与参考站一致, 80% */
+/** 默认档位: 与线上实拍一致, 80% */
 export const DEFAULT_OCCUPY = 80;
 
 /** 九宫格位置 → 中文名 (结果标签用) */

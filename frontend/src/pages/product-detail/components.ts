@@ -5,7 +5,7 @@
  * 页面用到的共享控件集中可见, 替换或加埋点只改一处。
  * 目录内新增共享组件引用时在这里补一行 re-export。
  *
- * 本页自己的板块组件 (`DetailSectionPicker` / `DetailExamplePanel`) 不在此转出:
+ * 本页自己的板块组件 (`SectionPicker` / `ExamplePanel`) 不在此转出:
  * 它们依赖本页的 hooks 与接口, 反向 re-export 会形成循环引用。
  *
  * 第三方 UI 库 (lucide-react) 不经本文件 —— 它们不是本项目的共享控件,

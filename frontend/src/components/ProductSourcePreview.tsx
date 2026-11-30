@@ -12,7 +12,7 @@ interface SourceUploadPreviewProps {
 /**
  * 产品系工具共用的上传态。
  *
- * 参考站上传后不再保留虚线拖拽框，而是 160×160 缩略图 + 重新上传按钮；
+ * 线上实拍上传后不再保留虚线拖拽框，而是 160×160 缩略图 + 重新上传按钮；
  * 四个页面（翻译 / 精修 / 换色 / 旋转）共用这一份结构。
  *
  * 皮肤随组件走：此前由 `.pk-workspace.product-retouch-page .source-row`

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { adminOrderPaymentApi, adminOrdersApi } from './api';
 import { useToast } from './hooks';
@@ -63,6 +63,24 @@ export function useOrderActions({
    */
   const [batchOpen, setBatchOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  /*
+   * 写操作互斥锁。`busy` 只表达「有没有在飞」用于禁用按钮，但同一帧内连点两次
+   * 时 `busy` 还没重渲染，第二笔会照常进来 —— 退款、核销、查单 / 关单、删除、
+   * 批量核销共享它，连点或并发触发会重复落账 / 重复退款。用 `useRef` 做真正的
+   * 互斥：进入即置位，finally 释放，与 `busy` 的渲染解耦。
+   */
+  const lock = useRef(false);
+  const withLock = async (fn: () => Promise<void>) => {
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    try {
+      await fn();
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  };
 
   const openAction = (kind: 'markPaid' | 'refund', row: AdminOrderRow) => {
     setAction({ kind, row });
@@ -72,7 +90,7 @@ export function useOrderActions({
     setRefundYuan(kind === 'refund' ? yuan(Math.max(row.paidCents - row.refundedCents, 0)) : '');
   };
 
-  const runAction = async () => {
+  const doAction = async () => {
     if (!action) return;
 
     let refundCents: number | null = null;
@@ -101,7 +119,6 @@ export function useOrderActions({
       }
     }
 
-    setBusy(true);
     try {
       if (action.kind === 'markPaid') {
         const result = await adminOrdersApi.markPaid(action.row.id, note);
@@ -138,10 +155,10 @@ export function useOrderActions({
        */
       const hint = refundRuleHint(e);
       toast.error(hint ? `${(e as Error).message} ${hint}` : (e as Error).message || '操作失败');
-    } finally {
-      setBusy(false);
     }
   };
+
+  const runAction = () => withLock(doAction);
 
   const requestDelete = (row: AdminOrderRow) => {
     if (row.status !== 'pending' && row.status !== 'cancelled') {
@@ -155,9 +172,8 @@ export function useOrderActions({
     setDeleteTarget(row);
   };
 
-  const runDelete = async () => {
+  const doDelete = async () => {
     if (!deleteTarget) return;
-    setBusy(true);
     try {
       await adminOrdersApi.remove(deleteTarget.id);
       toast.success(`已删除订单 ${deleteTarget.orderNo}`);
@@ -167,10 +183,10 @@ export function useOrderActions({
       reload();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : '删除订单失败');
-    } finally {
-      setBusy(false);
     }
   };
+
+  const runDelete = () => withLock(doDelete);
 
   /**
    * 查单 / 关单。
@@ -179,9 +195,8 @@ export function useOrderActions({
    * 积分），关单只停止继续等待支付。关单不退款 —— 已支付订单必须走退款流程，
    * 否则「关闭」会被误读成「退钱」。
    */
-  const runPayAction = async () => {
+  const doPayAction = async () => {
     if (!payAction) return;
-    setBusy(true);
     try {
       if (payAction.kind === 'query') {
         await adminOrderPaymentApi.query(payAction.row.id);
@@ -195,10 +210,10 @@ export function useOrderActions({
       reload();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : '操作失败');
-    } finally {
-      setBusy(false);
     }
   };
+
+  const runPayAction = () => withLock(doPayAction);
 
   const openRefundConfirmation = (orderId: string, refund: AdminOrderRefund, outcome: 'succeeded' | 'failed') => {
     setRefundConfirmation({ orderId, refund, outcome });
@@ -206,14 +221,13 @@ export function useOrderActions({
     setRefundProviderId(refund.providerRefundId ?? '');
   };
 
-  const runRefundConfirmation = async () => {
+  const doRefundConfirmation = async () => {
     if (!refundConfirmation) return;
     const reason = refundConfirmationReason.trim();
     if (!reason) {
       toast.error('请填写人工核销依据');
       return;
     }
-    setBusy(true);
     try {
       const result = await adminOrdersApi.confirmRefund(refundConfirmation.orderId, refundConfirmation.refund.id, {
         outcome: refundConfirmation.outcome,
@@ -236,14 +250,13 @@ export function useOrderActions({
       returnToSource('refund_confirmed');
     } catch (e) {
       toast.error(e instanceof Error ? e.message : '退款核销失败');
-    } finally {
-      setBusy(false);
     }
   };
 
-  const runBatchMarkPaid = async () => {
+  const runRefundConfirmation = () => withLock(doRefundConfirmation);
+
+  const doBatchMarkPaid = async () => {
     if (selected.length === 0) return;
-    setBusy(true);
     try {
       const summary = await adminOrdersApi.batchMarkPaid(selected);
       if (summary.failed > 0) {
@@ -275,10 +288,10 @@ export function useOrderActions({
       reload();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : '批量核销失败');
-    } finally {
-      setBusy(false);
     }
   };
+
+  const runBatchMarkPaid = () => withLock(doBatchMarkPaid);
 
   return {
     /* 状态 */

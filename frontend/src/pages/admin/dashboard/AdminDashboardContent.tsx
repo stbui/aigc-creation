@@ -16,7 +16,6 @@ import {
   TrendBarChart,
   WorkQueue,
 } from './components';
-import '../../../styles/radar-admin.css';
 import type { AdminOverview, AdminWorkbenchRoleView } from '../../../types/api';
 import {
   EmptyInline,
@@ -231,7 +230,7 @@ export function AdminDashboardContent() {
           note={`近 ${days} 天 · 任务 ${w.tasks} 个 · 失败 ${w.failed} 个`}
           extra={
             w.failed > 0 ? (
-              <Link className="text-[13px] text-radar-ink-950 hover:underline" to="/admin/tasks?status=failed">
+              <Link className="text-[13px] text-foreground hover:underline" to="/admin/tasks?status=failed">
                 查看失败任务
               </Link>
             ) : undefined
@@ -288,7 +287,7 @@ export function AdminDashboardContent() {
         title="订单收入（元）"
         note={`近 ${days} 天 ¥${yuan(c.gmvWindowCents)} · 累计 ¥${yuan(c.gmvCents)}`}
         extra={
-          <Link className="text-[13px] text-radar-ink-950 hover:underline" to="/admin/finance">
+          <Link className="text-[13px] text-foreground hover:underline" to="/admin/finance">
             积分口径净收入
           </Link>
         }

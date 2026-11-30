@@ -7,6 +7,7 @@ import {
   ListError,
   Notice,
   PageSkeleton,
+  RefreshButton,
   SaveBar,
   SkeletonPanel,
   StaleError,
@@ -160,6 +161,7 @@ export function AdminAigcLabelPage() {
           ? '生成图片的显式 AIGC 角标：可改样式，也可整体关闭（关闭后仅保留文件内隐式标识）。文案与字体由浏览器渲染成位图后保存，位置与缩放实时生效'
           : '当前账号无 setting.write 权限，仅可查看'
       }
+      actions={<RefreshButton loading={loading} onRefresh={() => void reload()} />}
     >
 
       {/* 刷新失败但草稿还在：不能把编辑中的样式清掉，只提示「配置可能已过期」 */}

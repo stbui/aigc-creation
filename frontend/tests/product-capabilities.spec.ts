@@ -464,7 +464,7 @@ const REDRAW_PNG = Buffer.from(
 );
 
 test.describe('局部重绘画布', () => {
-  test('空态盒模型与参考站一致，移动端滚动归内容容器', async ({ page, request }) => {
+  test('空态盒模型与线上实拍一致，移动端滚动归内容容器', async ({ page, request }) => {
     const caps = await fetchCaps(request);
     await mockCaps(page, caps);
 
@@ -697,7 +697,7 @@ test.describe('局部重绘画布', () => {
     await expect(page.locator('.reference-upload.has-image img')).toBeVisible();
     await expect(submit).toBeEnabled();
 
-    // 参考站仅在非原比例时提交 imageRatio；选 4:3 后随任务参数透传。
+    // 线上实拍仅在非原比例时提交 imageRatio；选 4:3 后随任务参数透传。
     await page.getByRole('button', { name: /高级设置/ }).click();
     await page.locator('.pk-ratio-option', { hasText: '4:3' }).click();
 

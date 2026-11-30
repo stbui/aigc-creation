@@ -135,7 +135,7 @@
   color: var(--brand);
 }
 
-/* 参考站抠图卡标题 22px + 16px 底距，色板换行后自然高 176；
+/* 线上实拍抠图卡标题 22px + 16px 底距，色板换行后自然高 176；
    * .pk-form-scroll 的 10px gap 与 12px 底部留白已由共享骨架提供。 */
 
 .background-remove-stage {
@@ -430,7 +430,7 @@
   pointer-events: none;
 }
 
-/* 一键抠图：参考站没有历史栏，固定两栏 */
+/* 一键抠图：线上实拍没有历史栏，固定两栏 */
 .pk-workspace.background-remove-page {
   box-sizing: border-box;
   height: calc(100vh - var(--workspace-topbar-height));

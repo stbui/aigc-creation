@@ -8,8 +8,7 @@ import {
 import { useAdmin, useConfirm, useToast, useUnsavedGuard, useAdminResource } from './hooks';
 import { adminApi, adminRolesApi } from './api';
 
-import { AdminPage, ActionButton, CheckboxField, EmptyState, ListError, PageSkeleton, Panel, StaleError, Toggle, ToneBadge, cn } from '~/admin-ui/radar';
-import '../../../styles/radar-admin.css';
+import { AdminPage, ActionButton, CheckboxField, EmptyState, ListError, PageSkeleton, Panel, RefreshButton, StaleError, Toggle, ToneBadge, cn } from '~/admin-ui/components/admin';
 
 /** 权限点 → 中文说明。未登记的权限点原样显示 id, 不静默消失 */
 
@@ -259,6 +258,13 @@ export function AdminRolesPage() {
           ? '勾选变更后使用保存条提交；保存立即生效，无需重启或重新登录'
           : '当前账号无 role.write 权限，仅可查看'
       }
+      actions={
+        <RefreshButton
+          loading={loading}
+          disabled={dirtyRoles.length > 0}
+          onRefresh={() => void reload()}
+        />
+      }
     >
 
       {/* 刷新失败但手上还有上一次的数据: 只挂提示, 不把整个列表藏起来 */}
@@ -386,7 +392,7 @@ export function AdminRolesPage() {
                               // 必须连同官方的 `data-[state=on]:text-accent-foreground`
                               // 一起顶掉，否则选中后文字变浅、在透明底上看不清。
                               'data-[state=on]:bg-transparent',
-                              all && 'text-radar-ink-950 hover:text-radar-ink-950 data-[state=on]:text-radar-ink-950',
+                              all && 'text-foreground hover:text-foreground data-[state=on]:text-foreground',
                               none &&
                                 'text-muted-foreground/60 hover:text-muted-foreground/60 data-[state=on]:text-muted-foreground/60',
                             )}

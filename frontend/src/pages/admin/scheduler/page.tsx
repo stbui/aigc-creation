@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import '../../../styles/radar-admin.css';
 import { FRESHNESS_STYLE } from './constants';
 import { since, freshness } from './utils';
 import { useAdmin, useToast, useAdminResource } from './hooks';
@@ -19,7 +18,7 @@ import {
   StaleError,
   ToneBadge,
   cn,
-} from '~/admin-ui/radar';
+} from '~/admin-ui/components/admin';
 import type { AdminSchedulerTask } from '../../../types/api';
 
 /** 相对时间 —— 运维看的是「多久没跑了」，不是绝对时间 */

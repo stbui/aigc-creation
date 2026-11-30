@@ -21,7 +21,7 @@ import { useToolTask } from './hooks';
 import { languageLabelOf, languageOptions, translatePayload } from './utils';
 
 /**
- * 图片翻译 —— 1:1 复刻参考站 https://ijihua.cn/image-translate。
+ * 图片翻译 —— 1:1 复刻线上实拍 线上实拍
  *
  * 实拍结构 (image-translate-page):
  *   上传卡: * 上传图片
@@ -29,7 +29,7 @@ import { languageLabelOf, languageOptions, translatePayload } from './utils';
  *     目标语言 select 10 项 (默认简体中文): 简体中文/English/Русский/Español/
  *       Deutsch/日本語/한국어/Português/Bahasa Indonesia/ไทย
  *     保护商品主体: role=switch, 默认开 (aria-checked=true)
- *   高级设置: 仅"画质 1K" (参考站该页无比例档位, 翻译保持原图比例)
+ *   高级设置: 仅"画质 1K" (线上实拍该页无比例档位, 翻译保持原图比例)
  *   提交: 立即翻译 (消耗价由后端下发); 提示行 "* 确认素材和参数后提交，右侧会展示翻译结果。"
  *   描述: 智能翻译图片文字，保留原版式快速本地化
  *

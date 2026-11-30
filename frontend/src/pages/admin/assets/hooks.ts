@@ -5,5 +5,5 @@
 export { useToast } from '~/admin-ui/providers/ToastProvider';
 export { useAdmin } from '../../../context/AdminContext';
 export { useCapabilities } from '../../../hooks/useCapabilities';
-export { useAdminList, useAdminUrlFilterSync, useSelectionPrune } from '~/admin-ui/radar';
+export { useAdminList, useAdminUrlFilterSync, useSelectionPrune } from '~/admin-ui/components/admin';
 export { useBodyScrollLock } from '~/hooks';

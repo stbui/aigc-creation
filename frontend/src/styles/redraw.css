@@ -127,7 +127,7 @@
 
 /* 对比弹窗 */
 
-/* 未上传图片时的中栏引导：与参考站同款的演示视频 (自托管 /static/mp4/)。
+/* 未上传图片时的中栏引导：与线上实拍同款的演示视频 (自托管 /static/mp4/)。
  * 视频必须落本地并静音, 否则浏览器自动播放策略会停在首帧。 */
 .redraw-intro {
   flex: 1;
@@ -357,7 +357,7 @@
 
 /* ───────── 局部重绘：原图比例画布舞台（2026-10-26） ────────────────────
  *
- * 参考站 reference/ijihua/index.pretty.css:
+ * 线上实拍取值依据:
  *   .local-redraw-stage     flex + center + relative
  *   .redraw-stage-topbar    position:absolute; top:0; width:100%
  *   .redraw-toolbar         width:532px; height:40px; absolute 居中

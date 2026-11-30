@@ -383,6 +383,7 @@ export const adminBillingOrdersApi = {
     params: {
       status?: string;
       userId?: string;
+      userEmail?: string;
       taskId?: string;
       model?: string;
       channelId?: string;

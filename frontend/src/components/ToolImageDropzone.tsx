@@ -25,7 +25,7 @@ export interface ToolUploadImage {
 interface Props {
   /** 区块标题, 如「上传商品图」/「上传参考图」 */
   title: string;
-  /** 标题前是否带红色必填星号（参考站「上传商品图」带、「上传参考图」不带） */
+  /** 标题前是否带红色必填星号（线上实拍「上传商品图」带、「上传参考图」不带） */
   required?: boolean;
   images: ToolUploadImage[];
   /** 数量上限 */
@@ -38,7 +38,7 @@ interface Props {
   onOpenMobile: () => void;
   /** 空态文案里的名词, 如「商品图片」/「参考图片」 */
   noun?: string;
-  /** file input 的 accept, 缺省与参考站一致 */
+  /** file input 的 accept, 缺省与线上实拍一致 */
   accept?: string;
   /* ── 以下为「爆款复刻 · 参考图」区与「自由创作 · 参考图」区的差异化开关 ── */
   /** 额外挂到 .pk-section 上的 class, 如 vc-reference-section */

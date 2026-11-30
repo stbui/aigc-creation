@@ -5,4 +5,4 @@
 
 export { useToast } from '~/admin-ui/providers/ToastProvider';
 export { useAdmin } from '../../../context/AdminContext';
-export { useAdminResource } from '~/admin-ui/radar';
+export { useAdminResource } from '~/admin-ui/components/admin';

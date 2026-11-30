@@ -22,7 +22,7 @@ html {
 }
 
 body {
-  /* 字体栈与参考站一致: Noto Sans SC 优先, 回退 PingFang SC / Microsoft YaHei */
+  /* 字体栈与线上实拍一致: Noto Sans SC 优先, 回退 PingFang SC / Microsoft YaHei */
   font-family: 'Noto Sans SC', 'Inter', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;
   background: var(--color-bg);
   color: var(--color-text);

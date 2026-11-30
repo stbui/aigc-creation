@@ -35,7 +35,7 @@ const METHOD_VISUAL: Record<
   VisiblePaymentMethod,
   { Icon: typeof CreditCard; iconClassName: string }
 > = {
-  alipay: { Icon: CreditCard, iconClassName: 'bg-radar-ink-100 text-radar-ink-950' },
+  alipay: { Icon: CreditCard, iconClassName: 'bg-surface-muted text-foreground' },
   wechat: { Icon: MessageCircle, iconClassName: 'bg-success-soft text-success-text' },
 };
 

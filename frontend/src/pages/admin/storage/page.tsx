@@ -15,7 +15,7 @@ import { StorageCapacitySection } from './StorageCapacitySection';
 import { StorageConfigDrawer } from './StorageConfigDrawer';
 import { StorageCredentialNotice } from './StorageCredentialNotice';
 import { useStorageActions } from './useStorageActions';
-import { useStorageOverview } from './useStorageOverview';
+import { useList } from './useList';
 
 /**
  * 存储后端配置 (B-62/B-63)。
@@ -26,12 +26,12 @@ import { useStorageOverview } from './useStorageOverview';
  * 容量统计复用素材域 `GET /admin/assets/stats`（后台唯一的容量事实源），
  * 不在存储域另写一份聚合 —— 两处 groupBy 迟早和素材管理页的数字对不上。
  *
- * 页面只负责组合守卫与各板块：取数落 `useStorageOverview`，探测 / 切换落
+ * 页面只负责组合守卫与各板块：取数落 `useList`，探测 / 切换落
  * `useStorageActions`，展示细节由 `StorageXxx` 组件承载。
  */
 export function AdminStoragePage() {
   const { can } = useAdmin();
-  const { data, loading, error, reload } = useStorageOverview(can('asset.read'));
+  const { data, loading, error, reload } = useList(can('asset.read'));
   const actions = useStorageActions(reload);
 
   /*

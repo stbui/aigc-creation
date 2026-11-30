@@ -112,9 +112,9 @@ export function isCapabilityVisible(def: Pick<CapabilityDef, 'mode' | 'runtime'>
 
 /**
  * 能力入口路径。商品主图 (main_image) / 商品详情图 (detail_image) / 爆款复刻 (hot_remake) /
- * 自由创作 (free_create) 分别走 1:1 复刻参考站的
+ * 自由创作 (free_create) 分别走 1:1 复刻线上实拍的
  * product-kit / product-detail / viral-clone / free-creation 工作台页;
- * 多图融合/商品SKU图/修图系 8 项同样按参考站 URL 复刻独立页面;
+ * 多图融合/商品SKU图/修图系 8 项同样按线上实拍 URL 复刻独立页面;
  * 其余能力走通用工具页。
  * 侧栏 / 顶导 / 工作台卡片共用同一映射, 避免多处漂移。
  */

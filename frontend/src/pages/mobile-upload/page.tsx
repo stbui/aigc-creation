@@ -9,7 +9,7 @@ import { MobileUploadEditor } from './MobileUploadEditor';
  * 手机端上传落地页
  *
  * 电脑端生成二维码 → 手机扫码进入本页 → 选图 / 压缩 → 回传素材库。
- * 与参考站的差异（如实说明）：参考站有「认领」环节，本项目一步到位 ——
+ * 与线上实拍的差异（如实说明）：线上实拍有「认领」环节，本项目一步到位 ——
  * 手机端上传即入用户素材库，电脑端轮询到即回填参考图位。
  *
  * 板块拆分见 `docs/design/standards/frontend-module-conventions.md`：选图态 `MobileUploadEditor`

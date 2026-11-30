@@ -10,18 +10,18 @@
  */
 
 import { useCallback } from 'react';
-import { useAdminList, useAdminResource } from '~/admin-ui/radar';
+import { useAdminList, useAdminResource } from '~/admin-ui/components/admin';
 import { adminCreditsApi } from './api';
 import type { AdminCreditLedgerRow, AdminCreditListResult, AdminCreditLotRow } from './types';
 
 export {
   useAdminDetailParam,
   useAdminUrlFilterSync,
-} from '~/admin-ui/radar';
+} from '~/admin-ui/components/admin';
 export { useAdminList, useAdminResource };
 export { useToast } from '~/admin-ui/providers/ToastProvider';
 export { useAdmin } from '../../../context/AdminContext';
-export { useDiscardConfirm, useUnsavedGuard } from '~/admin-ui/radar';
+export { useDiscardConfirm, useUnsavedGuard } from '~/admin-ui/components/admin';
 
 /**
  * 用户积分总览列表。
@@ -31,7 +31,6 @@ export { useDiscardConfirm, useUnsavedGuard } from '~/admin-ui/radar';
  */
 export function useCreditDirectory(
   initialEmail: string,
-  initialUserId: string,
   initialStatus: 'normal' | 'deleted' = 'normal',
 ) {
   const fetcher = useCallback(
@@ -40,7 +39,6 @@ export function useCreditDirectory(
         page: params.page as number,
         pageSize: params.pageSize as number,
         email: params.email as string | undefined,
-        userId: params.userId as string | undefined,
         status: (params.status as 'normal' | 'deleted' | undefined) ?? 'normal',
       }),
     [],
@@ -48,7 +46,6 @@ export function useCreditDirectory(
 
   return useAdminList<AdminCreditListResult>(fetcher, {
     email: initialEmail || undefined,
-    userId: initialUserId || undefined,
     status: initialStatus,
   });
 }

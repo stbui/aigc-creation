@@ -15,7 +15,7 @@ import {
   formatDuration,
   formatMonthDayTime,
   formatNumber,
-} from '~/admin-ui/radar';
+} from '~/admin-ui/components/admin';
 
 /* 外部工具转出：格式化 */
 export {

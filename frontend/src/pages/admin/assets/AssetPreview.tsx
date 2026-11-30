@@ -107,7 +107,7 @@ export function AssetPreview({
     >
       {/* 左：媒体舞台。点击黑色背景关闭，图片/视频本身不关闭 */}
       <div
-        className="relative flex min-w-0 flex-1 items-center justify-center bg-radar-ink-950/95 p-6"
+        className="relative flex min-w-0 flex-1 items-center justify-center bg-primary/95 p-6"
         onClick={(event) => {
           if (event.target === event.currentTarget) onClose();
         }}

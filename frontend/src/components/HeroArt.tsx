@@ -1,7 +1,7 @@
 /**
  * 工作台 hero 右侧视觉。
  *
- * 有真实产出时: 用最近生成的真实结果图拼成"作品集"卡片组 (与参考站 hero 右侧的
+ * 有真实产出时: 用最近生成的真实结果图拼成"作品集"卡片组 (与线上实拍 hero 右侧的
  * 图片集构图一致 —— 主图 + 两张偏移小卡 + 装饰元素), 全部是本地管线真实输出, 不冒充实拍素材。
  * 无产出时: 退回到原创 SVG 流程示意图 (商品图 → 工作流 → 多端输出)。
  */
@@ -37,7 +37,7 @@ export function HeroArt({
       <span className="wb-hero-photo wb-hero-photo-main">
         <img src={imgs[0]} alt="" loading="lazy" />
       </span>
-      {/* 数据小卡: 呼应参考站 hero 右侧的 UI 卡片元素 */}
+      {/* 数据小卡: 呼应线上实拍 hero 右侧的 UI 卡片元素 */}
       <span className="wb-hero-chip">
         <span className="wb-hero-chip-bar">
           <i style={{ height: '40%' }} />

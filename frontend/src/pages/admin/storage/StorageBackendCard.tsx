@@ -70,7 +70,7 @@ export function StorageBackendCard({
       )}
     >
       <div className="flex items-start gap-2.5">
-        <span className={cn('mt-0.5 shrink-0', b.active ? 'text-radar-ink-950' : 'text-muted-foreground')}>
+        <span className={cn('mt-0.5 shrink-0', b.active ? 'text-foreground' : 'text-muted-foreground')}>
           <Icon className="size-[18px]" aria-hidden />
         </span>
         <div className="min-w-0 flex-1">

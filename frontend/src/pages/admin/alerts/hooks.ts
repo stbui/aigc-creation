@@ -4,7 +4,7 @@
 
 export {
   useAdminUrlFilterSync,
-} from '~/admin-ui/radar';
+} from '~/admin-ui/components/admin';
 
 export { useAdminAlerts } from '../../../hooks';
 

@@ -4,7 +4,7 @@ import { computeExpandPlacement, getExpandCanvasAspect, loadImageSize } from '..
 /**
  * 智能扩图的「原图 + 目标画布」几何预览。
  *
- * 参考站在上传后即用 .smart-expand-source-preview 显示目标画幅，并把原图按
+ * 线上实拍在上传后即用 .smart-expand-source-preview 显示目标画幅，并把原图按
  * 当前占比和九宫格位置绝对定位。画幅盒随结果区高度铺开（桌面 510×680、
  * 移动端 322×672），「原比例」沿用源图画幅。
  * 这里只做版式预览，不生成像素；真实扩图仍必须由模型完成。

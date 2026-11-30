@@ -5,19 +5,19 @@
  * 与设计令牌（`styles/tokens.css`）仍留在全局样式层。
  */
 
-/* hero: 参考站 .wb-workflow-banner — 实拍 1148x212 (1280) / radius 16 / padding 0 100px /
+/* hero: 线上实拍 .wb-workflow-banner — 实拍 1148x212 (1280) / radius 16 / padding 0 100px /
    bg var(--hero-grad-1) + bannerbg.png cover。本项目不引用第三方图片资源 → 渐变背景 + 真实产出拼贴（诚实替代）。
-   padding 用参考站字面值 100px (2026-10-19 修正, 原 84px 是按 ~100px 侧栏的补偿值):
-   侧栏改 ≤1366px 自动塌缩为 100px 轨后双态均自然对齐参考站实测 —— 轨态 (侧栏 100 + 重叠 16
-   + padding 24 + 100) 标题落 x=208 (= 参考站 1280 实测); 横排态 (176 + 24 + 100) 落
-   x=300 (= 参考站 1440 实测)。84px 在 176px 侧栏下反而偏 16px (321 vs 300)。 */
+   padding 用线上实拍字面值 100px (2026-10-19 修正, 原 84px 是按 ~100px 侧栏的补偿值):
+   侧栏改 ≤1366px 自动塌缩为 100px 轨后双态均自然对齐线上实拍实测 —— 轨态 (侧栏 100 + 重叠 16
+   + padding 24 + 100) 标题落 x=208 (= 线上实拍 1280 实测); 横排态 (176 + 24 + 100) 落
+   x=300 (= 线上实拍 1440 实测)。84px 在 176px 侧栏下反而偏 16px (321 vs 300)。 */
 
-/* ───────── 工作台 (对齐参考站视觉, 数值来自实拍 computed styles) ───────── */
+/* ───────── 工作台 (对齐线上实拍视觉, 数值来自实拍 computed styles) ───────── */
 
 /* 内容宽 = 视口 − 侧栏 − 48, 不设 max-width (2026-10-19 修正, 原 1142 上限):
-   参考站实测无上限 (1280→1148 / 1440→1216 / 1920→1696 全宽), 且本页有「不偏移、
+   线上实拍实测无上限 (1280→1148 / 1440→1216 / 1920→1696 全宽), 且本页有「不偏移、
    没有差异」的硬要求 (见下方 hero 注释)。1142 上限会在横排档把 hero 标题
-   挤到 x=337 (参考站 300, 偏 37px), 故整页跟随参考站全宽。 */
+   挤到 x=337 (线上实拍 300, 偏 37px), 故整页跟随线上实拍全宽。 */
 
 .workbench {
   margin: 0;
@@ -106,7 +106,7 @@
   z-index: 3;
 }
 
-/* 数据小卡: 白底圆角 + 迷你柱状图, 呼应参考站 hero 右侧 UI 卡片 */
+/* 数据小卡: 白底圆角 + 迷你柱状图, 呼应线上实拍 hero 右侧 UI 卡片 */
 .wb-hero-chip {
   position: absolute;
   right: 266px;
@@ -178,7 +178,7 @@
   flex-shrink: 0;
 }
 
-/* 工具网格: 参考站 6 列, gap 16 (1280 实测卡 178 = (1148-5*16)/6), 区块间距统一 16 */
+/* 工具网格: 线上实拍 6 列, gap 16 (1280 实测卡 178 = (1148-5*16)/6), 区块间距统一 16 */
 .wb-tools {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -210,7 +210,7 @@
   transition: box-shadow 0.18s ease, transform 0.18s ease;
 }
 
-/* hover 与参考站 .wb-tool-card:hover 一致: 仅阴影 0 7 20 #21234114, 无上浮 (2026-10-18 交互态对拍修正) */
+/* hover 与线上实拍 .wb-tool-card:hover 一致: 仅阴影 0 7 20 #21234114, 无上浮 (2026-10-18 交互态对拍修正) */
 .wb-card:hover:not(:disabled) {
   box-shadow: var(--wb-hover-shadow, 0 7px 20px rgba(33, 35, 65, 0.08));
 }
@@ -244,7 +244,7 @@
   transition: transform 0.18s ease;
 }
 
-/* 参考 .wb-tool-card:hover .wb-tool-visual img → scale(1.06) (2026-10-18 交互态对拍补充) */
+/* 线上 .wb-tool-card:hover .wb-tool-visual img → scale(1.06) (2026-10-18 交互态对拍补充) */
 .wb-card:hover .wb-card-thumb-clip img {
   transform: scale(1.06);
 }
@@ -257,7 +257,7 @@
   color: var(--wb-text-desc);
 }
 
-/* 图标块 40x40: 参考站 left 15, 垂直居中于缩略图/文字分界线 (bottom -20) */
+/* 图标块 40x40: 线上实拍 left 15, 垂直居中于缩略图/文字分界线 (bottom -20) */
 .wb-card-icon {
   position: absolute;
   left: 15px;
@@ -322,9 +322,9 @@
   text-overflow: ellipsis;
 }
 
-/* 数据区: 参考站 .wb-data-layout — 2:1 双面板 + 通栏, 白底 padding 24, 高 268,
+/* 数据区: 线上实拍 .wb-data-layout — 2:1 双面板 + 通栏, 白底 padding 24, 高 268,
    margin-top 16 (实拍); 面板圆角: 账号/创作数据 12, 最近任务 16。
-   grid 列取参考站字面值 minmax(0,2fr) minmax(300px,1fr) (2026-10-19 从覆盖层并入,
+   grid 列取线上实拍字面值 minmax(0,2fr) minmax(300px,1fr) (2026-10-19 从覆盖层并入,
    原 2fr 1fr 与实拍 754.66/377.34 差 ~10px); ≤900px 堆叠为 1fr */
 .wb-panels {
   display: grid;
@@ -343,7 +343,7 @@
   flex-direction: column;
 }
 
-/* 数据区严格按参考站样式产物 (`wb-*`):
+/* 数据区严格按线上实拍样式产物 (`wb-*`):
    panel-title  flex space-between center gap12; 按钮 12px var(--wb-text-muted) inline-flex gap3 padding0
    account-metrics grid 1fr 1fr 1.35fr gap16; 块 var(--wb-surface) radius8 padding 20 24
    account th var(--wb-text-body) bg var(--wb-surface) padding 9 12 fw500 / td border-bottom var(--border-row) padding 9 12
@@ -410,7 +410,7 @@
   color: var(--wb-text-desc);
 }
 
-/* 账号流水表: 版式取参考站 wb-account th/td + wb-flow-type */
+/* 账号流水表: 版式取线上实拍 wb-account th/td + wb-flow-type */
 .wb-flow-table-wrap {
   margin-top: var(--space-16);
   overflow-x: auto;
@@ -474,7 +474,7 @@
   color: var(--wb-text-muted);
 }
 
-/* 最近任务: 80x80 job 行 (参考站 wb-job-thumb / wb-job-copy / wb-job-status) */
+/* 最近任务: 80x80 job 行 (线上实拍 wb-job-thumb / wb-job-copy / wb-job-status) */
 
 .wb-job-copy {
   flex: 1;
@@ -578,8 +578,8 @@
   color: var(--wb-text-desc);
 }
 
-/* ── 工作台严格 1:1 覆盖层 (参考站 wb-* 规则字面值, 2026-10-17)
-   置于工作台区块之后, 覆盖前面为通用 token 写的值, 保证逐条对齐参考站产物 CSS ── */
+/* ── 工作台严格 1:1 覆盖层 (线上实拍 wb-* 规则字面值, 2026-10-17)
+   置于工作台区块之后, 覆盖前面为通用 token 写的值, 保证逐条对齐线上实拍产物 CSS ── */
 .wb-workflow-banner .wb-hero-title,
   .wb-hero-title {
   color: var(--wb-text-hero);
@@ -595,13 +595,13 @@
   margin: var(--space-24) 0 0;
 }
 
-/* 工具卡: 参考 .wb-tool-card / .wb-tool-visual / .wb-tool-copy / .wb-tool-icon。
+/* 工具卡: 线上 .wb-tool-card / .wb-tool-visual / .wb-tool-copy / .wb-tool-icon。
    ⚠️ 网格列数由第一套规则 (.wb-tools + 1100/760/520 断点) 统一管辖,
    此处曾静态重复 repeat(6,...) 把响应式断点全部压死 (2026-10-19 拆除) */
 .wb-card {
   color: var(--wb-text);
   border-radius: var(--radius-panel);
-  /* 参考 .wb-tool-card: 图标块以「卡片」为定位基准 (bottom 88 / left 15), 故卡片必须 relative */
+  /* 线上 .wb-tool-card: 图标块以「卡片」为定位基准 (bottom 88 / left 15), 故卡片必须 relative */
   position: relative;
   overflow: hidden;
   transition:
@@ -644,13 +644,13 @@
   color: var(--wb-brand);
 }
 
-/* 图标 hover 简化替代 (2026-10-18): 参考站为双层 img 结构 (:before 紫 mask 显 / img 隐),
+/* 图标 hover 简化替代 (2026-10-18): 线上实拍为双层 img 结构 (:before 紫 mask 显 / img 隐),
    本地为单层 lucide SVG (currentColor), 无法 1:1 复刻双层切换, 用 hover 变品牌紫模拟"灰图标→彩图标" */
 .wb-card:hover .wb-card-icon svg {
   color: var(--brand);
 }
 
-/* 角标: 参考 .wb-tool-title em → #FFF on #F00024 */
+/* 角标: 线上 .wb-tool-title em → #FFF on #F00024 */
 .wb-card-badge {
   border-radius: var(--radius-control);
   padding: 1px 5px;
@@ -704,7 +704,7 @@
   color: var(--wb-brand);
 }
 
-/* 账号指标: 参考 .wb-account-metrics span/b/a。
+/* 账号指标: 线上 .wb-account-metrics span/b/a。
    ⚠️ grid 列由第一套 .wb-account-metrics 规则管辖 (含 ≤900px 堆叠断点),
    此处曾静态重复 1fr 1fr 1.35fr 把堆叠断点压死 (2026-10-19 拆除) */
 .wb-metric-block {
@@ -737,7 +737,7 @@
   line-height: 18px;
 }
 
-/* 流水表: 参考 .wb-account th/td + .wb-flow-type */
+/* 流水表: 线上 .wb-account th/td + .wb-flow-type */
 
 .wb-flow-table th {
   color: var(--wb-text-body);
@@ -762,7 +762,7 @@
   background: var(--wb-flow-expense-bg);
 }
 
-/* 最近任务: 参考 .wb-jobs-list / .wb-job-* */
+/* 最近任务: 线上 .wb-jobs-list / .wb-job-* */
 
 .wb-job-copy b,
   .wb-job-name {
@@ -797,7 +797,7 @@
   color: var(--wb-status-processing);
 }
 
-/* 数据面板: 参考 .wb-dashboard-* / .wb-chart-title / .wb-trend-chart。
+/* 数据面板: 线上 .wb-dashboard-* / .wb-chart-title / .wb-trend-chart。
    ⚠️ 网格列由第一套 .wb-dashboard-stats 规则管辖 (含 ≤900px 两列断点),
    此处曾静态重复 repeat(6,...) 把断点压死 (2026-10-19 拆除) */
 .wb-dashboard-stats .wb-metric-block {
@@ -828,11 +828,11 @@
 
 /* ────────────────────────────────────────────────────────────────
    我的作品 / 素材库 / 工作台 2026-10-28 复原
-   参考站新产物：index-B4lo6Cz6.js + index-DDOEXtwn.css
+   线上实拍新产物：index-B4lo6Cz6.js + index-DDOEXtwn.css
    目标：工作台 12 卡 + 固定示例图；我的作品游客空态；素材库游客空态。
    ──────────────────────────────────────────────────────────────── */
 
-/* 工作台页面自身承载 24/24/64 内边距（参考 .workbench-content），
+/* 工作台页面自身承载 24/24/64 内边距（线上 .workbench-content），
    因此让 .app-content 在仅承载工作台时不再叠加第二层 padding。 */
 .app-content:has(> .workbench-content) {
   padding: 0;
@@ -846,7 +846,7 @@
   line-height: normal;
 }
 
-/* Hero：参考站高 212、radius16、padding 0 100、背景 bannerbg.png cover。 */
+/* Hero：线上实拍高 212、radius16、padding 0 100、背景 bannerbg.png cover。 */
 .wb-workflow-banner {
   display: flex;
   align-items: center;

@@ -9,8 +9,8 @@ import { HAS_ADMIN_CREDENTIALS } from './support/admin-credentials';
  *
  * ## 选择器约定（2026-10-30 外壳换单栏结构后）
  *
- * 后台共享控件只暴露 `data-testid="admin-*"`, 不再依赖 antd 的 `.ant-*` 与
- * 旧版 `adm-*` 组件类。DOM 结构、Tailwind 类名可以随时改, 这些钩子不能改 ——
+ * 后台共享控件只暴露 `data-testid="admin-*"`, 不依赖旧版 `adm-*` 组件类。
+ * DOM 结构、Tailwind 类名可以随时改, 这些钩子不能改 ——
  * 需要新钩子时在 `src/admin-ui/` 的共享控件里加, 不在页面里拼结构选择器。
  */
 
@@ -45,12 +45,7 @@ test.describe('后台管理端', () => {
     await expect(deletableCard).toBeVisible();
     await expect(firstCard.getByRole('button', { name: '更多' })).toHaveCount(0);
     await expect(page.getByTestId('admin-users-total')).toHaveCount(0);
-    await expect(
-      page.getByRole('button', { name: '导出用户 CSV' }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole('button', { name: '导出用户 CSV' }).locator('svg'),
-    ).toHaveCount(1);
+    await expect(page.getByRole('button', { name: '导出用户 CSV' })).toHaveCount(0);
     await expect(page.getByTestId('admin-panel')).toHaveCount(0);
 
     await expect(page.getByTestId('admin-batch-actions')).toHaveCount(0);
@@ -207,51 +202,48 @@ test.describe('后台管理端', () => {
     await expect(page.getByTestId('admin-drawer')).toHaveCount(0);
   });
 
-  test('系统设置页渲染 Tab 与设置项', async ({ page }) => {
+  test('系统设置单页平铺四个分区，不再分页签', async ({ page }) => {
     await page.goto(`${UI}/admin/settings`);
     await expect(page.getByRole('heading', { name: '系统设置' })).toBeVisible({ timeout: 15000 });
-    await expect(page.getByRole('tab').first()).toBeVisible();
-    await expect(page).toHaveURL(/\/admin\/settings\/generate$/);
-    await expect(page.getByRole('tab', { name: '运行与生成' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
-    // 默认进入运行与生成；切到上传限制后出现可编辑控件。
-    await page.getByRole('tab', { name: /上传/ }).click();
-    await expect(page).toHaveURL(/\/admin\/settings\/upload$/);
-    const panel = page.getByTestId('admin-panel').first();
-    await expect(panel).toBeVisible();
-    const firstInput = panel.locator('input').first();
-    await expect(firstInput).toBeVisible();
+    await expect(page).toHaveURL(/\/admin\/settings$/);
+    await expect(page.getByRole('tab')).toHaveCount(0);
 
-    // 分组路由切换不能让同一页面的草稿丢失。
-    await firstInput.fill('42');
-    await page.getByRole('tab', { name: /生成/ }).click();
-    await expect(page).toHaveURL(/\/admin\/settings\/generate$/);
-    await page.getByRole('tab', { name: /上传/ }).click();
-    await expect(page.getByTestId('admin-panel').first().locator('input').first()).toHaveValue('42');
+    const panels = page.getByTestId('admin-panel');
+    await expect(panels).toHaveCount(4);
+    for (const title of ['冻结积分退回', '图片上传限制', '自动备份周期', '安全策略']) {
+      await expect(panels.filter({ has: page.getByRole('heading', { name: title }) })).toBeVisible();
+    }
+
+    // 可编辑控件与只读说明同页可见，不需要切换页签。
+    await expect(page.getByLabel('单文件大小上限（MB）')).toBeVisible();
+    await expect(page.getByRole('switch', { name: '冻结积分自动退回' })).toBeVisible();
   });
 
-  test('系统设置分组可直接刷新且不再混入邮箱配置', async ({ page }) => {
-    await page.goto(`${UI}/admin/settings/upload`);
-    await expect(page.getByRole('heading', { name: '系统设置' })).toBeVisible({ timeout: 15000 });
-    await expect(page).toHaveURL(/\/admin\/settings\/upload$/);
-    await expect(page.getByRole('tab', { name: /上传/ })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
-    // 邮箱已经从系统设置分组拆成独立工作台。
-    await expect(page.getByRole('tab', { name: /邮件/ })).toHaveCount(0);
+  test('系统设置改动后给待保存提示，撤销可回到已保存态', async ({ page }) => {
+    await page.goto(`${UI}/admin/settings`);
+    const sizeInput = page.getByLabel('单文件大小上限（MB）');
+    await expect(sizeInput).toBeVisible({ timeout: 15000 });
+    // 库内可能已有自定义值，基线取当前显示值而不是代码默认值
+    const baseline = await sizeInput.inputValue();
 
-    await page.reload();
-    await expect(page).toHaveURL(/\/admin\/settings\/upload$/);
-    await expect(page.getByRole('tab', { name: /上传/ })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
+    await sizeInput.fill('42');
+    // 页头角标与分区角标同时出现，取第一条即可确认「有变更」
+    await expect(page.getByText('1 项待保存').first()).toBeVisible();
+    await expect(page.getByText('共 1 项变更待保存')).toBeVisible();
+
+    await page.getByRole('button', { name: '撤销' }).click();
+    await expect(sizeInput).toHaveValue(baseline);
+    await expect(page.getByTestId('admin-save-bar')).toHaveCount(0);
   });
 
-  test('系统设置不识别旧路径与 group 查询参数', async ({ page }) => {
+  test('系统设置旧页签深链重定向到单页，未知分组仍 404', async ({ page }) => {
+    for (const group of ['generate', 'upload', 'backup', 'security']) {
+      await page.goto(`${UI}/admin/settings/${group}`);
+      await expect(page, `${group} 应重定向到 /admin/settings`).toHaveURL(/\/admin\/settings$/);
+      await expect(page.getByRole('heading', { name: '系统设置' })).toBeVisible({ timeout: 15000 });
+    }
+
+    // 邮箱与退款已拆成独立工作台，不在系统设置里，也不做兼容跳转。
     await page.goto(`${UI}/admin/settings/email`);
     await expect(page.getByRole('heading', { name: '页面不存在' })).toBeVisible({
       timeout: 15000,
@@ -259,14 +251,10 @@ test.describe('后台管理端', () => {
     await expect(page).toHaveURL(/\/admin\/settings\/email$/);
 
     await page.goto(`${UI}/admin/settings?group=refund`);
-    await expect(page).toHaveURL(/\/admin\/settings\/generate$/);
+    await expect(page).toHaveURL(/\/admin\/settings(\?.*)?$/);
     await expect(page.getByRole('heading', { name: '系统设置' })).toBeVisible({
       timeout: 15000,
     });
-    await expect(page.getByRole('tab', { name: '运行与生成' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
   });
 
   test('邮箱配置使用独立页面与侧栏路由', async ({ page }) => {

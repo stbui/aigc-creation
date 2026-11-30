@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { UploadLimitsProvider } from '../../../context/UploadLimitsContext';
-import { CreativeImageUploadSection } from '../CreativeImageUploadSection';
+import { UploadSection } from '../UploadSection';
 
 const settings = vi.hoisted(() => ({ read: vi.fn() }));
 
@@ -26,7 +26,7 @@ describe('自由创作上传区运行时限制同步', () => {
 
     render(
       <UploadLimitsProvider>
-        <CreativeImageUploadSection
+        <UploadSection
           images={[]}
           maxImages={1}
           uploading={false}

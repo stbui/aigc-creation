@@ -46,7 +46,7 @@ export function CapabilityList({
               onClick={() => onSelect(row.capabilityId)}
               className={`rounded-md border px-2.5 py-2 text-left transition-colors ${
                 row.capabilityId === selectedId
-                  ? 'border-radar-ink-300 bg-radar-ink-100'
+                  ? 'border-border-strong bg-surface-muted'
                   : 'border-border hover:bg-accent'
               }`}
             >

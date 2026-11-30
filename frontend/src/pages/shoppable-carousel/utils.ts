@@ -23,7 +23,7 @@ import { buildBatchRows, cellState, formatBatchDate, type BatchRowBase } from '.
  * 按分类筛选模板。
  *
  * `categoryId` 为空表示「全部模板」—— 页面级筛选态，不来自后端。
- * 一个模板可跨分类（参考站有 5 个模板挂在两个分类下），命中任一即入选。
+ * 一个模板可跨分类（线上实拍有 5 个模板挂在两个分类下），命中任一即入选。
  */
 export function filterTemplatesByCategory<T extends { categoryIds: readonly string[] }>(
   templates: readonly T[],
@@ -36,7 +36,7 @@ export function filterTemplatesByCategory<T extends { categoryIds: readonly stri
 /**
  * 模板 → 卡片副标题（三拍文案）。
  *
- * 参考站卡片结构实测：标题 + 「拍1 → 拍2 → 拍3」两行。
+ * 线上实拍卡片结构实测：标题 + 「拍1 → 拍2 → 拍3」两行。
  */
 export function templateBeatsText(template: { beats: readonly string[] }): string {
   return template.beats.join(' → ');

@@ -4,7 +4,7 @@
  * 由 global.css 在 ui/styles.css 之前 @import，保证页面皮肤仍能压过基线。
  */
 
-/* * 生成设置的紧凑控件：参考站表单项 196×32 / radius 4 / 边 #E5E7EF / 内边距 5px 12px。
+/* * 生成设置的紧凑控件：线上实拍表单项 196×32 / radius 4 / 边 #E5E7EF / 内边距 5px 12px。
  *
  * 直接命中 shadcn 槽位，避免依赖认证页懒加载的 `auth.css` 或旧 `.ui-input` 类。 */
 

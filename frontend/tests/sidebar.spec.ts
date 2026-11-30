@@ -4,7 +4,7 @@ import { prepareGuestSession } from './support/guest-session';
 /**
  * 左侧菜单复原回归。
  *
- * 参考站 2026-10-28 实测：176px 横排 / ≤1366px 100px 竖轨；分组全部默认展开，
+ * 线上实拍 2026-10-28 实测：176px 横排 / ≤1366px 100px 竖轨；分组全部默认展开，
  * 底部固定产品建议与联系客服。本地额外保留图生视频与数据看板两个真实入口。
  */
 
@@ -24,13 +24,13 @@ async function registerUser(request: APIRequestContext) {
 }
 
 test.describe('左侧菜单复原', () => {
-  test('1440 横排：几何、顺序、本地图标与底部入口与参考站一致', async ({ page }) => {
+  test('1440 横排：几何、顺序、本地图标与底部入口与线上实拍一致', async ({ page }) => {
     await skipGuestPromo(page);
     await page.setViewportSize({ width: 1440, height: 1000 });
 
     const foreignRequests: string[] = [];
     page.on('request', (request) => {
-      if (request.url().includes('ijihua.cn')) foreignRequests.push(request.url());
+      if (request.url().includes('线上实拍')) foreignRequests.push(request.url());
     });
 
     await page.goto(`${UI}/workbench`, { waitUntil: 'networkidle' });
@@ -106,7 +106,7 @@ test.describe('左侧菜单复原', () => {
     await expect(page.locator('.rail-preview')).toHaveCount(0);
     await expect(page.locator('.app-sider-wrap [role="tooltip"]')).toHaveCount(0);
 
-    expect(foreignRequests, '侧栏资源必须本地化，不得请求参考站').toEqual([]);
+    expect(foreignRequests, '侧栏资源必须本地化，不得请求线上实拍').toEqual([]);
   });
 
   test('1280 竖轨：100px 轨迹、77×60 条目、10px 标签且无横向溢出', async ({ page }) => {

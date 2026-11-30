@@ -21,13 +21,13 @@
   box-shadow: 0 24px 80px rgb(40 43 76 / 0.2);
   border: 1px solid var(--alp-border-7);
   color: var(--text-strong);
-  /* 参考站 .asset-library-picker-dialog: 纵向 flex + max-height min(760px, 100vh - 40px) */
+  /* 线上实拍 .asset-library-picker-dialog: 纵向 flex + max-height min(760px, 100vh - 40px) */
   display: flex;
   flex-direction: column;
   max-height: min(760px, calc(100vh - 40px));
 }
 
-/* 参考站 dialog 的三段: header(固定) / toolbar+layout(自适应) / footer(固定) */
+/* 线上实拍 dialog 的三段: header(固定) / toolbar+layout(自适应) / footer(固定) */
 .alp-body {
   flex: 1 1 auto;
   display: flex;
@@ -88,7 +88,7 @@
   gap: var(--space-16);
   padding: 14px 26px;
   background: var(--alp-surface-info);
-  /* 参考站 .asset-library-picker-toolbar **无**下边框 (只有 #fbfcfe 底)",
+  /* 线上实拍 .asset-library-picker-toolbar **无**下边框 (只有 #fbfcfe 底)",
      此前多画了一条 #eef0f5 分隔线 @2026-10-21 */
 }
 
@@ -527,7 +527,7 @@
   border-color: var(--alp-border-2);
 }
 
-/* 窄屏: 参考站同款降级 (侧栏收窄, 工具栏纵向) */
+/* 窄屏: 线上实拍同款降级 (侧栏收窄, 工具栏纵向) */
 @media (max-width: 640px) {
   .alp-header,
   .alp-toolbar,
@@ -540,7 +540,7 @@
     flex-direction: column;
     align-items: stretch;
   }
-  /* 参考站窄屏把「日期筛选 / 搜索」拆成两行各自撑满; 本仓两者包在
+  /* 线上实拍窄屏把「日期筛选 / 搜索」拆成两行各自撑满; 本仓两者包在
      .alp-toolbar-right 里, 故让它占满一行, 日期保留自身宽(不折行)、搜索吃掉剩余 */
   .alp-toolbar-right {
     width: 100%;

@@ -4,8 +4,8 @@
 
 import type { TicketStatus } from './types';
 
-export { formatDateTime, formatYuanPlain } from '~/admin-ui/radar';
-export { cn } from '~/admin-ui/radar';
+export { formatDateTime, formatYuanPlain } from '~/admin-ui/components/admin';
+export { cn } from '~/admin-ui/components/admin';
 export {
   adminAssetHref,
   adminCreditHref,

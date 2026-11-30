@@ -3,7 +3,7 @@ import { AlertTriangle } from 'lucide-react';
 
 import { cn } from '../lib/cn';
 import { Button } from '../components/ui/button';
-import { Button as RadarButton } from '../radar/Button';
+import { Button as RadarButton } from '../components/admin/Button';
 import {
   Dialog,
   DialogContent,
@@ -25,8 +25,8 @@ import {
  *
  * ## 两层视觉边界
  *
- * 弹窗经 Radix Portal 渲染到 `body` 下，拿不到内容区的 `.radar-scope`。后台挂载
- * 时传 `surface="radar"`：12px 圆角、1px 细线、零阴影、15px 标题、12.5px 描述、
+ * 弹窗经 Radix Portal 渲染到 `body` 下，拿不到内容区的 `.admin-scope`。后台挂载
+ * 时传 `surface="admin"`：12px 圆角、1px 细线、零阴影、15px 标题、12.5px 描述、
  * 32px 行内按钮；C 端保持 `shell`（默认），外观不变。
  */
 export interface ConfirmOptions {
@@ -49,13 +49,13 @@ interface PendingConfirm {
 
 export function ConfirmProvider({
   children,
-  /** 浮层视觉边界：后台内容层用 radar 中性语义，C 端保持外壳原样。 */
+  /** 浮层视觉边界：后台内容层用 admin 中性语义，C 端保持外壳原样。 */
   surface = 'shell',
 }: {
   children: ReactNode;
-  surface?: 'shell' | 'radar';
+  surface?: 'shell' | 'admin';
 }) {
-  const radar = surface === 'radar';
+  const admin = surface === 'admin';
   const [pending, setPending] = useState<PendingConfirm | null>(null);
 
   const confirm = useCallback<ConfirmFn>(
@@ -86,8 +86,8 @@ export function ConfirmProvider({
           data-testid="admin-confirm-dialog"
           className={cn(
             'max-w-[480px] gap-4',
-            radar &&
-              'admin-portal radar-scope gap-3 rounded-[12px] border-radar-ink-200 bg-radar-surface p-5 shadow-none',
+            admin &&
+              'admin-portal admin-scope gap-3 rounded-[12px] border-border bg-card p-5 shadow-none',
           )}
           aria-describedby={undefined}
         >
@@ -97,8 +97,8 @@ export function ConfirmProvider({
                 <span
                   className={cn(
                     'mt-0.5 rounded-full p-1.5',
-                    radar
-                      ? 'bg-radar-alert-subtle text-radar-alert'
+                    admin
+                      ? 'bg-danger-soft text-destructive'
                       : 'bg-danger-soft text-danger-text',
                   )}
                 >
@@ -109,7 +109,7 @@ export function ConfirmProvider({
                 <DialogTitle
                   className={cn(
                     'text-base',
-                    radar && 'text-[15px] font-semibold text-radar-ink-950',
+                    admin && 'text-[15px] font-semibold text-foreground',
                   )}
                 >
                   {pending?.options.title}
@@ -118,7 +118,7 @@ export function ConfirmProvider({
                   <DialogDescription
                     className={cn(
                       'mt-1.5 text-sm leading-6',
-                      radar && 'text-[12.5px] leading-5 text-radar-ink-500',
+                      admin && 'text-[12.5px] leading-5 text-ink-faint',
                     )}
                   >
                     {pending.options.description}
@@ -129,7 +129,7 @@ export function ConfirmProvider({
           </DialogHeader>
 
           <DialogFooter>
-            {radar ? (
+            {admin ? (
               <>
                 <RadarButton variant="secondary" size="sm" onClick={() => close(null)}>
                   {pending?.options.cancelText ?? '取消'}

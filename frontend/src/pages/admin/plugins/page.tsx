@@ -1,19 +1,20 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { RefreshCw, Upload } from 'lucide-react';
-import { adminPluginsApi, adminProviderCatalogApi } from './api';
-import { AdminPage, ActionButton, Button, Notice, Panel, StaleError } from './components';
-import { useAdmin, useAdminResource, useToast } from './hooks';
+import { Upload } from 'lucide-react';
+import { AdminPage, ActionButton, Button, Notice, Panel, RefreshButton, StaleError } from './components';
+import { useAdmin } from './hooks';
 import { PluginStats } from './PluginStats';
-import { PluginTable } from './PluginTable';
 import { CatalogTable } from './CatalogTable';
-import { PluginDetailDrawer } from './PluginDetailDrawer';
+import { ListView } from './ListView';
+import { ShowView } from './ShowView';
 import {
   InstallPluginConfirm,
   TogglePluginConfirm,
   UninstallPluginConfirm,
 } from './PluginActionDialogs';
-import type { PluginView, ProviderCatalogEntry, ProviderCatalogView } from './types';
+import { useList } from './useList';
+import { usePluginActions } from './usePluginActions';
+import type { PluginView } from './types';
 
 /**
  * 插件（`/admin/plugins`）。
@@ -31,132 +32,43 @@ import type { PluginView, ProviderCatalogEntry, ProviderCatalogView } from './ty
  *
  * 服务商目录（下半页）是插件包的上游清单：配置了 `MODEL_PROVIDER_CATALOG_URL`
  * 才可用，未配置时展示空态与原因，不伪造一份假目录。
+ *
+ * ## 模块划分
+ *
+ * 取数在 `useList`（插件清单 + 服务商目录两路资源），写操作在
+ * `usePluginActions`（启停 / 校验 / 安装 / 卸载 / 目录拉取 —— 都是改协议
+ * 注册表状态的领域动作，保留领域名、不套 CRUD 名，且共用一把 `useRef` 互斥锁）。
+ * 插件清单与详情各自成板块视图（`ListView` / `ShowView`）。
  */
 export function AdminPluginsPage() {
   const { can } = useAdmin();
-  const toast = useToast();
   const writable = can('plugin.write');
 
-  const { data, loading, error, reload } = useAdminResource(() => adminPluginsApi.list());
-  const items = data?.items ?? [];
-  const summary = data?.summary;
-  /** 当前环境不可用的插件数（清单已入库但本环境不执行其贡献） */
-  const unavailableCount = items.filter((item) => !item.availability?.available).length;
+  const list = useList();
+  const actions = usePluginActions({
+    reload: list.reload,
+    reloadCatalog: list.catalog.reload,
+  });
 
   const [detail, setDetail] = useState<PluginView | null>(null);
   const [toggleTarget, setToggleTarget] = useState<PluginView | null>(null);
   const [installTarget, setInstallTarget] = useState<File | null>(null);
   const [uninstallTarget, setUninstallTarget] = useState<PluginView | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
-  const catalog = useAdminResource<ProviderCatalogView>(() => adminProviderCatalogApi.list());
-  const catalogItems = catalog.data?.items ?? [];
-
-  const runToggle = async () => {
+  const confirmToggle = async () => {
     if (!toggleTarget) return;
-    setBusy(toggleTarget.id);
-    try {
-      const next = await adminPluginsApi.setEnabled(toggleTarget.id, !toggleTarget.enabled);
-      toast.success(
-        `插件「${next.name}」已${next.enabled ? '启用' : '停用'}，协议注册表已刷新（当前生效 ${next.activeProtocols} 个协议）`,
-      );
-      setToggleTarget(null);
-      await reload({ silent: true });
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : '操作失败');
-    } finally {
-      setBusy(null);
-    }
+    if (await actions.toggle(toggleTarget)) setToggleTarget(null);
   };
 
-  const runVerify = async (plugin: PluginView) => {
-    setBusy(plugin.id);
-    try {
-      /*
-       * 校验接口返回的是校验结果本身（不是插件视图）。旧代码读 `next.verify`
-       * 永远拿到 undefined，页面一律提示「未通过：未知原因」—— 这里直接用结果。
-       */
-      const result = await adminPluginsApi.verify(plugin.id);
-      if (result.ok) toast.success(`「${plugin.name}」契约校验通过`);
-      else toast.error(`「${plugin.name}」契约校验未通过：${result.reason || '未知原因'}`);
-      await reload({ silent: true });
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : '校验失败');
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const runInstall = async () => {
+  const confirmInstall = async () => {
     if (!installTarget) return;
-    setBusy('install');
-    try {
-      const next = await adminPluginsApi.install(installTarget);
-      toast.success(`插件「${next.name}」已安装（v${next.version}，默认启用）`);
-      setInstallTarget(null);
-      await reload({ silent: true });
-      catalog.reload({ silent: true });
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : '安装失败');
-    } finally {
-      setBusy(null);
-    }
+    if (await actions.install(installTarget)) setInstallTarget(null);
   };
 
-  const runUninstall = async () => {
+  const confirmUninstall = async () => {
     if (!uninstallTarget) return;
-    setBusy(uninstallTarget.id);
-    try {
-      await adminPluginsApi.uninstall(uninstallTarget.id);
-      toast.success(`插件「${uninstallTarget.name}」已卸载，协议注册表已刷新`);
-      setUninstallTarget(null);
-      await reload({ silent: true });
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : '卸载失败');
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const runCatalogRefresh = async () => {
-    setBusy('catalog:refresh');
-    try {
-      const next = await adminProviderCatalogApi.refresh();
-      toast.success(`服务商目录已更新：${next.items.length} 个条目`);
-      await catalog.reload({ silent: true });
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : '拉取目录失败');
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const runCatalogVerify = async (entry: ProviderCatalogEntry) => {
-    setBusy(`catalog:${entry.id}`);
-    try {
-      const result = await adminProviderCatalogApi.verify(entry.id);
-      if (result.ok) toast.success(`「${entry.name}」字段校验通过`);
-      else toast.error(`「${entry.name}」字段校验未通过：${result.reason || '未知原因'}`);
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : '校验失败');
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const runCatalogInstall = async (entry: ProviderCatalogEntry) => {
-    setBusy(`catalog:${entry.id}`);
-    try {
-      const next = await adminProviderCatalogApi.install(entry.id);
-      toast.success(`插件「${next.name}」已从服务商目录安装（v${next.version}）`);
-      await reload({ silent: true });
-      await catalog.reload({ silent: true });
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : '安装失败');
-    } finally {
-      setBusy(null);
-    }
+    if (await actions.uninstall(uninstallTarget)) setUninstallTarget(null);
   };
 
   return (
@@ -205,97 +117,79 @@ export function AdminPluginsPage() {
         </>
       }
     >
+      <PluginStats summary={list.summary} unavailableCount={list.unavailableCount} />
 
-      <PluginStats summary={summary} unavailableCount={unavailableCount} />
-
-      <Panel
-        title="插件清单"
-        note="停用只影响新建调用的协议解析：引用该协议的渠道模型会在调用时失败并退款。"
-      >
-        {/*
-         * 首次加载不在面板这一层画骨架 —— 表格自带 `TableSkeleton`，它按
-         * `columns` 的 width / align 排真实列宽，切换时不会横向重排；面板级
-         * 的等宽灰条既没有列宽也没有行高，反而多一套形态。
-         */}
-        {error && items.length > 0 && <StaleError error={error} onRetry={() => void reload()} />}
-        <PluginTable
-          items={items}
-          loading={loading}
-          error={error}
-          writable={writable}
-          busy={busy}
-          onDetail={setDetail}
-          onVerify={(row) => void runVerify(row)}
-          onToggle={(row) => {
-            setToggleTarget(row);
-          }}
-          onUninstall={(row) => {
-            setUninstallTarget(row);
-          }}
-          onRetry={() => void reload()}
-        />
-      </Panel>
+      <ListView
+        items={list.items}
+        loading={list.loading}
+        error={list.error}
+        writable={writable}
+        busy={actions.busy}
+        onDetail={setDetail}
+        onVerify={(row) => void actions.verify(row)}
+        onToggle={setToggleTarget}
+        onUninstall={setUninstallTarget}
+        onRetry={() => void list.reload()}
+      />
 
       <Panel
         title="服务商目录"
         note="插件包的上游清单。安装会下载包并走与上传安装同一套校验，成功后立即注册协议。"
         extra={
-          <ActionButton
-            variant="secondary"
-            size="sm"
-            icon={RefreshCw}
-            disabled={!writable || busy === 'catalog:refresh'}
-            onClick={() => void runCatalogRefresh()}
-          >
-            重新拉取
-          </ActionButton>
+          <RefreshButton
+            label="重新拉取"
+            loadingLabel="拉取中…"
+            loading={actions.busy === 'catalog:refresh'}
+            disabled={!writable}
+            onRefresh={() => void actions.refreshCatalog()}
+          />
         }
       >
-        {catalog.data && !catalog.data.configured ? (
+        {list.catalog.data && !list.catalog.data.configured ? (
           <Notice tone="warn" title="服务商目录未配置">
-            {catalog.data.reason ||
+            {list.catalog.data.reason ||
               '配置 MODEL_PROVIDER_CATALOG_URL 后才会出现可安装的厂商插件。'}
           </Notice>
         ) : (
           <>
-            {catalog.error && (
-              <StaleError error={catalog.error} onRetry={() => void catalog.reload()} />
+            {list.catalog.error && (
+              <StaleError error={list.catalog.error} onRetry={() => void list.catalog.reload()} />
             )}
             <CatalogTable
-              items={catalogItems}
-              loading={catalog.loading}
-              error={catalog.error}
+              items={list.catalogItems}
+              loading={list.catalog.loading}
+              error={list.catalog.error}
               writable={writable}
-              busy={busy}
-              onVerify={(entry) => void runCatalogVerify(entry)}
-              onInstall={(entry) => void runCatalogInstall(entry)}
-              onRetry={() => void catalog.reload()}
+              busy={actions.busy}
+              onVerify={(entry) => void actions.verifyCatalogEntry(entry)}
+              onInstall={(entry) => void actions.installCatalogEntry(entry)}
+              onRetry={() => void list.catalog.reload()}
             />
           </>
         )}
       </Panel>
 
-      <PluginDetailDrawer plugin={detail} onClose={() => setDetail(null)} />
+      <ShowView plugin={detail} onClose={() => setDetail(null)} />
 
       <TogglePluginConfirm
         target={toggleTarget}
-        loading={busy !== null}
+        loading={actions.busy !== null}
         onCancel={() => setToggleTarget(null)}
-        onConfirm={() => void runToggle()}
+        onConfirm={() => void confirmToggle()}
       />
 
       <InstallPluginConfirm
         file={installTarget}
-        loading={busy === 'install'}
+        loading={actions.busy === 'install'}
         onCancel={() => setInstallTarget(null)}
-        onConfirm={() => void runInstall()}
+        onConfirm={() => void confirmInstall()}
       />
 
       <UninstallPluginConfirm
         target={uninstallTarget}
-        loading={busy === uninstallTarget?.id}
+        loading={actions.busy === uninstallTarget?.id}
         onCancel={() => setUninstallTarget(null)}
-        onConfirm={() => void runUninstall()}
+        onConfirm={() => void confirmUninstall()}
       />
     </AdminPage>
   );

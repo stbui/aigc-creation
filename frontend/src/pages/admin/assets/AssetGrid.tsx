@@ -138,8 +138,8 @@ export function AssetGrid({
                   className={cn(
                     'group h-full gap-0 overflow-hidden rounded-none border py-0 shadow-none transition-colors',
                     checked
-                      ? 'border-radar-ink-300 ring-1 ring-radar-ink-950/20'
-                      : 'border-border hover:border-radar-ink-300',
+                      ? 'border-border-strong ring-1 ring-ring/20'
+                      : 'border-border hover:border-border-strong',
                     a.status === 'hidden' && 'opacity-75',
                   )}
                 >
@@ -147,7 +147,7 @@ export function AssetGrid({
                   <div className="relative aspect-square overflow-hidden bg-muted">
                     <button
                       type="button"
-                      className="block size-full focus-visible:ring-2 focus-visible:ring-radar-ink-950 focus-visible:ring-inset focus-visible:outline-none"
+                      className="block size-full focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset focus-visible:outline-none"
                       aria-label={`查看大图：${assetLabel(a)}`}
                       onClick={() => {
                         // 框选松手会补发一次 click，别让它顺手打开最后一张大图
@@ -217,7 +217,7 @@ export function AssetGrid({
         {marquee && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute z-20 border border-radar-ink-300 bg-radar-ink-100"
+            className="pointer-events-none absolute z-20 border border-border-strong bg-surface-muted"
             style={marquee}
           />
         )}

@@ -6,8 +6,8 @@
  *
  * ## 为什么必须补登
  *
- * `cn` 的冲突表按 Tailwind **默认**主题编译。`styles/admin.css` 的 `@theme inline`
- * 里新增的名字它不认识，于是同名不同值的类不会被判定为冲突：
+ * `cn` 的冲突表按 Tailwind **默认**主题编译。项目 `@theme` 里新增的名字
+ * 它不认识，于是同名不同值的类不会被判定为冲突：
  *
  *   cn('shadow-card', 'shadow-none')  // 默认表 → "shadow-card shadow-none"，两者并存
  *                                     // 补登后 → "shadow-none"（后者覆盖前者，符合预期）
@@ -25,7 +25,7 @@
 
 import { createCn } from 'cn/config';
 
-/** 与 `styles/admin.css` 的 `@theme inline` 保持一一对应。 */
+/** 与项目 `@theme` 里自造的颜色 / shadow token 保持对应。 */
 const cn = createCn({
   extend: {
     theme: {

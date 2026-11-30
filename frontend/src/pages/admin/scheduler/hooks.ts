@@ -12,4 +12,4 @@ export {
 
 export {
   useAdminResource,
-} from '~/admin-ui/radar';
+} from '~/admin-ui/components/admin';

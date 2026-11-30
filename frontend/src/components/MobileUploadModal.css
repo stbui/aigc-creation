@@ -5,9 +5,9 @@
  */
 
 /* ═══════════════════════════════════════════════════════════════════
-   手机上传 (参考站 mobile-upload-modal / mobile-upload-page)
+   手机上传 (线上实拍 mobile-upload-modal / mobile-upload-page)
    ───────────────────────────────────────────────────────────────────
-   数值全部抄自参考站线上样式表 index-glaqVozH.css (2026-10-20 取证)。
+   数值全部抄自线上实拍线上样式表 index-glaqVozH.css (2026-10-20 取证)。
    ═══════════════════════════════════════════════════════════════════ */
 
 /* ── 桌面端: 二维码弹窗 ──
@@ -63,7 +63,7 @@
 }
 
 .mum-desc {
-  /* 参考站 .mobile-upload-modal > p 无 max-width, 撑满内容宽后居中 */
+  /* 线上实拍 .mobile-upload-modal > p 无 max-width, 撑满内容宽后居中 */
   margin: 0 auto 18px;
   font-size: 13px;
   line-height: 1.65;

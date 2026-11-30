@@ -23,8 +23,8 @@ import {
  * ## 选择器约定
  *
  * 2026-10-30 后台改版后，后台只保证两类钩子：
- * `data-testid="admin-*"`（共享控件）与 `aria-label`（表单控件）。不再使用
- * antd 的 `.ant-*`、也不再依赖旧版 `adm-*` 组件类。
+ * `data-testid="admin-*"`（共享控件）与 `aria-label`（表单控件）。不依赖
+ * 旧版 `adm-*` 组件类。
  */
 const UI = process.env.ADMIN_UI ?? 'http://localhost:5100';
 const PASSWORD = ADMIN_PASSWORD;

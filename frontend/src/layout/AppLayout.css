@@ -54,7 +54,7 @@
 @media (min-width: 901px) {
 
 /* 页面自带内边距的「逃逸」约定 (2026-10-19)
-   参考站 .workspace-route-content 无内边距，页面自带 padding，内容列从 route 边缘起算；
+   线上实拍 .workspace-route-content 无内边距，页面自带 padding，内容列从 route 边缘起算；
    本地 .app-content 再包一层 padding 就会右移并变窄。修法：页面盒用负 margin 逃到
    .app-content 的 padding 之外，底部负值与外壳下内边距逐档抵消。
    素材库 / 我的作品是同一骨架，规则只在这里声明一次，页面样式不再各写一份。
@@ -76,8 +76,8 @@
 }
 
 @media (max-width: 1366px) {
-  /* 参考站内容列 x=108 = 侧栏 100 − 16 重叠 + padding 24 (其 route content x=84 实测);
-     负 16px 复刻该重叠量, 配合 hero padding 100px 使标题落 x=208 (参考站 1280 实测值) */
+  /* 线上实拍内容列 x=108 = 侧栏 100 − 16 重叠 + padding 24 (其 route content x=84 实测);
+     负 16px 复刻该重叠量, 配合 hero padding 100px 使标题落 x=208 (线上实拍 1280 实测值) */
   .app-content {
     margin-left: -16px;
   }
@@ -86,7 +86,7 @@
 @media (max-width: 900px) {
   /* 侧栏已隐藏, 撤销 1366 块的 -16px 重叠, 否则内容会向左溢出 16px。
      左右 16px 按规范 §2.1 的 ≤900 档（16 / 16 / 24）；≤640 / ≤480 两档继续收口。
-     参考站原始实测是左右 10px（390 视口 hero 宽 370 = 390 − 20、卡片 2 列 181），
+     线上实拍原始实测是左右 10px（390 视口 hero 宽 370 = 390 − 20、卡片 2 列 181），
      本项目按规范升到 16，窄屏再按四档逐值跟随。 */
   .app-body {
     min-height: calc(100vh - 54px);
@@ -130,7 +130,7 @@
 }
 @media (max-width: 900px) {
 
-/* 参考站在 ≤900px 把滚动交给 route content，文档本身不产生第二层滚动。
+/* 线上实拍在 ≤900px 把滚动交给 route content，文档本身不产生第二层滚动。
  * 本地对应容器是 .app-content；只有固定视口工作台需要收敛高度。 */
   .app-layout:has(> .app-body > .app-content > .pk-workspace) {
     height: 100vh;

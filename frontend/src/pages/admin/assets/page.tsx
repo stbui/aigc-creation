@@ -1,22 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { AdminPage, Panel, SegmentedTabs, StaleError } from './components';
+import { AdminPage, SegmentedTabs, StaleError } from './components';
 import { adminAssetsApi } from './api';
 import { useAdmin, useSelectionPrune, useToast } from './hooks';
-import {
-  GRID_PAGE_SIZE,
-  TABLE_PAGE_SIZE,
-  type AssetDeleteTarget,
-  type AssetRow,
-} from './constants';
-import { AssetFilterBar } from './AssetFilterBar';
-import { AssetGrid } from './AssetGrid';
-import { AssetTable } from './AssetTable';
+import { GRID_PAGE_SIZE, TABLE_PAGE_SIZE, type AssetDeleteTarget, type AssetRow } from './constants';
+import { FiltersView } from './FiltersView';
+import { ListView } from './ListView';
 import { AssetPreview } from './AssetPreview';
 import { AssetDeleteConfirm } from './AssetDeleteConfirm';
-import { AssetViewToolbar } from './AssetViewToolbar';
 import { ProjectsPanel } from './ProjectsPanel';
-import { useFilters } from './useFilters';
+import { useList } from './useList';
 import type { AssetStatus } from './types';
 
 /**
@@ -47,8 +40,9 @@ import type { AssetStatus } from './types';
  *
  * ## 模块划分
  *
- * 网格 / 表格 / 大图预览 / 统计卡 / 删除确认各自独立成组件；筛选、URL 同步与
- * 取数在 `useFilters`；本文件只保留视图切换、勾选、写操作与布局编排。
+ * 取数与筛选在 `useList`；筛选条、网格 / 表格列表各自成板块视图（`FiltersView` /
+ * `ListView`），大图预览、统计卡、删除确认各自独立成组件；本文件只保留视图切换、
+ * 勾选、写操作（下架 / 恢复是状态机领域动作）与布局编排。
  */
 export function AdminAssetsPage() {
   const toast = useToast();
@@ -62,35 +56,8 @@ export function AdminAssetsPage() {
 
   const [selected, setSelected] = useState<string[]>([]);
   const clearSelection = useCallback(() => setSelected([]), []);
-  const filters = useFilters({ onQueryChange: clearSelection });
-  const {
-    keyword,
-    setKeyword,
-    kind,
-    setKind,
-    status,
-    setStatus,
-    backend,
-    setBackend,
-    capability,
-    setCapability,
-    email,
-    setEmail,
-    from,
-    to,
-    setRange,
-    view,
-    capabilityOptions,
-    appliedChips,
-    data,
-    loading,
-    error,
-    setPage,
-    reload,
-    applyFilters,
-    resetFilters,
-    changeView,
-  } = filters;
+  const list = useList({ onQueryChange: clearSelection });
+  const { view, data, loading, error, reload, resetFilters, setPage } = list;
 
   const [busy, setBusy] = useState(false);
   const [statusBusyId, setStatusBusyId] = useState<string | null>(null);
@@ -146,7 +113,7 @@ export function AdminAssetsPage() {
     if (next === view) return;
     setSelected([]);
     setPreviewId(null);
-    changeView(next);
+    list.changeView(next);
   };
 
   const toggleSelected = (id: string, checked: boolean) => {
@@ -161,6 +128,11 @@ export function AdminAssetsPage() {
 
   const toggleSelectPage = (checked: boolean) => {
     setSelected(checked ? items.map((item) => item.id) : []);
+  };
+
+  const changePage = (next: number, nextSize?: number) => {
+    setSelected([]);
+    setPage(next, nextSize);
   };
 
   const toggleStatus = useCallback(
@@ -239,9 +211,6 @@ export function AdminAssetsPage() {
     }
   };
 
-  /** 表格页大小必须落在 `AdminDataTable` 的选项集里，否则选择器显示空值 */
-  const tablePageSize = [20, 50, 100].includes(pageSize) ? pageSize : TABLE_PAGE_SIZE;
-
   return (
     <AdminPage title="素材管理">
       {canReadProjects && (
@@ -264,100 +233,60 @@ export function AdminAssetsPage() {
           {/* 刷新失败但手上还有上一次的数据：只挂提示，不把整个列表藏起来 */}
           {error && data && <StaleError error={error} onRetry={reload} />}
 
-          <AssetFilterBar
-            keyword={keyword}
-            kind={kind}
-            status={status}
-            backend={backend}
-            capability={capability}
-            email={email}
-            from={from}
-            to={to}
-            capabilityOptions={capabilityOptions}
-            appliedChips={appliedChips}
-            onKeywordChange={setKeyword}
-            onKindChange={setKind}
-            onStatusChange={setStatus}
-            onBackendChange={setBackend}
-            onCapabilityChange={setCapability}
-            onEmailChange={setEmail}
-            onRangeChange={setRange}
-            onApply={applyFilters}
+          <FiltersView
+            keyword={list.keyword}
+            kind={list.kind}
+            status={list.status}
+            backend={list.backend}
+            capability={list.capability}
+            email={list.email}
+            from={list.from}
+            to={list.to}
+            capabilityOptions={list.capabilityOptions}
+            appliedChips={list.appliedChips}
+            onKeywordChange={list.setKeyword}
+            onKindChange={list.setKind}
+            onStatusChange={list.setStatus}
+            onBackendChange={list.setBackend}
+            onCapabilityChange={list.setCapability}
+            onEmailChange={list.setEmail}
+            onRangeChange={list.setRange}
+            onApply={list.applyFilters}
             onReset={resetFilters}
           />
 
-          <Panel
-            title={view === 'grid' ? '缩略图网格' : '素材列表'}
-            extra={
-              <AssetViewToolbar
-                view={view}
-                itemCount={items.length}
-                selectedCount={selected.length}
-                selectable={selectable}
-                canHide={can('asset.hide')}
-                canDelete={can('asset.delete')}
-                busy={busy}
-                loading={loading}
-                allPageSelected={allPageSelected}
-                somePageSelected={somePageSelected}
-                onBatchHide={() => void runBatch('hide')}
-                onBatchShow={() => void runBatch('show')}
-                onBatchDelete={() => void runBatch('delete')}
-                onClearSelection={clearSelection}
-                onToggleSelectPage={toggleSelectPage}
-                onViewChange={handleViewChange}
-                onRefresh={reload}
-              />
-            }
-          >
-            {view === 'grid' ? (
-              <AssetGrid
-                items={items}
-                loading={loading}
-                error={error}
-                page={page}
-                pageSize={pageSize}
-                total={total}
-                selected={selected}
-                selectable={selectable}
-                hasFilter={appliedChips.length > 0}
-                onRetry={reload}
-                onResetFilters={resetFilters}
-                onToggleSelected={toggleSelected}
-                onSelectMany={setSelected}
-                onPreview={setPreviewId}
-                onPageChange={(next) => {
-                  setSelected([]);
-                  setPage(next);
-                }}
-              />
-            ) : (
-              <AssetTable
-                items={items}
-                loading={loading}
-                error={error}
-                page={page}
-                pageSize={tablePageSize}
-                total={total}
-                selected={selected}
-                selectable={selectable}
-                statusBusyId={statusBusyId}
-                canHide={can('asset.hide')}
-                canDelete={can('asset.delete')}
-                hasFilter={appliedChips.length > 0}
-                onRetry={reload}
-                onResetFilters={resetFilters}
-                onSelectedChange={setSelected}
-                onPreview={setPreviewId}
-                onToggleStatus={(row, next) => void toggleStatus(row, next)}
-                onDelete={requestDelete}
-                onPageChange={(next, size) => {
-                  setSelected([]);
-                  setPage(next, size);
-                }}
-              />
-            )}
-          </Panel>
+          <ListView
+            items={items}
+            loading={loading}
+            error={error}
+            view={view}
+            page={page}
+            pageSize={pageSize}
+            total={total}
+            selected={selected}
+            selectable={selectable}
+            statusBusyId={statusBusyId}
+            hasFilter={list.appliedChips.length > 0}
+            allPageSelected={allPageSelected}
+            somePageSelected={somePageSelected}
+            busy={busy}
+            canHide={can('asset.hide')}
+            canDelete={can('asset.delete')}
+            onRetry={reload}
+            onResetFilters={resetFilters}
+            onToggleSelected={toggleSelected}
+            onSelectedChange={setSelected}
+            onToggleSelectPage={toggleSelectPage}
+            onClearSelection={clearSelection}
+            onBatchHide={() => void runBatch('hide')}
+            onBatchShow={() => void runBatch('show')}
+            onBatchDelete={() => void runBatch('delete')}
+            onViewChange={handleViewChange}
+            onPreview={setPreviewId}
+            onToggleStatus={(row, next) => void toggleStatus(row, next)}
+            onDelete={requestDelete}
+            onPageChange={changePage}
+          />
 
           {previewIndex >= 0 && (
             <AssetPreview

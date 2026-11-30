@@ -5,11 +5,11 @@
  */
 
 import type { AdminCampaign, UpsertCampaignPayload } from './types';
-import { formatYuanPlain } from '~/admin-ui/radar';
+import { formatYuanPlain } from '~/admin-ui/components/admin';
 import type { FormState } from './constants';
 
 /** 分 → 元（统一实现在 admin-ui/lib/format.ts） */
-export { formatDate } from '~/admin-ui/radar';
+export { formatDate } from '~/admin-ui/components/admin';
 export const yuan = formatYuanPlain;
 
 export function toLocalInput(iso: string): string {

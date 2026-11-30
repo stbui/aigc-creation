@@ -177,7 +177,7 @@ export function useViralCloneAssets({ imageMax, modelImageMax }: ViralCloneAsset
     setReference((prev) => (prev?.id === assetId ? null : prev));
   }, []);
 
-  // 拖拽 & 粘贴 (粘贴走商品图区, 与参考站主路径一致; 参考图支持点击/拖拽)
+  // 拖拽 & 粘贴 (粘贴走商品图区, 与线上实拍主路径一致; 参考图支持点击/拖拽)
   // 两个拖拽高亮态均已下沉到 ToolImageDropzone 内部, 页面不再持有
   usePasteUpload(uploadFiles);
 

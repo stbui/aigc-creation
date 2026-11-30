@@ -7,7 +7,7 @@ import {
   Notice,
   Panel,
   TextField,
-} from '~/admin-ui/radar';
+} from '~/admin-ui/components/admin';
 import type { DeliveryChannelStatus, EmailTestResult } from '../../types/api';
 import { deliveryProviderLabel, emailErrorText } from '../../lib/email-status';
 

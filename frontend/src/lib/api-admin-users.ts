@@ -1,4 +1,4 @@
-import { downloadCsv, request, toQuery } from "./api";
+import { request, toQuery } from "./api";
 
 import type {
   AdminLoginLogResult,
@@ -91,20 +91,6 @@ export const adminUsersApi = {
       method: "DELETE",
       body: { confirm },
     }),
-
-  /** 导出当前筛选结果 (CSV, 上限 5000 行；截断时返回元数据) */
-  exportCsv: (
-    params: {
-      keyword?: string;
-      role?: string;
-      status?: string;
-      from?: string;
-      to?: string;
-      segment?: string;
-      membership?: string;
-      sort?: string;
-    } = {},
-  ) => downloadCsv(`/admin/users/export${toQuery(params)}`),
 
   /**
    * 批量启用/禁用/注销。逐条结果 —— 一条失败不影响其余。

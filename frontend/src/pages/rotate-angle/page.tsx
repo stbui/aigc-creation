@@ -16,7 +16,7 @@ import { useApp } from '../../ui';
 import { useUploadLimits } from '../../context/UploadLimitsContext';
 
 /**
- * 旋转角度 —— 1:1 复刻参考站 https://ijihua.cn/rotate-angle。
+ * 旋转角度 —— 1:1 复刻线上实拍 线上实拍
  *
  * 实拍结构 (rotate-angle-page):
  *   上传卡: * 上传图片 (提示语 "支持 {运行时格式}，最多 1 张")
@@ -24,7 +24,7 @@ import { useUploadLimits } from '../../context/UploadLimitsContext';
  *     卡头: h2 + 重置参数按钮 (rotate-ccw 16px)
  *     tabs (role=tablist): 主体(默认) / 摄像头
  *       主体tab: rotate-angle-subject-stage > CSS 3D 立方体 (前/后/左/右/上/下 六面),
- *                transform: rotateX(pitch) rotateY(yaw), 可拖拽 (参考站 preview-drag)
+ *                transform: rotateX(pitch) rotateY(yaw), 可拖拽 (线上实拍 preview-drag)
  *       摄像头tab: rotate-angle-camera-stage > 轨道线 (12 条 15° 间隔) + 指针 +
  *                4 个方向键 (‹ › ⌃ ⌄, 分别调 yaw/pitch)
  *     三滑杆: 旋转 yaw -90..90 (默认0) / 倾斜 pitch -30..60 (默认0) /

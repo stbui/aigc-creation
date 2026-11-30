@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useToast } from '~/admin-ui/providers/ToastProvider';
-import { useAdminList, useAdminResource, useAdminUrlFilterSync } from '~/admin-ui/radar';
+import { useAdminList, useAdminResource, useAdminUrlFilterSync } from '~/admin-ui/components/admin';
 import { useAdmin } from '../../../context/AdminContext';
-import { useUnsavedGuard } from '~/admin-ui/radar';
+import { useUnsavedGuard } from '~/admin-ui/components/admin';
 import type { CheckinRule, InviteRule } from './types';
 import { marketingApi } from './api';
 

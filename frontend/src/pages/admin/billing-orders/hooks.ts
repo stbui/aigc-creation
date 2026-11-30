@@ -5,10 +5,9 @@
 export {
   useAdminDetailParam,
   useAdminList,
-  useAdminResource,
   useAdminUrlFilterSync,
   useSelectionPrune,
-} from '~/admin-ui/radar';
+} from '~/admin-ui/components/admin';
 export { useAdmin } from '../../../context/AdminContext';
 export { useToast } from '~/admin-ui/providers/ToastProvider';
-export { useDiscardConfirm, useUnsavedGuard } from '~/admin-ui/radar';
+export { useDiscardConfirm, useUnsavedGuard } from '~/admin-ui/components/admin';

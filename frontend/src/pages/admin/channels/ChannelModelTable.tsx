@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ListOrdered, Pencil, Plus, RefreshCw, Trash2, TrendingUp } from 'lucide-react';
+import { ListOrdered, Pencil, Plus, Trash2, TrendingUp } from 'lucide-react';
 import {
   AdminDataTable,
   AppliedFilters,
@@ -7,6 +7,7 @@ import {
   ClearableField,
   FilterActions,
   FilterBar,
+  RefreshButton,
   RowMenu,
   SelectField,
   StatusTag,
@@ -326,15 +327,13 @@ export function ChannelModelTable({
             <ActionButton variant="default" size="sm" icon={Plus} disabled={!writable} onClick={onOpenCreate}>
               新建商品
             </ActionButton>
-            <ActionButton
-              variant="secondary"
-              size="sm"
-              icon={RefreshCw}
-              disabled={fetching || !writable}
-              onClick={onFetchUpstream}
-            >
-              {fetching ? '同步中…' : '从供应商同步商品'}
-            </ActionButton>
+            <RefreshButton
+              label="从供应商同步商品"
+              loadingLabel="同步中…"
+              loading={fetching}
+              disabled={!writable}
+              onRefresh={onFetchUpstream}
+            />
 
           </div>
 

@@ -15,17 +15,14 @@ export type AdminSettingGroup = AdminSettings['groups'][number];
 /** 单个配置项：控件渲染、草稿与变更摘要共用这一个形状。 */
 export type SettingItem = AdminSettingGroup['items'][number];
 
-/** 四个显式路由对应的页签键；页面不识别路径参数或查询参数。 */
-export type SettingsTabKey = 'generate' | 'upload' | 'backup' | 'security';
+/** 本页平铺显示的运行时配置分区。`security` 只有说明，不在其中。 */
+export type SettingSectionKey = 'generate' | 'upload' | 'backup';
 
-/** 有实际配置面板的页签（安全页只有静态说明）。 */
-export type SettingsConfigTabKey = Exclude<SettingsTabKey, 'security'>;
-
-/** 配置页签的标题、副标题与「生效与影响」清单。 */
-export interface ConfigTabMeta {
+/** 分区的标题与一句结论式说明。 */
+export interface SettingSectionMeta {
+  key: SettingSectionKey;
   title: string;
   note: string;
-  effects: string[];
 }
 
 /** 保存确认里的「本次变更」一行。 */

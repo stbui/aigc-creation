@@ -20,7 +20,7 @@ export const DEFAULT_YAW = 0;
 export const DEFAULT_PITCH = 0;
 export const DEFAULT_ZOOM = 1;
 
-/** 参考站方向键每次 ±5° */
+/** 线上实拍方向键每次 ±5° */
 export const ARROW_STEP = 5;
 
 /** 预览拖拽灵敏度: 水平调旋转、垂直调倾斜 */
@@ -31,7 +31,7 @@ export const DRAG_PITCH_FACTOR = 0.45;
 export const YAW_MIN = -90;
 export const YAW_MAX = 90;
 
-/** 倾斜 (pitch) 区间: 向下 30°、向上 60°，与参考站滑杆一致 */
+/** 倾斜 (pitch) 区间: 向下 30°、向上 60°，与线上实拍滑杆一致 */
 export const PITCH_MIN = -30;
 export const PITCH_MAX = 60;
 

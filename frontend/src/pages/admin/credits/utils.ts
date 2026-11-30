@@ -10,7 +10,7 @@
  */
 
 /* 外部工具转出：目录内文件不直接引 `src/lib/*` */
-export { cn } from '~/admin-ui/radar';
+export { cn } from '~/admin-ui/components/admin';
 export {
   adminBillingOrderDetailHref,
   adminOrderDetailHref,
@@ -26,4 +26,4 @@ export function signed(n: number): string {
 }
 
 /** 后台统一的时间展示；空值显示破折号，不用空白单元格 */
-export { formatDateTime as fmtTime } from '~/admin-ui/radar';
+export { formatDateTime as fmtTime } from '~/admin-ui/components/admin';

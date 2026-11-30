@@ -13,7 +13,7 @@ export interface CampaignCountdownParts {
  *
  * 偏移量用 useMemo 一次算定: 若每次渲染重算, 已过去的秒数会被抵消,
  * 倒计时永远停在起点。组件消费 `remainText` 做通栏文案, 弹层消费
- * `parts` 渲染参考站的 HH:MM:SS 数字块, 两边共用同一时间口径。
+ * `parts` 渲染线上实拍的 HH:MM:SS 数字块, 两边共用同一时间口径。
  */
 export function useCampaignCountdown(campaign: PopupCampaign | null) {
   const [remainText, setRemainText] = useState('');

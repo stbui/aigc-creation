@@ -8,4 +8,4 @@ export {
   useAdminDetailParam,
   useAdminList,
   useAdminUrlFilterSync,
-} from '~/admin-ui/radar';
+} from '~/admin-ui/components/admin';

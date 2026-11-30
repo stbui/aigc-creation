@@ -3,7 +3,7 @@ import { Columns2 } from 'lucide-react';
 
 import { TOOLS, type PaintTool } from './constants';
 
-/** 参考站工具栏顺序：抓手 / 擦除在对比按钮左侧，其余工具在右侧。 */
+/** 线上实拍工具栏顺序：抓手 / 擦除在对比按钮左侧，其余工具在右侧。 */
 const LEADING_TOOLS: PaintTool[] = ['hand', 'eraser'];
 const TRAILING_TOOLS: PaintTool[] = ['rect', 'ellipse', 'brush'];
 

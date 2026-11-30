@@ -12,7 +12,7 @@ export {
   MAX_PRODUCT_NAME_LEN as MAX_NAME_LEN,
 } from '../../lib/constants';
 
-// ───────────────── 上传与字段长度 (参考站实拍) ─────────────────
+// ───────────────── 上传与字段长度 (线上实拍实拍) ─────────────────
 
 /** 一次提交最多上传的商品图张数 */
 export const MAX_IMAGES = 5;
@@ -22,7 +22,7 @@ export const MAX_IMAGES = 5;
  * 商品详情图「包含模块」16 项。
  *
  * 选项清单是页面与任务参数的共同事实源: `value` 与后端 `DETAIL_SECTIONS` 一致
- * (后端按键渲染长图区块), 顺序即参考站模块固定顺序 —— 勾选不重排。
+ * (后端按键渲染长图区块), 顺序即线上实拍模块固定顺序 —— 勾选不重排。
  * value 与后端 registry DETAIL_SECTIONS 一致。
  */
 export const SECTION_MODULES = [
@@ -47,8 +47,8 @@ export const SECTION_MODULES = [
 /** 模块固定顺序 (勾选时按此排序, 不按点击先后) */
 export const SECTION_VALUES: string[] = SECTION_MODULES.map((s) => s.value);
 
-/** 默认勾选前 6 项 (参考站初始状态 已选 6/10) */
+/** 默认勾选前 6 项 (线上实拍初始状态 已选 6/10) */
 export const DEFAULT_SECTIONS = SECTION_VALUES.slice(0, 6);
 
-/** 与参考站「已选 N/10」一致 */
+/** 与线上实拍「已选 N/10」一致 */
 export const MAX_SECTIONS = 10;

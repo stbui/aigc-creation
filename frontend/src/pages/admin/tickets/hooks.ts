@@ -4,5 +4,5 @@
 
 export { useToast } from '~/admin-ui/providers/ToastProvider';
 export { useAdmin } from '../../../context/AdminContext';
-export { useAdminDetailParam, useAdminList, useAdminUrlFilterSync } from '~/admin-ui/radar';
-export { useDiscardConfirm, useUnsavedGuard } from '~/admin-ui/radar';
+export { useAdminDetailParam, useAdminList, useAdminUrlFilterSync } from '~/admin-ui/components/admin';
+export { useDiscardConfirm, useUnsavedGuard } from '~/admin-ui/components/admin';

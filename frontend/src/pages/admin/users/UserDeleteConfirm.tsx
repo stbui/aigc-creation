@@ -1,19 +1,28 @@
 import { useEffect, useState } from 'react';
-import { RotateCw } from 'lucide-react';
-import { ActionButton, DeleteUsersConfirmDialog, SkeletonBody } from './components';
+import { AlertTriangle, RotateCw } from 'lucide-react';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '~/admin-ui/components/admin';
+import { ActionButton, Alert, AlertDescription, SkeletonBody } from './components';
 import { adminUsersApi } from './api';
 import type { AdminUserImpact, DeleteUserTarget } from './types';
 
-
 /**
- * 删除（注销）用户的二次确认。
+ * 删除用户（软注销）确认。
  *
- * 弹框形态交给 `DeleteUsersConfirmDialog`，这里只负责三件事：实时拉影响面、
- * 组装影响面内容、决定何时允许提交。资金记录的留存口径压成一行，确认框不会
- * 比列表还长、把底部按钮挤出矮视口（回归见 `tests/admin.spec.ts`）。
+ * 弹框用 shadcn 标准 `AlertDialog`；这里只负责实时拉影响范围、组装内容、
+ * 决定能否提交。资金记录按法务要求匿名保留，口径压成一行，确认框不会
+ * 比列表还长、把底栏挤出矮视口。
  *
- * 影响面来自 `/admin/users/:id/impact`：加载失败可重试，加载完成前禁止提交，
- * 防止在看不到数据的情况下误删。管理端固定走软注销。
+ * 影响范围来自 `/admin/users/:id/impact`：加载失败可重试，加载完成前禁止提交，
+ * 避免在看不到数据的情况下误删。
  */
 export function UserDeleteConfirm({
   target,
@@ -41,7 +50,7 @@ export function UserDeleteConfirm({
       })
       .catch((error: unknown) => {
         if (alive) {
-          setImpactError(error instanceof Error ? error.message : '影响面加载失败');
+          setImpactError(error instanceof Error ? error.message : '影响范围加载失败');
         }
       });
     return () => {
@@ -54,52 +63,70 @@ export function UserDeleteConfirm({
     : 0;
 
   return (
-    <DeleteUsersConfirmDialog
-      testId="admin-delete-dialog"
-      title="删除用户"
-      description={
-        <p>
-          将注销账号 <strong className="break-all">{target.email}</strong>
-          {'：账号立即失效，作品（含存储文件）与积分清除，操作不可撤销。'}
-        </p>
-      }
-      confirmText={loading ? '注销中…' : '确认注销'}
-      loading={loading}
-      confirmDisabled={impact === null}
-      onCancel={onCancel}
-      onConfirm={onConfirm}
+    <AlertDialog
+      open
+      onOpenChange={(next) => {
+        if (!next && !loading) onCancel();
+      }}
     >
-      {impactError ? (
-        <div className="flex items-center gap-2 text-destructive">
-          <span className="min-w-0 flex-1">{impactError}</span>
-          <ActionButton
-            variant="ghost"
-            size="sm"
-            onClick={() => setReloadKey((value) => value + 1)}
+      <AlertDialogContent data-testid="admin-delete-dialog">
+        <AlertDialogHeader>
+          <AlertDialogTitle>删除用户</AlertDialogTitle>
+          <AlertDialogDescription asChild>
+            <p>
+              将注销账号 <strong className="break-all">{target.email}</strong>
+              ：账号立即失效，作品（含存储文件）与积分清除，操作不可撤销。
+            </p>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+
+        {impactError ? (
+          <Alert variant="destructive">
+            <AlertTriangle aria-hidden />
+            <AlertDescription>
+              {impactError}
+              <ActionButton
+                variant="ghost"
+                size="sm"
+                onClick={() => setReloadKey((value) => value + 1)}
+              >
+                <RotateCw aria-hidden />
+                重试
+              </ActionButton>
+            </AlertDescription>
+          </Alert>
+        ) : impact === null ? (
+          <div aria-live="polite">
+            <SkeletonBody rows={2} />
+          </div>
+        ) : (
+          <div className="flex flex-col gap-1.5">
+            <div>
+              <span className="font-medium text-destructive">将清除</span>
+              <span className="ml-2 text-muted-foreground tabular-nums">
+                {`项目 ${impact.projects} · 任务 ${impact.tasks} · 素材 ${impact.assets}`}
+              </span>
+            </div>
+            <div>
+              <span className="font-medium">将匿名保留（{retainedTotal} 条）</span>
+              <span className="ml-2 text-muted-foreground">资金记录按法务要求留存</span>
+            </div>
+          </div>
+        )}
+
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={loading}>取消</AlertDialogCancel>
+          <AlertDialogAction
+            disabled={loading || impact === null}
+            onClick={(event) => {
+              event.preventDefault();
+              onConfirm();
+            }}
           >
-            <RotateCw className="size-3.5" aria-hidden />
-            重试
-          </ActionButton>
-        </div>
-      ) : impact === null ? (
-        <div aria-live="polite">
-          <div className="mb-1.5 text-muted-foreground">正在加载影响面…</div>
-          <SkeletonBody rows={2} />
-        </div>
-      ) : (
-        <div className="flex flex-col gap-1.5">
-          <div>
-            <span className="font-medium text-destructive">将清除</span>
-            <span className="ml-2 text-muted-foreground tabular-nums">
-              {`项目 ${impact.projects} · 任务 ${impact.tasks} · 素材 ${impact.assets}`}
-            </span>
-          </div>
-          <div>
-            <span className="font-medium">将匿名保留（{retainedTotal} 条）</span>
-            <span className="ml-2 text-muted-foreground">资金记录按法务要求留存</span>
-          </div>
-        </div>
-      )}
-    </DeleteUsersConfirmDialog>
+            {loading ? '注销中…' : '确认注销'}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

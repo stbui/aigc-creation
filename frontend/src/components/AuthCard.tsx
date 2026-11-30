@@ -23,19 +23,19 @@ interface AuthForm {
 }
 
 /**
- * 登录卡本体 —— 1:1 复刻参考站 ijihua.cn 的登录弹窗 `auth-card-split`
+ * 登录卡本体 —— 1:1 复刻线上实拍 线上实拍 的登录弹窗 `auth-card-split`
  * (2026-10-19 实拍 1280×900, 全部字面值见 `docs/design/web/login-design.md` §2)。
  *
  * 2026-10-19 拆成组件: 「路由对外开放 + 登录挂在顶栏按钮」后, 同一张卡有两个宿主 ——
- *   - `LoginModal`: 顶栏「登录/注册」唤起 (主路径, 与参考站同构)
+ *   - `LoginModal`: 顶栏「登录/注册」唤起 (主路径, 与线上实拍同构)
  *   - `/login` 独立页: 深链接 / 分享 / 兜底跳转 (保留, 不删路由)
  *
  * 诚实差异 (本地无对应能力, 已如实标注, 不做假实现):
  *   - 扫码登录: 无微信扫码通道 → tab 置灰 + 悬浮说明
- *   - 左栏礼盒插画与底图: 参考站用位图, 本地不引第三方图片资源,
+ *   - 左栏礼盒插画与底图: 线上实拍用位图, 本地不引第三方图片资源,
  *     改用内联 SVG + CSS 渐变 (同 ToolEmptyIllustration 纪律)
- *   - 第三方登录钮 (参考站 .auth-google-button): 无第三方通道 → 该位置留空
- *   - 注册: 参考站无独立注册入口 (走短信/扫码), 本项目账号体系需要注册 → 保留文字链接
+ *   - 第三方登录钮 (线上实拍 .auth-google-button): 无第三方通道 → 该位置留空
+ *   - 注册: 线上实拍无独立注册入口 (走短信/扫码), 本项目账号体系需要注册 → 保留文字链接
  *
  * 2026-10-21 (B2) 变更:
  *   - 「短信登录」tab 启用 —— 后端已接短信通道 (console/http 适配器)
@@ -44,7 +44,7 @@ interface AuthForm {
  */
 
 /**
- * tab 顺序与参考站一致 (扫码 / 短信 / 账号)。
+ * tab 顺序与线上实拍一致 (扫码 / 短信 / 账号)。
  *
  * 2026-10-21 (B8): 扫码 tab 启用 —— 走自有二维码通道 (`/auth/qr/*`),
  * 不依赖微信开放平台: 桌面建码 → 手机 (已登录) 扫码确认 → 桌面轮询换 JWT。
@@ -269,12 +269,12 @@ export function AuthCard({ onSuccess, onCancel }: AuthCardProps) {
   );
 
   return (
-    // 840x478 双栏卡: 参考站 .auth-card-split (radius 32 / grid 420 420 / shadow 0 20px 60px)
+    // 840x478 双栏卡: 线上实拍 .auth-card-split (radius 32 / grid 420 420 / shadow 0 20px 60px)
     <section className="login-split">
-      {/* ── 左栏: 礼宾面板 (参考站 .auth-showcase) ── */}
+      {/* ── 左栏: 礼宾面板 (线上实拍 .auth-showcase) ── */}
       <AuthShowcase />
 
-      {/* ── 右栏: 表单面板 (参考站 .auth-form-panel, padding 32px 40px) ── */}
+      {/* ── 右栏: 表单面板 (线上实拍 .auth-form-panel, padding 32px 40px) ── */}
       <div className="login-form-panel">
         {/* 弹窗宿主里由遮罩点击关闭; 独立页里没有遮罩可关 → 关闭 = 回上一页 */}
         {onCancel && (
@@ -354,7 +354,7 @@ export function AuthCard({ onSuccess, onCancel }: AuthCardProps) {
           {/* 通用 OAuth 登录：只有后端 /auth/oauth/providers 返回已启用项才渲染 */}
           <AuthOauthBlock providers={oauthProviders} />
 
-          {/* 注册入口: 参考站无 (走短信/扫码), 本项目邮箱注册体系需要 → 保留文字链接 */}
+          {/* 注册入口: 线上实拍无 (走短信/扫码), 本项目邮箱注册体系需要 → 保留文字链接 */}
           <div className="login-switch">
             {mode === 'register' ? (
               <span>

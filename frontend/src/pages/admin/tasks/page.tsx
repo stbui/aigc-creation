@@ -5,11 +5,11 @@ import { ContextBanner, Notice, SavedViewBar } from './components';
 import { readAdminDone } from './utils';
 import { useAdmin, useAdminDetailParam, useSelectionPrune } from './hooks';
 import { TaskActionDialogs } from './TaskActionDialogs';
-import { Detail } from './Detail';
-import { Filters } from './Filters';
-import { List } from './List';
+import { ShowView } from './ShowView';
+import { FiltersView } from './FiltersView';
+import { ListView } from './ListView';
 import { useTaskActions } from './useTaskActions';
-import { useFilters } from './useFilters';
+import { useList } from './useList';
 import { useTaskTableColumns } from './TaskTableColumns';
 
 /**
@@ -21,7 +21,7 @@ function GenerationTasksTab() {
   const { can } = useAdmin();
   const [selected, setSelected] = useState<string[]>([]);
   const clearSelection = useCallback(() => setSelected([]), []);
-  const filters = useFilters({ onQueryChange: clearSelection });
+  const filters = useList({ onQueryChange: clearSelection });
   const [detailId, setDetailId] = useAdminDetailParam();
   const closeDetail = useCallback(() => setDetailId(null), [setDetailId]);
   const openDetail = useCallback((id: string) => setDetailId(id), [setDetailId]);
@@ -67,7 +67,7 @@ function GenerationTasksTab() {
         </Notice>
       )}
 
-      <Filters
+      <FiltersView
         status={filters.status}
         onStatusChange={filters.setStatus}
         capability={filters.capability}
@@ -95,7 +95,7 @@ function GenerationTasksTab() {
         onApply={filters.applyView}
       />
 
-      <List
+      <ListView
         data={filters.data}
         columns={columns}
         loading={filters.loading}
@@ -119,7 +119,7 @@ function GenerationTasksTab() {
         }}
       />
 
-      <Detail
+      <ShowView
         detailId={detailId}
         rows={list?.items ?? []}
         canRetry={can('task.retry')}

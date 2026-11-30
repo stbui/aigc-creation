@@ -6,8 +6,8 @@ import {
   REQUIREMENT_PLACEHOLDER,
   type CloneDegree,
 } from './constants';
-import { ViralCloneInputPane } from './ViralCloneInputPane';
-import { ViralCloneOutputPane } from './ViralCloneOutputPane';
+import { LeftInputPane } from './LeftInputPane';
+import { RightOutputPane } from './RightOutputPane';
 import {
   hasActiveGalleryItems,
   notifyCreditsChanged,
@@ -166,7 +166,7 @@ export function ViralClonePage() {
   const generating =
     submitting || hasActiveGalleryItems(gallery.items);
 
-  // 参考站本页名称/品牌/复刻要求均为选填, 提交条件 = 商品图 ≥1 + 参考图 =1 + 未超模型图片上限
+  // 线上实拍本页名称/品牌/复刻要求均为选填, 提交条件 = 商品图 ≥1 + 参考图 =1 + 未超模型图片上限
   const formValid = images.length > 0 && reference !== null && !imageInputError;
 
   // 该能力此刻能不能生成 (没有可用模型通道 / 后台下线时提前拦住提交)
@@ -325,7 +325,7 @@ export function ViralClonePage() {
     <main className="pk-workspace">
       <h1 className="sr-only">爆款复刻</h1>
       {/* ── 左: 输入栏 ── */}
-      <ViralCloneInputPane
+      <LeftInputPane
         images={images}
         maxImages={imageMax}
         reference={reference}
@@ -364,7 +364,7 @@ export function ViralClonePage() {
         onSubmit={() => void submit()}
       />
 
-      <ViralCloneOutputPane
+      <RightOutputPane
         rightTab={rightTab}
         onPickTab={pickRightTab}
         generationCount={gallery.items.length}

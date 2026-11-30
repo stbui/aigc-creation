@@ -117,7 +117,7 @@ export function AdminPerformancePage() {
 
 function SnapshotBar({ generatedAt, durationMs }: { generatedAt: string; durationMs: number }) {
   return (
-    <p className="mb-4 text-[12px] leading-5 text-radar-ink-400">
+    <p className="mb-4 text-[12px] leading-5 text-muted-foreground">
       采集于 {formatDateTime(generatedAt)}，本次采集用时 {formatNumber(durationMs)} ms
     </p>
   );
@@ -178,9 +178,9 @@ function RuntimeSection({ runtime }: { runtime: AdminSystemPerformance['runtime'
         ]}
       />
       <div className="mt-4">
-        <div className="mb-1.5 flex items-center justify-between text-[12px] text-radar-ink-500">
+        <div className="mb-1.5 flex items-center justify-between text-[12px] text-ink-faint">
           <span>堆使用率</span>
-          <span className="tabular-nums text-radar-ink-900">
+          <span className="tabular-nums text-foreground">
             {heapPct}%{heap.hint ? `（${heap.hint}）` : ''}
           </span>
         </div>
@@ -336,13 +336,13 @@ function Rows({
     <dl className="flex flex-col gap-2">
       {items.map((item) => (
         <div key={item.label} className="flex items-baseline gap-2 text-[12px] leading-5">
-          <dt className="w-28 shrink-0 text-radar-ink-500">{item.label}：</dt>
+          <dt className="w-28 shrink-0 text-ink-faint">{item.label}：</dt>
           <dd
             className={cn(
-              'min-w-0 flex-1 tabular-nums text-radar-ink-900',
+              'min-w-0 flex-1 tabular-nums text-foreground',
               item.breakAll && 'break-all',
-              item.tone === 'danger' && 'text-radar-alert',
-              item.tone === 'warn' && 'text-radar-code',
+              item.tone === 'danger' && 'text-destructive',
+              item.tone === 'warn' && 'text-warn-text',
             )}
           >
             {item.value}

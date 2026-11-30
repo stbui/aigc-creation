@@ -30,7 +30,7 @@ interface AuthContextValue {
   mustChangePassword: boolean;
   /**
    * 打开登录弹窗 (2026-10-19「路由对外开放 + 登录挂在顶栏按钮」)。
-   * 路由不再拦截未登录访问, 需要身份的动作一律调这个 —— 与参考站同构:
+   * 路由不再拦截未登录访问, 需要身份的动作一律调这个 —— 与线上实拍同构:
    * 顶栏「登录/注册」按钮点开遮罩弹窗, 登录成功留在原页。
    */
   openLogin: () => void;
@@ -116,7 +116,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // guest 触发了需要身份的动作 (提交/上传): api 层广播该事件 → 打开登录弹窗。
-  // 与参考站同构: 未登录点生成不是报「未认证」, 而是弹登录框。
+  // 与线上实拍同构: 未登录点生成不是报「未认证」, 而是弹登录框。
   useEffect(() => {
     const onRequired = () => setLoginOpen(true);
     window.addEventListener('auth:required', onRequired);

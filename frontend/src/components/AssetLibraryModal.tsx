@@ -66,7 +66,7 @@ export interface AssetLibraryModalProps {
    */
   onPick: (asset: Asset) => void | boolean;
   /**
-   * 最多可选张数 —— 参考站的 maxSelectable 语义。
+   * 最多可选张数 —— 线上实拍的 maxSelectable 语义。
    * 不传则不限（可勾选任意张）。传入时超出即禁止勾选并提示。
    */
   maxSelectable?: number;
@@ -94,7 +94,7 @@ export function AssetLibraryModal({
   const [dateFilter, setDateFilter] = useState<DateFilter>('all');
   /** 工具栏搜索词 */
   const [keyword, setKeyword] = useState('');
-  /** 已勾选的素材 id —— 参考站是多选语义 */
+  /** 已勾选的素材 id —— 线上实拍是多选语义 */
   const [selected, setSelected] = useState<string[]>([]);
   const [page, setPage] = useState(1);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -163,7 +163,7 @@ export function AssetLibraryModal({
         return prev.filter((id) => id !== asset.id);
       }
       if (maxSelectable !== undefined && prev.length >= maxSelectable) {
-        // 参考站: 达到上限后不可再选。这里如实提示, 不静默截断。
+        // 线上实拍: 达到上限后不可再选。这里如实提示, 不静默截断。
         message.warning(`最多选择 ${maxSelectable} 张`);
         return prev;
       }
@@ -183,9 +183,9 @@ export function AssetLibraryModal({
    *   - 已接受的那些**不回滚** (React 状态已更新), 但弹窗不关, 底部计数
    *     仍在, 用户可改选后重新确定。弹窗开着本身就是"还没完成"的信号。
    *
-   * ⚠️ 参考站是"选 N 张 → 确定 → 一次回填", 本实现把多选拆成逐个 onPick 是
+   * ⚠️ 线上实拍是"选 N 张 → 确定 → 一次回填", 本实现把多选拆成逐个 onPick 是
    * 为了不改各页既有回填逻辑 (它们各自的额度/去重规则不同) —— 行为等价,
-   * 但**拒绝时的处理比参考站更保守**(参考站不校验上限, 超出也照收)。
+   * 但**拒绝时的处理比线上实拍更保守**(线上实拍不校验上限, 超出也照收)。
    */
   const confirm = () => {
     if (selected.length === 0) {
@@ -410,9 +410,9 @@ export function AssetLibraryModal({
 
           {/*
             ── 底部: 已选计数 + 清除选择 + 取消/确定 ──
-            参考站 .asset-library-picker-footer 是 dialog 的**直接子元素**(与 layout 平级),
+            线上实拍 .asset-library-picker-footer 是 dialog 的**直接子元素**(与 layout 平级),
             横跨整个弹窗宽度, 而不是缩在内容列里 —— 放进 .alp-main 会让「已选 N」从
-            侧栏右边 26px 处才开始, 与参考站差 184px。
+            侧栏右边 26px 处才开始, 与线上实拍差 184px。
           */}
           <div className="alp-footer">
             <div className="alp-footer-info">

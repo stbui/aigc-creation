@@ -10,4 +10,4 @@ export {
   useAdminResource,
   useAdminUrlFilterSync,
   useSelectionPrune,
-} from '~/admin-ui/radar';
+} from '~/admin-ui/components/admin';

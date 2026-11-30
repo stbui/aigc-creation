@@ -10,15 +10,15 @@ import { Button } from '../ui';
  * ToolShell + ProductKit / ViralClone / FreeCreation / ProductDetail / MultiFusion 共 5 处重复。
  *
  * 各页差异用 props 表达，而不是各写一份 JSX：
- * - `showRatio` / `showResolution`  —— 参考站部分页面只展示其中一组
- * - `resolutionTitle`              —— 分组标题，默认即参考站唯一取值（"分辨率（积分/权益消耗）"）
- * - `withHeader`                   —— 参考站 free-creation 的浮层带头部与关闭按钮
+ * - `showRatio` / `showResolution`  —— 线上实拍部分页面只展示其中一组
+ * - `resolutionTitle`              —— 分组标题，默认即线上实拍唯一取值（"分辨率（积分/权益消耗）"）
+ * - `withHeader`                   —— 线上实拍 free-creation 的浮层带头部与关闭按钮
  */
 
 export interface ToolSettingsPopoverProps {
   open: boolean;
   onToggle: () => void;
-  /** showRatio 为 false 时可不传（参考站该页无比例档，如 product-detail） */
+  /** showRatio 为 false 时可不传（线上实拍该页无比例档，如 product-detail） */
   ratio?: string;
   onRatioChange?: (v: string) => void;
   resolution: string;
@@ -35,16 +35,16 @@ export interface ToolSettingsPopoverProps {
   resolutionValues?: readonly unknown[] | null;
   showRatio?: boolean;
   showResolution?: boolean;
-  /** 分组标题（默认即参考站取值）。副文由 `lib/optionSets.resolutionOptions()` 统一给出，不另开覆盖口子 */
+  /** 分组标题（默认即线上实拍取值）。副文由 `lib/optionSets.resolutionOptions()` 统一给出，不另开覆盖口子 */
   resolutionTitle?: string;
   /**
-   * 浮层容器追加的类名。参考站 free-creation 用 `fc-settings-popover` + 专属头部
+   * 浮层容器追加的类名。线上实拍 free-creation 用 `fc-settings-popover` + 专属头部
    * （1:1 实拍值，不并入通用头部），故头部做成可覆盖而非开关。
    */
   popoverClassName?: string;
   /** 自定义浮层头部（优先级高于 withHeader） */
   header?: ReactNode;
-  /** 浮层容器的 role/aria（free-creation 参考站为 dialog） */
+  /** 浮层容器的 role/aria（free-creation 线上实拍为 dialog） */
   popoverRole?: string;
   popoverAriaLabel?: string;
   onClose?: () => void;
@@ -68,7 +68,7 @@ export function ToolSettingsPopover({
   resolutionValues,
   showRatio = true,
   showResolution = true,
-  // 参考站该分组标题的唯一取值（bundle: `resolutionLabel:'分辨率（积分/权益消耗）'`），
+  // 线上实拍该分组标题的唯一取值（bundle: `resolutionLabel:'分辨率（积分/权益消耗）'`），
   // 各页不再各自传值 —— 单处定义，避免出现一半页面短标题、一半长标题。
   resolutionTitle = '分辨率（积分/权益消耗）',
   popoverClassName,
@@ -178,7 +178,7 @@ export function ToolSettingsPopover({
                     title={o.disabled ? o.disabledReason : undefined}
                     onClick={() => onResolutionChange(String(o.value))}
                   >
-                    {/* 参考站卡片主文是短档位 1K/2K/4K (后端 label 是 "1K (1024px)",
+                    {/* 线上实拍卡片主文是短档位 1K/2K/4K (后端 label 是 "1K (1024px)",
                         放进 116px 宽的卡片里会在中间折行), 具体像素值放副文。
                         非 "1k/2k/4k" 形态的取值仍回落到后端 label, 不硬造缩写。 */}
                     <strong>{shortResolutionLabel(o.value, o.label)}</strong>
@@ -201,7 +201,7 @@ function ratioLabel(value: string): string {
 /**
  * 比例卡文案：原比例用中文，其余沿用后端 label/value。
  *
- * 参考站高级设置摘要与卡片都显示「原比例」，不能把内部枚举值 original
+ * 线上实拍高级设置摘要与卡片都显示「原比例」，不能把内部枚举值 original
  * 直接暴露给用户。
  */
 function shortRatioLabel(label: string | undefined, value: string): string {
@@ -211,7 +211,7 @@ function shortRatioLabel(label: string | undefined, value: string): string {
 /**
  * 分辨率卡的短档位文案。
  *
- * 参考站 `.image-output-resolution-option strong` 里只有 `1K` / `2K` / `4K`，
+ * 线上实拍 `.image-output-resolution-option strong` 里只有 `1K` / `2K` / `4K`，
  * 尺寸说明在 `span`（11px 灰字）。后端 `QUALITY_OPTIONS` 的 label 是
  * `1K (1024px)` —— 直接塞进 116px 宽的卡片会折行，故这里按取值缩写；
  * 取值不是 `Nk` 形态时原样回落到 label，不臆造缩写。

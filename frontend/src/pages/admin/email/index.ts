@@ -8,7 +8,6 @@
  * 样式表只在此处引入一次：目录内每个文件各引一次会让同一份 CSS 重复进入构建
  * 图，且谁也说不清到底哪一层依赖了后台样式。
  */
-import '../../../styles/radar-admin.css';
 export { AdminEmailPage } from './page';
 
 /**

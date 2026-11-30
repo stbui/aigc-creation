@@ -9,6 +9,7 @@ import {
   ListError,
   Notice,
   PageSkeleton,
+  RefreshButton,
   SkeletonPanel,
   StaleError,
   TabsContent,
@@ -131,14 +132,14 @@ export function AdminEmailPage() {
       actions={
         <div className="flex flex-wrap items-center justify-end gap-2">
           {canInspectChannel ? (
-            <ActionButton
+            <RefreshButton
+              label="刷新状态"
               variant="ghost"
               size="sm"
-              disabled={channelState.loading || channelState.testing}
-              onClick={() => void channelState.reload()}
-            >
-              刷新状态
-            </ActionButton>
+              loading={channelState.loading}
+              disabled={channelState.testing}
+              onRefresh={() => void channelState.reload()}
+            />
           ) : null}
           {can('message.write') ? (
             <ActionButton asChild variant="outline" size="sm">
@@ -231,7 +232,7 @@ export function AdminEmailPage() {
         <EmptyState
           title="暂时无法读取邮箱配置"
           description="未获取到邮箱配置项，请刷新页面后重试。如问题持续，请联系系统管理员。"
-          action={<ActionButton onClick={() => void config.reload()}>重新加载</ActionButton>}
+          action={<RefreshButton label="重新加载" onRefresh={() => void config.reload()} />}
         />
       )}
     </AdminPage>

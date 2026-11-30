@@ -1,4 +1,4 @@
-import { formatYuanPlain } from '~/admin-ui/radar';
+import { formatYuanPlain } from '~/admin-ui/components/admin';
 import {
   PAYMENTS_TABS,
   PROVIDER_LABELS,
@@ -14,8 +14,8 @@ import type {
   VisiblePaymentMethod,
 } from './types';
 
-export { cn } from '~/admin-ui/radar';
-export { formatDateTime } from '~/admin-ui/radar';
+export { cn } from '~/admin-ui/components/admin';
+export { formatDateTime } from '~/admin-ui/components/admin';
 export { formatYuanPlain };
 
 /**

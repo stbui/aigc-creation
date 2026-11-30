@@ -6,18 +6,22 @@
  */
 export { ALERT_SEVERITY_META, alertTime } from '~/components/admin/AlertCenter';
 
+import { Badge } from '~/admin-ui/components/ui/badge';
+import { Button } from '~/admin-ui/components/ui/button';
+
+export { Badge, Button };
+
 export {
-  Button,
   EmptyState,
   ListError,
   PageHeader,
   Panel,
-  RadarBadge,
   RadarPage,
+  RefreshButton,
   Segmented,
   SkeletonBody,
   StatCards,
   StaleError,
   WorkQueue,
   WorkQueueSection,
-} from '~/admin-ui/radar';
+} from '~/admin-ui/components/admin';

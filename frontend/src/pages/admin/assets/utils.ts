@@ -5,10 +5,10 @@
 import { assetThumbUrl, toAbsoluteUrl } from './api';
 import type { AssetRow } from './constants';
 
-export { cn } from '~/admin-ui/radar';
+export { cn } from '~/admin-ui/components/admin';
 
 /** 字节 → 人类可读 */
-export { formatDateTime } from '~/admin-ui/radar';
+export { formatDateTime } from '~/admin-ui/components/admin';
 export function fmtBytes(b: number): string {
   if (b < 1024) return `${b} B`;
   if (b < 1024 * 1024) return `${(b / 1024).toFixed(0)} KB`;

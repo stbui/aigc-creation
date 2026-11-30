@@ -29,8 +29,6 @@ await page.waitForTimeout(2500);
 
 await page.goto('http://localhost:5100/admin/settings', { waitUntil: 'networkidle' });
 await page.waitForTimeout(1500);
-await page.getByRole('tab', { name: /上传/ }).click();
-await page.waitForTimeout(600);
 
 /* ① 设置项控件的可访问名来自 aria-label（表格行内，没有 <label>） */
 const controlNames = await page.evaluate(() => {

@@ -5,7 +5,7 @@ import { test, expect, type Page, type APIRequestContext } from '@playwright/tes
  *
  * 守住两个曾经出过的问题:
  *   1. 提示词为空时按钮 disabled 逻辑正确, 但 `.fc-actions .pk-primary-btn:disabled`
- *      有一条 `opacity: 1` 覆盖(据称对齐参考站不淡出), 把 `.pk-primary-btn:disabled`
+ *      有一条 `opacity: 1` 覆盖(据称对齐线上实拍不淡出), 把 `.pk-primary-btn:disabled`
  *      的 `opacity: .55` 顶掉了 —— **功能禁用、视觉零变化**, 用户看不出不能提交。
  *      这里断言 computed opacity + cursor, 防止覆盖规则再回来。
  *   2. 按钮文案不区分登录态: 未登录与已登录都是「免费生图」, 且无积分角标。

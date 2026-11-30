@@ -12,7 +12,7 @@ export {
   MAX_PRODUCT_NAME_LEN as MAX_NAME_LEN,
 } from '../../lib/constants';
 
-// ───────────────── 上传与字段长度 (参考站实拍) ─────────────────
+// ───────────────── 上传与字段长度 (线上实拍实拍) ─────────────────
 
 /** 本页能力 id（与后端 `capability.registry` 一致） */
 export const PRODUCT_KIT_CAPABILITY = 'main_image';
@@ -25,7 +25,7 @@ export const MAX_IMAGES = 5;
  * 自定义配置四类计数 → 主图变体。
  *
  * `key` 与后端 `definitions/param-options.ts` 的 `MAIN_IMAGE_VARIANTS`
- * 一一对应; `default` 即参考站初始计数 (白底/场景/卖点各 1、其他 0)。
+ * 一一对应; `default` 即线上实拍初始计数 (白底/场景/卖点各 1、其他 0)。
  */
 export const VARIANT_FIELDS = [
   { key: 'white_background', label: '白底图', default: 1 },

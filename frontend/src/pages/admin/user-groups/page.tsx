@@ -1,13 +1,17 @@
-import { useEffect, useState } from 'react';
 import { Plus } from 'lucide-react';
-import { adminChannelsApi, adminUserGroupsApi } from './api';
-import { AdminPage, ActionButton, ConfirmDialog, Panel, StaleError } from './components';
-import { useAdmin, useAdminResource, useToast, useUnsavedGuard } from './hooks';
-import { EMPTY_DRAFT, type GroupDraft, type OverrideDraft } from './constants';
-import { buildGroupPayload, toDraft } from './utils';
-import { UserGroupTable } from './UserGroupTable';
-import { UserGroupFormDrawer } from './UserGroupFormDrawer';
-import type { ChannelOrderItemView, UserGroupView } from './types';
+import { AdminPage, ActionButton, RefreshButton, StaleError } from './components';
+import { useAdmin, useToast } from './hooks';
+import { CreateView } from './CreateView';
+import { DeleteConfirm } from './DeleteConfirm';
+import { EditView } from './EditView';
+import { ListView } from './ListView';
+import { useUserGroupColumns } from './UserGroupColumns';
+import { useCreate } from './useCreate';
+import { useDelete } from './useDelete';
+import { useGroupForm } from './useGroupForm';
+import { useList } from './useList';
+import { useUpdate } from './useUpdate';
+import { useWriteLock } from './useWriteLock';
 
 /**
  * 用户分组（`/admin/user-groups`）。
@@ -20,113 +24,42 @@ import type { ChannelOrderItemView, UserGroupView } from './types';
  *
  * ## 模块划分
  *
- * 列表与表单抽屉各自独立；本文件只保留取数、草稿状态与写操作编排。
+ * 整表渲染（客户端）：取数与渠道目录在 `useList`，表单草稿在 `useGroupForm`，
+ * 三条写路径共用一把互斥锁（`useWriteLock` 注入 `useCreate` / `useUpdate` /
+ * `useDelete`）；列表 / 新建 / 编辑 / 删除确认各自成板块视图。本文件只做编排。
  */
 export function AdminUserGroupsPage() {
   const { can } = useAdmin();
   const toast = useToast();
   const writable = can('user_group.write');
 
-  const { data, loading, error, reload } = useAdminResource(() => adminUserGroupsApi.list());
-  const rows = data ?? [];
+  const list = useList();
+  const { busy, run } = useWriteLock();
+  const create = useCreate(run);
+  const update = useUpdate(run);
+  const del = useDelete(run);
+  const form = useGroupForm();
 
-  const [channels, setChannels] = useState<ChannelOrderItemView[]>([]);
-  useEffect(() => {
-    void adminChannelsApi.order().then((res) => setChannels(res.items)).catch(() => undefined);
-  }, []);
-
-  const [creating, setCreating] = useState(false);
-  const [editing, setEditing] = useState<UserGroupView | null>(null);
-  const [draft, setDraft] = useState<GroupDraft>(EMPTY_DRAFT);
-  const [draftBase, setDraftBase] = useState<GroupDraft>(EMPTY_DRAFT);
-  const [saving, setSaving] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState<UserGroupView | null>(null);
-
-  const formOpen = creating || editing !== null;
-  const formDirty = formOpen && JSON.stringify(draft) !== JSON.stringify(draftBase);
-  useUnsavedGuard(formDirty);
-
-  const resetForm = () => {
-    setCreating(false);
-    setEditing(null);
-  };
-
-  const openCreate = () => {
-    setDraft(EMPTY_DRAFT);
-    setDraftBase(EMPTY_DRAFT);
-    setEditing(null);
-    setCreating(true);
-  };
-
-  const openEdit = (group: UserGroupView) => {
-    const next = toDraft(group);
-    setDraft(next);
-    setDraftBase(next);
-    setEditing(group);
-    setCreating(false);
-  };
-
-  const patchDraft = (patch: Partial<GroupDraft>) => setDraft((prev) => ({ ...prev, ...patch }));
-
-  const toggleChannel = (channelId: string) =>
-    patchDraft({
-      channelIds: draft.channelIds.includes(channelId)
-        ? draft.channelIds.filter((id) => id !== channelId)
-        : [...draft.channelIds, channelId],
-    });
-
-  const addOverride = () =>
-    patchDraft({
-      overrides: [
-        ...draft.overrides,
-        { modelKey: '', ratioPercent: '100', pointsPerUsd: '1', pointsPerCny: '0.14' },
-      ],
-    });
-
-  const updateOverride = (index: number, patch: Partial<OverrideDraft>) =>
-    patchDraft({
-      overrides: draft.overrides.map((item, i) => (i === index ? { ...item, ...patch } : item)),
-    });
-
-  const removeOverride = (index: number) =>
-    patchDraft({ overrides: draft.overrides.filter((_, i) => i !== index) });
+  const columns = useUserGroupColumns({
+    writable,
+    channels: list.channels,
+    onEdit: form.openEdit,
+    onDelete: del.requestDelete,
+  });
 
   const submit = async () => {
-    const payload = buildGroupPayload(draft);
+    const payload = form.build();
     if (!payload.ok) {
+      // 校验失败：直接把首条错误文案作为 toast 弹出，不发请求
       toast.error(payload.error);
       return;
     }
-    setSaving(true);
-    try {
-      if (editing) {
-        await adminUserGroupsApi.update(editing.id, payload.body);
-        toast.success('分组已保存；目录快照与报价缓存已同时失效');
-      } else {
-        await adminUserGroupsApi.create(payload.body);
-        toast.success('分组已创建');
-      }
-      resetForm();
-      await reload({ silent: true });
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : '保存失败');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const runDelete = async () => {
-    if (!deleteTarget) return;
-    setSaving(true);
-    try {
-      await adminUserGroupsApi.remove(deleteTarget.id);
-      toast.success(`已删除分组「${deleteTarget.name}」`);
-      setDeleteTarget(null);
-      await reload({ silent: true });
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : '删除失败');
-    } finally {
-      setSaving(false);
+    const ok = form.editing
+      ? await update.update(form.editing.id, payload.body)
+      : await create.create(payload.body);
+    if (ok) {
+      form.reset();
+      await list.reload({ silent: true });
     }
   };
 
@@ -135,63 +68,63 @@ export function AdminUserGroupsPage() {
       title="用户分组"
       description="决定倍率、可见渠道与按模型的覆盖价格。分组由会员套餐映射，没有有效会员的用户落在默认分组。"
       actions={
-        <ActionButton variant="default" size="sm" icon={Plus} disabled={!writable} onClick={openCreate}>
-          新建分组
-        </ActionButton>
+        <>
+          <RefreshButton loading={list.loading} onRefresh={() => void list.reload()} />
+          <ActionButton variant="default" size="sm" icon={Plus} disabled={!writable} onClick={form.openCreate}>
+            新建分组
+          </ActionButton>
+        </>
       }
     >
-
-      <Panel
-        title="分组清单"
-        note="保存后目录快照与报价缓存同时失效；只刷新其中一个会出现「展示按新倍率、扣费按旧倍率」。"
-      >
-        {/*
-         * 首次加载不在面板这一层画骨架 —— 表格自带 `TableSkeleton`，它按
-         * `columns` 的 width / align 排真实列宽，切换时不会横向重排；面板级
-         * 的等宽灰条既没有列宽也没有行高，反而多一套形态。
-         */}
-        {error && rows.length > 0 && <StaleError error={error} onRetry={() => void reload()} />}
-        <UserGroupTable
-          rows={rows}
-          loading={loading}
-          error={error}
-          onRetry={() => void reload()}
-          writable={writable}
-          channels={channels}
-          onEdit={openEdit}
-          onDelete={setDeleteTarget}
-        />
-      </Panel>
-
-      <UserGroupFormDrawer
-        open={formOpen}
-        editing={editing}
-        draft={draft}
-        formDirty={formDirty}
-        saving={saving}
+      <ListView
+        columns={columns}
+        rows={list.rows}
+        loading={list.loading}
+        error={list.error}
         writable={writable}
-        channels={channels}
-        onPatch={patchDraft}
-        onToggleChannel={toggleChannel}
-        onAddOverride={addOverride}
-        onUpdateOverride={updateOverride}
-        onRemoveOverride={removeOverride}
-        onClose={resetForm}
+        onRetry={() => void list.reload()}
+        onEdit={form.openEdit}
+        onDelete={del.requestDelete}
+      />
+
+      <CreateView
+        open={form.open && form.editing === null}
+        draft={form.draft}
+        isDirty={form.isDirty}
+        saving={busy}
+        writable={writable}
+        channels={list.channels}
+        onPatch={form.patch}
+        onToggleChannel={form.toggleChannel}
+        onAddOverride={form.addOverride}
+        onUpdateOverride={form.updateOverride}
+        onRemoveOverride={form.removeOverride}
+        onClose={form.reset}
         onSubmit={() => void submit()}
       />
 
-      <ConfirmDialog
-        open={deleteTarget !== null}
-        title={`删除分组「${deleteTarget?.name ?? ''}」？`}
-        description="删除为软删除；会员套餐若仍映射到该编码，需要先改套餐。"
-        impact={[
-          `该分组当前有 ${deleteTarget?.userCount ?? 0} 名有效会员`,
-          '引用该编码的会员套餐会失去对应分组配置',
-        ]}
-        danger
-        loading={saving}
-        onCancel={() => setDeleteTarget(null)}
-        onConfirm={() => void runDelete()}
+      <EditView
+        open={form.open && form.editing !== null}
+        editing={form.editing}
+        draft={form.draft}
+        isDirty={form.isDirty}
+        saving={busy}
+        writable={writable}
+        channels={list.channels}
+        onPatch={form.patch}
+        onToggleChannel={form.toggleChannel}
+        onAddOverride={form.addOverride}
+        onUpdateOverride={form.updateOverride}
+        onRemoveOverride={form.removeOverride}
+        onClose={form.reset}
+        onSubmit={() => void submit()}
+      />
+
+      <DeleteConfirm
+        target={del.target ? { name: del.target.name, userCount: del.target.userCount } : null}
+        saving={busy}
+        onCancel={del.cancel}
+        onConfirm={() => void del.remove()}
       />
     </AdminPage>
   );

@@ -6,5 +6,4 @@
  * 工具经 `utils.ts`、类型经 `types.ts`、常量经 `constants.ts` 取用；
  * 各业务组件直接 `./Xxx` 引用。
  */
-import '../../../styles/radar-admin.css';
 export { AdminSettingsPage } from './page';

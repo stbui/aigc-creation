@@ -13,6 +13,7 @@ import {
   FilterBar,
   ListError,
   Panel,
+  RefreshButton,
   SelectField,
 } from './components';
 import { useAdminResource, useAdminUrlFilterSync, useAdmin, useConfirm, useToast } from './hooks';
@@ -137,6 +138,7 @@ export function AdminCapabilitiesPage() {
       description="维护能力的可用商品与售价。改动只影响新提交的任务，已创建任务继续按原价格和原商品执行。"
       actions={
         <>
+          <RefreshButton loading={list.loading} onRefresh={() => void list.reload()} />
           {bindingReadable && bindingWritable && (
             <ActionButton
               variant="secondary"

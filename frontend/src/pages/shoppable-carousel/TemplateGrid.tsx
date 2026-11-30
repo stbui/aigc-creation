@@ -14,15 +14,15 @@ import {
 /**
  * 模板网格（右栏主内容）。
  *
- * 结构对齐参考站实拍（`docs/design/web/shoppable-carousel-design.md` §6）：
+ * 结构对齐线上实拍实拍（`docs/design/web/shoppable-carousel-design.md` §6）：
  *   卡片 = 三张连续预览图并排（沟槽底）+ 标题 + 三拍文案副标题；
  *   hover 时浮出「预览」与「选用」按钮；选中态用品牌紫描边。
  *
- * 预览按钮位置与参考站一致（缩略图左上角，hover 显）；点开不是单图翻看，
+ * 预览按钮位置与线上实拍一致（缩略图左上角，hover 显）；点开不是单图翻看，
  * 而是把该模板的三张图**成组**铺开的弹窗（三张并排、各带拍名），
- * 再点单张才进大图灯箱 —— 参考站只能逐张翻，看不到整组。
+ * 再点单张才进大图灯箱 —— 线上实拍只能逐张翻，看不到整组。
  *
- * 视觉按本站体系落地：参考站的品牌蓝 `#3388ff` 一律换成 `--brand`，
+ * 视觉按本站体系落地：线上实拍的品牌蓝 `#3388ff` 一律换成 `--brand`，
  * 尺寸与间距取本站令牌（`--radius-panel` / `--surface-soft` / `--border`）。
  */
 
@@ -94,7 +94,7 @@ function TemplateGridImpl({ templates, selectedId, onSelect, error, loading }: T
                     />
                   </div>
                 ))}
-                {/* 位置与参考站一致（左上角、hover 显）；点开三张一组的弹窗 */}
+                {/* 位置与线上实拍一致（左上角、hover 显）；点开三张一组的弹窗 */}
                 <button
                   type="button"
                   className="sc-template-preview"

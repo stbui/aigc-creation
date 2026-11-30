@@ -7,7 +7,7 @@ import type { StatsOverview } from '../../types/api';
  * 新增能力或指标只改本文件，不在组件里散落映射。
  */
 
-/** 参考站工作台固定示例图与菜单图标；与能力 id 一一对应。 */
+/** 线上实拍工作台固定示例图与菜单图标；与能力 id 一一对应。 */
 export const WORKBENCH_ART: Record<string, { image: string; icon: string }> = {
   main_image: { image: '/workbench/spzt.webp', icon: '/workbench/icons/m_spzt.svg' },
   detail_image: { image: '/workbench/spxq.webp', icon: '/workbench/icons/m_spxq.svg' },
@@ -28,7 +28,7 @@ export const WORKBENCH_ART: Record<string, { image: string; icon: string }> = {
 };
 
 /**
- * 数据面板 6 格指标 (参考站 `.wb-dashboard-stats` 为 repeat(6) 六格)。
+ * 数据面板 6 格指标 (线上实拍 `.wb-dashboard-stats` 为 repeat(6) 六格)。
  * 全部取自真实统计接口, 无占位数字。
  */
 export const DASH_TILES: {

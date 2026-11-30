@@ -7,13 +7,13 @@
  */
 
 import type { AdminProduct, CreateProductPayload, UpdateProductPayload } from './types';
-import { formatMonthDayTime, formatYuanGrouped, formatYuanPlain } from '~/admin-ui/radar';
+import { formatMonthDayTime, formatYuanGrouped, formatYuanPlain } from '~/admin-ui/components/admin';
 export { adminProductOrdersHref } from '../../../lib/admin-links';
 import { DEFAULT_SORT_ORDER, type ProductCurrency, type ProductDraft } from './constants';
 
 /** 币种符号。商品只有 CNY / USD 两种，不做通用货币库 */
-export { formatNumber } from '~/admin-ui/radar';
-export { cn } from '~/admin-ui/radar';
+export { formatNumber } from '~/admin-ui/components/admin';
+export { cn } from '~/admin-ui/components/admin';
 export function currencySymbol(currency: ProductCurrency | string): string {
   return currency === 'USD' ? '$' : '¥';
 }

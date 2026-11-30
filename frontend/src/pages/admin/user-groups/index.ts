@@ -6,5 +6,4 @@
  * `utils.ts` / `constants.ts` 取用。分层约定见
  * `docs/design/standards/frontend-module-conventions.md`。
  */
-import '../../../styles/radar-admin.css';
 export { AdminUserGroupsPage } from './page';

@@ -28,7 +28,7 @@ import { MattingResultOverlay } from './MattingResultOverlay';
 import { useMattingSource } from './useMattingSource';
 
 /**
- * 一键抠图结果编辑器 —— 对齐参考站 background-remove 的结果态。
+ * 一键抠图结果编辑器 —— 对齐线上实拍 background-remove 的结果态。
  *
  * 抠图模型只负责产出透明主体；结果区的以下动作都在浏览器本地完成，不能
  * 伪装成一次新的 AI 调用：
@@ -122,7 +122,7 @@ export function MattingResultEditor({
 
 
 
-  // 比例变化时重置视图，避免旧平移量让新画幅跑出可视区 (参考站同行为)。
+  // 比例变化时重置视图，避免旧平移量让新画幅跑出可视区 (线上实拍同行为)。
   useEffect(() => {
     setSubjectPan({ x: 0, y: 0 });
     setCanvasPan({ x: 0, y: 0 });

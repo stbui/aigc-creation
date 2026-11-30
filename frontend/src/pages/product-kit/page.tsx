@@ -14,8 +14,8 @@ import {
   ToolWorkflowSteps,
   type PublicModelGroup,
 } from './components';
-import { ProductKitExamplePanel } from './ProductKitExamplePanel';
-import { ProductKitInputPane } from './ProductKitInputPane';
+import { ExamplePanel } from './ExamplePanel';
+import { LeftInputPane } from './LeftInputPane';
 import {
   hasActiveGalleryItems,
   useAuth,
@@ -254,7 +254,7 @@ export function ProductKitPage() {
       <h1 className="sr-only">商品主图</h1>
       {/* ── 左: 输入栏 ── */}
       <div className="h-full min-h-0 min-w-0">
-        <ProductKitInputPane
+        <LeftInputPane
           images={images}
           maxImages={maxImages}
           imageLimitError={imageLimitError}
@@ -299,7 +299,7 @@ export function ProductKitPage() {
           rightTab={rightTab}
           onPickTab={pickRightTab}
           generationCount={generationCount}
-          demo={<ProductKitExamplePanel />}
+          demo={<ExamplePanel />}
           items={gallery.items}
           loading={gallery.loading}
           error={gallery.error}

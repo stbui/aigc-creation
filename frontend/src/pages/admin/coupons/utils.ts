@@ -3,11 +3,11 @@
  */
 
 import type { AdminCoupon, CouponType, UpsertCouponPayload } from './types';
-import { formatYuanPlain } from '~/admin-ui/radar';
+import { formatYuanPlain } from '~/admin-ui/components/admin';
 import type { FormState } from './constants';
 
 /** 分 → 元（统一实现在 admin-ui/lib/format.ts） */
-export { formatDate } from '~/admin-ui/radar';
+export { formatDate } from '~/admin-ui/components/admin';
 export const yuan = formatYuanPlain;
 
 /** 面额展示：语义随类型而变，不统一按元显示 */
@@ -18,6 +18,18 @@ export function faceValue(c: { type: CouponType; value: number }): string {
     return `${zhe} 折`;
   }
   return `¥${yuan(c.value)}`;
+}
+
+/**
+ * 删除前置条件：只有从没产生过订单的券能物理删除。
+ *
+ * 有关联订单的券要保留记录供对账回查，只能停用。返回 `null` 表示可以删；
+ * 否则返回可直接展示给运营的提示 —— 文案里必须给出下一步，只说「不能删除」
+ * 等于把问题丢回给人猜。后端仍会再校验一次，防并发窗口。
+ */
+export function deleteBlockedReason(coupon: Pick<AdminCoupon, 'orderCount'>): string | null {
+  if (coupon.orderCount <= 0) return null;
+  return `该优惠券已有 ${coupon.orderCount} 笔关联订单，不能删除；请改为停用`;
 }
 
 /** 时间格式化为 datetime-local 需要的格式 */

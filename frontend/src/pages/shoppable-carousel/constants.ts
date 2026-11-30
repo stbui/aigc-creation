@@ -6,18 +6,18 @@
  */
 
 /**
- * 一次最多上传的商品图张数 (参考站实拍: 「同一产品，最多5张。」)
+ * 一次最多上传的商品图张数 (线上实拍实拍: 「同一产品，最多5张。」)
  */
 export const MAX_IMAGES = 5;
 
 /**
- * 卖点文案最大长度 (参考站实测未设 maxLength, 本站显式收敛到 2000 —— 与
+ * 卖点文案最大长度 (线上实拍实测未设 maxLength, 本站显式收敛到 2000 —— 与
  * 后端 `sellingPoints` 参数的 `maxLength` 一致, 超长在提交前就拦下)
  */
 export const MAX_SELLING_POINTS_LEN = 2000;
 
 /**
- * 生成张数区间 (参考站步进器实测: 6–10)
+ * 生成张数区间 (线上实拍步进器实测: 6–10)
  *
  * 只作首屏兜底：页面拿到 `GET /shoppable-carousel/templates` 的 `countRange`
  * 后以服务端为准。本地值必须与后端 `SHOPPABLE_CAROUSEL_MIN_COUNT` /
@@ -27,14 +27,14 @@ export const MAX_SELLING_POINTS_LEN = 2000;
 export const MIN_COUNT = 6;
 export const MAX_COUNT = 10;
 
-/** 默认张数 (参考站初值) */
+/** 默认张数 (线上实拍初值) */
 export const DEFAULT_COUNT = 6;
 
 /**
- * 生成设置的四组下拉选项 (参考站实拍全量)
+ * 生成设置的四组下拉选项 (线上实拍实拍全量)
  *
  * 与 `param-options.ts` 的 `PLATFORMS`(9 项电商上架平台) / `LANGUAGES`(10 项)
- * **不是同一组** —— 参考站带货图文页的「平台」指社媒发布去向, 不是上架平台。
+ * **不是同一组** —— 线上实拍带货图文页的「平台」指社媒发布去向, 不是上架平台。
  * 详见 `docs/design/web/shoppable-carousel-design.md` §3.2。
  */
 export const PLATFORM_OPTIONS = [
@@ -69,8 +69,8 @@ export const LANGUAGE_OPTIONS = [
 /**
  * 生成设置的默认值：抖音 / 中国 / 中文。
  *
- * 参考站实拍初值是 TikTok / 美国 / 英文；本站面向国内电商团队，
- * 默认改成这三个（产品决定，属主动偏离）。选项清单与顺序仍与参考站一致，
+ * 线上实拍实拍初值是 TikTok / 美国 / 英文；本站面向国内电商团队，
+ * 默认改成这三个（产品决定，属主动偏离）。选项清单与顺序仍与线上实拍一致，
  * 只换初值。与后端 `definitions/shoppable_carousel.ts` 的 `default` 同值，
  * 后端在参数缺省时会用同一组默认值补全。
  */
@@ -78,7 +78,7 @@ export const DEFAULT_PLATFORM = 'douyin';
 export const DEFAULT_MARKET = 'cn';
 export const DEFAULT_LANGUAGE = 'zh';
 
-/** 画面比例 (参考站实拍 4 项, 默认 3:4) */
+/** 画面比例 (线上实拍实拍 4 项, 默认 3:4) */
 export const RATIO_OPTIONS = [
   { value: '1:1', label: '1:1' },
   { value: '4:5', label: '4:5' },
@@ -100,7 +100,7 @@ export const CAPABILITY_ID = 'shoppable_carousel';
 export const ALL_CATEGORY = '';
 
 /**
- * 卖点文案输入框的 placeholder (参考站实拍原文)
+ * 卖点文案输入框的 placeholder (线上实拍实拍原文)
  */
 export const SELLING_POINTS_PLACEHOLDER =
   '建议包含以下信息生成更精准：\n1.产品名称\n2.核心卖点\n3.适用人群\n4.期望场景\n5.具体参数';

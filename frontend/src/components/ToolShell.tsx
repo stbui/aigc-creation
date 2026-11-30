@@ -17,7 +17,7 @@ import { ToolTrailingContext } from './toolShellTypes';
 import type { Props, ToolAsset, ToolResult, ToolTrailingControl } from './toolShellTypes';
 
 /**
- * 修图系工具页共享骨架 —— 1:1 复刻参考站 local-redraw / background-remove 等页的公共结构:
+ * 修图系工具页共享骨架 —— 1:1 复刻线上实拍 local-redraw / background-remove 等页的公共结构:
  *   左栏 432px: 上传卡 (* 上传图片 + 从素材库导入 + 手机上传 + dropzone)
  *              → 业务卡 (children, 各页自定义)
  *              → 提交区 (高级设置 popover + 主按钮, sticky 底部)
@@ -327,7 +327,7 @@ export type {
 } from './toolShellTypes';
 export { ToolTrailingContext };
 
-/** 空态插画: 与 pk/vc/fc 同一张内联 SVG (不使用参考站图片资源) */
+/** 空态插画: 与 pk/vc/fc 同一张内联 SVG (不使用线上实拍图片资源) */
 export { ToolEmptyIllustration } from './illustrations';
 
 export { useTaskPoller } from '../hooks/useTaskPoller';

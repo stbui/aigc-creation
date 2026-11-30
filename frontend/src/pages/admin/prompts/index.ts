@@ -5,5 +5,4 @@
  * hook、工具与常量分别经各入口文件取用。分层约定见
  * `docs/design/standards/frontend-module-conventions.md`。
  */
-import '../../../styles/radar-admin.css';
 export { AdminPromptsPage } from './page';

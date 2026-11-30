@@ -9,5 +9,4 @@
  * 样式表只在此处引入一次：目录内 28 个文件原本各引一次，同一份 CSS 反复进入
  * 构建图，既拖慢拆分也说不清到底哪一层依赖了后台样式。
  */
-import '../../../styles/radar-admin.css';
 export { AdminChannelsPage } from './page';

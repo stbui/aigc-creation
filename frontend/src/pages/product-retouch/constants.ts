@@ -1,7 +1,7 @@
 /**
  * 产品精修页面的常量 —— 目录内文件的唯一常量入口。
  *
- * 6 个精修模式、它们的中文名与参考站模板码必须一一对应: 页面只保存 `mode`,
+ * 6 个精修模式、它们的中文名与线上实拍模板码必须一一对应: 页面只保存 `mode`,
  * 提交时再翻译成模板码与展示标签。任何一处漏配都会让用户选 A 得到 B,
  * 因此三张表都在这里集中定义。
  *
@@ -24,7 +24,7 @@ export const MODE_LABEL: Record<string, string> = Object.fromEntries(
   MODE_OPTIONS.map((option) => [option.value, option.label]),
 );
 
-/** 参考站 PRODUCT_REFINEMENT 的模板码；本地 mode 与模板码双向对应。 */
+/** 线上实拍 PRODUCT_REFINEMENT 的模板码；本地 mode 与模板码双向对应。 */
 export const MODE_TO_TEMPLATE: Record<string, string> = {
   comprehensive: 'IT_PR_COMPREHENSIVE',
   texture: 'IT_PR_TEXTURE',
@@ -34,11 +34,11 @@ export const MODE_TO_TEMPLATE: Record<string, string> = {
   material: 'IT_PR_MATERIAL',
 };
 
-/** 补充要求输入上限 (与参考站一致) */
+/** 补充要求输入上限 (与线上实拍一致) */
 export const NOTE_MAX_LENGTH = 200;
 
 /**
- * 产品精修的业务卡（参考站 product-retouch-main-page）：
+ * 产品精修的业务卡（线上实拍 product-retouch-main-page）：
  * 块级、14px 内边距，标题行与内容间距 12px（共享 ToolCard 是 grid + 16px）。
  */
 export const RETOUCH_CARD = 'block! p-3.5! [&>.card-title-row]:mb-3 [&>.card-title-row]:min-h-5';

@@ -9,6 +9,6 @@ export {
   useAdminList,
   useAdminUrlFilterSync,
   useSelectionPrune,
-} from '~/admin-ui/radar';
+} from '~/admin-ui/components/admin';
 
-export { useAdminExport } from '~/admin-ui/radar';
+export { useAdminExport } from '~/admin-ui/components/admin';

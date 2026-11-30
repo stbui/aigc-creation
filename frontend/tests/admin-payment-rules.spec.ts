@@ -167,7 +167,7 @@ test.describe('支付与退费运营工作台', () => {
     await expect(page.getByText('退款处理边界', { exact: true })).toBeVisible();
   });
 
-  test('旧退款深链不兼容，系统设置只保留四个规范页签', async ({ page }) => {
+  test('旧退款深链不兼容，系统设置不显示支付与退款配置', async ({ page }) => {
     await mockSettingsApi(page);
 
     await page.goto(`${UI}/admin/settings/refund`);
@@ -177,14 +177,14 @@ test.describe('支付与退费运营工作台', () => {
     });
 
     await page.goto(`${UI}/admin/settings?group=refund`);
-    await expect(page).toHaveURL(/\/admin\/settings\/generate$/);
+    await expect(page).toHaveURL(/\/admin\/settings(\?.*)?$/);
     await expect(page.getByRole('heading', { name: '系统设置' })).toBeVisible({
       timeout: 20000,
     });
-    const groupTabs = page.getByRole('tablist', { name: '系统设置' });
-    await expect(groupTabs.getByRole('tab', { name: '运行与生成' })).toBeVisible();
-    await expect(groupTabs.getByRole('tab', { name: /^支付/ })).toHaveCount(0);
-    await expect(groupTabs.getByRole('tab', { name: /^退款/ })).toHaveCount(0);
+    // 单页平铺：没有页签，也不渲染 payment.* / refund.* 配置项。
+    await expect(page.getByRole('tab')).toHaveCount(0);
+    await expect(page.getByLabel('payment.enabled')).toHaveCount(0);
+    await expect(page.getByLabel('refund.windowDays')).toHaveCount(0);
   });
 
   test('修改后有离开确认，保存只提交本页运营规则白名单', async ({ page }) => {

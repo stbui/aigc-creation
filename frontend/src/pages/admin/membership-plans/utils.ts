@@ -13,12 +13,12 @@ import type {
   CreateAdminMembershipPlanPayload,
   UserGroupView,
 } from './types';
-import { formatYuanPlain } from '~/admin-ui/radar';
+import { formatYuanPlain } from '~/admin-ui/components/admin';
 import type { PlanDraft } from './constants';
 
 /** 分 → 元（统一实现在 admin-ui/lib/format.ts） */
-export { formatNumber } from '~/admin-ui/radar';
-export { cn } from '~/admin-ui/radar';
+export { formatNumber } from '~/admin-ui/components/admin';
+export { cn } from '~/admin-ui/components/admin';
 export const centsToYuan = formatYuanPlain;
 
 /** 元 → 分。非法输入返回 null，由调用方拦截 */
@@ -60,6 +60,21 @@ export function toDraft(plan: AdminMembershipPlan): PlanDraft {
     sortOrder: String(plan.sortOrder),
     userGroupCode: plan.userGroupCode || '',
   };
+}
+
+/**
+ * 删除预检：不可删时返回给运营的原因，可删时返回 null。
+ *
+ * `free` 由系统内置；有存量会员或订单的套餐承载历史权益，只能下架。
+ * 后端仍会再校验一次，这里的价值是把「点了删除被拒」变成「当场知道该改下架」。
+ */
+export function deletionBlocker(plan: AdminMembershipPlan): string | null {
+  if (plan.code === 'free') return 'free 套餐由系统内置，不能删除';
+  const usage: string[] = [];
+  if (plan.memberCount > 0) usage.push(`${plan.memberCount} 名会员`);
+  if (plan.orderCount > 0) usage.push(`${plan.orderCount} 笔订单`);
+  if (usage.length > 0) return `该套餐已有 ${usage.join('、')}，不能删除；请改为下架`;
+  return null;
 }
 
 export type PlanPayloadResult =

@@ -1,5 +1,5 @@
 import { AlertTriangle, CheckCircle2, RefreshCw } from 'lucide-react';
-import { ActionButton, Notice } from './components';
+import { Notice, RefreshButton } from './components';
 import type { DeliveryChannelStatus } from './types';
 import { deliveryProviderLabel } from './utils';
 
@@ -42,9 +42,7 @@ export function ChannelStateHint({
     return (
       <Notice tone="danger" title="通道状态读取失败" className="mb-0">
         请重新读取。在状态恢复前，请勿将“发送成功”视为用户已收到。
-        <ActionButton variant="ghost" size="xs" className="ml-2" onClick={onRefresh}>
-          重新读取
-        </ActionButton>
+        <RefreshButton label="重新读取" variant="ghost" size="xs" className="ml-2" onRefresh={onRefresh} />
       </Notice>
     );
   }
@@ -64,9 +62,7 @@ export function ChannelStateHint({
             : ' · 配置不完整，未实际发送'}
         {channel.from ? ` · ${channel.from}` : ''}
       </span>
-      <ActionButton variant="ghost" size="xs" onClick={onRefresh}>
-        刷新状态
-      </ActionButton>
+      <RefreshButton label="刷新状态" variant="ghost" size="xs" onRefresh={onRefresh} />
     </div>
   );
 }

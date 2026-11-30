@@ -149,8 +149,8 @@ vi.mock('../components', () => ({
   ),
 }));
 
-vi.mock('../DetailExamplePanel', () => ({ DetailExamplePanel: () => null }));
-vi.mock('../DetailSectionPicker', () => ({ DetailSectionPicker: () => null }));
+vi.mock('../ExamplePanel', () => ({ ExamplePanel: () => null }));
+vi.mock('../SectionPicker', () => ({ SectionPicker: () => null }));
 
 vi.mock('../api', () => ({
   DETAIL_CAPABILITY: 'detail_image',

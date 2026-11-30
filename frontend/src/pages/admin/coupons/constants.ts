@@ -38,6 +38,8 @@ export const STATUS_OPTIONS = [
 /** 状态标签色调，与 `StatusTag` 的 `tone` 同形 */
 export type { TagTone };
 
+export type { CouponScope, CouponStatus, CouponType };
+
 /** 券的派生生效态：优先于人工开关展示，过期/未开始/售罄不是「停用」 */
 export const EFFECTIVE_META: Record<AdminCoupon['effective'], { label: string; tone: TagTone }> = {
   on: { label: '生效中', tone: 'success' },

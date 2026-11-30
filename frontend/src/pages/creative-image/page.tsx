@@ -32,8 +32,8 @@ import {
 } from './hooks';
 import { generateApi, resolveModelKey } from './api';
 import { pollToResult, taskErrorText } from './utils';
-import { CreativeImageInputPane } from './CreativeImageInputPane';
-import { CreativeImageOutputPane } from './CreativeImageOutputPane';
+import { LeftInputPane } from './LeftInputPane';
+import { RightOutputPane } from './RightOutputPane';
 import { useApp } from '../../ui';
 
 /**
@@ -59,18 +59,18 @@ import { useApp } from '../../ui';
  *
  * AI润色/图片转提示词走文本通道; 文本通道未配置时
  * 后端 502, 界面如实报错, 不编造润色结果。
- * 4K 只有云端通道能兑现: 选不了时由 lib/optionSets 置灰并说明 (参考站为积分倍率制,
+ * 4K 只有云端通道能兑现: 选不了时由 lib/optionSets 置灰并说明 (线上实拍为积分倍率制,
  * 本站无积分账户故不显示"倍消耗")。
  *
- * 提交按钮登录墙 (对齐参考站该页):
+ * 提交按钮登录墙 (对齐线上实拍该页):
  *   未登录 → 主文案「登录免费生成」, 不显示积分角标, 点击唤起登录弹窗 (ToolSubmitBar 内部判定
  *   useAuth().token), 登录后停在原页不跳转;
  *   已登录 → 主文案「立即生成」+ 角标「本次消耗 10 积分」(10 积分/张 与 AuthCard 文案同口径);
  *   提示词为空时按钮 disabled 且视觉置灰 (opacity .55 + not-allowed)。
  *
- * 板块拆分见 `docs/design/standards/frontend-module-conventions.md`：输入栏 `CreativeImageInputPane`
- * （上传 `CreativeImageUploadSection` / 缩略图 `CreativeImageReferenceThumb`）、
- * 结果栏 `CreativeImageOutputPane`。上传 / 素材库 / 手机回填 / 排序统一走共享
+ * 板块拆分见 `docs/design/standards/frontend-module-conventions.md`：输入栏 `LeftInputPane`
+ * （上传 `UploadSection` / 缩略图 `ReferenceThumb`）、
+ * 结果栏 `RightOutputPane`。上传 / 素材库 / 手机回填 / 排序统一走共享
  * `useImageUpload`；提示词放大走共享 `ExpandTextModal`。状态与写操作只留在本文件。
  */
 
@@ -112,7 +112,7 @@ export function CreativeImagePage() {
   // 服务端仍有 queued/running 任务时也算生成中: 离开页面再回来, 禁用态与标题不丢
   const generating = submitting || hasActiveGalleryItems(gallery.items);
 
-  // 参考站该页: 参考图选填 (标题无必填星号), 提示词必填 (label ::before 星)
+  // 线上实拍该页: 参考图选填 (标题无必填星号), 提示词必填 (label ::before 星)
   const formValid = prompt.trim().length > 0;
 
   /*
@@ -123,7 +123,7 @@ export function CreativeImagePage() {
 
   // ── AI润色 / 图片转提示词 / 手机上传: 三个真实入口 ──
   //
-  // 均需登录 (参考站实拍: 未登录点这些按钮先弹登录框)。
+  // 均需登录 (线上实拍实拍: 未登录点这些按钮先弹登录框)。
   // 路由已对外开放, 故未登录时调 openLogin() 而不是跳登录页。
   const requireLogin = (): boolean => {
     if (token) return true;
@@ -266,7 +266,7 @@ export function CreativeImagePage() {
 
   return (
     <div className="pk-workspace pr-4!">
-      <CreativeImageInputPane
+      <LeftInputPane
         capability={capability}
         capabilityLabel={capabilityLabel}
         images={images}
@@ -295,7 +295,7 @@ export function CreativeImagePage() {
         onSubmit={() => void submit()}
       />
 
-      <CreativeImageOutputPane
+      <RightOutputPane
         generating={generating}
         submitting={submitting}
         items={gallery.items}
@@ -320,7 +320,7 @@ export function CreativeImagePage() {
         maxSelectable={MAX_REF_IMAGES}
       />
 
-      {/* AI润色弹窗 (1:1 复刻参考站) —— 应用后回填主提示词框 */}
+      {/* AI润色弹窗 (1:1 复刻线上实拍) —— 应用后回填主提示词框 */}
       <PromptPolishModal
         open={polishOpen}
         value={prompt}
@@ -332,7 +332,7 @@ export function CreativeImagePage() {
         onCancel={() => setPolishOpen(false)}
       />
 
-      {/* 图片转提示词弹窗 (1:1 复刻参考站) */}
+      {/* 图片转提示词弹窗 (1:1 复刻线上实拍) */}
       <ImageToPromptModal
         open={i2pOpen}
         onApply={(text) => {

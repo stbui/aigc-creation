@@ -4,10 +4,11 @@
  * 2026-11-21 组件层重构：原 1594 行的 `.lp-*` / `.landing-*` 控件皮肤全部删除。
  * 顶导走 shadcn `DropdownMenu` + `Sheet`，卡片走 `Surface`，CTA 走
  * `Button asChild`，页签走 `Tabs`，文字入口走 `TextAction` —— 视觉只维护在
- * `admin-ui/components/ui` 与 `styles/tailwind-theme.css` 一处。
+ * `admin-ui/components/ui` 与 `tokens.css` 一处（`tailwind-theme.css` 的
+ * 语义桥接已于 2026-11-30 移除）。
  *
  * 这里只剩两条**共享骨架覆盖**，都是未分层全局规则压不住的部分：
- *   1. `.app-content` 的内边距逃逸：参考站首页从视口边缘起算，本地外壳带着
+ *   1. `.app-content` 的内边距逃逸：线上实拍首页从视口边缘起算，本地外壳带着
 *      内边距，必须用负边距按规范 §2.1 四档逐值抵消：>900 为 -24 / -24 / -32，
  *      ≤900 为 -16 / -16 / -24，≤640 为 -14 / -12 / -20，≤480 为 -12 / -10 / -16；
  *      规则与 `layout/AppLayout.css` 的素材库 / 我的作品同一套值。

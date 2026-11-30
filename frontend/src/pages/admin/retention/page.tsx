@@ -1,13 +1,24 @@
-import { useEffect, useState } from 'react';
+import {
+  ActionButton,
+  AdminDataTable,
+  AdminPage,
+  ConfirmDialog,
+  Notice,
+  NumberField,
+  Panel,
+  RefreshButton,
+  StatCard,
+  StatusTag,
+  StaleError,
+  type AdminColumn,
+} from './components';
 import { TARGET_LABELS } from './constants';
 import { fmtTime } from './utils';
-import { useAdmin, useUnsavedGuard, useToast, useAdminResource } from './hooks';
+import { useAdmin, useUnsavedGuard } from './hooks';
 import { ShieldAlert } from 'lucide-react';
-import { adminRetentionApi } from './api';
-
-import { AdminPage, ActionButton, AdminDataTable, ConfirmDialog, NumberField, Notice, Panel, StatCard, StatusTag, StaleError, type AdminColumn } from '~/admin-ui/radar';
-import '../../../styles/radar-admin.css';
-import type { AdminCleanupLog, AdminRetentionTarget } from '../../../types/api';
+import type { AdminCleanupLog, AdminRetentionTarget } from './types';
+import { useList } from './useList';
+import { useRetentionActions } from './useRetentionActions';
 
 /**
  * 保留期清理 (B-96)。
@@ -22,81 +33,35 @@ import type { AdminCleanupLog, AdminRetentionTarget } from '../../../types/api';
  *
  * 只显示「当前 12,345 条」时, 运营把保留期从 180 改成 7 天并点确认, 并不知道
  * 这一次会删掉多少。所以每行都按当前保留天数先 count 一次「将被删除」。
+ *
+ * ## 模块划分
+ *
+ * 取数在 `useList`（目标表 + 清理日志一次取回），保留天数草稿与清理动作在
+ * `useRetentionActions`（预览 / 清理是领域动作，保留领域名、不套 CRUD 名）。
+ * 两张表是配置页的可编辑表与日志表，非筛选列表，故留在页面内。
  */
 
-/** 清理目标的中文名。后端已给 label, 这里只在日志表里兜底 */
-
 export function AdminRetentionPage() {
-  const toast = useToast();
   const { can } = useAdmin();
   const writable = can('backup.run');
 
-  /*
-   * 两个请求走同一次资源加载: 目标表与清理日志缺一条就没法解释「这次会删掉什么」,
-   * 分开加载会出现「目标已刷新、日志还是旧的」的错位读数。
-   */
-  const { data, loading, error, reload } = useAdminResource(
-    () => Promise.all([adminRetentionApi.targets(), adminRetentionApi.logs(50)]),
-    [],
-  );
-  const targets = data?.[0] ?? [];
-  const logs = data?.[1] ?? [];
+  const list = useList();
+  const { targets, logs, loading, error, data, reload } = list;
+  const actions = useRetentionActions({ targets, data, reload });
+  const {
+    days,
+    setDaysFor,
+    dirtyCount,
+    discardChanges,
+    pending,
+    busy,
+    previewingTable,
+    openCleanup,
+    closeCleanup,
+    runCleanup,
+  } = actions;
 
-  /** 每行的保留天数草稿。改动只影响本行, 点「清理」时才提交 */
-  const [days, setDays] = useState<Record<string, number>>({});
-  const [daysBase, setDaysBase] = useState<Record<string, number>>({});
-  const [pending, setPending] = useState<AdminRetentionTarget | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [previewingTable, setPreviewingTable] = useState<string | null>(null);
-
-  /*
-   * 草稿依赖 data 而不是 targets: targets 是 `data?.[0] ?? []`, 每次渲染都是新数组,
-   * 拿它当依赖会 setDays → 重渲染 → setDays 无限循环。
-   */
-  useEffect(() => {
-    if (!data) return;
-    const next = Object.fromEntries(data[0].map((x) => [x.table, x.retentionDays]));
-    setDays(next);
-    setDaysBase(next);
-  }, [data]);
-
-  const dirtyCount = targets.filter(
-    (t) => (days[t.table] ?? t.retentionDays) !== (daysBase[t.table] ?? t.retentionDays),
-  ).length;
   useUnsavedGuard(writable && dirtyCount > 0);
-
-  const openCleanup = async (t: AdminRetentionTarget) => {
-    const keep = days[t.table] ?? t.retentionDays;
-    if (!Number.isInteger(keep) || keep < 7 || keep > 3650) {
-      toast.warning('保留天数必须是 7–3650 之间的整数');
-      return;
-    }
-    setPreviewingTable(t.table);
-    try {
-      const preview = await adminRetentionApi.preview(t.table, keep);
-      setPending(preview);
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : '读取清理影响范围失败');
-    } finally {
-      setPreviewingTable(null);
-    }
-  };
-
-  const runCleanup = async () => {
-    if (!pending) return;
-    const keep = days[pending.table] ?? pending.retentionDays;
-    setBusy(true);
-    try {
-      const r = await adminRetentionApi.cleanup(pending.table, keep);
-      toast.success(`已清理 ${r.deleted} 条（保留 ${keep} 天）`);
-      setPending(null);
-      void reload({ silent: true });
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : '清理失败');
-    } finally {
-      setBusy(false);
-    }
-  };
 
   const totalRows = targets.reduce((s, t) => s + t.total, 0);
   const totalExpiring = targets.reduce((s, t) => s + t.expiring, 0);
@@ -135,7 +100,7 @@ export function AdminRetentionPage() {
           className="w-[90px]"
           value={days[row.table] ?? row.retentionDays}
           disabled={!writable}
-          onChange={(value) => setDays((d) => ({ ...d, [row.table]: value ?? 0 }))}
+          onChange={(value) => setDaysFor(row.table, value ?? 0)}
         />
       ),
     },
@@ -167,7 +132,9 @@ export function AdminRetentionPage() {
       key: 'oldestAt',
       title: '最早记录',
       width: 170,
-      render: (row) => <span className="text-[12px] text-muted-foreground">{fmtTime(row.oldestAt)}</span>,
+      render: (row) => (
+        <span className="text-[12px] text-muted-foreground">{fmtTime(row.oldestAt)}</span>
+      ),
     },
     {
       key: 'ops',
@@ -200,7 +167,9 @@ export function AdminRetentionPage() {
       title: '目标',
       width: 150,
       render: (row) => (
-        <span className="text-[12px] text-muted-foreground">{TARGET_LABELS[row.target] ?? row.target}</span>
+        <span className="text-[12px] text-muted-foreground">
+          {TARGET_LABELS[row.target] ?? row.target}
+        </span>
       ),
     },
     {
@@ -217,7 +186,12 @@ export function AdminRetentionPage() {
       align: 'right',
       render: (row) => <span className="tabular-nums">{row.deletedCount}</span>,
     },
-    { key: 'trigger', title: '触发', width: 90, render: (row) => (row.trigger === 'manual' ? '手动' : '定时') },
+    {
+      key: 'trigger',
+      title: '触发',
+      width: 90,
+      render: (row) => (row.trigger === 'manual' ? '手动' : '定时'),
+    },
     {
       key: 'success',
       title: '结果',
@@ -237,8 +211,14 @@ export function AdminRetentionPage() {
     <AdminPage
       title="保留期清理"
       description="按时间清理运行痕迹类数据。订单、积分流水、素材与任务不在可清理范围内。"
+      actions={
+        <RefreshButton
+          loading={loading}
+          disabled={dirtyCount > 0}
+          onRefresh={() => void reload()}
+        />
+      }
     >
-
       <div className="mb-3 grid gap-3 [grid-template-columns:repeat(3,minmax(0,1fr))]">
         <StatCard label="可清理目标" value={targets.length} hint="固定白名单，不支持自定义表名" />
         <StatCard label="记录总数" value={loading ? '—' : totalRows} hint="上述目标的合计条数" />
@@ -257,7 +237,7 @@ export function AdminRetentionPage() {
         note="每次清理都会写入清理日志"
         extra={
           writable && dirtyCount > 0 ? (
-            <ActionButton variant="ghost" size="sm" onClick={() => setDays({ ...daysBase })}>
+            <ActionButton variant="ghost" size="sm" onClick={discardChanges}>
               放弃 {dirtyCount} 项改动
             </ActionButton>
           ) : undefined
@@ -297,7 +277,7 @@ export function AdminRetentionPage() {
           confirmText="确认清理"
           danger
           loading={busy}
-          onCancel={() => setPending(null)}
+          onCancel={closeCleanup}
           onConfirm={() => void runCleanup()}
           description={
             <p>

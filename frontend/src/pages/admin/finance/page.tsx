@@ -1,23 +1,18 @@
-import { useCallback, useMemo, useState } from 'react';
-import '../../../styles/radar-admin.css';
-import { Link, useSearchParams } from 'react-router-dom';
-import { adminModelCallsHref, defaultRange } from './utils';
-import { useAdminResource, useAdminUrlFilterSync } from './hooks';
-import { adminAnalyticsApi } from './api';
+import { Link } from 'react-router-dom';
+import { adminModelCallsHref } from './utils';
 import {
   AdminPage,
-  ActionButton,
-  RefreshButton,
   AdminDataTable,
-  FilterActions,
-  FilterBar,
   Panel,
+  RefreshButton,
   StatCards,
-  TextField,
   type AdminColumn,
-} from '~/admin-ui/radar';
+} from './components';
 import { toCredits } from './utils';
-import type { FinanceAnalyticsView, FinanceBreakdownRow, FinanceDayRow } from '../../../types/model';
+import { FiltersView } from './FiltersView';
+import { ListView } from './ListView';
+import { useList } from './useList';
+import type { FinanceBreakdownRow } from './types';
 
 /** null 表示成本快照不可计算；这里必须显示「—」，不能把未知写成 0。 */
 function creditsOrUnknown(value: number | null | undefined): string {
@@ -38,95 +33,19 @@ function creditsOrUnknown(value: number | null | undefined): string {
  * 单位是**积分**（内部计价单位），与概览页「订单收入（元）」不是同一笔账：
  * 概览看订单实付（元），这里看已结算账单（积分）。同名不同义，页面标题与
  * 页头说明都带单位，避免两处数字被当成同一个数去对账。
+ *
+ * ## 模块划分
+ *
+ * 区间草稿 / 已生效区间 / URL 同步与取数在 `useList`，区间筛选条是 `FiltersView`，
+ * 按日趋势是 `ListView`；统计卡与四张下钻明细表留在页面（它们是多表聚合，不是
+ * 筛选列表）。本页只读，没有写操作。
  */
-
 export function AdminFinancePage() {
-  /*
-   * 初始区间优先读地址栏：分享出去的「看某月实收」链接必须能还原同一区间，
-   * 读不到才回落近 30 天。日期格式是 `YYYY-MM-DD`，其它值一律忽略。
-   */
-  const [searchParams] = useSearchParams();
-  const initial = useMemo(() => {
-    const fallback = defaultRange();
-    const fromParam = searchParams.get('from');
-    const toParam = searchParams.get('to');
-    const isDate = (value: string | null): value is string => Boolean(value && /^\d{4}-\d{2}-\d{2}$/.test(value));
-    return {
-      from: isDate(fromParam) ? fromParam : fallback.from,
-      to: isDate(toParam) ? toParam : fallback.to,
-    };
-  }, [searchParams]);
-  const [from, setFrom] = useState(initial.from);
-  const [to, setTo] = useState(initial.to);
-  /** 已生效的区间：输入框改动不触发请求，点「查询」才生效 */
-  const [applied, setApplied] = useState(initial);
-
-  /*
-   * 区间写回地址栏：财务页的区间是唯一筛选条件，不写回就没法把「看某月的
-   * 实收」这件事分享出去，刷新也回到近 30 天。只写回已生效的区间 ——
-   * 输入框里还没点查询的日期不进 URL。
-   */
-  useAdminUrlFilterSync({ from: applied.from, to: applied.to });
-
-  const fetcher = useCallback(
-    () => adminAnalyticsApi.finance({ from: applied.from, to: applied.to }),
-    [applied.from, applied.to],
-  );
-  const { data, loading, error, reload } = useAdminResource<FinanceAnalyticsView>(fetcher, [applied.from, applied.to]);
+  const list = useList();
+  const data = list.data;
   const totals = data?.totals;
-
-  const apply = () => setApplied({ from, to });
-  const reset = () => {
-    const next = defaultRange();
-    setFrom(next.from);
-    setTo(next.to);
-    setApplied(next);
-  };
-
-  const dayColumns: Array<AdminColumn<FinanceDayRow>> = [
-    {
-      key: 'date',
-      title: '日期',
-      width: 120,
-      render: (row) => <span className="font-mono text-[12px]">{row.date}</span>,
-    },
-    { key: 'orders', title: '订单', width: 90, align: 'right', render: (row) => row.orders },
-    {
-      key: 'settled',
-      title: '已结算',
-      width: 110,
-      align: 'right',
-      render: (row) => <span className="tabular-nums">{row.settledOrders}</span>,
-    },
-    {
-      key: 'refunded',
-      title: '已退款',
-      width: 110,
-      align: 'right',
-      render: (row) => <span className="tabular-nums">{row.refundedOrders}</span>,
-    },
-    {
-      key: 'charged',
-      title: '实收（积分）',
-      width: 130,
-      align: 'right',
-      render: (row) => <span className="tabular-nums text-foreground">{toCredits(row.chargedMicrocredits)}</span>,
-    },
-    {
-      key: 'refundedAmount',
-      title: '已退（积分）',
-      width: 130,
-      align: 'right',
-      render: (row) => <span className="tabular-nums text-warn-text">{toCredits(row.refundedMicrocredits)}</span>,
-    },
-    {
-      key: 'net',
-      title: '净收入（积分）',
-      width: 140,
-      align: 'right',
-      render: (row) => <span className="tabular-nums font-medium">{toCredits(row.netMicrocredits)}</span>,
-    },
-  ];
+  const loading = list.loading;
+  const error = list.error;
 
   /**
    * 明细行。`linkOf` 给「按模型 / 按渠道」挂下钻：看到某个渠道成本异常，
@@ -146,7 +65,7 @@ export function AdminFinancePage() {
           return <span className="font-mono text-[12px] text-foreground">{row.label || '—'}</span>;
         }
         return (
-          <Link className="font-mono text-[12px] text-radar-ink-950 hover:underline" to={href}>
+          <Link className="font-mono text-[12px] text-foreground hover:underline" to={href}>
             {row.label || '—'}
           </Link>
         );
@@ -179,7 +98,9 @@ export function AdminFinancePage() {
       title: '净收入（积分）',
       width: 140,
       align: 'right',
-      render: (row) => <span className="tabular-nums font-medium">{toCredits(row.netMicrocredits)}</span>,
+      render: (row) => (
+        <span className="tabular-nums font-medium">{toCredits(row.netMicrocredits)}</span>
+      ),
     },
   ];
 
@@ -203,20 +124,23 @@ export function AdminFinancePage() {
         rowKey={(row) => row.key}
         loading={loading}
         error={tableError((rows?.length ?? 0) > 0)}
-        onRetry={() => void reload()}
+        onRetry={() => void list.reload()}
         emptyText="该区间没有账单"
         minWidth={760}
       />
     </Panel>
   );
 
+  const rangeNote = data
+    ? `${data.range.from.slice(0, 10)} 至 ${data.range.to.slice(0, 10)}，共 ${data.range.days} 天`
+    : '按日汇总的实收 / 已退 / 净收入';
+
   return (
     <AdminPage
       title="财务分析"
       description="按账单口径汇总：实收只算已结算，挂账单列。金额单位为积分，保留 6 位小数。与概览页的「订单收入（元）」不是同一笔账。"
-      actions={<RefreshButton loading={loading} onRefresh={reload} />}
+      actions={<RefreshButton loading={loading} onRefresh={list.reload} />}
     >
-
       <StatCards
         columns={6}
         className="mb-3"
@@ -250,36 +174,22 @@ export function AdminFinancePage() {
         ]}
       />
 
-      <Panel
-        title="区间与趋势"
-        note={
-          data
-            ? `${data.range.from.slice(0, 10)} 至 ${data.range.to.slice(0, 10)}，共 ${data.range.days} 天`
-            : '按日汇总的实收 / 已退 / 净收入'
+      <ListView
+        rows={data?.byDay ?? []}
+        loading={loading}
+        rangeNote={rangeNote}
+        filters={
+          <FiltersView
+            from={list.from}
+            to={list.to}
+            onFromChange={list.setFrom}
+            onToChange={list.setTo}
+            onApply={list.apply}
+            onReset={list.reset}
+            applying={loading}
+          />
         }
-      >
-        <FilterBar>
-          <TextField ariaLabel="开始日期" type="date" value={from} onChange={setFrom} />
-          <TextField ariaLabel="结束日期" type="date" value={to} onChange={setTo} />
-          <FilterActions>
-            <ActionButton onClick={apply} disabled={loading}>
-              查询
-            </ActionButton>
-            <ActionButton variant="secondary" size="sm" onClick={reset}>
-              近 30 天
-            </ActionButton>
-          </FilterActions>
-        </FilterBar>
-        <AdminDataTable<FinanceDayRow>
-          rows={data?.byDay ?? []}
-          columns={dayColumns}
-          rowKey={(row) => row.date}
-          loading={loading}
-          error={null}
-          emptyText="该区间没有账单"
-          minWidth={880}
-        />
-      </Panel>
+      />
 
       <div className="mt-3 grid grid-cols-2 gap-3">
         {breakdownPanel(

@@ -6,7 +6,7 @@ import { assetThumbUrl } from './api';
 import type { AdminPrompt, CreatePromptPayload } from './types';
 import { DEFAULT_SORT, MODALITY_LABEL, SORTABLE_FIELDS, type PromptDraft } from './constants';
 
-export { formatDate } from '~/admin-ui/radar';
+export { formatDate } from '~/admin-ui/components/admin';
 
 /**
  * 地址栏 `?sort=` → 表格排序值。

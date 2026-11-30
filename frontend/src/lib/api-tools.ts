@@ -153,7 +153,7 @@ export const assetsApi = {
       capability?: string;
       limit?: number;
       offset?: number;
-      /** 关键词: 按素材地址片段匹配 (参考站 picker 的搜索框) */
+      /** 关键词: 按素材地址片段匹配 (线上实拍 picker 的搜索框) */
       keyword?: string;
       /** 起始日期 (含当天) */
       from?: string;
@@ -260,7 +260,7 @@ export const templateApi = {
  * ⚠️ 这两个接口**产出的是文字, 不是图片** —— 故不叫 generateApi, 也不进
  * 任务轮询体系。前端拿到的是一段可直接填进提示词框的文本。
  *
- * 需登录: 参考站这两个入口在未登录时弹登录框。
+ * 需登录: 线上实拍这两个入口在未登录时弹登录框。
  */
 export const promptToolsApi = {
   /** AI 润色。textOnly=true 表示只改措辞, 不增删画面要素 */
@@ -316,7 +316,7 @@ export const mobileUploadApi = {
    * ⚠️ 该接口**不能带 Authorization 头** —— 手机端没登录。
    * 故单独走 fetch 而非共用 request() (后者会无条件附加本地 token)。
    *
-   * 支持一次多张 (2026-10-20 对齐参考站手机端): 文件按数组顺序追加,
+   * 支持一次多张 (2026-10-20 对齐线上实拍手机端): 文件按数组顺序追加,
    * 顺序即电脑端参考图位的构图顺序。
    */
   receive: (sessionId: string, token: string, files: File[]) => {

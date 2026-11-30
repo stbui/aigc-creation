@@ -4,7 +4,7 @@ import { test, expect, type APIRequestContext, type Page } from '@playwright/tes
  * 8 个图片工具页的参数映射与成功结果烟测（2026-10-25）。
  *
  * 只拦截网络，不依赖真实模型：上传、提交、轮询均按后端公开契约构造。
- * 重点守住参考站字段（selectedColor / resolution / maskAssetId /
+ * 重点守住线上实拍字段（selectedColor / resolution / maskAssetId /
  * templateCode / targetLanguage / placement* / targetColor / azimuthDeg）
  * 确实进入 /generate 的 params，并让每个页面都能走到结果态。
  */
@@ -231,7 +231,7 @@ async function uploadAndWait(page: Page) {
     mimeType: 'image/png',
     buffer: SOURCE_PNG,
   });
-  // 修图系多数页面使用参考站 source-row 自绘预览，其余工具仍是 pk-thumb。
+  // 修图系多数页面使用线上实拍 source-row 自绘预览，其余工具仍是 pk-thumb。
   await expect(
     page
       .locator(
@@ -662,7 +662,7 @@ test.describe('8 个工具页参数与结果态', () => {
     expect(desktopResult.download!.width).toBeGreaterThan(40);
     expect(desktopResult.overflow).toBe(0);
 
-    // 窄屏成功后结果栏按参考站 360px 下限收高，结果卡不产生横向溢出。
+    // 窄屏成功后结果栏按线上实拍 360px 下限收高，结果卡不产生横向溢出。
     await page.setViewportSize({ width: 390, height: 844 });
     const mobileResult = await page.evaluate(() => {
       const box = (selector: string) => {
@@ -753,7 +753,7 @@ test.describe('8 个工具页参数与结果态', () => {
     );
   });
 
-  test('旋转角度：拖拽预览有效并提交参考站角度字段', async ({ page, request }) => {
+  test('旋转角度：拖拽预览有效并提交线上实拍角度字段', async ({ page, request }) => {
     const env = await setup(page, request, 'rotate');
     await page.setViewportSize({ width: 1440, height: 900 });
     await authed(page, '/rotate-angle', env.token, env.email);
@@ -1193,7 +1193,7 @@ test.describe('移动端布局烟测', () => {
     await expect(drawer.getByRole('button', { name: '使用历史结果继续创作' })).toBeVisible();
     await drawer.getByRole('button', { name: '使用历史结果继续创作' }).click();
     // 局部重绘的上传位是页面自绘的「160×160 预览 + 重新编辑/重新上传」
-    // (参考站 source-row 结构)，不是默认 pk-thumb 缩略图网格。
+    // (线上实拍 source-row 结构)，不是默认 pk-thumb 缩略图网格。
     await expect(page.locator('.local-source-preview img')).toBeVisible({ timeout: 15000 });
   });
 });

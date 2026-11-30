@@ -1,0 +1,131 @@
+import { useCallback, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import type { AppliedFilter } from './components';
+import { marketingApi } from './api';
+import { EFFECTIVE_META, TYPE_LABEL } from './constants';
+import { useAdminList, useAdminUrlFilterSync } from './hooks';
+import type { AdminCampaign, CampaignType } from './types';
+
+type Effective = AdminCampaign['effective'];
+
+/**
+ * 限时活动列表：服务端分页 + 草稿筛选 + URL 同步 + 已生效条件回显。
+ *
+ * 服务端分页：改条件即发请求，与账单 / 优惠券页同构。输入草稿与已生效查询
+ * 分离 —— 关键词输入框改动不立即发请求，只有「查询」或回车才提交；类型 /
+ * 生效状态下拉改动即时提交（它们是离散枚举，没有「打一半」的中间态）。URL 只
+ * 同步已生效条件，刷新、深链与浏览器前进后退都能恢复。
+ */
+export function useList() {
+  const [searchParams] = useSearchParams();
+  const initialKeyword = searchParams.get('keyword') ?? '';
+  // 地址栏参数不可信: 只接受筛选下拉里真实存在的派生生效态 / 类型
+  const rawEffective = searchParams.get('effective');
+  const initialEffective =
+    rawEffective && rawEffective in EFFECTIVE_META ? (rawEffective as Effective) : undefined;
+  const rawType = searchParams.get('type');
+  const initialType = rawType && rawType in TYPE_LABEL ? (rawType as CampaignType) : undefined;
+
+  const [keyword, setKeyword] = useState(initialKeyword);
+  const [type, setType] = useState<CampaignType | undefined>(initialType);
+  const [effective, setEffective] = useState<Effective | undefined>(initialEffective);
+
+  const fetcher = useCallback(
+    (params: Record<string, unknown>) =>
+      marketingApi.campaigns({
+        page: params.page as number,
+        pageSize: params.pageSize as number,
+        keyword: params.keyword as string | undefined,
+        type: params.type as string | undefined,
+        effective: params.effective as string | undefined,
+      }),
+    [],
+  );
+
+  const { data, loading, error, params, setQuery, setPage, reload } = useAdminList<{
+    items: AdminCampaign[];
+    total: number;
+    page: number;
+    pageSize: number;
+  }>(fetcher, {
+    keyword: initialKeyword || undefined,
+    type: initialType,
+    effective: initialEffective,
+  });
+
+  // 只同步已生效的筛选, 不同步分页 —— 分页是瞬时状态, 不进 URL
+  useAdminUrlFilterSync({
+    keyword: params.keyword as string | undefined,
+    type: params.type as string | undefined,
+    effective: params.effective as string | undefined,
+  });
+
+  const hasFilter = Boolean(params.keyword || params.type || params.effective);
+  const rows = data?.items ?? [];
+
+  const applyFilters = () =>
+    setQuery({ keyword: keyword.trim() || undefined, type, effective });
+  const resetFilters = () => {
+    setKeyword('');
+    setType(undefined);
+    setEffective(undefined);
+    setQuery({ keyword: undefined, type: undefined, effective: undefined });
+  };
+
+  const appliedKeyword = (params.keyword as string | undefined) ?? '';
+  const appliedType = params.type as string | undefined;
+  const appliedEffective = params.effective as string | undefined;
+  const chipCandidates: Array<AppliedFilter | null> = [
+    appliedKeyword
+      ? {
+          key: 'keyword',
+          label: `关键词：${appliedKeyword}`,
+          onClear: () => {
+            setKeyword('');
+            setQuery({ keyword: undefined });
+          },
+        }
+      : null,
+    appliedType
+      ? {
+          key: 'type',
+          label: `类型：${TYPE_LABEL[appliedType as keyof typeof TYPE_LABEL] ?? appliedType}`,
+          onClear: () => {
+            setType(undefined);
+            setQuery({ type: undefined });
+          },
+        }
+      : null,
+    appliedEffective
+      ? {
+          key: 'effective',
+          label: `生效状态：${EFFECTIVE_META[appliedEffective as Effective]?.label ?? appliedEffective}`,
+          onClear: () => {
+            setEffective(undefined);
+            setQuery({ effective: undefined });
+          },
+        }
+      : null,
+  ];
+  const appliedChips = chipCandidates.filter((item): item is AppliedFilter => item !== null);
+
+  return {
+    rows,
+    data,
+    loading,
+    error,
+    reload,
+    setPage,
+    // 筛选
+    keyword,
+    setKeyword,
+    type,
+    setType,
+    effective,
+    setEffective,
+    appliedChips,
+    hasFilter,
+    applyFilters,
+    resetFilters,
+  };
+}

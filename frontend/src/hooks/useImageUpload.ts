@@ -190,7 +190,7 @@ export function useImageUpload({ max, noun = '商品图片', initial = [] }: Opt
     [max, noun, message],
   );
 
-  // 参考站支持点击 / 拖拽 / 粘贴三种上传方式（拖拽高亮态在 ToolImageDropzone 内部）
+  // 线上实拍支持点击 / 拖拽 / 粘贴三种上传方式（拖拽高亮态在 ToolImageDropzone 内部）
   usePasteUpload(uploadFiles);
 
   /**

@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import '../../../styles/radar-admin.css';
 import { Link, useLocation } from 'react-router-dom';
 import { RotateCcw, ShieldCheck, WalletCards } from 'lucide-react';
 
@@ -31,6 +30,7 @@ import {
   PageSkeleton,
   Panel,
   PaymentRulesOverview,
+  RefreshButton,
   SaveBar,
   SaveRulesDialog,
   SkeletonPanel,
@@ -252,6 +252,7 @@ export function AdminPaymentRulesPage() {
       description="从客户支付体验到退款处理边界，集中管理影响收款与售后判断的规则。保存后立即生效。"
       actions={
         <div className="flex flex-wrap items-center justify-end gap-2">
+          <RefreshButton loading={loading} onRefresh={() => void reload()} />
           <ActionButton asChild variant="outline" size="sm">
             <Link to={PAYMENT_CONFIG_HREF}>
               <WalletCards className="size-4" aria-hidden />
@@ -309,7 +310,7 @@ export function AdminPaymentRulesPage() {
             >
               {renderGrid(REFUND_RULE_KEYS)}
               <div className="mt-5 flex items-start gap-3 rounded-lg bg-muted/50 p-3">
-                <RotateCcw className="mt-0.5 size-4 shrink-0 text-radar-ink-950" aria-hidden />
+                <RotateCcw className="mt-0.5 size-4 shrink-0 text-foreground" aria-hidden />
                 <div>
                   <p className="m-0 text-[13px] font-medium text-foreground">客户可感知的退款边界</p>
                   <p className="m-0 mt-1 text-[12px] leading-5 text-muted-foreground">
@@ -330,7 +331,7 @@ export function AdminPaymentRulesPage() {
             >
               {renderGrid(ORDER_LIMIT_KEYS)}
               <div className="mt-4 flex items-start gap-3 rounded-lg bg-muted/50 p-3">
-                <ShieldCheck className="mt-0.5 size-4 shrink-0 text-radar-ink-950" aria-hidden />
+                <ShieldCheck className="mt-0.5 size-4 shrink-0 text-foreground" aria-hidden />
                 <p className="m-0 text-[12px] leading-5 text-muted-foreground">
                   {cancelLimitEnabled
                     ? `客户每 ${formatRuleValue(

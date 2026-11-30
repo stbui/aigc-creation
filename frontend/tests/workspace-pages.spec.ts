@@ -198,7 +198,7 @@ test.describe('素材库复原', () => {
 });
 
 test.describe('三页移动端复原', () => {
-  test('390 下无横向溢出，工作台 2 列，页面间距与参考站一致', async ({ page }) => {
+  test('390 下无横向溢出，工作台 2 列，页面间距与线上实拍一致', async ({ page }) => {
     await skipGuestPromo(page);
     await page.setViewportSize({ width: 390, height: 844 });
     const routes = [
@@ -223,7 +223,7 @@ test.describe('三页移动端复原', () => {
       .evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(' ').length);
     expect(columns).toBe(2);
 
-    // 参考站 390：数据面板 252 高（220 登录引导 + 上下各 16 padding），不再沿用桌面 min-height 268。
+    // 线上实拍 390：数据面板 252 高（220 登录引导 + 上下各 16 padding），不再沿用桌面 min-height 268。
     const panelHeights = await page
       .locator('.wb-panel.wb-account, .wb-panel.wb-recent, .wb-panel.wb-dashboard')
       .evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().height));
@@ -258,7 +258,7 @@ test.describe('三页移动端复原', () => {
 });
 
 test.describe('游客新人福利弹层', () => {
-  test('复制参考站 500×427 构图，展示 DB 活动倒计时与真实权益', async ({ page }) => {
+  test('复制线上实拍 500×427 构图，展示 DB 活动倒计时与真实权益', async ({ page }) => {
     await prepareGuestSession(page);
     await mockPopup(page, {
       title: '新人首单立减',

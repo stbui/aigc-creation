@@ -24,7 +24,7 @@ const RESULT_CARD_NARROW = 'max-[900px]:w-full max-[900px]:max-h-none';
 /**
  * 产品系单图工具（商品换色）的生成中卡片。
  *
- * 参考站不是一块铺满右栏的白板，而是在原图比例的位置显示一张浅灰占位卡。
+ * 线上实拍不是一块铺满右栏的白板，而是在原图比例的位置显示一张浅灰占位卡。
  * 保持这个形状，生成完成时结果卡不会跳变尺寸。
  */
 export function ProductCardGenerating({ aspect }: { aspect?: number }) {
@@ -45,7 +45,7 @@ export function ProductCardGenerating({ aspect }: { aspect?: number }) {
   );
 }
 
-/** 商品换色结果卡：与参考站一致，只保留图片、角标和下载入口。 */
+/** 商品换色结果卡：与线上实拍一致，只保留图片、角标和下载入口。 */
 export function ProductCardResult({
   result,
   title,

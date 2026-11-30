@@ -213,7 +213,7 @@ export function useToolUploadSlots({
     [allowedLabel, ensureProject, isSupportedImageFile, message, replaceUpload, upload, validateImageFile],
   );
 
-  // 粘贴上传 (参考站支持直接粘贴)
+  // 粘贴上传 (线上实拍支持直接粘贴)
   usePasteUpload(uploadFiles);
 
   const removeImage = (id: string) => {
@@ -225,7 +225,7 @@ export function useToolUploadSlots({
   /**
    * 历史结果 → 当前输入。
    *
-   * 参考站会先取回历史图片、再作为一次新的上传，而不是直接重放旧任务
+   * 线上实拍会先取回历史图片、再作为一次新的上传，而不是直接重放旧任务
    * （旧参数可能已经失效，且跨项目素材不能直接作为新项目输入）。
    * 这里沿用该语义：优先复制到当前项目成为 original 素材；签名图床
    * 不允许跨域读取时，只有同项目素材才退回直接引用，跨项目明确报错。

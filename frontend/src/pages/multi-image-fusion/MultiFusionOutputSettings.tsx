@@ -22,7 +22,7 @@ import {
  * 两组选项各用一个单选 `ToggleGroup`。
  *
  * 与共享 `ToolSettingsPopover` 的差异只剩内容编排：本页两组选项的卡片几何
- * 按参考站实测（比例 4 列 39px 高、画质 3 列 62px 高），组内仍用 shadcn 原子件。
+ * 按线上实拍实测（比例 4 列 39px 高、画质 3 列 62px 高），组内仍用 shadcn 原子件。
  */
 export function MultiFusionOutputSettings({
   open,

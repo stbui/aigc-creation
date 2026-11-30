@@ -5,7 +5,7 @@
  * 可以直接在后续图表或测试中复用。
  */
 
-import { formatYuanGrouped } from '~/admin-ui/radar';
+import { formatYuanGrouped } from '~/admin-ui/components/admin';
 
 export { taskErrorLabel } from '../../../lib/admin-error-codes';
 
@@ -28,4 +28,4 @@ export function yuan(cents: number, digits = 2): string {
   return formatYuanGrouped(cents, digits);
 }
 
-export { formatNumber } from '~/admin-ui/radar';
+export { formatNumber } from '~/admin-ui/components/admin';

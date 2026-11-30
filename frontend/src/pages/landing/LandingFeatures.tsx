@@ -51,7 +51,7 @@ export function LandingFeatures({ canUse }: LandingFeaturesProps) {
             )}
           </div>
 
-          {/* 参考站该区是 banner 背景图内嵌, 本项目改用真实产出拼贴(诚实替代)。
+          {/* 线上实拍该区是 banner 背景图内嵌, 本项目改用真实产出拼贴(诚实替代)。
               网格为 4 列 2 行: 主图跨 2x2 占 4 格, 余 4 格各放一张 → 共 5 张, 不留空行。
               容器给定 2:1 比例, 行高才解析为 1fr, 主图不会被拉成碎片。 */}
           <div className="grid aspect-[2/1] max-h-[520px] grid-cols-4 grid-rows-2 gap-2.5">

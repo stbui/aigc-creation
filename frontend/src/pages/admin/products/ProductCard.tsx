@@ -93,7 +93,7 @@ export function ProductCard({
         className={cn(
           'relative z-20 h-[2px] w-full shrink-0',
           active
-            ? 'bg-gradient-to-r from-radar-ink-950 via-radar-ink-400/80 to-radar-ink-950/0'
+            ? 'bg-gradient-to-r from-foreground via-muted-foreground/80 to-foreground/0'
             : 'bg-border',
         )}
       />
@@ -102,7 +102,7 @@ export function ProductCard({
       {active && (
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-[2px] h-28 bg-gradient-to-b from-radar-ink-100/55 via-radar-ink-100/20 to-transparent"
+          className="pointer-events-none absolute inset-x-0 top-[2px] h-28 bg-gradient-to-b from-surface-muted/55 via-surface-muted/20 to-transparent"
         />
       )}
 
@@ -137,7 +137,7 @@ export function ProductCard({
                 to={adminProductOrdersHref(row.id, row.name)}
                 // 身份区整体是 pointer-events-none（点击走卡片上的整块遮罩打开编辑），
                 // 链接要单独恢复，否则点不动。
-                className="pointer-events-auto rounded text-[12px] leading-4 tabular-nums text-muted-foreground transition-colors hover:text-radar-ink-950 hover:underline"
+                className="pointer-events-auto rounded text-xs tabular-nums text-muted-foreground transition-colors hover:text-foreground hover:underline"
                 title={`查看「${row.name}」的 ${row.orderCount} 笔历史订单`}
                 onClick={(event) => event.stopPropagation()}
               >
@@ -145,7 +145,7 @@ export function ProductCard({
               </Link>
             )}
             {saleBadgeLabel && (
-              <span className="rounded-sm border border-warn-border bg-warn-soft px-1.5 py-0.5 text-[12px] leading-4 whitespace-nowrap text-warn-text">
+              <span className="rounded-sm border border-warn-border bg-warn-soft px-1.5 py-0.5 text-xs whitespace-nowrap text-warn-text">
                 {saleBadgeLabel}
               </span>
             )}
@@ -172,13 +172,13 @@ export function ProductCard({
           className={cn(
             'overflow-hidden rounded-lg border',
             active
-              ? 'border-radar-ink-200 bg-gradient-to-br from-radar-ink-100/75 via-radar-ink-100/35 to-card'
+              ? 'border-border bg-gradient-to-br from-surface-muted/75 via-surface-muted/35 to-card'
               : 'border-border/60 bg-card/70',
           )}
         >
           <div className="flex items-start justify-between gap-2 px-3.5 pt-3">
             <div className="min-w-0">
-              <div className="text-[12px] leading-4 text-muted-foreground">
+              <div className="text-xs text-muted-foreground">
                 到账积分
               </div>
               <div className="mt-1 flex items-baseline gap-1.5">
@@ -190,7 +190,7 @@ export function ProductCard({
                 >
                   {formatNumber(row.credits)}
                 </span>
-                <span className="text-[12px] leading-4 text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   积分
                 </span>
               </div>
@@ -198,7 +198,7 @@ export function ProductCard({
             {hasOriginalPrice && (
               <span
                 className={cn(
-                  'shrink-0 rounded-sm border px-1.5 py-0.5 text-[12px] leading-4 tabular-nums',
+                  'shrink-0 rounded-sm border px-1.5 py-0.5 text-xs tabular-nums',
                   active
                     ? 'border-warn-border bg-warn-soft text-warn-text'
                     : 'border-border bg-muted text-muted-foreground',
@@ -218,17 +218,17 @@ export function ProductCard({
           <div
             className={cn(
               'mt-3 flex items-end justify-between gap-3 border-t px-3.5 pt-2.5 pb-3',
-              active ? 'border-radar-ink-200' : 'border-border/60',
+              active ? 'border-border' : 'border-border/60',
             )}
           >
             <div className="min-w-0">
-              <div className="text-[12px] leading-4 text-muted-foreground">
+              <div className="text-xs text-muted-foreground">
                 售价
               </div>
               <div
                 className={cn(
                   'mt-1 flex items-baseline gap-0.5',
-                  active ? 'text-radar-ink-950' : 'text-muted-foreground',
+                  active ? 'text-foreground' : 'text-muted-foreground',
                 )}
               >
                 <span className="text-[13px] leading-none font-semibold">{symbol}</span>
@@ -237,7 +237,7 @@ export function ProductCard({
                 </span>
               </div>
             </div>
-            <div className="shrink-0 text-right text-[12px] leading-4 text-muted-foreground tabular-nums">
+            <div className="shrink-0 text-right text-xs text-muted-foreground tabular-nums">
               {hasOriginalPrice && (
                 <div>
                   原价{' '}
@@ -264,12 +264,12 @@ export function ProductCard({
           <span
             className={cn(
               'flex size-6 shrink-0 items-center justify-center rounded-md',
-              active ? 'bg-radar-ink-100 text-radar-ink-950' : 'bg-muted text-muted-foreground',
+              active ? 'bg-surface-muted text-foreground' : 'bg-muted text-muted-foreground',
             )}
           >
             <CalendarDays className="size-3.5" strokeWidth={1.7} aria-hidden />
           </span>
-          <span className="text-[12px] leading-4 text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             有效期
           </span>
           <span className="ml-auto truncate text-[13px] leading-5 font-medium tabular-nums text-foreground">
@@ -280,12 +280,12 @@ export function ProductCard({
 
       {/* 策略行：只在非「不限量」时出现，把库存/限购/窗口的实情摆在卡片上 */}
       {row.saleStrategy !== 'unlimited' && strategyLabel && (
-        <div className="pointer-events-none relative z-10 mt-1.5 flex min-w-0 items-center gap-1.5 px-4 text-[12px] leading-4 text-muted-foreground">
+        <div className="pointer-events-none relative z-10 mt-1.5 flex min-w-0 items-center gap-1.5 px-4 text-xs text-muted-foreground">
           <span
             aria-hidden
             className={cn(
               'size-1 shrink-0 rounded-full',
-              active ? 'bg-radar-ink-950/60' : 'bg-muted-foreground/40',
+              active ? 'bg-primary/60' : 'bg-muted-foreground/40',
             )}
           />
           <span className="truncate">

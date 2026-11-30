@@ -34,7 +34,7 @@ import {
  *   1. 一次生成 = 一行，页签角标按批次计而不是按任务计；
  *   2. 批内顺序按 batchIndex，避免接口返回顺序变化导致「第 1 张 / 第 6 张」错位；
  *   3. 张数在前后端都收敛到 6–10（服务端同样收敛，绕过步进器也拿不到越界值）；
- *   4. 枚举选项与参考站实拍逐项一致（少一项就是 UI 与后端参数对不上）。
+ *   4. 枚举选项与线上实拍实拍逐项一致（少一项就是 UI 与后端参数对不上）。
  */
 
 function item(overrides: Partial<GalleryItem> & { id: string }): GalleryItem {
@@ -205,18 +205,18 @@ describe('历史条无封面时的状态文案', () => {
   });
 });
 
-describe('枚举选项与参考站实拍一致', () => {
-  it('平台 4 项，默认抖音（本站主动偏离参考站的 TikTok）', () => {
+describe('枚举选项与线上实拍实拍一致', () => {
+  it('平台 4 项，默认抖音（本站主动偏离线上实拍的 TikTok）', () => {
     expect(PLATFORM_OPTIONS.map((o) => o.label)).toEqual(['TikTok', '抖音', '小红书', 'Instagram']);
     expect(DEFAULT_PLATFORM).toBe('douyin');
   });
 
-  it('目标市场 8 项，默认中国（本站主动偏离参考站的美国）', () => {
+  it('目标市场 8 项，默认中国（本站主动偏离线上实拍的美国）', () => {
     expect(MARKET_OPTIONS).toHaveLength(8);
     expect(DEFAULT_MARKET).toBe('cn');
   });
 
-  it('输出语言 8 项，默认中文（本站主动偏离参考站的英文）', () => {
+  it('输出语言 8 项，默认中文（本站主动偏离线上实拍的英文）', () => {
     expect(LANGUAGE_OPTIONS).toHaveLength(8);
     expect(DEFAULT_LANGUAGE).toBe('zh');
   });

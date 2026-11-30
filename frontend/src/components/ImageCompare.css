@@ -6,7 +6,7 @@
 
 /* ── 原图 / 结果图分割对比 (局部重绘、去水印) ─────────────────────
  * 结果图作为底层撑开高度，原图按 clip-path 叠在左侧。range 铺满整张图，
- * 鼠标/触屏都能拖动分割线，交互与参考站 .compare-range 一致。
+ * 鼠标/触屏都能拖动分割线，交互与线上实拍 .compare-range 一致。
  */
 .image-compare-frame {
   position: relative;

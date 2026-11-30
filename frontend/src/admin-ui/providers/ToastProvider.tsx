@@ -29,8 +29,8 @@ import { cn } from '../lib/cn';
  *
  * ## 两层视觉边界
  *
- * toast 渲染在 `body` 下，拿不到内容层的 `.radar-scope`。后台挂载时传
- * `surface="radar"`，容器补上 `radar-scope`，边框 / 文字 / hover 底才走
+ * toast 渲染在 `body` 下，拿不到内容层的 `.admin-scope`。后台挂载时传
+ * `surface="admin"`，容器补上 `admin-scope`，边框 / 文字 / hover 底才走
  * Radar 中性值而不是外壳的品牌紫；C 端保持 `shell`（默认），外观不变。
  */
 
@@ -64,13 +64,13 @@ const MAX_TOASTS = 4;
 
 export function ToastProvider({
   children,
-  /** 浮层视觉边界：后台内容层用 radar 中性语义，C 端保持外壳原样。 */
+  /** 浮层视觉边界：后台内容层用 admin 中性语义，C 端保持外壳原样。 */
   surface = 'shell',
 }: {
   children: ReactNode;
-  surface?: 'shell' | 'radar';
+  surface?: 'shell' | 'admin';
 }) {
-  const radar = surface === 'radar';
+  const admin = surface === 'admin';
   const [items, setItems] = useState<ToastItem[]>([]);
   const seq = useRef(0);
   const timers = useRef(new Map<number, number>());
@@ -124,7 +124,7 @@ export function ToastProvider({
         <div
           className={cn(
             'admin-portal pointer-events-none fixed right-6 bottom-6 z-[1200] flex w-[380px] max-w-[calc(100vw-32px)] flex-col gap-2',
-            radar && 'radar-scope',
+            admin && 'admin-scope',
           )}
           aria-live="polite"
         >
@@ -138,7 +138,7 @@ export function ToastProvider({
                 className={cn(
                   'pointer-events-none flex items-start gap-2.5 rounded-lg border border-border bg-popover p-3 text-popover-foreground',
                   // 内容层反馈零阴影；外壳/C 端保持原有浮层层级提示。
-                  radar ? 'shadow-none' : 'shadow-lg',
+                  admin ? 'shadow-none' : 'shadow-lg',
                 )}
               >
                 <Icon className={cn('mt-0.5 size-4 shrink-0', className)} aria-hidden />

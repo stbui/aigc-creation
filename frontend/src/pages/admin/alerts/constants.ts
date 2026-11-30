@@ -4,18 +4,21 @@
 
 import type { AdminAlertItem, AdminAlertSeverity } from '../../../types/api';
 
-/** 严重级别 → 中性风格徽章底色（语义色成对：浅底 + 深字）。 */
-export const SEVERITY_BADGE_STYLE: Record<AdminAlertSeverity, string> = {
-  critical: 'bg-radar-alert-subtle text-radar-alert',
-  warning: 'bg-radar-code-subtle text-radar-code',
-  info: 'bg-radar-ink-100 text-radar-ink-600',
+/** 严重级别 → shadcn `Badge` 标准 variant（不改外观、不追加 className）。 */
+export const SEVERITY_BADGE_VARIANT: Record<
+  AdminAlertSeverity,
+  'destructive' | 'secondary' | 'outline'
+> = {
+  critical: 'destructive',
+  warning: 'secondary',
+  info: 'outline',
 };
 
 /** 严重级别 → 列表行图标色。 */
 export const SEVERITY_ICON_STYLE: Record<AdminAlertSeverity, string> = {
-  critical: 'text-radar-alert',
-  warning: 'text-radar-code',
-  info: 'text-radar-ink-500',
+  critical: 'text-destructive',
+  warning: 'text-warn-text',
+  info: 'text-ink-faint',
 };
 
 export const SEVERITY_TONE: Record<AdminAlertSeverity, 'danger' | 'warn' | undefined> = {

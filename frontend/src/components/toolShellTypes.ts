@@ -64,7 +64,7 @@ export interface ToolTrailingControl {
   /**
    * 把一条历史结果重新放回上传位，供用户基于它继续改图。
    *
-   * 参考站历史卡的「再次使用」不是重放旧任务，而是把当时的结果作为新输入。
+   * 线上实拍历史卡的「再次使用」不是重放旧任务，而是把当时的结果作为新输入。
    * 返回值表示是否已加入输入位；跨项目素材会先复制到当前项目再返回。
    */
   reuseTask: (task: Task) => Promise<boolean>;
@@ -80,7 +80,7 @@ export interface UploadSpec {
   hint: string;
   /** 主提示语 (默认: 点击或拖拽图片到此处上传) */
   prompt?: string;
-  /** 主提示图标 (局部重绘/去水印参考站使用简单加号) */
+  /** 主提示图标 (局部重绘/去水印线上实拍使用简单加号) */
   promptIcon?: ReactNode;
   accept?: string;
   /**
@@ -93,12 +93,12 @@ export interface UploadSpec {
 }
 
 export interface SettingsSpec {
-  /** 比例组 (含"原比例"首项; 参考站修图系默认原比例) */
+  /** 比例组 (含"原比例"首项; 线上实拍修图系默认原比例) */
   ratio?: boolean;
   /** 分辨率组 (1K/2K/4K; 4K 在该能力无云端通道时禁用, 见 lib/optionSets) */
   resolution?: boolean;
   defaultRatio?: string;
-  /** 参考站历史恢复时回填画质档位；缺省 1K。 */
+  /** 线上实拍历史恢复时回填画质档位；缺省 1K。 */
   defaultResolution?: string;
 }
 
@@ -106,15 +106,15 @@ export interface Props {
   /** 能力 id (提交任务与历史过滤) */
   capability: string;
   /**
-   * 参考站页面级 class (如 local-redraw-page / product-retouch-page)。
+   * 线上实拍页面级 class (如 local-redraw-page / product-retouch-page)。
    *
-   * 放在共享骨架上而不是再包一层 div: 参考站的页面 class 本身就承担
+   * 放在共享骨架上而不是再包一层 div: 线上实拍的页面 class 本身就承担
    * grid/padding/height，再套一层会让负 margin 逃逸后的宽度与内层栅格错位。
    */
   pageClass?: string;
   /** 页标题 (空态 h3 与结果栏标题) */
   title: string;
-  /** 提交按钮下方的一句话描述 (参考站各页固定文案) */
+  /** 提交按钮下方的一句话描述 (线上实拍各页固定文案) */
   desc: string;
   /** 上传卡规格; 传 null 表示页面自带上传区 (如 SKU 模板卡 / 多图融合双上传区) */
   upload: UploadSpec | null;
@@ -131,7 +131,7 @@ export interface Props {
    * 仍保留此 prop 只为个别页覆写 (如 SKU 图需显示与 registry 不同的口径)。
    */
   creditLabel?: string;
-  /** 提交按钮上方的提示行 (参考站部分页有 '* 确认素材和参数后提交…') */
+  /** 提交按钮上方的提示行 (线上实拍部分页有 '* 确认素材和参数后提交…') */
   hint?: string;
   /** 空态描述 */
   emptyDesc: string;
@@ -145,7 +145,7 @@ export interface Props {
   /**
    * 自定义已上传图片位。
    *
-   * 默认使用共享缩略图网格；局部重绘参考站是「160×160 预览 + 重新编辑/重新上传」，
+   * 默认使用共享缩略图网格；局部重绘线上实拍是「160×160 预览 + 重新编辑/重新上传」，
    * 由页面渲染这组操作，但仍复用 ToolShell 的图片状态、素材库与手机上传。
    */
   renderUploadPreview?: (images: ToolAsset[], controls: UploadPreviewControls) => ReactNode;
@@ -170,7 +170,7 @@ export interface Props {
   /**
    * 单图工具的结果呈现方式。
    *
-   * `product-card` 复刻参考站产品系工具（商品换色等）的右栏：不再套通用
+   * `product-card` 复刻线上实拍产品系工具（商品换色等）的右栏：不再套通用
    * 「生成结果 / 重新生成 / 尺寸 / 下载原图」网格，而是在可用区域中央放
    * 一张带角标和下载按钮的大图卡。生成中同样沿用该卡片的宽高比例。
    *
@@ -207,18 +207,18 @@ export interface Props {
    */
   keepSourceWhileSubmitting?: boolean;
   /**
-   * 结果栏空态的演示视频 (1:1 复刻参考站 image-tool-empty-state-media)。
+   * 结果栏空态的演示视频 (1:1 复刻线上实拍 image-tool-empty-state-media)。
    *
    * 智能扩图 / 图片翻译 / 产品精修 / 商品换色 / 旋转角度在无图时播放各自的
-   * 演示视频 (素材自托管于 /static/mp4/, 与参考站同名同源)；传了才替换通用
-   * 空态插画, 结构与参考站一致: video 480×480 + strong 标题 + p 描述。
+   * 演示视频 (素材自托管于 /static/mp4/, 与线上实拍同名同源)；传了才替换通用
+   * 空态插画, 结构与线上实拍一致: video 480×480 + strong 标题 + p 描述。
    */
   emptyVideo?: string;
   /**
    * 右侧附加栏 (局部重绘的常驻历史记录)。
    *
    * 只有传了这个 prop 的页面才切成三栏 —— 其余工具页继续沿用
-   * 「输入 + 结果」两栏，不受参考站历史侧栏改版影响。
+   * 「输入 + 结果」两栏，不受线上实拍历史侧栏改版影响。
    */
   trailingPane?: ReactNode;
 }

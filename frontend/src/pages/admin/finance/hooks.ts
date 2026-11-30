@@ -5,4 +5,4 @@
 export {
   useAdminResource,
   useAdminUrlFilterSync,
-} from '~/admin-ui/radar';
+} from '~/admin-ui/components/admin';

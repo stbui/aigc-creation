@@ -300,7 +300,7 @@ export function ProductSkuPage() {
 
       {restoringId && (
         <Alert
-          className="fixed right-6 bottom-6 z-[2500] w-auto shadow-card"
+          className="fixed right-6 bottom-6 z-[2500] w-auto"
           role="status"
           aria-live="polite"
         >

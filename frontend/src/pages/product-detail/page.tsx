@@ -26,8 +26,8 @@ import {
   ToolWorkflowSteps,
 } from './components';
 import { MAX_DESC_LEN, MAX_IMAGES } from './constants';
-import { DetailExamplePanel } from './DetailExamplePanel';
-import { DetailInputPane } from './DetailInputPane';
+import { ExamplePanel } from './ExamplePanel';
+import { LeftInputPane } from './LeftInputPane';
 import {
   type GalleryItem,
   hasActiveGalleryItems,
@@ -115,7 +115,7 @@ export function ProductDetailPage() {
   const [brand, setBrand] = useState('');
   const [language, setLanguage] = useState('zh-CN');
   const [description, setDescription] = useState('');
-  // 包含模块: 上限、顺序归一化与默认勾选都在 useSectionSelection + DetailSectionPicker
+  // 包含模块: 上限、顺序归一化与默认勾选都在 useSectionSelection + SectionPicker
   const { sections, toggle: toggleSection, applySelection } = useSectionSelection();
   // 平台 / 比例 / 画质 / 高级设置开合：详情图比例独立选择，不跟随平台预设
   const {
@@ -363,7 +363,7 @@ export function ProductDetailPage() {
     <div className="pk-workspace">
       <h1 className="sr-only">商品详情图</h1>
       <div className="h-full min-h-0 min-w-0">
-        <DetailInputPane
+        <LeftInputPane
           images={images}
           max={maxImages}
           limitError={imageLimitError}
@@ -410,7 +410,7 @@ export function ProductDetailPage() {
           rightTab={rightTab}
           onPickTab={pickRightTab}
           generationCount={generationCount}
-          demo={<DetailExamplePanel />}
+          demo={<ExamplePanel />}
           items={gallery.items}
           loading={gallery.loading}
           error={gallery.error}

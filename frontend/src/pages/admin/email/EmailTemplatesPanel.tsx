@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { RefreshCw, RotateCcw } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 
 import {
   ActionButton,
@@ -7,6 +7,7 @@ import {
   FormField,
   Notice,
   Panel,
+  RefreshButton,
   SkeletonPanel,
   StaleError,
   SwitchField,
@@ -185,15 +186,13 @@ export function EmailTemplatesPanel({ canManage }: { canManage: boolean }) {
               已配置 {configuredCount} / {EMAIL_TEMPLATES.length}
             </ToneBadge>
             {canManage ? (
-              <ActionButton
+              <RefreshButton
+                label="刷新模板"
                 variant="ghost"
                 size="xs"
-                icon={RefreshCw}
-                disabled={loading}
-                onClick={() => void reload()}
-              >
-                刷新模板
-              </ActionButton>
+                loading={loading}
+                onRefresh={() => void reload()}
+              />
             ) : null}
           </div>
         }

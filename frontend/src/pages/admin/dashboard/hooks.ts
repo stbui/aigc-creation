@@ -4,4 +4,4 @@
  */
 export { useAdmin } from '../../../context/AdminContext';
 export { useAdminWorkbench } from '../../../components/admin/WorkbenchContext';
-export { useAdminResource } from '~/admin-ui/radar';
+export { useAdminResource } from '~/admin-ui/components/admin';

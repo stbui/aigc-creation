@@ -38,7 +38,7 @@ export interface OrbitNeedle {
 }
 
 /**
- * 按参考站的球面投影公式把 yaw / pitch 换算成轨道上的坐标。
+ * 按线上实拍的球面投影公式把 yaw / pitch 换算成轨道上的坐标。
  *
  * 摄像头模式不是把滑杆值直接当角度: pitch 的正负两半量程不同
  * (-30..0 与 0..60), 所以先归一化成 `pitchRatio`, 再由
@@ -68,7 +68,7 @@ export function resultTagOf(yaw: number, pitch: number, zoom: number): string {
 /**
  * 把「模式 + 三个角度 + 高级设置」拼成旋转任务参数。
  *
- * 参考站主体模式使用相机坐标系，方位角与 UI 滑杆方向相反；
+ * 线上实拍主体模式使用相机坐标系，方位角与 UI 滑杆方向相反；
  * `imageRatio` 只在固定画幅时出现，原比例不带该字段。
  */
 export function rotatePayload(

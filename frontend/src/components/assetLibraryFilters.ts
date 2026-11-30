@@ -17,7 +17,7 @@ export const PICKER_PAGE_SIZE = 24;
 /** 侧栏维度 —— 本项目素材库真实存在的分类 */
 export type PickerKind = 'all' | 'original' | 'generated';
 
-/** 日期筛选档位 —— 参考站工具栏的「全部 / 今天 / 昨天 / 近 7 天」 */
+/** 日期筛选档位 —— 线上实拍工具栏的「全部 / 今天 / 昨天 / 近 7 天」 */
 export type DateFilter = 'all' | 'today' | 'yesterday' | 'week';
 
 /** 用途筛选中代表「没有关联能力」的哨兵值 */

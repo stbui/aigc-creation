@@ -17,7 +17,7 @@ import { registerRoutePreload } from './lib/routePreload';
 /**
  * 2026-10-19「路由对外开放」: 移除 RequireAuth 包裹 —— 未登录用户可直接浏览
  * 工作台/工具页/素材库等壳内页面, 需要身份的动作一律唤起登录弹窗
- * (`useAuth().openLogin()`), 与参考站的「顶栏按钮 → 遮罩弹窗」同构。
+ * (`useAuth().openLogin()`), 与线上实拍的「顶栏按钮 → 遮罩弹窗」同构。
  * `/login` 独立页保留为深链接兜底。
  */
 
@@ -138,7 +138,7 @@ function RouteFallback() {
 function Shell() {
   const { data, loading, error } = useCapabilities();
   const location = useLocation();
-  // 营销首页 / 站点索引走独立全宽外壳 (无侧栏), 与参考站一致
+  // 营销首页 / 站点索引走独立全宽外壳 (无侧栏), 与线上实拍一致
   const isBare =
     location.pathname === '/' ||
     location.pathname.startsWith('/sitemap.html');
@@ -329,7 +329,7 @@ function Shell() {
                   <LibraryPage />
               }
             />
-            {/* 参考站路径为 /asset-library; /library 保留为等价别名, 两边都可直达 */}
+            {/* 线上实拍路径为 /asset-library; /library 保留为等价别名, 两边都可直达 */}
             <Route
               path="/asset-library"
               element={
@@ -348,7 +348,7 @@ function Shell() {
                   <InvitationsPage />
               }
             />
-            {/* 积分商城: 参考站 /packages 挂在 workspace 外壳内, 需登录 */}
+            {/* 积分商城: 线上实拍 /packages 挂在 workspace 外壳内, 需登录 */}
             <Route
               path="/packages"
               element={
@@ -388,7 +388,7 @@ function Shell() {
                   <TicketsPage />
               }
             />
-            {/* 参考站路径为 /my-works; /works 保留为等价别名, 两边都可直达 */}
+            {/* 线上实拍路径为 /my-works; /works 保留为等价别名, 两边都可直达 */}
             <Route
               path="/my-works"
               element={

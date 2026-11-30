@@ -116,7 +116,7 @@ describe('platformSpec', () => {
 });
 
 describe('resolutionOptions', () => {
-  it('多图融合按参考站 1K/2K/4K → 1/2/3 倍计费', async () => {
+  it('多图融合按线上实拍 1K/2K/4K → 1/2/3 倍计费', async () => {
     const sizes = [
       { value: '1k', label: '1K (1024px)' },
       { value: '2k', label: '2K (2048px)' },

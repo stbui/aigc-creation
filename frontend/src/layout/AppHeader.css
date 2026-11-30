@@ -8,9 +8,9 @@
   align-items: center;
   gap: var(--space-24);
   background: var(--color-card);
-  /* 参考站实拍 border-bottom 1px #f2f3f5 —— 比全局 --color-border(#e2e8f0) 更浅 */
+  /* 线上实拍实拍 border-bottom 1px #f2f3f5 —— 比全局 --color-border(#e2e8f0) 更浅 */
   border-bottom: 1px solid var(--color-border-soft);
-  padding: 0 var(--space-24); /* 参考站 padding 0 24 (原 0 20, 品牌块 x 差 4px) */
+  padding: 0 var(--space-24); /* 线上实拍 padding 0 24 (原 0 20, 品牌块 x 差 4px) */
   height: 64px;
   /* 历史 Header 组件默认 line-height:64px 会被子元素继承, 使 .app-quota / .app-user 的
      行盒撑到 64px (再加 padding 即 72px), 溢出 64px 顶栏上下各 4px —— 2026-10-19 实测复现, 此处归零 */
@@ -35,7 +35,7 @@
   flex-shrink: 0;
 }
 
-/* brand 图标块 36x36 (对齐参考站 workspace-brand-logo 尺寸);
+/* brand 图标块 36x36 (对齐线上实拍 workspace-brand-logo 尺寸);
    2026-10-19 换货觉AI「觉眼」logo (SVG 自带渐变容器, 此处不再铺底色) */
 .app-brand-mark {
   width: 36px;
@@ -70,7 +70,7 @@
   flex: 1;
 }
 
-/* 顶栏导航: 对齐参考站 workspace-auth-nav button (13px/700 #667085 / radius8 / padding 0 14 / hover #5546d8 on #f1efff) */
+/* 顶栏导航: 对齐线上实拍 workspace-auth-nav button (13px/700 #667085 / radius8 / padding 0 14 / hover #5546d8 on #f1efff) */
 .app-topnav-item {
   color: var(--text-muted);
   text-decoration: none;
@@ -94,7 +94,7 @@
 .app-topnav-item-row {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-10); /* 参考站下拉条目 gap 10 (icon 20 ↔ 文字) */
+  gap: var(--space-10); /* 线上实拍下拉条目 gap 10 (icon 20 ↔ 文字) */
 }
 
 /* 顶栏动作控件统一底座：32px 高、透明底、悬停品牌淡紫。
@@ -120,7 +120,7 @@
   color: var(--brand);
 }
 
-/* guest「登录/注册」纯文字钮: 参考站 #workspace-logout (68x32 / pad 8 / radius 6 / 13-700 #667085) */
+/* guest「登录/注册」纯文字钮: 线上实拍 #workspace-logout (68x32 / pad 8 / radius 6 / 13-700 #667085) */
 .app-guest-login {
   padding: var(--space-8);
   border-radius: 6px;
@@ -209,7 +209,7 @@
   }
 }
 @media (max-width: 900px) {
-  /* 参考站移动态 390 实测: 无促销条 / 顶栏 54px (pad 0 14) / 侧栏 display:none / 2 列网格 */
+  /* 线上实拍移动态 390 实测: 无促销条 / 顶栏 54px (pad 0 14) / 侧栏 display:none / 2 列网格 */
   .app-header {
     height: 54px;
     padding: 0 14px;
@@ -285,7 +285,7 @@
 /* 901–1024：此时侧栏仍在（折叠 60），但顶栏还是桌面版。8 项导航 + 右侧动作区
    最小需要约 995px，901–994 会顶出文档级横向滚动（≤900 才切移动外壳）。
    这一段只收内边距与间距：顶栏左右 24 → 12、导航项 14 → 8、导航间距 10 → 2；
-   字号与 8 项导航不动 —— 参考站 900 档同样显示全部 8 项。 */
+   字号与 8 项导航不动 —— 线上实拍 900 档同样显示全部 8 项。 */
   .app-header {
     padding: 0 var(--space-12);
   }

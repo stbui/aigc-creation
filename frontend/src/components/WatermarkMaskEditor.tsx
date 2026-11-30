@@ -16,7 +16,7 @@ import {
   resizeHandleClass,
 } from './canvasMaskClasses';
 
-/** 去水印标注工具：参考站上传态只提供抓手与框选，默认框选。 */
+/** 去水印标注工具：线上实拍上传态只提供抓手与框选，默认框选。 */
 export type WatermarkMaskTool = 'hand' | 'rect';
 
 type ResizeHandle = 'n' | 'e' | 's' | 'w';
@@ -50,7 +50,7 @@ function framePosition(imageWidth: number, imageHeight: number) {
  * 去水印画布 —— 页面侧适配层。
  *
  * 标记、撤销栈、手势、遮罩与导出都在 `mask-sdk` 的会话里；本组件只负责
- * 画框布局、指针捕获与可见标注层。可见标注使用参考站同款
+ * 画框布局、指针捕获与可见标注层。可见标注使用线上实拍同款
  * `.redraw-image-frame > .mask-layer > .mask-mark` DOM，遮罩仅在提交时导出。
  *
  * 记忆化：本组件的 props 全部由页面稳定持有（setPan / handleMaskState / ref），

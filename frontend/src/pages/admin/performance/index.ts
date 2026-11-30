@@ -6,6 +6,5 @@
  * 类型经 `types.ts` 取用；分层约定见
  * `docs/design/standards/frontend-module-conventions.md`。
  */
-import '../../../styles/radar-admin.css';
 
 export { AdminPerformancePage } from './page';

@@ -81,7 +81,7 @@ export function useMobileUpload(sessionId: string, token: string) {
       setNotice(`已忽略 ${picked.length - files.length} 个非图片文件`);
     }
 
-    // 逐张压缩 (参考站: 「图片已自动压缩，压缩到 X」)
+    // 逐张压缩 (线上实拍: 「图片已自动压缩，压缩到 X」)
     const results: Picked[] = [];
     let compressedCount = 0;
     let minEdge = Infinity;
@@ -139,7 +139,7 @@ export function useMobileUpload(sessionId: string, token: string) {
     });
   };
 
-  /** 调整顺序 —— 参考站的左右箭头, 顺序即电脑端参考图位的构图顺序 */
+  /** 调整顺序 —— 线上实拍的左右箭头, 顺序即电脑端参考图位的构图顺序 */
   const move = (index: number, delta: -1 | 1) => {
     setPicked((prev) => {
       const next = [...prev];

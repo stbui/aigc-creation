@@ -232,7 +232,7 @@ export function SideRail({ groups, items, activePath, onNavigate }: Props) {
         })}
 
         <section className={`app-sidebar-section${dataCenterOpen ? ' is-open' : ''}`}>
-          {/* 数据看板是本地真实 IA 增强；素材库保持参考站命名与顺序。 */}
+          {/* 数据看板是本地真实 IA 增强；素材库保持线上实拍命名与顺序。 */}
           <button
             type="button"
             className="app-sidebar-section-toggle"

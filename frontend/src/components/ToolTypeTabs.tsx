@@ -14,7 +14,7 @@ const TOOL_TABS: Array<{ key: ToolTypeKey; label: string; path: string }> = [
  *
  * 这是**跨页导航**，不是页签：右栏「功能示例 / 创作结果」才是同一页内的面板页签。
  * 因此这里用 `<Link>` + `aria-current="page"`，读屏会读出「当前页」，
- * 右键 / 新标签页 / 浏览器默认行为也都保留。参考站只在窄屏显示这组入口
+ * 右键 / 新标签页 / 浏览器默认行为也都保留。线上实拍只在窄屏显示这组入口
  * （桌面端 `display: none`），显隐交给 `pk-editor-tabs` 的样式。
  */
 export function ToolTypeTabs({ active }: { active: ToolTypeKey }) {
