@@ -1,6 +1,6 @@
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 
-import { ActionButton, Panel } from './components';
+import { ActionButton, Button, Panel } from './components';
 import type { AdminTemplateCategory, AdminTemplateGroup } from './types';
 
 export interface CategorySidebarProps {
@@ -54,16 +54,18 @@ export function CategorySidebar({
       }
     >
       <div className="max-h-[calc(100vh-230px)] overflow-y-auto p-2">
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="sm"
           onClick={onSelectAll}
-          className={`flex w-full items-center justify-between gap-2 rounded-md px-2 py-2 text-left transition-colors ${
+          className={`h-auto w-full justify-between rounded-md px-2 py-2 text-left ${
             !categoryId ? 'bg-muted' : 'hover:bg-surface-hover'
           }`}
         >
           <span className="text-[13px] font-semibold text-foreground">全部模板</span>
           <span className="text-[12px] text-muted-foreground">{totalItems}</span>
-        </button>
+        </Button>
 
         <div className="my-1 border-t border-border-row" />
 
@@ -80,9 +82,11 @@ export function CategorySidebar({
                   active ? 'bg-muted' : 'hover:bg-surface-hover'
                 }`}
               >
-                <button
+                <Button
                   type="button"
-                  className="min-w-0 flex-1 text-left"
+                  variant="ghost"
+                  size="sm"
+                  className="h-auto min-w-0 flex-1 justify-start rounded-md px-0 py-0 text-left hover:bg-transparent"
                   onClick={() => onSelectCategory(category.id)}
                 >
                   <div className="flex items-center gap-2">
@@ -98,7 +102,7 @@ export function CategorySidebar({
                   <div className="mt-0.5 text-[12px] text-muted-foreground">
                     {category.groups.length} 个分组 · {itemCount} 套
                   </div>
-                </button>
+                </Button>
                 {writable && (
                   <div className="flex shrink-0 items-center gap-0.5 opacity-0 pointer-events-none transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100">
                     <ActionButton
@@ -134,16 +138,18 @@ export function CategorySidebar({
                         groupId === group.id ? 'bg-muted' : 'hover:bg-surface-hover'
                       }`}
                     >
-                      <button
+                      <Button
                         type="button"
-                        className="min-w-0 flex-1 text-left"
+                        variant="ghost"
+                        size="sm"
+                        className="h-auto min-w-0 flex-1 justify-start rounded-md px-0 py-0 text-left hover:bg-transparent"
                         onClick={() => onSelectGroup(category.id, group.id)}
                       >
                         <span className="text-[12px] text-foreground">{group.name}</span>
                         <span className="ml-2 text-[12px] text-muted-foreground">
                           {group.itemCount}
                         </span>
-                      </button>
+                      </Button>
                       {writable && (
                         <div className="flex shrink-0 items-center gap-0.5 opacity-0 pointer-events-none transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100">
                           <ActionButton
@@ -166,14 +172,16 @@ export function CategorySidebar({
                     </div>
                   ))}
                   {writable && (
-                    <button
+                    <Button
                       type="button"
-                      className="mt-1 flex w-full items-center gap-1 rounded-md px-2 py-1.5 text-[12px] text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
+                      variant="ghost"
+                      size="sm"
+                      className="mt-1 h-auto w-full justify-start gap-1 rounded-md px-2 py-1.5 text-[12px] text-muted-foreground hover:bg-surface-hover hover:text-foreground"
                       onClick={onCreateGroup}
                     >
                       <Plus className="size-3.5" aria-hidden />
                       新建二级分类
-                    </button>
+                    </Button>
                   )}
                 </div>
               )}

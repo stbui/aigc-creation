@@ -7,6 +7,7 @@ import {
   CardHeader,
 } from '../ui/card';
 import { Skeleton as SkeletonBar } from '../ui/skeleton';
+import { Separator } from '../ui/separator';
 import { Tabs, TabsList } from '../ui/tabs';
 import { PageHeader } from './blocks';
 
@@ -159,7 +160,8 @@ export function SkeletonPanel({
           <SkeletonBar className="h-[13px] w-[180px]" />
         </div>
       </CardHeader>
-      <CardContent className="border-t border-border-row p-4">
+      <Separator className="bg-border-row" />
+      <CardContent className="p-4">
         <SkeletonBody rows={rows} />
       </CardContent>
     </Card>

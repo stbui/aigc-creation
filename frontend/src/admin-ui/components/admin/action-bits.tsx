@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { cn } from '../../lib/cn';
+import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
 import {
   Tooltip,
@@ -31,7 +32,11 @@ export function ActionButton({
   variant?: 'default' | 'secondary' | 'outline' | 'ghost' | 'destructive';
   size?: 'xs' | 'sm' | 'md' | 'default';
   disabled?: boolean;
-  icon?: React.ComponentType<{ className?: string }>;
+  icon?: React.ComponentType<{
+    className?: string;
+    'data-icon'?: 'inline-start' | 'inline-end';
+    'aria-hidden'?: boolean;
+  }>;
   className?: string;
   type?: 'button' | 'submit';
   form?: string;
@@ -71,7 +76,7 @@ export function ActionButton({
         children
       ) : (
         <>
-          {Icon ? <Icon className="size-4" aria-hidden /> : null}
+          {Icon ? <Icon data-icon="inline-start" aria-hidden /> : null}
           {children}
         </>
       )}
@@ -88,7 +93,11 @@ export function IconButton({
   onClick,
   className,
 }: {
-  icon: React.ComponentType<{ className?: string }>;
+  icon: React.ComponentType<{
+    className?: string;
+    'data-icon'?: 'inline-start' | 'inline-end';
+    'aria-hidden'?: boolean;
+  }>;
   label: string;
   title?: string;
   size?: 'xs' | 'sm' | 'md';
@@ -107,7 +116,7 @@ export function IconButton({
       onClick={onClick}
       className={cn('text-muted-foreground hover:bg-surface-muted hover:text-foreground', sizes[size], className)}
     >
-      <Icon className="size-4" aria-hidden />
+      <Icon aria-hidden />
     </Button>
   );
 }
@@ -129,15 +138,16 @@ export function ToneBadge({
     danger: 'bg-danger-soft text-destructive',
   };
   return (
-    <span
+    <Badge
+      variant="outline"
       className={cn(
-        'inline-flex items-center rounded px-1.5 py-0.5 text-[12px] leading-4 font-medium',
+        'rounded border-transparent px-1.5 py-0.5 text-[12px] leading-4 font-medium',
         tones[tone],
         className,
       )}
     >
       {children}
-    </span>
+    </Badge>
   );
 }
 

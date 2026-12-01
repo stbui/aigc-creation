@@ -62,7 +62,7 @@ export function AssetTable({
         render: (row) => (
           <button
             type="button"
-            className="block size-9 overflow-hidden rounded-md border border-border"
+            className="block size-9 cursor-pointer overflow-hidden rounded-md border border-border outline-none transition-[border-color,opacity] hover:border-primary hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring"
             title="查看大图"
             aria-label={`查看大图：${assetLabel(row)}`}
             onClick={() => onPreview(row.id)}

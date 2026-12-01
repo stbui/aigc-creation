@@ -19,6 +19,7 @@ import {
   SelectValue,
 } from '../ui/select';
 import { Skeleton } from '../ui/skeleton';
+import { Separator } from '../ui/separator';
 import {
   Table,
   TableBody,
@@ -153,53 +154,56 @@ export function TablePager({
   onNext: () => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-row px-1 pt-3">
-      <span className="text-xs text-muted-foreground">
-        共 {pagination.total} {pagination.unit ?? '条'}
-      </span>
-      <div className="flex items-center gap-3">
-        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          每页
-          {/*
-           * 用 shadcn `Select` 而不是原生 `<select>`：原生控件的下拉面板
-           * 由浏览器绘制，深色模式与圆角/间距都不受项目令牌控制，与紧邻的
-           * 分页按钮拼在一起风格割裂。
-           */}
-          <Select
-            value={String(pagination.pageSize)}
-            onValueChange={(next) => pagination.onChange(1, Number(next))}
-          >
-            <SelectTrigger size="sm" aria-label="每页条数" className="w-[68px] text-xs">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent className="admin-portal admin-scope rounded-[8px] border-border bg-card shadow-none [&_[data-slot=select-item]]:text-[13px]">
-              <SelectGroup>
-                {[20, 50, 100].map((size) => (
-                  <SelectItem key={size} value={String(size)}>{size}</SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
+    <div className="flex flex-col gap-3 px-1">
+      <Separator className="bg-border-row" />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs text-muted-foreground">
+          共 {pagination.total} {pagination.unit ?? '条'}
+        </span>
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            每页
+            {/*
+             * 用 shadcn `Select` 而不是原生 `<select>`：原生控件的下拉面板
+             * 由浏览器绘制，深色模式与圆角/间距都不受项目令牌控制，与紧邻的
+             * 分页按钮拼在一起风格割裂。
+             */}
+            <Select
+              value={String(pagination.pageSize)}
+              onValueChange={(next) => pagination.onChange(1, Number(next))}
+            >
+              <SelectTrigger size="sm" aria-label="每页条数" className="w-[68px] text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="admin-portal admin-scope rounded-[8px] border-border bg-card shadow-none [&_[data-slot=select-item]]:text-[13px]">
+                <SelectGroup>
+                  {[20, 50, 100].map((size) => (
+                    <SelectItem key={size} value={String(size)}>{size}</SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </div>
+          <PaginationRoot className="mx-0 w-auto justify-start" aria-label="分页">
+            <PaginationContent className="gap-2">
+              <PaginationItem>
+                <Button variant="outline" size="sm" disabled={!canPrevious} onClick={onPrevious}>
+                  上一页
+                </Button>
+              </PaginationItem>
+              <PaginationItem>
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  {Math.min(pagination.current, totalPages)} / {totalPages}
+                </span>
+              </PaginationItem>
+              <PaginationItem>
+                <Button variant="outline" size="sm" disabled={!canNext} onClick={onNext}>
+                  下一页
+                </Button>
+              </PaginationItem>
+            </PaginationContent>
+          </PaginationRoot>
         </div>
-        <PaginationRoot className="mx-0 w-auto justify-start" aria-label="分页">
-          <PaginationContent className="gap-2">
-            <PaginationItem>
-              <Button variant="outline" size="sm" disabled={!canPrevious} onClick={onPrevious}>
-                上一页
-              </Button>
-            </PaginationItem>
-            <PaginationItem>
-              <span className="text-xs text-muted-foreground tabular-nums">
-                {Math.min(pagination.current, totalPages)} / {totalPages}
-              </span>
-            </PaginationItem>
-            <PaginationItem>
-              <Button variant="outline" size="sm" disabled={!canNext} onClick={onNext}>
-                下一页
-              </Button>
-            </PaginationItem>
-          </PaginationContent>
-        </PaginationRoot>
       </div>
     </div>
   );

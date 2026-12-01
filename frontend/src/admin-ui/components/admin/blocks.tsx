@@ -13,6 +13,7 @@
 import type { ReactNode } from 'react';
 import { cn } from '../../lib/cn';
 import { ToggleGroup, ToggleGroupItem } from '../ui/toggle-group';
+import { Separator } from '../ui/separator';
 
 /* ────────────────────────── 全幅画布容器 ────────────────────────── */
 
@@ -121,7 +122,8 @@ export function Panel({
           {extra && <div className="flex shrink-0 items-center gap-2">{extra}</div>}
         </div>
       )}
-      <div className={cn('p-5', (title || note || extra) && 'border-t border-border-row')}>
+      {(title || note || extra) && <Separator className="bg-border-row" />}
+      <div className="p-5">
         {children}
       </div>
     </section>

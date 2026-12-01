@@ -4,6 +4,7 @@ import { Images, Trash2, Upload } from 'lucide-react';
 import { adminAssetsApi, adminPromptsApi } from './api';
 import {
   ActionButton,
+  Button,
   CheckboxField,
   EmptyState,
   ModalDialog,
@@ -100,15 +101,17 @@ export function PromptImagesField({ images, onChange, disabled = false }: Prompt
               size={320}
               alt={image.name || `配图 ${index + 1}`}
             />
-            <button
+            <Button
               type="button"
-              className="absolute right-1 top-1 rounded bg-foreground/70 p-1 text-background opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+              variant="ghost"
+              size="icon-xs"
+              className="absolute right-1 top-1 rounded bg-foreground/70 p-1 text-background opacity-0 transition-opacity hover:bg-foreground/90 hover:text-background group-hover:opacity-100 focus-visible:opacity-100"
               aria-label={`移除配图 ${index + 1}`}
               disabled={disabled || uploading}
               onClick={() => removeAt(index)}
             >
               <Trash2 className="size-3.5" aria-hidden />
-            </button>
+            </Button>
             {image.assetId && (
               <span className="absolute bottom-1 left-1 rounded bg-foreground/70 px-1 py-0.5 text-[12px] leading-4 text-background">
                 素材库
@@ -118,16 +121,18 @@ export function PromptImagesField({ images, onChange, disabled = false }: Prompt
         ))}
 
         {images.length < PROMPT_IMAGES_MAX && (
-          <button
+          <Button
             type="button"
-            className="flex aspect-square flex-col items-center justify-center gap-1 rounded-md border border-dashed border-border bg-surface-hover text-[12px] text-muted-foreground transition-colors hover:bg-surface-hover disabled:cursor-not-allowed"
+            variant="outline"
+            size="default"
+            className="h-auto aspect-square flex-col gap-1 rounded-md border-dashed border-border bg-surface-hover px-2 text-[12px] text-muted-foreground hover:border-primary hover:bg-surface-hover hover:text-foreground"
             aria-label="上传配图"
             disabled={disabled || uploading}
             onClick={() => fileInputRef.current?.click()}
           >
             {uploading ? <Spinner /> : <Upload className="size-4" aria-hidden />}
             <span>{uploading ? '上传中…' : '上传图片'}</span>
-          </button>
+          </Button>
         )}
       </div>
 

@@ -250,7 +250,7 @@ test.describe('后台布局', () => {
     const drawer = page.getByTestId('admin-drawer');
     await expect(drawer).toBeVisible();
     await expect(drawer.getByRole('heading', { name: '用户详情' })).toBeVisible();
-    await expect(drawer.getByText('账号资料、登录活动与最近使用情况')).toBeVisible();
+    await expect(drawer.getByText('账号、会员、积分、消费与生成概览')).toBeVisible();
     await expect(drawer.getByRole('link', { name: '任务记录' })).toBeVisible();
     await expect(drawer.getByRole('link', { name: '订单记录' })).toBeVisible();
     await expect(drawer.getByRole('link', { name: '积分账本' })).toBeVisible();

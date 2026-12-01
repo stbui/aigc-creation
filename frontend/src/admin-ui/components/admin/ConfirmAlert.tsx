@@ -50,8 +50,10 @@ export function ConfirmAlert({
         className="max-h-[calc(100vh-2rem)] overflow-y-auto"
         onOpenAutoFocus={(event) => {
           event.preventDefault();
-          event.currentTarget
-            .querySelector<HTMLElement>('[data-confirm-cancel]')
+          // Radix 的 auto-focus 事件按原生 Event 类型化：currentTarget 可空、
+          // 且是 EventTarget，需要先收窄到 HTMLElement 再查取消按钮。
+          (event.currentTarget as HTMLElement | null)
+            ?.querySelector<HTMLElement>('[data-confirm-cancel]')
             ?.focus();
         }}
       >

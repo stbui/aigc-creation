@@ -3,6 +3,7 @@ import { ImageIcon, Upload } from 'lucide-react';
 
 import {
   ActionButton,
+  Button,
   FormDrawer,
   FormField,
   NumberField,
@@ -292,9 +293,11 @@ export function ItemFormDrawer({
 
       <FormField label="预览图" required hint="原图会保存到当前存储后端，C 端读取时重新生成访问地址">
         <div className="flex flex-col gap-2">
-          <button
+          <Button
             type="button"
-            className="group relative flex h-40 w-full items-center justify-center overflow-hidden rounded-md border border-border bg-surface-muted"
+            variant="outline"
+            size="default"
+            className="group relative h-40 w-full overflow-hidden rounded-md border-border bg-surface-muted p-0 hover:border-primary hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-ring"
             onClick={() => fileInputRef.current?.click()}
             aria-label="点击选择模板图片"
             title="点击更换图片"
@@ -316,7 +319,7 @@ export function ItemFormDrawer({
                 点击上传图片
               </span>
             )}
-          </button>
+          </Button>
           <input
             ref={fileInputRef}
             type="file"

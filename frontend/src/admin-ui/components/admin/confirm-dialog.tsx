@@ -49,8 +49,8 @@ export function ConfirmDialog({
         data-testid="admin-confirm-action"
         onOpenAutoFocus={(event) => {
           event.preventDefault();
-          event.currentTarget
-            .querySelector<HTMLElement>('[data-confirm-cancel]')
+          (event.currentTarget as HTMLElement | null)
+            ?.querySelector<HTMLElement>('[data-confirm-cancel]')
             ?.focus();
         }}
       >

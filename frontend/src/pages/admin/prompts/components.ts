@@ -10,6 +10,7 @@ export {
   ActionButton,
   AdminDataTable,
   AdminPage,
+  Button,
   type AdminColumn,
   type AppliedFilter,
   AppliedFilters,

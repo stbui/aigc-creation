@@ -88,7 +88,7 @@ export function SavedViewBar({
               className={cn(
                 'gap-1 rounded-[8px] px-2.5 py-1 text-[13px] font-normal',
                 active
-                  ? 'shadow-xs'
+                  ? 'border-primary'
                   : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
               )}
             >
@@ -125,7 +125,7 @@ export function SavedViewBar({
           variant="outline"
           role="status"
           data-testid="admin-saved-view-draft"
-          className="gap-1 rounded-[8px] border-amber-300 bg-amber-50 px-2.5 py-1 text-[13px] font-normal text-amber-700 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-400"
+          className="gap-1 rounded-[8px] border-warn-border bg-warn-soft px-2.5 py-1 text-[13px] font-normal text-warn-text"
         >
           <CircleAlert className="size-3.5" aria-hidden />
           筛选有未应用修改

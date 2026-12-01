@@ -12,6 +12,7 @@ export {
   ActionButton,
   AdminPage,
   Badge,
+  Button,
   ConfirmDialog,
   EmptyState,
   FormDrawer,

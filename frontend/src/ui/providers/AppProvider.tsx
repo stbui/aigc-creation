@@ -101,8 +101,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
           onOpenAutoFocus={(event) => {
             if (isInfo) return;
             event.preventDefault();
-            event.currentTarget
-              .querySelector<HTMLElement>('[data-confirm-cancel]')
+            (event.currentTarget as HTMLElement | null)
+              ?.querySelector<HTMLElement>('[data-confirm-cancel]')
               ?.focus();
           }}
           className="gap-4 p-6"

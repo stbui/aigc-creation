@@ -7,6 +7,8 @@ import {
   PaginationItem,
 } from '../ui/pagination';
 import { Progress } from '../ui/progress';
+import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
+import { Badge } from '../ui/badge';
 import { STATUS_META, type TagTone } from '../../../components/admin/statusMeta';
 import { cn } from '../../lib/cn';
 import { Button } from '../ui/button';
@@ -36,10 +38,11 @@ export function StatusTag({
 }) {
   const meta = STATUS_META[status] ?? { label: status, tone: 'muted' as TagTone };
   return (
-    <span
+    <Badge
+      variant="outline"
       data-status={status}
       className={cn(
-        'inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[12px] leading-4 font-medium',
+        'rounded border-transparent px-1.5 py-0.5 text-[12px] leading-4 font-medium',
         TAG_TONE_CLASS[tone ?? meta.tone],
       )}
     >
@@ -47,7 +50,7 @@ export function StatusTag({
         <span data-testid="status-dot" className="size-1.5 rounded-full bg-current" aria-hidden />
       )}
       {label ?? meta.label}
-    </span>
+    </Badge>
   );
 }
 
@@ -82,22 +85,33 @@ export function Notice({
 }) {
   const meta = NOTICE_META[tone];
   const rendered =
-    icon === null ? null : (icon ?? <meta.Icon className="size-4 shrink-0" aria-hidden />);
+    icon === null ? null : (icon ?? <meta.Icon aria-hidden />);
+  const hasIcon = Boolean(rendered);
   return (
-    <div
+    <Alert
       role={tone === 'danger' ? 'alert' : 'status'}
+      aria-live={tone === 'danger' ? 'assertive' : 'polite'}
       className={cn(
-        'mb-4 flex items-start gap-2.5 rounded-[8px] border px-3.5 py-2.5 text-[13px]',
+        'mb-4 rounded-[8px] border px-3.5 py-2.5 text-[13px]',
+        hasIcon ? 'grid-cols-[auto_1fr] gap-x-2.5' : 'grid-cols-1',
         meta.cls,
         className,
       )}
     >
-      {rendered && <span className="mt-px shrink-0 [&_svg]:size-4">{rendered}</span>}
-      <div className="min-w-0 flex-1 leading-5">
-        {title && <div className="font-semibold">{title}</div>}
-        {children}
-      </div>
-    </div>
+      {rendered}
+      {title && (
+        <AlertTitle className={cn(!hasIcon && 'col-start-1', 'text-[13px] font-semibold')}>
+          {title}
+        </AlertTitle>
+      )}
+      {children && (
+        <AlertDescription
+          className={cn(!hasIcon && 'col-start-1', 'text-[13px] leading-5 text-current')}
+        >
+          {children}
+        </AlertDescription>
+      )}
+    </Alert>
   );
 }
 
@@ -364,14 +378,15 @@ export function AppliedFilters({
     >
       <span className="text-[13px] text-ink-faint">已筛选</span>
       {items.map((item) => (
-        <span
+        <Badge
           key={item.key}
+          variant="outline"
           data-testid="admin-filter-chip"
           data-filter-key={item.key}
           title={item.label}
-          className="inline-flex max-w-[240px] items-center gap-1 overflow-hidden rounded border border-border bg-surface-hover px-1.5 py-0.5 text-[12px] text-ink-mid"
+          className="max-w-[240px] rounded border-border bg-surface-hover px-1.5 py-0.5 text-[12px] font-normal text-ink-mid"
         >
-          <span className="truncate">{item.label}</span>
+          <span className="min-w-0 truncate">{item.label}</span>
           {item.onClear && (
             <Button
               type="button"
@@ -381,10 +396,10 @@ export function AppliedFilters({
               onClick={item.onClear}
               className="shrink-0 rounded-sm p-0 text-muted-foreground hover:bg-transparent hover:text-foreground"
             >
-              <X className="size-3" aria-hidden />
+              <X aria-hidden />
             </Button>
           )}
-        </span>
+        </Badge>
       ))}
       {onClearAll && (
         <Button

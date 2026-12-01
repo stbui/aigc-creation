@@ -58,8 +58,8 @@ function AlertDialogContent({
         data-slot="alert-dialog-content"
         onOpenAutoFocus={(event) => {
           event.preventDefault()
-          event.currentTarget
-            .querySelector<HTMLElement>('[data-confirm-cancel]')
+          ;(event.currentTarget as HTMLElement | null)
+            ?.querySelector<HTMLElement>('[data-confirm-cancel]')
             ?.focus()
         }}
         data-size={size}

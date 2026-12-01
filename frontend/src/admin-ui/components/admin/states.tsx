@@ -7,7 +7,16 @@
 import type { ReactNode } from 'react';
 import { AlertTriangle, Inbox, RotateCcw } from 'lucide-react';
 import { cn } from '../../lib/cn';
+import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 import { Button } from '../ui/button';
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '../ui/empty';
 
 /** 空态：说明为什么空 + 下一步能做什么，不留一片白。 */
 export function EmptyState({
@@ -22,14 +31,22 @@ export function EmptyState({
   className?: string;
 }) {
   return (
-    <div className={cn('flex flex-col items-center gap-2 px-6 py-14 text-center', className)}>
-      <Inbox className="size-7 text-ink-strong" aria-hidden />
-      <p className="text-[14px] font-medium text-ink-mid">{title}</p>
-      {description && (
-        <p className="max-w-md text-[13px] leading-5 text-muted-foreground">{description}</p>
-      )}
-      {action && <div className="mt-2">{action}</div>}
-    </div>
+    <Empty className={cn('gap-4 border-0 px-6 py-14', className)}>
+      <EmptyHeader className="gap-2">
+        <EmptyMedia variant="icon" className="mb-1 size-10 bg-surface-muted text-ink-600">
+          <Inbox aria-hidden />
+        </EmptyMedia>
+        <EmptyTitle className="text-[14px] font-medium tracking-normal text-ink-mid">
+          {title}
+        </EmptyTitle>
+        {description && (
+          <EmptyDescription className="max-w-md text-[13px] leading-5">
+            {description}
+          </EmptyDescription>
+        )}
+      </EmptyHeader>
+      {action && <EmptyContent className="gap-0">{action}</EmptyContent>}
+    </Empty>
   );
 }
 
@@ -44,22 +61,27 @@ export function ListError({
   className?: string;
 }) {
   return (
-    <div
+    <Alert
+      variant="destructive"
       className={cn(
-        'flex flex-col items-center gap-3 rounded-[8px] border border-danger-border bg-danger-soft px-6 py-12',
+        'flex flex-col items-center gap-3 rounded-[8px] border-danger-border bg-danger-soft px-6 py-12 text-center',
         className,
       )}
     >
-      <AlertTriangle className="size-5 text-destructive" aria-hidden />
-      <p className="text-[14px] font-medium text-foreground">加载失败</p>
-      <p className="max-w-md text-[13px] leading-5 text-ink-faint">{error}</p>
+      <AlertTriangle aria-hidden />
+      <AlertTitle className="col-auto min-h-0 text-[14px] text-foreground">加载失败</AlertTitle>
+      <AlertDescription className="col-auto max-w-md text-[13px] leading-5 text-ink-faint">
+        {error}
+      </AlertDescription>
       {onRetry && (
-        <Button variant="secondary" size="sm" onClick={onRetry}>
-          <RotateCcw className="size-4" />
-          重试
-        </Button>
+        <div className="mt-1">
+          <Button variant="secondary" size="sm" onClick={onRetry}>
+            <RotateCcw data-icon="inline-start" aria-hidden />
+            重试
+          </Button>
+        </div>
       )}
-    </div>
+    </Alert>
   );
 }
 
@@ -76,21 +98,29 @@ export function StaleError({
   className?: string;
 }) {
   return (
-    <div
+    <Alert
       role="status"
+      aria-live="polite"
       className={cn(
-        'mb-4 flex items-start gap-2 rounded-[8px] border border-warn-border bg-warn-soft px-3 py-2.5 text-[13px] text-warn-text',
+        'mb-4 rounded-[8px] border-warn-border bg-warn-soft px-3 py-2.5 text-[13px] text-warn-text',
         className,
       )}
     >
-      <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
-      <div className="min-w-0 flex-1">
-        <strong className="font-medium">刷新失败，下面是上一次成功获取的数据</strong>
-        <div className="mt-0.5 opacity-80">{error}</div>
-      </div>
-      <Button variant="ghost" size="sm" onClick={onRetry} className="shrink-0 text-warn-text">
-        重试
-      </Button>
-    </div>
+      <AlertTriangle aria-hidden />
+      <AlertTitle className="text-[13px] text-warn-text">
+        刷新失败，下面是上一次成功获取的数据
+      </AlertTitle>
+      <AlertDescription className="text-[13px] text-warn-text/80">
+        {error}
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={onRetry}
+          className="ml-2 h-7 px-2 text-warn-text hover:bg-warn-soft hover:text-warn-text"
+        >
+          重试
+        </Button>
+      </AlertDescription>
+    </Alert>
   );
 }

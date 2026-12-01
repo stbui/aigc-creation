@@ -7,7 +7,7 @@
 import { Link, useLocation } from 'react-router-dom';
 import { AlertTriangle, ArrowRight, CheckCircle2, ChevronDown, LoaderCircle } from 'lucide-react';
 import { cn } from '../../lib/cn';
-import { RadarBadge } from './Badge';
+import { Badge } from '../ui/badge';
 import type {
   AdminWorkbenchGroup,
   AdminWorkbenchItem,
@@ -127,7 +127,9 @@ export function WorkQueue({
                 className="flex cursor-pointer flex-wrap items-center gap-2 border-b border-border-row px-5 py-3 outline-none transition-colors hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden"
                 aria-label={`${group.label}，${group.count} 项，点击${compact ? '展开' : '收起'}明细`}
               >
-                <RadarBadge className={style.badge}>{style.label}</RadarBadge>
+                <Badge variant="outline" className={cn('border-transparent', style.badge)}>
+                  {style.label}
+                </Badge>
                 <h3 className="text-[13px] font-semibold text-foreground">{group.label}</h3>
                 <span className="text-[14px] font-semibold tabular-nums text-foreground">
                   {group.count}

@@ -21,6 +21,12 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '../ui/tooltip';
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from '../ui/field';
 
 export type Tone = 'neutral' | 'brand' | 'success' | 'warn' | 'danger';
 
@@ -55,15 +61,15 @@ export function FormField({
     controlId,
   );
   return (
-    <div
+    <Field
       className={cn('flex flex-col gap-1.5', className)}
       data-invalid={error ? true : undefined}
       data-required={required || undefined}
     >
       <div className="flex items-center gap-1">
-        <label htmlFor={controlId} className="text-[13px] font-medium text-ink-mid">
+        <FieldLabel htmlFor={controlId} className="text-[13px] font-medium text-ink-mid">
           {label}
-        </label>
+        </FieldLabel>
         {required && (
           <span className="text-destructive" aria-hidden>
             *
@@ -72,19 +78,18 @@ export function FormField({
       </div>
       {control}
       {error ? (
-        <p
+        <FieldError
           id={errorId}
-          className="min-w-0 break-words text-[13px] leading-5 text-destructive [overflow-wrap:anywhere]"
-          role="alert"
+          className="min-w-0 break-words text-[13px] leading-5 [overflow-wrap:anywhere]"
         >
           {error}
-        </p>
+        </FieldError>
       ) : hint ? (
-        <p className="min-w-0 break-words text-[13px] leading-5 text-muted-foreground [overflow-wrap:anywhere]">
+        <FieldDescription className="min-w-0 break-words text-[13px] leading-5 [overflow-wrap:anywhere]">
           {hint}
-        </p>
+        </FieldDescription>
       ) : null}
-    </div>
+    </Field>
   );
 }
 
