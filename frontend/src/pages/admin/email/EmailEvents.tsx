@@ -68,7 +68,7 @@ export function EmailEvents({
           return (
             <section
               key={group.title}
-              className="overflow-hidden rounded-lg border border-border bg-background"
+              className="overflow-hidden rounded-lg border border-border bg-card"
               aria-labelledby={`email-event-${group.title}`}
             >
               <div className="flex items-start gap-3 border-b border-border-row bg-surface-hover px-4 py-3">
@@ -98,7 +98,7 @@ export function EmailEvents({
                   const eventEnabled = Boolean(valueFor(key));
                   return (
                     <div key={key} className="flex items-start gap-3 py-3 first:pt-3 last:pb-3">
-                      <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+                      <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md bg-surface-muted text-muted-foreground">
                         <Icon className="size-3.5" aria-hidden />
                       </span>
                       <div className="min-w-0 flex-1">

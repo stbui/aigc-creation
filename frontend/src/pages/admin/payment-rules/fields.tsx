@@ -46,7 +46,7 @@ function PercentField({
 }) {
   const percent = Number(value) / 100;
   return (
-    <InputGroup className="h-9 bg-background">
+    <InputGroup className="h-9 bg-card">
       <InputGroupInput
         type="number"
         min={0}
@@ -123,7 +123,7 @@ function HelpImageField({
           {copy?.hint ?? item.description}
         </FieldDescription>
       </FieldContent>
-      <div className="flex min-h-24 items-center justify-center overflow-hidden rounded-md bg-background">
+      <div className="flex min-h-24 items-center justify-center overflow-hidden rounded-md bg-surface-muted">
         {previewUrl ? (
           <img
             src={previewUrl}

@@ -33,7 +33,7 @@ export function RowMenu({ items, label = '更多' }: { items: RowMenuItem[]; lab
           title={label}
           className="rounded-lg text-muted-foreground hover:bg-surface-muted hover:text-foreground"
         >
-          <MoreHorizontal className="size-4" aria-hidden />
+          <MoreHorizontal aria-hidden />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent

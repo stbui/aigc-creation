@@ -367,7 +367,7 @@ export function ShowView({
                           alt=""
                         />
                       ) : (
-                        <div className="size-9 shrink-0 rounded-md border border-dashed border-border bg-muted" />
+                        <div className="size-9 shrink-0 rounded-md border border-dashed border-border bg-surface-muted" />
                       )}
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[13px] font-medium text-foreground">

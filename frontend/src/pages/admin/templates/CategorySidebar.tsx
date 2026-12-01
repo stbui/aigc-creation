@@ -60,7 +60,7 @@ export function CategorySidebar({
           size="sm"
           onClick={onSelectAll}
           className={`h-auto w-full justify-between rounded-md px-2 py-2 text-left ${
-            !categoryId ? 'bg-muted' : 'hover:bg-surface-hover'
+            !categoryId ? 'bg-surface-muted' : 'hover:bg-surface-hover'
           }`}
         >
           <span className="text-[13px] font-semibold text-foreground">全部模板</span>
@@ -79,7 +79,7 @@ export function CategorySidebar({
             <div key={category.id} className="mb-1">
               <div
                 className={`group flex items-center gap-1 rounded-md px-2 py-2 transition-colors ${
-                  active ? 'bg-muted' : 'hover:bg-surface-hover'
+                  active ? 'bg-surface-muted' : 'hover:bg-surface-hover'
                 }`}
               >
                 <Button
@@ -94,7 +94,7 @@ export function CategorySidebar({
                       {category.name}
                     </strong>
                     {!category.enabled && (
-                      <span className="shrink-0 rounded bg-muted px-1 text-[12px] text-muted-foreground">
+                      <span className="shrink-0 rounded bg-surface-muted px-1 text-[12px] text-muted-foreground">
                         停用
                       </span>
                     )}
@@ -135,7 +135,7 @@ export function CategorySidebar({
                     <div
                       key={group.id}
                       className={`group flex items-center gap-1 rounded-md px-2 py-1.5 transition-colors ${
-                        groupId === group.id ? 'bg-muted' : 'hover:bg-surface-hover'
+                        groupId === group.id ? 'bg-surface-muted' : 'hover:bg-surface-hover'
                       }`}
                     >
                       <Button

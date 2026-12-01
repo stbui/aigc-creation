@@ -13,7 +13,7 @@ export function SettingsSecuritySection() {
         <div>
           <p className="text-[13px] font-semibold text-foreground">登录令牌有效期</p>
           <p className="mt-1 text-[12px] leading-5 text-muted-foreground">
-            由启动环境变量 <code className="rounded bg-muted px-1 py-0.5">JWT_TTL</code> 控制，修改后需重启全部后端实例，新签发的令牌才用新有效期。
+            由启动环境变量 <code className="rounded bg-surface-muted px-1 py-0.5">JWT_TTL</code> 控制，修改后需重启全部后端实例，新签发的令牌才用新有效期。
           </p>
         </div>
         <div>

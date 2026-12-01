@@ -94,7 +94,6 @@ export function TrendBarChart({
               borderRadius: 'var(--radius-control)',
               fontSize: 12,
               padding: '6px 10px',
-              boxShadow: 'var(--shadow-card)',
             }}
             labelStyle={{ color: 'var(--text-body)', marginBottom: 2 }}
             itemStyle={{ color: 'var(--text-strong)' }}

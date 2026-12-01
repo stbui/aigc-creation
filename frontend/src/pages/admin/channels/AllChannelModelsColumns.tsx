@@ -180,7 +180,7 @@ export function useAllChannelModelsColumns({
               variant="ghost"
               size="xs"
               className={
-                row.enabled ? 'text-danger-text hover:text-danger-text' : 'hover:bg-muted'
+                row.enabled ? 'text-danger-text hover:text-danger-text' : 'hover:bg-surface-hover'
               }
               icon={Power}
               disabled={!writable || togglingId !== null}

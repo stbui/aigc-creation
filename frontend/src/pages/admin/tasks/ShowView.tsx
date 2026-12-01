@@ -193,7 +193,7 @@ export function ShowView({
               >
                 {d.capabilityName}
               </h2>
-              <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[12px] text-muted-foreground">
+              <code className="rounded bg-surface-muted px-1.5 py-0.5 font-mono text-[12px] text-muted-foreground">
                 {d.capability}
               </code>
               <code

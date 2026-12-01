@@ -282,7 +282,7 @@ export function EmailTemplatesPanel({ canManage }: { canManage: boolean }) {
               <ToneBadge tone="neutral">{editingMeta.code}</ToneBadge>
               <span className="text-[12px] text-muted-foreground">
                 变量格式：
-                <code className="ml-1 rounded bg-background px-1.5 py-0.5 font-mono text-foreground">
+                <code className="ml-1 rounded bg-surface-muted px-1.5 py-0.5 font-mono text-foreground">
                   {templatePlaceholder(editingMeta, editingMeta.variables[0]?.key ?? 'value')}
                 </code>
               </span>

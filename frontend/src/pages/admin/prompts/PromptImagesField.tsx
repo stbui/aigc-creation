@@ -303,7 +303,7 @@ function AssetPickerDialog({
         <div className="flex items-center gap-2">
           <input
             type="text"
-            className="h-8 w-64 rounded-md border border-border bg-background px-2.5 text-[13px] text-foreground outline-none focus-visible:border-ring"
+            className="h-8 w-64 rounded-md border border-border bg-card px-2.5 text-[13px] text-foreground outline-none focus-visible:border-ring"
             placeholder="素材 ID / 能力"
             aria-label="按素材 ID 或能力搜索"
             value={keyword}

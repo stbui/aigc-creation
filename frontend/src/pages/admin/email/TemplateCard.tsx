@@ -54,7 +54,7 @@ export function TemplateCard({
           <span
             className={cn(
               'flex size-9 shrink-0 items-center justify-center rounded-lg',
-              item?.enabled ? 'bg-surface-muted text-foreground' : 'bg-muted text-muted-foreground',
+              item?.enabled ? 'bg-surface-muted text-foreground' : 'bg-surface-muted text-muted-foreground',
             )}
           >
             <Icon className="size-4" aria-hidden />
@@ -88,7 +88,7 @@ export function TemplateCard({
           {meta.variables.map((variable) => (
             <code
               key={variable.key}
-              className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground"
+              className="rounded bg-surface-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground"
               title={variable.label}
             >
               {templatePlaceholder(meta, variable.key)}

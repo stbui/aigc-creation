@@ -58,7 +58,7 @@ function ProviderIcon({ icon }: { icon: string }) {
       aria-hidden
       className={cn(
         'inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-border text-[13px] font-semibold',
-        PROVIDER_ACCENTS[icon] ?? 'bg-muted text-muted-foreground',
+        PROVIDER_ACCENTS[icon] ?? 'bg-surface-muted text-muted-foreground',
       )}
     >
       {PROVIDER_GLYPHS[icon] ?? '沙'}

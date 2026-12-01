@@ -43,7 +43,7 @@ export function useTaskTableColumns({
                 loading="lazy"
               />
             ) : (
-              <div className="size-7 shrink-0 rounded border border-dashed border-border bg-muted" />
+              <div className="size-7 shrink-0 rounded border border-dashed border-border bg-surface-muted" />
             )}
             <code className="truncate font-mono text-[12px] text-muted-foreground">
               {shortId(row.id)}

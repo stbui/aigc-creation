@@ -95,7 +95,7 @@ export function ChannelModelHealthCell({
               key={index}
               className={
                 sample === null
-                  ? 'h-1.5 w-2 rounded-[2px] bg-muted'
+                  ? 'h-1.5 w-2 rounded-[2px] bg-surface-muted'
                   : sample.status === 'success'
                     ? 'h-1.5 w-2 rounded-[2px] bg-success-text'
                     : 'h-1.5 w-2 rounded-[2px] bg-danger-text'

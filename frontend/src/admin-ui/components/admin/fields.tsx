@@ -73,7 +73,7 @@ export function FilePicker({
         className={compact ? 'text-muted-foreground hover:text-foreground' : undefined}
         onClick={() => inputRef.current?.click()}
       >
-        <Paperclip className="size-4" aria-hidden />
+        <Paperclip aria-hidden />
         {!compact && label}
       </Button>
       {!compact && file ? (
@@ -122,7 +122,7 @@ export function ColorField({
         disabled={disabled}
         aria-label={ariaLabel ?? '选择颜色'}
         onChange={(event) => onChange(event.target.value)}
-        className="h-9 w-10 shrink-0 cursor-pointer rounded-md border border-input bg-background p-0.5 disabled:cursor-not-allowed disabled:opacity-60"
+        className="h-9 w-10 shrink-0 cursor-pointer rounded-md border border-border bg-card p-0.5 disabled:cursor-not-allowed disabled:opacity-60"
       />
       <Input
         type="text"
@@ -132,7 +132,7 @@ export function ColorField({
         aria-label={ariaLabel ? `${ariaLabel} 十六进制值` : '颜色十六进制值'}
         placeholder="#rrggbb"
         onChange={(event) => onChange(event.target.value)}
-        className="h-9 w-28 bg-background px-2.5 text-sm disabled:bg-muted"
+        className="h-9 w-28 bg-card px-2.5 text-sm disabled:bg-surface-muted"
       />
     </div>
   );
@@ -174,7 +174,7 @@ export function SuggestField({
         disabled={disabled}
         aria-label={ariaLabel ?? placeholder}
         onChange={(event) => onChange(event.target.value)}
-        className={cn('h-9 bg-background text-sm disabled:bg-muted', className)}
+        className={cn('h-9 bg-card text-sm disabled:bg-surface-muted', className)}
       />
       <datalist id={listId}>
         {suggestions.map((item) => (

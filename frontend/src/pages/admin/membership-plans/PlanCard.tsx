@@ -224,7 +224,7 @@ export function PlanCard({
                     'max-w-full truncate rounded-md px-2 py-1 text-xs',
                     active
                       ? 'bg-accent text-accent-foreground'
-                      : 'bg-muted text-muted-foreground',
+                      : 'bg-surface-muted text-muted-foreground',
                   )}
                   title={label}
                 >

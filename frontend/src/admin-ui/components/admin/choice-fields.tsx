@@ -154,7 +154,7 @@ export function SegmentedTabs({
           <TabsTrigger
             key={option.value}
             value={option.value}
-            className="h-7 rounded-[6px] px-3 text-[13px] font-medium data-[state=active]:bg-primary data-[state=active]:text-white"
+            className="h-7 rounded-[6px] px-3 text-[13px] font-medium data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
           >
             {option.label}
           </TabsTrigger>
@@ -194,7 +194,7 @@ export function SegmentedGroup({
           className={cn(
             'h-7 rounded-[6px] px-3 text-[13px] font-medium text-ink-soft transition-colors',
             'hover:bg-surface-muted hover:text-foreground',
-            'data-[state=on]:bg-primary data-[state=on]:text-white',
+            'data-[state=on]:bg-primary data-[state=on]:text-primary-foreground',
           )}
         >
           {option.label}

@@ -201,7 +201,7 @@ export function ProductCard({
                   'shrink-0 rounded-sm border px-1.5 py-0.5 text-xs tabular-nums',
                   active
                     ? 'border-warn-border bg-warn-soft text-warn-text'
-                    : 'border-border bg-muted text-muted-foreground',
+                    : 'border-border bg-surface-muted text-muted-foreground',
                 )}
               >
                 省 {symbol}{moneyText(savingsCents)}
@@ -264,7 +264,7 @@ export function ProductCard({
           <span
             className={cn(
               'flex size-6 shrink-0 items-center justify-center rounded-md',
-              active ? 'bg-surface-muted text-foreground' : 'bg-muted text-muted-foreground',
+              active ? 'bg-surface-muted text-foreground' : 'bg-surface-muted text-muted-foreground',
             )}
           >
             <CalendarDays className="size-3.5" strokeWidth={1.7} aria-hidden />

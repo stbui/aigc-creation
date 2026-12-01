@@ -39,20 +39,20 @@ export function ChannelSelector({
               'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground disabled:cursor-not-allowed disabled:opacity-60',
               selected
                 ? 'border-border-strong bg-accent/60'
-                : 'border-border bg-background hover:border-border-strong hover:bg-surface-hover',
+                : 'border-border bg-card hover:border-border-strong hover:bg-surface-hover',
             ].join(' ')}
           >
             <span className="flex w-full items-center justify-between gap-2">
               <span
                 className={[
                   'flex size-8 items-center justify-center rounded-lg',
-                  selected ? 'bg-primary text-white' : 'bg-muted text-muted-foreground',
+                  selected ? 'bg-primary text-primary-foreground' : 'bg-surface-muted text-muted-foreground',
                 ].join(' ')}
               >
                 <Icon className="size-4" aria-hidden />
               </span>
               {selected ? (
-                <span className="flex size-5 items-center justify-center rounded-full bg-primary text-white">
+                <span className="flex size-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
                   <Check className="size-3" aria-hidden />
                 </span>
               ) : (

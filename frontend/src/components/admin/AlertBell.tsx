@@ -35,11 +35,11 @@ export function AdminAlertBell({ onNavigate }: { onNavigate: (to: string) => voi
           title={pending > 0 ? `${pending} 项待处理` : '告警中心'}
           className="relative rounded-md text-ink-600 hover:bg-sidebar-accent hover:text-foreground"
         >
-          <Bell className="size-[18px]" aria-hidden />
+          <Bell aria-hidden />
           {pending > 0 && (
             <span
               data-testid="admin-alert-badge"
-              className="absolute -right-0.5 -top-0.5 flex min-w-4 items-center justify-center rounded-full bg-danger-text px-1 text-xs font-semibold leading-4 text-white"
+              className="absolute -right-0.5 -top-0.5 flex min-w-4 items-center justify-center rounded-full bg-danger-text px-1 text-xs font-semibold leading-4 text-primary-foreground"
             >
               {pending > 99 ? '99+' : pending}
             </span>
@@ -109,7 +109,7 @@ export function AdminAlertBell({ onNavigate }: { onNavigate: (to: string) => voi
                       'mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full',
                       item.severity === 'critical' && 'bg-danger-soft text-danger-text',
                       item.severity === 'warning' && 'bg-warn-soft text-warn-text',
-                      item.severity === 'info' && 'bg-muted text-muted-foreground',
+                      item.severity === 'info' && 'bg-surface-muted text-muted-foreground',
                     )}
                   >
                     <Icon className="size-4" aria-hidden />

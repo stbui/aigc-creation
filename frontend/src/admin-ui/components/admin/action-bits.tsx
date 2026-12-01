@@ -165,7 +165,7 @@ export function HelpTip({ tip, children }: { tip: ReactNode; children: ReactNode
         </TooltipTrigger>
         <TooltipContent
           sideOffset={6}
-          className="admin-portal admin-scope max-w-[340px] rounded-[8px] border border-border bg-primary px-3 py-2 text-[12px] leading-relaxed text-white [&_svg]:bg-primary [&_svg]:fill-foreground"
+          className="admin-portal admin-scope max-w-[340px] rounded-[8px] border border-border bg-primary px-3 py-2 text-[12px] leading-relaxed text-primary-foreground [&_svg]:bg-primary [&_svg]:fill-primary"
         >
           {tip}
         </TooltipContent>

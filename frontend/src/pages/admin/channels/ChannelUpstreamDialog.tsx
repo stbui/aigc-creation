@@ -376,7 +376,7 @@ export function ChannelUpstreamDialog({
                     )
                   }
                   ariaLabel={`选择供应商商品 ${item.id}`}
-                  className="w-full rounded-lg px-2 py-1.5 hover:bg-muted"
+                  className="w-full rounded-lg px-2 py-1.5 hover:bg-surface-hover"
                   label={
                     <span className="flex min-w-0 flex-1 items-center gap-2">
                       <span className="min-w-0 flex-1 truncate font-mono text-[12px] text-foreground">

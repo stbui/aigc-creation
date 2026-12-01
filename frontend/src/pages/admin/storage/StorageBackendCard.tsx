@@ -18,7 +18,7 @@ function StorageBackendSetup({ meta }: { meta: (typeof META)[StorageBackendId] }
           <div className="mt-2 text-[12px] text-muted-foreground">① 安装 SDK（部署期一次）</div>
           <code
             data-testid="admin-storage-sdk"
-            className="mt-1 block break-all rounded-sm border border-border bg-muted px-1.5 py-1 font-mono text-[12px] leading-4 text-foreground"
+            className="mt-1 block break-all rounded-sm border border-border bg-surface-muted px-1.5 py-1 font-mono text-[12px] leading-4 text-foreground"
           >
             {meta.sdk}
           </code>

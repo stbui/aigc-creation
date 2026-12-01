@@ -150,7 +150,7 @@ export function SkeletonPanel({
     <Card
       style={narrow ? { maxWidth: 760 } : undefined}
       className={cn(
-        'mb-4 gap-0 overflow-hidden rounded-lg border-border bg-card py-0 shadow-card',
+        'mb-4 gap-0 overflow-hidden rounded-lg border-border bg-card py-0',
         className,
       )}
     >
@@ -196,7 +196,7 @@ export function SkeletonStats({ count = 4, className }: { count?: number; classN
       {Array.from({ length: count }).map((_, index) => (
         <Card
           key={index}
-          className="min-h-[92px] w-full justify-center gap-0 rounded-lg border-border bg-card px-4 py-3 shadow-card"
+          className="min-h-[92px] w-full justify-center gap-0 rounded-lg border-border bg-card px-4 py-3"
         >
           <SkeletonBar className="h-3 w-16" />
           <SkeletonBar className="mt-2 h-6 w-20" />
@@ -258,7 +258,7 @@ export function SkeletonCards({
       {Array.from({ length: count }).map((_, index) => (
         <Card
           key={index}
-          className="gap-0 rounded-lg border-border bg-card p-4 shadow-card"
+          className="gap-0 rounded-lg border-border bg-card p-4"
         >
           <SkeletonBar className="h-4 w-24" />
           <SkeletonBar className="mt-3 h-3 w-full" />

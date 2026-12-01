@@ -282,7 +282,7 @@ export function Segmented({
           <ToggleGroupItem
             key={opt.value}
             value={opt.value}
-            className="h-7 rounded-[6px] px-3 py-1.5 text-[13px] font-medium text-ink-soft hover:bg-surface-muted hover:text-foreground data-[state=on]:bg-primary data-[state=on]:text-white data-[state=on]:hover:bg-primary/90 data-[state=on]:hover:text-white"
+            className="h-7 rounded-[6px] px-3 py-1.5 text-[13px] font-medium text-ink-soft hover:bg-surface-muted hover:text-foreground data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:hover:bg-primary/90 data-[state=on]:hover:text-primary-foreground"
           >
             {opt.label}
           </ToggleGroupItem>

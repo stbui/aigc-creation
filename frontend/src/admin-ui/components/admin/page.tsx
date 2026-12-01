@@ -53,7 +53,7 @@ export function AdminTabs({
           <TabsTrigger
             key={item.value}
             value={item.value}
-            className="h-7 rounded-[6px] px-3 text-[13px] font-medium text-ink-soft data-[state=active]:bg-primary data-[state=active]:text-white"
+            className="h-7 rounded-[6px] px-3 text-[13px] font-medium text-ink-soft data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
           >
             {item.label}
           </TabsTrigger>

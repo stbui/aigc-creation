@@ -260,7 +260,7 @@ export function Pagination({
             disabled={current <= 1}
             onClick={() => onChange(current - 1)}
           >
-            <ChevronLeft className="size-3.5" aria-hidden />
+            <ChevronLeft aria-hidden />
             {previousLabel}
           </Button>
         </PaginationItem>
@@ -297,7 +297,7 @@ export function Pagination({
             onClick={() => onChange(current + 1)}
           >
             {nextLabel}
-            <ChevronRight className="size-3.5" aria-hidden />
+            <ChevronRight aria-hidden />
           </Button>
         </PaginationItem>
       </PaginationContent>

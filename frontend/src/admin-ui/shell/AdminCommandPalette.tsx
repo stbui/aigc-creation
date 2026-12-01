@@ -76,10 +76,10 @@ export function AdminCommandPalette({
         onClick={() => setOpen(true)}
         className="h-9 bg-card px-2.5 text-[13px] text-muted-foreground shadow-none hover:bg-accent hover:text-foreground"
       >
-        <Search className="size-4 shrink-0" aria-hidden />
+        <Search aria-hidden />
         <span className="hidden lg:inline">搜索功能…</span>
         <kbd
-          className="ml-2 hidden rounded border border-border bg-muted px-1.5 py-0.5 text-[12px] leading-none lg:inline"
+          className="ml-2 hidden rounded border border-border bg-surface-muted px-1.5 py-0.5 text-[12px] leading-none lg:inline"
           style={{ fontFamily: 'system-ui, sans-serif' }}
         >
           {IS_MAC ? '⌘K' : 'Ctrl K'}

@@ -34,7 +34,7 @@ export function TaskTimeline({
                     ? 'border-danger-text bg-danger-soft text-danger-text'
                     : node.state === 'active'
                       ? 'border-border-strong bg-accent text-foreground'
-                      : 'border-border bg-muted text-muted-foreground',
+                      : 'border-border bg-surface-muted text-muted-foreground',
               )}
             >
               {node.state === 'done' ? (

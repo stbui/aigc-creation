@@ -121,7 +121,7 @@ function AttemptItem({ attempt }: { attempt: AdminTaskRouteAttempt }) {
               ? 'border-danger-text bg-danger-soft text-danger-text'
               : meta.tone === 'warn'
                 ? 'border-warn-border bg-warn-soft text-warn-text'
-                : 'border-border bg-muted text-muted-foreground',
+                : 'border-border bg-surface-muted text-muted-foreground',
         )}
         aria-hidden
       >

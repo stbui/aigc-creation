@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { buildAdminContextLink } from './utils';
 import {
   Notice,
+  SkeletonBody,
   StaleError,
   StatusTag,
   type TagTone,
@@ -265,8 +266,7 @@ function TaskBillingOrdersContent({ taskId }: { taskId: string }) {
       )}
       {loading && !data && (
         <div className="flex flex-col gap-2" aria-label="正在加载账单">
-          <div className="h-16 animate-pulse rounded-lg bg-muted" />
-          <div className="h-16 animate-pulse rounded-lg bg-muted" />
+          <SkeletonBody rows={2} />
         </div>
       )}
       {!loading && !error && orders.length === 0 && (

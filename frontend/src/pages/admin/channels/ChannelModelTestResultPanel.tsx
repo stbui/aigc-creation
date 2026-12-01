@@ -27,7 +27,7 @@ export function ChannelModelTestResultPanel({ testResult }: { testResult: Protoc
         ]}
       />
       {testResult.responsePreview && (
-        <pre className="mt-3 max-h-[200px] overflow-auto rounded-lg bg-muted p-3 font-mono text-[12px] text-muted-foreground">
+        <pre className="mt-3 max-h-[200px] overflow-auto rounded-lg bg-surface-muted p-3 font-mono text-[12px] text-muted-foreground">
           {testResult.responsePreview}
         </pre>
       )}

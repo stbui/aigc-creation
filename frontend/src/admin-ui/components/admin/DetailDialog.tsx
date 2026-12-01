@@ -36,7 +36,7 @@ function DetailBody<T>({
         <p className="text-[14px] font-medium text-foreground">详情加载失败</p>
         <p className="max-w-sm text-[12.5px] leading-5 text-ink-faint">{error}</p>
         <Button variant="secondary" size="sm" onClick={onRetry}>
-          <RotateCcw className="size-4" aria-hidden />
+          <RotateCcw aria-hidden />
           重试
         </Button>
       </div>

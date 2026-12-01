@@ -222,11 +222,11 @@ export function AdminDataTable<T>({
             >
               {column.title}
               {active === 'asc' ? (
-                <ArrowUp className="size-3" aria-hidden />
+                <ArrowUp aria-hidden />
               ) : active === 'desc' ? (
-                <ArrowDown className="size-3" aria-hidden />
+                <ArrowDown aria-hidden />
               ) : (
-                <ChevronsUpDown className="size-3 text-muted-foreground/60" aria-hidden />
+                <ChevronsUpDown className="text-muted-foreground/60" aria-hidden />
               )}
             </Button>
           );

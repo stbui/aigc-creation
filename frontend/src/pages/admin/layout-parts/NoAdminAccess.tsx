@@ -16,14 +16,14 @@ export function NoAdminAccess({ email }: { email: string | null }) {
 
   return (
     <div className="admin-root flex min-h-screen items-center justify-center bg-page p-6">
-      <div className="w-full max-w-[560px] rounded-lg border border-border bg-card p-8 shadow-card">
+      <div className="w-full max-w-[560px] rounded-lg border border-border bg-card p-8">
         <h1 className="mb-2 text-xl font-semibold text-foreground">需要后台权限</h1>
         <p className="mb-5 text-sm text-muted-foreground">
           当前账号 <strong className="text-foreground">{email ?? '(未登录)'}</strong>{' '}
           没有运营后台的访问权限。
         </p>
 
-        <div className="mb-4 rounded-lg bg-muted px-3.5 py-3 text-[13px] text-muted-foreground">
+        <div className="mb-4 rounded-lg bg-surface-muted px-3.5 py-3 text-[13px] text-muted-foreground">
           <strong className="mb-1.5 block text-[13px] text-foreground">可能原因</strong>
           <ul className="m-0 list-disc pl-[18px]">
             <li className="my-0.5">使用了 C 端账号登录 —— 普通注册用户默认没有后台角色</li>
@@ -31,7 +31,7 @@ export function NoAdminAccess({ email }: { email: string | null }) {
             <li className="my-0.5">账号已被禁用</li>
           </ul>
         </div>
-        <div className="mb-6 rounded-lg bg-muted px-3.5 py-3 text-[13px] text-muted-foreground">
+        <div className="mb-6 rounded-lg bg-surface-muted px-3.5 py-3 text-[13px] text-muted-foreground">
           <strong className="mb-1.5 block text-[13px] text-foreground">如何进入</strong>
           <ul className="m-0 list-disc pl-[18px]">
             <li className="my-0.5">

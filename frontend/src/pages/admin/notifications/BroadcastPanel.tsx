@@ -114,7 +114,7 @@ export function BroadcastPanel({
 
         {/* 预览按用户实际看到的顺序排：标题在上、正文在下、可点击时整条可点 */}
         {ready && (
-          <div className="rounded-lg border border-border bg-muted px-3 py-2.5 text-xs leading-5 text-muted-foreground">
+          <div className="rounded-lg border border-border bg-surface-muted px-3 py-2.5 text-xs leading-5 text-muted-foreground">
             <strong className="block text-foreground">{title}</strong>
             <p className="mt-1 whitespace-pre-wrap">{body}</p>
           </div>
