@@ -8,4 +8,4 @@
  * 工具函数走 `./utils`，hook 走 `./hooks`，类型走 `./types`。
  */
 
-export { ActionButton, AdminPage, ColorField, ConfirmDialog, EmptyState, FormField, ListError, Notice, NumberField, PageSkeleton, Panel, RangeField, RefreshButton, SaveBar, SkeletonPanel, StaleError, SuggestField, SwitchField, TextField, Toggle } from '~/admin-ui/components/admin';
+export { ActionButton, AdminPage, ColorField, ConfirmDialog, EmptyState, FormField, ListError, Notice, NumberField, PageSkeleton, Panel, RangeField, RefreshButton, SaveBar, SkeletonPanel, StaleError, SuggestField, SwitchField, TextField, Toggle } from '~/admin-ui/components/admin/internal';

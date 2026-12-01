@@ -16,4 +16,4 @@ export {
   StatCards,
   TextField,
   type AdminColumn,
-} from '~/admin-ui/components/admin';
+} from '~/admin-ui/components/admin/internal';

@@ -37,4 +37,4 @@ export {
   TextAreaField,
   TextField,
   ToneBadge,
-} from '~/admin-ui/components/admin';
+} from '~/admin-ui/components/admin/internal';

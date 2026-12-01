@@ -30,4 +30,4 @@ export {
   StaleError,
   type AdminColumn,
   type AppliedFilter,
-} from '~/admin-ui/components/admin';
+} from '~/admin-ui/components/admin/internal';

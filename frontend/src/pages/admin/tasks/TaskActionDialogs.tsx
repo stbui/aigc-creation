@@ -115,6 +115,7 @@ function ActionConfirm({
         </ul>
       }
       confirmText={confirmText}
+      danger={destructive}
       loading={loading}
       onCancel={onCancel}
       onConfirm={onConfirm}
@@ -153,6 +154,7 @@ function TaskDeleteDialog({
         </div>
       }
       confirmText="删除"
+      danger
       loading={loading}
       onCancel={onCancel}
       onConfirm={onConfirm}

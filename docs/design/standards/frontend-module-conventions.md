@@ -216,7 +216,7 @@ import type { AdminChannelView } from './types';           // 跨模块类型（
   `./types` 取**，不再直连 `src/types/*` —— 两套写法混用会出现同一类型两个来源。
 - **第三方库（lucide-react / react-router-dom）不经入口转出** —— 它们不是本项目的
   共享控件，直接引即可（`channels/` 与 `product-detail/` 一致）。项目 UI 控件统一从
-  `src/admin-ui/radar` 取件，不从模块入口再包一层。
+  `src/admin-ui/components/admin` 取件，不从模块入口再包一层。
 - 入口之间是单向的：`utils` → `constants`；`hooks` → `api` / `constants`；
   `constants` → `components`（只取选项类型）。`types` 只转出外部类型、不依赖任何
   入口，可被所有入口与业务文件引用。业务组件与 `page` 可以依赖全部入口；

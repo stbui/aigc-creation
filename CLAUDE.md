@@ -6,7 +6,7 @@
 
 1. 模型调用只有 `backend/src/model/**` 一条链路。
 2. 能力清单只在 `backend/src/capabilities/definitions/` 定义。
-3. 组件只有 shadcn 一套：后台页面从 `admin-ui/radar` 取件，C 端页面从 `src/ui` 取件。
+3. 组件只有 shadcn 一套：后台页面从 `admin-ui/components/admin` 取件，C 端页面从 `src/ui` 取件。
 
 指令优先级见根 `AGENTS.md` §0；本节只说明事实冲突时的取值顺序。
 
@@ -108,7 +108,7 @@ docs/               需求 / 产品 / 技术 / 测试 / 规划；入口见 docs/
 ### 3.4 后台与前端
 
 - 权限链为 `AdminGuard` → `PermissionGuard` → controller。前端 `AdminContext.can()` 只隐藏入口，安全边界必须在后端。
-- 后台页面只从 `admin-ui/radar` barrel 取件，不直连 `admin-ui/components/ui`；原子件仅供 radar 组合。
+- 后台页面只从 `admin-ui/components/admin` barrel 取件，不直连 `admin-ui/components/ui`；原子件仅供后台组合层使用。
 - 后台组件底座是 radix，官方 `new-york` 风格，组合使用 `asChild`。新增官方件用 `shadcn add`，完成后必须运行 `frontend/scripts/post-shadcn.mjs`。
 - 类名合并只走 `admin-ui/lib/cn.ts`；新增自定义工具类 token 后，按需补登 `cn` 的合并表。
 - 后台不做移动端与响应式设计。页面关键节点使用 `data-testid="admin-*"`，表单控件使用 `aria-label`；e2e 按 test id、label 与角色查询，不追 Tailwind 类名。
@@ -123,7 +123,7 @@ docs/               需求 / 产品 / 技术 / 测试 / 规划；入口见 docs/
 | 一次提交多张产出 | 能力定义中的 `outputPlan` | 拆任务、逐张账单、批次聚合与测试 |
 | 接入厂商 | `backend/plugins/<plugin>/manifest.json` | `verify-plugin-manifests`、`verify-protocol-runtime` |
 | 新增后台页面 | `permissions.ts` → controller 权限 → `adminNav.ts` → `pages/admin/<域>` → 路由 → `lib/api.ts` | 后端再次校验动作权限 |
-| 新增后台 UI 组件 | 查 `components/ui` → `shadcn add` → `post-shadcn.mjs` → 需要时落入 `radar/*` | 页面只从 radar 取件 |
+| 新增后台 UI 组件 | 查 `components/ui` → `shadcn add` → `post-shadcn.mjs` → 需要时落入 `components/admin/*` | 页面只从 `components/admin` 取件 |
 | 新增环境变量 | `ENV_SPECS`、`backend/.env.example`、三档 env | 影响库路径时同步 `scripts/db-url.js`；跑环境探针 |
 | 调整积分价 / 退款规则 | 能力售价 `CapabilityPricing`（初始值来自能力定义 `creditCost`）/ `common/setting-defs.ts` | 后台「能力与模型 → 售价」写入；退款规则走设置读取 |
 | 新增前端功能目录 | `pages/<域>/` 分层入口 | `docs/design/standards/frontend-module-conventions.md` 与模块导入测试 |

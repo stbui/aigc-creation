@@ -1,7 +1,7 @@
 /**
  * 用户管理模块的外部控件唯一入口（按 `docs/design/standards/frontend-module-conventions.md` §2）。
  *
- * 统一 re-export 本目录用到的外部 UI 控件（`~/admin-ui/components/admin`）、共享组件
+ * 统一 re-export 本目录用到的外部 UI 控件（`~/admin-ui/components/admin/internal`）、共享组件
  * （`~/components/admin`）及其配套类型。目录内文件一律从 `./components` 取控件，
  * 不直连 `~/admin-ui` / `~/components`；本模块自有业务组件仍由各文件直接 `./Xxx`
  * 引用，不在此聚合（避免循环引用）。
@@ -69,4 +69,4 @@ export {
   type AppliedFilter,
   Alert,
   AlertDescription,
-} from '~/admin-ui/components/admin';
+} from '~/admin-ui/components/admin/internal';

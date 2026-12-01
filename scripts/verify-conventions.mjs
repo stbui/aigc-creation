@@ -7,7 +7,7 @@
  *   2. C 端 StateError 不得把原始错误透给用户；
  *   3. 根 / backend / frontend / agent 版本号一致；
  *   4. CLAUDE.md §1「易腐化数量」表与代码实际数量一致；
- *   5. 后台页面只从 `admin-ui/radar` 取件，不直连原子件。
+ *   5. 后台页面只从 `admin-ui/components/admin` 取件，不直连原子件。
  *
  * 只做静态扫描，不需要起服务。退出码非零表示有违规。
  */
@@ -429,8 +429,8 @@ if (!claudeText) {
 
 // ── 5. 后台取件边界：页面不直连 admin-ui 原子件 ──────────────────────
 /*
- * CLAUDE.md:106「后台页面只从 `admin-ui/radar` barrel 取件，不直连
- * `admin-ui/components/ui`；原子件仅供 radar 组合」。这条此前只靠人守，
+ * CLAUDE.md「后台页面只从 `admin-ui/components/admin` barrel 取件，不直连
+ * `admin-ui/components/ui`；原子件仅供后台组合层使用」。这条此前只靠人守，
  * 2026-11-21 的审计（T-002）发现 `admin-ui/primitives/` 删除后仍有漂移风险，
  * 故落成机器校验。
  *
@@ -447,7 +447,7 @@ if (!claudeText) {
  * ## 为什么要剥注释
  *
  * 注释里合法地提到这些路径：`pages/admin/alerts/page.tsx` 的迁移说明写着
- * 「原 `~/admin-ui/primitives`、现 `~/admin-ui/radar`」，另有 5 个页面模块的
+ * 「原 `~/admin-ui/primitives`、现 `~/admin-ui/components/admin`」，另有 5 个页面模块的
  * 入口注释写着「本目录文件不从 `src/admin-ui/providers` 取」。不剥注释会
  * 当场误报。剥块注释与整行 `//`；行内 `//` 保守不剥（避免剥坏字符串里的
  * `//`，而 import 语句里不会出现）。
@@ -460,7 +460,7 @@ const ALLOWED_ADMIN_IMPORT_PREFIXES = [
   'admin-ui/providers/',
   'admin-ui/hooks/',
   'admin-ui/shell/',
-  'admin-ui/radar',
+  'admin-ui/components/admin',
   'admin-ui/lib/',
 ];
 /*
@@ -521,13 +521,24 @@ for (const tree of PAGE_ADMIN_TREES) {
     for (const { specifier, index } of importTargets(source)) {
       const target = resolveSpecifier(file, specifier);
       if (!target) continue;
+      if (
+        target === 'admin-ui/components/admin/internal' &&
+        !/(^|\/)(components\.tsx?)$/.test(file)
+      ) {
+        report(
+          file,
+          lineOf(source, index),
+          `后台页面越过目录组件入口引用内部出口：${specifier}；只有页面目录的 components.ts/tsx 可以组合原子件`,
+        );
+        continue;
+      }
       if (!FORBIDDEN_ADMIN_IMPORT.some((pattern) => pattern.test(target))) continue;
       if (ALLOWED_ADMIN_IMPORT_PREFIXES.some((prefix) => target.startsWith(prefix))) continue;
 
       report(
         file,
         lineOf(source, index),
-        `后台页面直连原子件：${specifier} → ${target}；请改从 ~/admin-ui/radar 取件`,
+        `后台页面直连原子件：${specifier} → ${target}；请改从 ~/admin-ui/components/admin 取件`,
       );
     }
   }

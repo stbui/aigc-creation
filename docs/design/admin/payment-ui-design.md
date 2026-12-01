@@ -62,7 +62,7 @@
 frontend/src/pages/admin/payments/
 ├── index.ts                        # 唯一出口：export { AdminPaymentsPage }
 ├── page.tsx                        # 页面壳：标题、三标签、URL 同步、刷新
-├── components.ts                   # 目录内控件唯一入口（re-export admin-ui/radar）
+├── components.ts                   # 目录内控件唯一入口（re-export admin-ui/components/admin）
 ├── constants.ts                    # 页签文案、渠道/状态/结果映射
 ├── types.ts                        # 支付域视图形状
 ├── api.ts                          # 接口唯一入口（providers / reconciliation / exceptions）
@@ -609,7 +609,7 @@ sendCsv(res, 'payment-orders', toCsv(PAYMENT_ORDER_CSV_COLUMNS, rows.slice(0, EX
 
 - 参考文件：`open-ai-canvas/web/src/pages/admin/payments/payments-page.tsx`。
 - 本仓库只复刻「收款设置 / 交易核对 / 异常处理」三块的信息架构与可操作项；充值商品与支付订单分别落在 `/admin/products`、`/admin/orders`，不在本页复刻。
-- 视觉使用 shadcn + `admin-ui/radar` 原语，不追求像素级一致。
+- 视觉使用 shadcn + `admin-ui/components/admin` 原语，不追求像素级一致。
 
 ### 5.2 有意偏差
 

@@ -6,14 +6,14 @@
  * 不做 `export *` 透传。
  *
  * 分组：
- *   - `../ui/`       —— shadcn 原子件，页面直接取件；
+ *   - `./internal.ts` —— 页面目录组合层的内部原子件出口，页面不直接取件；
  *   - `./`           —— 本目录复合组件（StatusTag / SelectField / Notice 等）；
  *   - `admin-ui/hooks/` —— 列表 / 单资源 / URL 同步 / 未保存拦截等数据逻辑；
  *   - `admin-ui/lib/`   —— 格式化 / 密度 / 类名合并；
  *   - `admin-ui/providers/` —— toast、二次确认、tooltip 上下文；
  *   - `shell/`       —— 外壳与全局搜索。
  *
- * 页面接入：业务页面统一从 `~/admin-ui/components/admin` 取件，并用 `RadarPage`
+ * 页面接入：业务页面统一从 `~/admin-ui/components/admin` 取件，并用 `AdminPageRoot`
  * 包裹内容区。唯一例外是外壳不可用时的 `AdminLoadError` / `AdminLoading` / `NoAdminAccess`。
  */
 export { cn } from '../../lib/cn';
@@ -48,75 +48,9 @@ export {
   formatNumber,
 } from '../../lib/format';
 
-/* ── shadcn 原子件转出 ── */
-export { Alert, AlertTitle, AlertDescription } from '../ui/alert';
-export {
-  Card,
-  CardHeader,
-  CardFooter,
-  CardTitle,
-  CardAction,
-  CardDescription,
-  CardContent,
-} from '../ui/card';
-export {
-  Empty,
-  EmptyHeader,
-  EmptyTitle,
-  EmptyDescription,
-  EmptyContent,
-  EmptyMedia,
-} from '../ui/empty';
-export { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
-export { Badge } from '../ui/badge';
-export { Button } from '../ui/button';
-export { Separator } from '../ui/separator';
-export { Spinner } from '../ui/spinner';
-/** ui 的占位条原子件。本目录的 `Skeleton` 是「N 行」组合件，两者名字已占，这里按用途转出。 */
-export { Skeleton as SkeletonBar } from '../ui/skeleton';
-export { Toggle } from '../ui/toggle';
-export {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '../ui/alert-dialog';
-export {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '../ui/dropdown-menu';
-export {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-  FieldLegend,
-  FieldSeparator,
-  FieldSet,
-  FieldTitle,
-} from '../ui/field';
-export {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-  InputGroupText,
-  InputGroupTextarea,
-} from '../ui/input-group';
-
 /* ── 页面骨架与内容块 ── */
 export {
-  RadarPage,
+  AdminPageRoot,
   PageHeader,
   Panel,
   StatCard,

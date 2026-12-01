@@ -12,7 +12,7 @@
 | 三种角色首屏与管理员视角切换 | 已实施 | `frontend/src/components/admin/WorkbenchContext.tsx`、`pages/admin/dashboard/AdminDashboardContent.tsx` |
 | 工单行内认领、回复模板、内部备注、转交、上一条/下一条 | 已实施 | `pages/admin/tickets/*`、`backend/src/tickets/tickets.service.ts` |
 | 上下文直达（工单 ↔ 订单、任务 ↔ 账单、告警 → 实体） | 已实施 | `frontend/src/lib/admin-context-link.ts`、各目标页 |
-| 保存视图（工单 / 任务 / 订单 / 生成账单 / 发票） | 已实施 | `frontend/src/lib/admin-saved-views.ts`、`admin-ui/radar/SavedViewBar.tsx`（经 `admin-ui/radar` 公开） |
+| 保存视图（工单 / 任务 / 订单 / 生成账单 / 发票） | 已实施 | `frontend/src/lib/admin-saved-views.ts`、`admin-ui/components/admin/SavedViewBar.tsx`（经 `admin-ui/components/admin` 公开） |
 | 命令面板（导航 / 新建 / 视图） | 已移除（2026-11 外壳重建） | 后端 `GET /admin/search` 保留；前端 `GlobalSearch.tsx` / `admin-commands.ts` 已删除，入口未挂载 |
 | 任务 `uncertain` 账单禁止重试 | 已实施（后端硬校验） | `backend/src/admin/tasks-admin.service.ts` |
 | 告警页实体展开 | 已实施 | `pages/admin/alerts/page.tsx` + `WorkQueue` |
@@ -69,7 +69,7 @@
 | 不做第二套列表 | 工作台每类只取前 5 条 + 总数，完整列表回到对应页面；搜索与列表的筛选口径不复制 |
 | 权限只在后端定 | 新端点沿用 `AdminIdentityOnly` + service 内按权限过滤；前端 `can()` 只决定展示 |
 | 不引入自定义角色 | 仍只有 `admin / operator / finance`，角色工作台不改变权限矩阵 |
-| 页面只从 Radar 取件 | 业务页面统一从 `admin-ui/radar` 导入；实现全部落在 `admin-ui/radar` 并由其 barrel 公开；页面不直连 `components/ui` |
+| 页面只从后台组件入口取件 | 业务页面统一从 `admin-ui/components/admin` 导入；实现全部落在 `admin-ui/components/admin` 并由其 barrel 公开；页面不直连 `components/ui` |
 
 ## 3. 角色工作台
 
@@ -244,7 +244,7 @@ interface AdminWorkGroup {
 **前端**
 
 - 外壳挂 `AdminWorkbenchProvider`，60 秒轮询，页面隐藏时暂停；铃铛、`/admin`、`/admin/alerts` 共用。
-- `WorkQueue` / `WorkQueueRow` 的事实源落在 `admin-ui/radar/workQueue.tsx`，经 `admin-ui/radar` 导出：统一「严重度色条 + 主标题 + 元信息 + 主操作」的行样式。
+- `WorkQueue` / `WorkQueueRow` 的事实源落在 `admin-ui/components/admin/workQueue.tsx`，经 `admin-ui/components/admin` 导出：统一「严重度色条 + 主标题 + 元信息 + 主操作」的行样式。
 - 首屏只渲染当前角色有权查看的组；空组不渲染，避免「0 条待办」的噪音。
 
 ### 4.2 上下文直达
@@ -479,12 +479,12 @@ interface AdminWorkGroup {
 | --- | --- | --- |
 | 工作台数据 | `frontend/src/components/admin/WorkbenchContext.tsx` | 60 秒轮询，首屏与告警页实体区块共享；铃铛继续读 `/admin/alerts` |
 | 角色首屏 | `frontend/src/pages/admin/dashboard/AdminDashboardContent.tsx` | 用 `roleView` 分支替代当前 `isFinance` 二元判断；复用现有 widgets |
-| 待办行 | `admin-ui/radar/workQueue.tsx`（`WorkQueue` + 内部 `WorkQueueRow`） | 统一严重度、元信息、主操作 |
-| 上下文条 | `admin-ui/radar/context-banner.tsx`，经 `admin-ui/radar` 公开 | 来源、目标、返回 |
-| 保存视图 | `admin-ui/radar/SavedViewBar.tsx` + `lib/admin-saved-views.ts`，经 `admin-ui/radar` 公开 | localStorage + 内置视图常量 |
+| 待办行 | `admin-ui/components/admin/workQueue.tsx`（`WorkQueue` + 内部 `WorkQueueRow`） | 统一严重度、元信息、主操作 |
+| 上下文条 | `admin-ui/components/admin/context-banner.tsx`，经 `admin-ui/components/admin` 公开 | 来源、目标、返回 |
+| 保存视图 | `admin-ui/components/admin/SavedViewBar.tsx` + `lib/admin-saved-views.ts`，经 `admin-ui/components/admin` 公开 | localStorage + 内置视图常量 |
 | 命令面板 | `admin-ui/shell/GlobalSearch.tsx` 扩展 + `lib/admin-commands.ts` | 不新建第二套搜索 |
 | 快捷键 | `admin-ui/shell/AdminShortcutsProvider.tsx` | 全局注册，输入框聚焦时禁用 |
-| 结果条 | 页面从 `admin-ui/radar` 取件；实现按视觉职责落在 `admin-ui/radar` | `?done=` 渲染，不自动消失（需人确认） |
+| 结果条 | 页面从 `admin-ui/components/admin` 取件；实现按视觉职责落在 `admin-ui/components/admin` | `?done=` 渲染，不自动消失（需人确认） |
 | 链接构造 | `lib/admin-context-link.ts` | `buildContextLink({ path, id, intent, from, returnTo })`，统一编码与白名单校验 |
 
 页面改动集中在 `pages/admin/{tickets,tasks,orders,payments,invoices,billing-orders,users,channels}/`，不新建路由。
@@ -599,11 +599,11 @@ interface AdminWorkGroup {
 | `frontend/src/lib/admin-commands.ts`（新） | 命令注册表（导航/新建/视图） |
 | `frontend/src/lib/admin-saved-views.ts`（新） | 内置视图 + localStorage 读写 |
 | `frontend/src/lib/admin-context-link.ts`（新） | `intent` / `returnTo` / `from` 构造与校验 |
-| `frontend/src/admin-ui/radar/workQueue.tsx` | 待办队列与行 |
-| `frontend/src/admin-ui/radar/context-banner.tsx` | 来源与返回，经 Radar barrel 公开 |
-| `frontend/src/admin-ui/radar/SavedViewBar.tsx` | 视图条，经 Radar barrel 公开 |
-| `frontend/src/admin-ui/radar/*` | 动作结果条；页面只从 Radar 取件，实现按视觉职责落点 |
-| `frontend/src/admin-ui/radar/index.ts` | 统一公开页面组件 |
+| `frontend/src/admin-ui/components/admin/workQueue.tsx` | 待办队列与行 |
+| `frontend/src/admin-ui/components/admin/context-banner.tsx` | 来源与返回，经后台组件 barrel 公开 |
+| `frontend/src/admin-ui/components/admin/SavedViewBar.tsx` | 视图条，经后台组件 barrel 公开 |
+| `frontend/src/admin-ui/components/admin/*` | 动作结果条；页面只从后台组件入口取件，实现按视觉职责落点 |
+| `frontend/src/admin-ui/components/admin/index.ts` | 统一公开页面组件 |
 | `frontend/src/pages/admin/tickets/*` | 行内认领、模板、内部备注、转交、下一条 |
 | `frontend/src/pages/admin/tickets/reply-templates.ts`（新） | P0 内置回复模板与变量替换；P1 改为后端模板表 |
 | `frontend/src/pages/admin/tasks/*` | `uncertain` 重试保护、同因聚合、动作条 |

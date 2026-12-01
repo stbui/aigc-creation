@@ -53,4 +53,4 @@ export {
   TextField,
   ToneBadge,
   type SelectFieldOption,
-} from '~/admin-ui/components/admin';
+} from '~/admin-ui/components/admin/internal';

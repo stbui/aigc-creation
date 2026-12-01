@@ -31,4 +31,4 @@ export {
   TextAreaField,
   TextField,
   Toggle,
-} from '~/admin-ui/components/admin';
+} from '~/admin-ui/components/admin/internal';

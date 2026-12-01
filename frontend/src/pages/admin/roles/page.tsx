@@ -7,8 +7,9 @@ import {
 } from './constants';
 import { useAdmin, useConfirm, useToast, useUnsavedGuard, useAdminResource } from './hooks';
 import { adminApi, adminRolesApi } from './api';
+import { Toggle } from './components';
 
-import { AdminPage, ActionButton, CheckboxField, EmptyState, ListError, PageSkeleton, Panel, RefreshButton, StaleError, Toggle, ToneBadge, cn } from '~/admin-ui/components/admin';
+import { AdminPage, ActionButton, CheckboxField, EmptyState, ListError, PageSkeleton, Panel, RefreshButton, StaleError, ToneBadge, cn } from '~/admin-ui/components/admin';
 
 /** 权限点 → 中文说明。未登记的权限点原样显示 id, 不静默消失 */
 

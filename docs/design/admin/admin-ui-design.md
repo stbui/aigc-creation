@@ -60,12 +60,12 @@
 
 ### 2.2 内容层：后台中性灰
 
-页面内容必须被 `RadarPage`（或自动使用它的 `AdminPage`）包裹。中性令牌在后台根 `.admin-root` 统一声明（外壳同样消费）；`RadarPage` 的 `.admin-scope` 标记内容区范围，供零阴影等规则命中。portal 到 body 的浮层不在 `.admin-root` 内，必须显式带 `admin-portal` 类，否则退回 `tokens.css` `:root` 的品牌紫。
+页面内容必须被 `AdminPageRoot`（或自动使用它的 `AdminPage`）包裹。中性令牌在后台根 `.admin-root` 统一声明（外壳同样消费）；`AdminPageRoot` 的 `.admin-scope` 标记内容区范围，供零阴影等规则命中。portal 到 body 的浮层不在 `.admin-root` 内，必须显式带 `admin-portal` 类，否则退回 `tokens.css` `:root` 的品牌紫。
 
 | 规则 | 要求 |
 | --- | --- |
 | 页面入口 | 只从 `~/admin-ui/components/admin` 导入业务组件、格式化函数与数据 Hook |
-| 页面容器 | `AdminPage` 自动包裹 `RadarPage`；自定义页面直接用 `RadarPage` |
+| 页面容器 | `AdminPage` 自动包裹 `AdminPageRoot`；自定义页面直接用 `AdminPageRoot` |
 | 品牌色 | 内容层品牌动作使用近黑 `#111318`，不是产品紫 `#5546d8` |
 | 禁止直连 | 不得从 `admin-ui/components/ui/*` 直接取品牌可见组件 |
 | 禁止新模式 | 不新增 `adm-*` 类，不在页面内重定义后台令牌 |
@@ -166,7 +166,7 @@
 `AdminPage` 的标准顺序：
 
 ```
-RadarPage
+AdminPageRoot
 └── PageHeader（标题 + 说明 + 主操作）
     ├── AdminTabs / SegmentedTabs（可选）
     ├── FilterBar（列表页）
@@ -175,7 +175,7 @@ RadarPage
     └── Pagination
 ```
 
-`RadarPage` 只提供 `.admin-scope` 作用域与最小高度；灰画布和 `26px / 18px` padding 由外壳 `AdminBoardLayout` 统一提供。外壳几何变更时，需同步 `frontend/src/admin-ui/components/admin/blocks.tsx:28` 与 `frontend/src/admin-ui/shell/AdminBoardLayout.tsx:293`。
+`AdminPageRoot` 只提供 `.admin-scope` 作用域与最小高度；灰画布和 `26px / 18px` padding 由外壳 `AdminBoardLayout` 统一提供。外壳几何变更时，需同步 `frontend/src/admin-ui/components/admin/blocks.tsx:28` 与 `frontend/src/admin-ui/shell/AdminBoardLayout.tsx:293`。
 
 ### 5.2 间距
 
@@ -422,7 +422,7 @@ RadarPage
 
 提交后台页面前逐项确认：
 
-- [ ] 页面从 `~/admin-ui/components/admin` 取件，并由 `AdminPage` 或 `RadarPage` 包裹。
+- [ ] 页面从 `~/admin-ui/components/admin` 取件，并由 `AdminPage` 或 `AdminPageRoot` 包裹。
 - [ ] 外壳与内容层都是后台中性灰，没有品牌紫；portal 浮层都带 `admin-portal`。
 - [ ] 面板为白底、1px 细线、8px 圆角、零阴影；抽屉是唯一有阴影的浮层。
 - [ ] 页面标题 22px，面板标题 13px，浮层标题 15px；没有低于 12px 的文字。

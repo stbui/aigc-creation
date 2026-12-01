@@ -1,4 +1,4 @@
-import { Button, formatMonthDayTime } from '../../admin-ui/components/admin';
+import { Button, formatMonthDayTime } from '../../admin-ui/components/admin/internal';
 import {
   AlertOctagon,
   AlertTriangle,

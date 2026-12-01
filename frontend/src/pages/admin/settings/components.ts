@@ -39,4 +39,4 @@ export {
   formatDuration,
   formatNumber,
   formatRelative,
-} from '~/admin-ui/components/admin';
+} from '~/admin-ui/components/admin/internal';

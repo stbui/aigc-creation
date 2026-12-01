@@ -13,7 +13,7 @@ export {
   ListError,
   PageHeader,
   Panel,
-  RadarPage,
+  AdminPageRoot,
   RefreshButton,
   Segmented,
   SkeletonBody,
@@ -21,4 +21,4 @@ export {
   StaleError,
   WorkQueue,
   WorkQueueSection,
-} from '~/admin-ui/components/admin';
+} from '~/admin-ui/components/admin/internal';

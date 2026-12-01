@@ -8,4 +8,4 @@
  * 工具函数走 `./utils`，hook 走 `./hooks`，类型走 `./types`。
  */
 
-export { ActionButton, AdminPage, type AppliedFilter, AppliedFilters, Card, CardFooter, ClearableField, ConfirmDialog, EmptyState, FilterActions, FilterBar, FormDrawer, FormField, ListError, Pagination, RefreshButton, SelectField, Separator, SkeletonCards, StaleError, StatCard, StatusTag, TextAreaField, TextField } from '~/admin-ui/components/admin';
+export { ActionButton, AdminPage, type AppliedFilter, AppliedFilters, Card, CardFooter, ClearableField, ConfirmDialog, EmptyState, FilterActions, FilterBar, FormDrawer, FormField, ListError, Pagination, RefreshButton, SelectField, Separator, SkeletonCards, StaleError, StatCard, StatusTag, TextAreaField, TextField } from '~/admin-ui/components/admin/internal';

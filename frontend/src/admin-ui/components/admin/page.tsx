@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { cn } from '../../lib/cn';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
-import { PageHeader, RadarPage } from './blocks';
+import { AdminPageRoot, PageHeader } from './blocks';
 
 export { TabsContent };
 
@@ -23,11 +23,11 @@ export function AdminPage({
   // 页面起手式的节奏由本组件持有：页头自带 pb-4，页签区与内容同为 16px ——
   // 三段等距，页面不必再自己调 margin。
   return (
-    <RadarPage className={className}>
+    <AdminPageRoot className={className}>
       <PageHeader title={title} description={description} actions={actions} />
       {tabs && <div className="mb-4">{tabs}</div>}
       {children}
-    </RadarPage>
+    </AdminPageRoot>
   );
 }
 

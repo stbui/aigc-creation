@@ -8,4 +8,4 @@
  * 工具函数走 `./utils`，hook 走 `./hooks`，类型走 `./types`。
  */
 
-export { ActionButton, type AdminColumn, AdminDataTable, AdminPage, ConfirmDialog, Descriptions, EmptyState, FilterActions, FilterBar, FormField, ListError, Notice, NumberField, PageSkeleton, Panel, RefreshButton, RowMenu, type RowMenuItem, SelectField, StaleError, StatCard, StatusTag } from '~/admin-ui/components/admin';
+export { ActionButton, type AdminColumn, AdminDataTable, AdminPage, ConfirmDialog, Descriptions, EmptyState, FilterActions, FilterBar, FormField, ListError, Notice, NumberField, PageSkeleton, Panel, RefreshButton, RowMenu, type RowMenuItem, SelectField, StaleError, StatCard, StatusTag } from '~/admin-ui/components/admin/internal';

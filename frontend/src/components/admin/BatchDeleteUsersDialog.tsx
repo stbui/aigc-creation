@@ -11,17 +11,13 @@ import { DeleteUsersConfirmDialog } from './DeleteUsersConfirmDialog';
  * ## 确认方式
  *
  * 按 `docs/admin-detailed-design.md` 0.6：写明影响量、不要求键入确认词、不要求
- * 填写业务原因。数量已在标题与按钮各出现一次，正文不再重复；账号清单只给前
- * 几个示例，完整名单放在 `title` 里供核查。服务端仍校验约定的 `confirm` 值，
- * 由调用方固定传入，防止绕过界面直接调接口。
+ * 填写业务原因。数量只出现在标题中，正文只保留影响范围；不在弹框展示具体账号
+ * 信息。服务端仍校验约定的 `confirm` 值，由调用方固定传入，防止绕过界面直接调接口。
  */
 
 /** 服务端约定的确认词（调用方固定传入）与批量删除单次上限 */
 export const BATCH_DELETE_CONFIRM = '删除';
 export const BATCH_DELETE_LIMIT = 20;
-
-/** 弹框里列出邮箱示例的个数；完整名单放进 title，避免弹框被名单撑爆 */
-const MAX_LISTED = 3;
 
 /**
  * 删除目标的最小形状。
@@ -45,13 +41,16 @@ export function BatchDeleteUsersDialog({
   onCancel,
   onConfirm,
   mode = 'soft',
+  showImpact = true,
 }: {
   targets: BatchDeleteTarget[];
-  /** 没有计数时展示的「将清除」说明 */
+  /** 没有计数时展示的影响范围说明 */
   clearedNote?: string;
   loading: boolean;
   onCancel: () => void;
   onConfirm: () => void;
+  /** 积分账本等场景不展示重复的影响范围 */
+  showImpact?: boolean;
   /**
    * `soft`：注销（匿名化，不可恢复但资金记录保留）。
    * `purge`：物理清除已注销账号；有资金记录的账号会被拒绝并原样保留。
@@ -72,57 +71,51 @@ export function BatchDeleteUsersDialog({
   );
 
   const overLimit = targets.length > BATCH_DELETE_LIMIT;
-  const listed = targets.slice(0, MAX_LISTED);
-  const rest = targets.length - listed.length;
-  const allEmails = targets.map((target) => target.email).join('、');
-
   return (
     <DeleteUsersConfirmDialog
       testId="admin-batch-delete-dialog"
-      title={purging ? `清除 ${targets.length} 个已注销账号` : `删除 ${targets.length} 个用户`}
+      title={
+        purging
+          ? `删除 ${targets.length} 个已注销账号`
+          : `注销 ${targets.length} 个账号`
+      }
       description={
         purging ? (
-          <p>将物理删除选中账号及其残量数据，不可恢复；存在订单、支付、退款、发票或积分流水的账号会被拒绝并原样保留。</p>
+          <p>删除后，账号无法恢复；账号及残留数据将被清除，含订单或流水的账号保留。</p>
         ) : (
-          <p>删除即注销：清空作品、任务、素材与积分批次，资金记录匿名保留。</p>
+          <p>注销后，账号无法恢复；关联作品、任务、素材和积分将被清除，资金记录保留。</p>
         )
       }
       confirmText={
         loading
           ? purging
-            ? '清除中…'
-            : '删除中…'
-          : '批量删除'
+            ? '删除中…'
+            : '注销中…'
+          : purging
+            ? '删除'
+            : '注销'
       }
       loading={loading}
       confirmDisabled={overLimit}
       onCancel={onCancel}
       onConfirm={onConfirm}
     >
-      <div className="flex flex-col gap-1.5">
-        <div>
-          <span className="font-medium text-destructive">将清除</span>
-          <span className="ml-2 text-muted-foreground tabular-nums">
-            {hasCounts
-              ? `项目 ${cleared.projects} · 任务 ${cleared.tasks} · 素材 ${cleared.assets}`
-              : (clearedNote ?? (purging ? '账号全部残量数据' : '作品、任务、素材与全部积分批次'))}
-          </span>
+      {(showImpact || overLimit) && (
+        <div className="flex flex-col gap-1.5">
+          {showImpact && (
+            <div className="text-muted-foreground tabular-nums">
+              {hasCounts
+                ? `项目 ${cleared.projects} · 任务 ${cleared.tasks} · 素材 ${cleared.assets}`
+                : (clearedNote ?? (purging ? '账号残留数据' : '作品、任务、素材、积分批次'))}
+            </div>
+          )}
+          {overLimit && (
+            <p className="text-destructive">
+              单次最多{purging ? '删除' : '注销'} {BATCH_DELETE_LIMIT} 个账号，请分批操作。
+            </p>
+          )}
         </div>
-        {purging ? (
-          <div className="text-muted-foreground">有资金记录的账号会逐条拒绝，不会被删除</div>
-        ) : (
-          <div className="text-muted-foreground">资金记录按法务要求匿名保留</div>
-        )}
-        <div className="truncate text-muted-foreground" title={allEmails}>
-          目标账号：{listed.map((target) => target.email).join('、')}
-          {rest > 0 && ` 等 ${targets.length} 个`}
-        </div>
-        {overLimit && (
-          <p className="text-destructive">
-            单次最多{purging ? '清除' : '删除'} {BATCH_DELETE_LIMIT} 个账号，请分批处理。
-          </p>
-        )}
-      </div>
+      )}
     </DeleteUsersConfirmDialog>
   );
 }

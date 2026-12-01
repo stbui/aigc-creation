@@ -1,6 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext';
-import { ActionButton, Button } from '~/admin-ui/components/admin';
+import { ActionButton } from '~/admin-ui/components/admin';
 
 /**
  * 无后台权限页。
@@ -50,9 +50,9 @@ export function NoAdminAccess({ email }: { email: string | null }) {
 
         <div className="flex gap-2">
           {/* 回工作台是纯导航：用链接语义，保留右键 / 新标签页 / 读屏角色 */}
-          <Button asChild variant="secondary" size="sm">
+          <ActionButton asChild variant="secondary" size="sm">
             <Link to="/workbench">返回工作台</Link>
-          </Button>
+          </ActionButton>
           <ActionButton
             variant="default"
             onClick={() => {

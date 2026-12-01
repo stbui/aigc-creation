@@ -9,7 +9,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '../ui/alert-dialog';
-import { Alert, AlertDescription } from '../ui/alert';
+import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 
 /**
  * 高危动作确认：组合 shadcn `AlertDialog` 与 `Alert` 原子件，不追加任何视觉覆盖。
@@ -23,6 +23,7 @@ export function ConfirmAlert({
   description,
   body,
   confirmText = '确认',
+  danger = false,
   loading = false,
   confirmDisabled = false,
   onCancel,
@@ -33,6 +34,7 @@ export function ConfirmAlert({
   description?: ReactNode;
   body?: ReactNode;
   confirmText?: string;
+  danger?: boolean;
   loading?: boolean;
   confirmDisabled?: boolean;
   onCancel: () => void;
@@ -47,7 +49,7 @@ export function ConfirmAlert({
     >
       <AlertDialogContent
         data-testid={testId}
-        className="max-h-[calc(100vh-2rem)] overflow-y-auto"
+        className="min-w-0 max-h-[calc(100vh-2rem)] overflow-y-auto rounded-xl border-border p-5 shadow-none"
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           // Radix 的 auto-focus 事件按原生 Event 类型化：currentTarget 可空、
@@ -57,26 +59,32 @@ export function ConfirmAlert({
             ?.focus();
         }}
       >
-        <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
+        <AlertDialogHeader className="min-w-0 w-full gap-2">
+          <AlertDialogTitle className="text-[15px] leading-5">{title}</AlertDialogTitle>
           {description && (
             <AlertDialogDescription asChild>
-              <div>{description}</div>
+              <div className="min-w-0 max-w-full break-words text-[12.5px] leading-5 [overflow-wrap:anywhere]">
+                {description}
+              </div>
             </AlertDialogDescription>
           )}
         </AlertDialogHeader>
 
         {body && (
-          <Alert>
-            <AlertDescription>{body}</AlertDescription>
+          <Alert className="min-w-0 max-w-full border-border-row bg-surface-hover px-3 py-2.5">
+            <AlertTitle className="text-[12.5px] leading-5 text-foreground">影响范围</AlertTitle>
+            <AlertDescription className="min-w-0 max-w-full break-words text-[13px] leading-5 [overflow-wrap:anywhere]">
+              {body}
+            </AlertDescription>
           </Alert>
         )}
 
-        <AlertDialogFooter>
+        <AlertDialogFooter className="min-w-0">
           <AlertDialogCancel data-confirm-cancel disabled={loading}>
             取消
           </AlertDialogCancel>
           <AlertDialogAction
+            variant={danger ? 'destructive' : 'default'}
             disabled={loading || confirmDisabled}
             onClick={(event) => {
               event.preventDefault();

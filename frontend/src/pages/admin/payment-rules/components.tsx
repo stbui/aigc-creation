@@ -16,7 +16,7 @@ import {
   StatCards,
   ToneBadge,
   formatDecimal,
-} from '~/admin-ui/components/admin';
+} from '~/admin-ui/components/admin/internal';
 import type { AdminSettingValue } from '../../../types/api';
 import {
   PAYMENT_CONFIG_HREF,
@@ -337,4 +337,4 @@ export {
   TextAreaField,
   TextField,
   ToneBadge,
-} from '~/admin-ui/components/admin';
+} from '~/admin-ui/components/admin/internal';

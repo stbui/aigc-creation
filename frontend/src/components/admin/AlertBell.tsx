@@ -8,7 +8,7 @@ import {
   DropdownMenuTrigger,
   Button,
   cn,
-} from '../../admin-ui/components/admin';
+} from '../../admin-ui/components/admin/internal';
 import { ALERT_SEVERITY_META } from './AlertCenter';
 import { useAdminAlerts } from '../../hooks';
 

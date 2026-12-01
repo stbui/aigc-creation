@@ -51,4 +51,4 @@ export {
   type AppliedFilter,
   type SelectFieldOption,
   type TagTone,
-} from '~/admin-ui/components/admin';
+} from '~/admin-ui/components/admin/internal';

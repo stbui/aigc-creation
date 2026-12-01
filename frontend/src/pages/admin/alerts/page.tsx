@@ -20,7 +20,7 @@ import {
   ListError,
   PageHeader,
   Panel,
-  RadarPage,
+  AdminPageRoot,
   RefreshButton,
   Segmented,
   StatCards,
@@ -113,7 +113,7 @@ export function AdminAlertsPage() {
   );
 
   return (
-    <RadarPage>
+    <AdminPageRoot>
       <PageHeader
         title="告警中心"
         description="聚合待处理工单、失败任务、对账差异、退款卡单、备份与发票状态。只列需要动作的事项，每 60 秒刷新一次。"
@@ -265,6 +265,6 @@ export function AdminAlertsPage() {
           不引入「已读」状态：事项被处理后自然消失，避免出现「点过就算解决」的假象。
         </p>
       </Panel>
-    </RadarPage>
+    </AdminPageRoot>
   );
 }

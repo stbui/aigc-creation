@@ -8,7 +8,7 @@
 
 - 本线拥有：`src/**`、`scripts/**`、`src/**/__tests__/**`
 - 本线不主动改：`tests/**`（E2E 归测试线）、`backend/**`、`test/**`
-- 组件边界：后台页面只从 `admin-ui/radar` 取件；C 端页面只从 `src/ui` 取件；原子件只在组件层内部使用
+- 组件边界：后台页面只从 `admin-ui/components/admin` 取件；C 端页面只从 `src/ui` 取件；原子件只在组件层内部使用
 - 数据边界：接口失败就展示失败态，不用本地假数据、占位图或 mock 成功兜底
 
 ## 2. 先读
@@ -27,7 +27,7 @@
 | `src/pages/admin/` | 后台页面；多文件目录按 8 入口分层 |
 | `src/pages/<域>/` | C 端功能目录：`index/page/components/api/hooks/utils/constants/style` |
 | `src/admin-ui/components/ui/` | 后台 shadcn 原子件；不承载业务 |
-| `src/admin-ui/radar/` | 后台组合层；页面从这里取表格、抽屉、表单、状态件 |
+| `src/admin-ui/components/admin/` | 后台组合层；页面从这里取表格、抽屉、表单、状态件 |
 | `src/ui/` | C 端组件层与 `primitives/` 语义组件 |
 | `src/components/`、`src/hooks/`、`src/lib/`、`src/context/` | 跨页共享组件、hook、纯函数、上下文 |
 | `src/styles/` | `tokens.css`、`base.css`、`tool-workspace.css`、`ui.css` 与域样式 |
@@ -67,7 +67,7 @@ npm run e2e:smoke      # 后台概览冒烟
 
 ## 6. 完成定义
 
-- 改动只落组件层与页面层，没有绕过 `radar` / `ui` 的直连。
+- 改动只落组件层与页面层，没有绕过 `components/admin` / `ui` 的直连。
 - 五态、空态文案、失败反馈、权限态与移动端无横向溢出都验过。
 - 新增或修改交互有同目录 Vitest；涉及页面链路时补 Playwright。
 - 文档与代码同批更新；设计与令牌变更同步 `docs/`。
@@ -89,7 +89,7 @@ npm run e2e:smoke      # 后台概览冒烟
 
 目标：<一句话>
 范围：只改 frontend/src/** 与 frontend/scripts/**；frontend/tests/** 归测试线；需要同步的 docs/ 同批更新。
-先做：确认接口契约、组件取件层（后台 admin-ui/radar、C 端 src/ui）、五态、令牌与验证命令；等我确认后再实施。
+先做：确认接口契约、组件取件层（后台 admin-ui/components/admin、C 端 src/ui）、五态、令牌与验证命令；等我确认后再实施。
 实现：按目录约定分层；补同目录 Vitest；失败态真实可见，不用假数据兜底。
 验证：npm run typecheck && npm test && npm run build:prod；涉及页面链路时跑 npm run e2e。
 禁止：直连原子件、裸 hex、小于 12px、修改 tests/**、为了让用例变绿而放宽断言。

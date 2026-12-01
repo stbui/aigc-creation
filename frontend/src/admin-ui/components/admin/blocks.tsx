@@ -27,7 +27,7 @@ import { Separator } from '../ui/separator';
  * 改一处必须同步另一处。现灰底由外壳同色提供，页面只保留中性作用域标记与
  * 最小高度，几何契约单一落在 AdminBoardLayout。
  */
-export function RadarPage({ className, children }: { className?: string; children: ReactNode }) {
+export function AdminPageRoot({ className, children }: { className?: string; children: ReactNode }) {
   return (
     <div className={cn('admin-scope min-h-full', className)}>
       {children}

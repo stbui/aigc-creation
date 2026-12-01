@@ -62,4 +62,4 @@ export {
   type AdminColumn,
   type SelectFieldOption,
   type StatCardItem,
-} from '~/admin-ui/components/admin';
+} from '~/admin-ui/components/admin/internal';

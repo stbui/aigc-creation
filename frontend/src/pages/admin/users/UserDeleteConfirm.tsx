@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { AlertTriangle, RotateCw } from 'lucide-react';
 import {
+  ActionButton,
+  Alert,
+  AlertDescription,
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -9,8 +12,8 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from '~/admin-ui/components/admin';
-import { ActionButton, Alert, AlertDescription, SkeletonBody } from './components';
+  SkeletonBody,
+} from './components';
 import { adminUsersApi } from './api';
 import type { AdminUserImpact, DeleteUserTarget } from './types';
 

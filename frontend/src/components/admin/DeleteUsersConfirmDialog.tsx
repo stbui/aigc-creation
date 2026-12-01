@@ -46,6 +46,7 @@ export function DeleteUsersConfirmDialog({
       description={description}
       body={children}
       confirmText={confirmText}
+      danger
       loading={loading}
       confirmDisabled={confirmDisabled}
       onCancel={onCancel}

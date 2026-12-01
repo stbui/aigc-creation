@@ -164,15 +164,8 @@ export function ListView({
       {deleteTargets && (
         <BatchDeleteUsersDialog
           mode={purging ? 'purge' : 'soft'}
+          showImpact={false}
           targets={deleteTargets.map((row) => ({ id: row.userId, email: row.email }))}
-          clearedNote={
-            purging
-              ? '这些已注销账号的残量数据'
-              : `积分批次与余额（合计 ${deleteTargets.reduce(
-                  (sum, row) => sum + row.balance,
-                  0,
-                )} 积分）、作品、任务、素材`
-          }
           loading={deleting}
           onCancel={onCancelDelete}
           onConfirm={onConfirmDelete}

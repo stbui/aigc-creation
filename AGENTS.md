@@ -63,7 +63,7 @@
 
 - 可改：`frontend/src/**`、`frontend/scripts/**`、`frontend/src/**/__tests__/**`
 - 不主动改：`backend/src/**`、`backend/prisma/**`、`frontend/tests/**`、`test/**`
-- 组件边界：后台页面只从 `admin-ui/radar` 取件；C 端页面只从 `src/ui` 取件；不得绕过组件层直连原子件。
+- 组件边界：后台页面只从 `admin-ui/components/admin` 取件；C 端页面只从 `src/ui` 取件；不得绕过组件层直连原子件。
 - 视觉边界：颜色只引 `var(--token)`，不写裸 hex；最小字号 12px；页面样式只放本页独占选择器。
 - 验证：`cd frontend && npm run typecheck && npm test && npm run build:prod`；涉及页面链路时再跑 `npm run e2e`
 - 交付：五态（空 / loading / 有数据 / 失败 / 无权限或未登录）、接口失败的真实反馈、同目录 Vitest 用例

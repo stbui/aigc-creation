@@ -17,5 +17,5 @@ export {
   RefreshButton,
   SkeletonPanel,
   StaleError,
-} from '~/admin-ui/components/admin';
+} from '~/admin-ui/components/admin/internal';
 export { STATUS_META } from '~/components/admin/statusMeta';

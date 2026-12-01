@@ -30,7 +30,7 @@ describe('BatchDeleteUsersDialog', () => {
       />,
     );
 
-    const confirm = screen.getByRole('button', { name: '确认删除 2 个' });
+    const confirm = screen.getByRole('button', { name: '注销' });
     expect(screen.queryByLabelText('删除确认词')).not.toBeInTheDocument();
     expect(confirm).toBeEnabled();
     expect(screen.getByText('项目 2 · 任务 4 · 素材 6')).toBeInTheDocument();
@@ -43,7 +43,7 @@ describe('BatchDeleteUsersDialog', () => {
     render(
       <BatchDeleteUsersDialog
         targets={[{ id: 'user-1', email: 'a@example.com' }]}
-        clearedNote="积分批次与余额（合计 120 积分）、作品、任务、素材"
+        clearedNote="积分余额（120 积分）、作品、任务、素材"
         loading={false}
         onCancel={vi.fn()}
         onConfirm={vi.fn()}
@@ -51,7 +51,7 @@ describe('BatchDeleteUsersDialog', () => {
     );
 
     expect(
-      screen.getByText('积分批次与余额（合计 120 积分）、作品、任务、素材'),
+      screen.getByText('积分余额（120 积分）、作品、任务、素材'),
     ).toBeInTheDocument();
   });
 
@@ -68,11 +68,11 @@ describe('BatchDeleteUsersDialog', () => {
     );
 
     expect(
-      screen.getByText(new RegExp(`单次最多删除 ${BATCH_DELETE_LIMIT} 个账号`)),
+      screen.getByText(new RegExp(`单次最多注销 ${BATCH_DELETE_LIMIT} 个账号`)),
     ).toBeInTheDocument();
     expect(screen.queryByLabelText('删除确认词')).not.toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: `确认删除 ${BATCH_DELETE_LIMIT + 1} 个` }),
+      screen.getByRole('button', { name: '注销' }),
     ).toBeDisabled();
   });
 });
