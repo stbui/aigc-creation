@@ -29,7 +29,7 @@ export function DeleteConfirm({ target, saving, onCancel, onConfirm }: DeleteCon
         `SKU「${target.sku}」随之释放，可用同一编码重新创建`,
       ]}
       danger
-      confirmText="删除商品"
+      confirmText="删除"
       loading={saving}
       onCancel={onCancel}
       onConfirm={onConfirm}

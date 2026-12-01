@@ -185,7 +185,7 @@ export function ShowView({
 
         return (
           <div className="flex flex-col gap-5">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-border pb-3">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-border-row pb-3">
               <StatusTag status={d.status} />
               <h2
                 id="task-detail-heading"
@@ -349,7 +349,7 @@ export function ShowView({
               {d.outputAsset ? (
                 <div className="flex flex-wrap items-start gap-5">
                   <Link
-                    className="block max-w-full overflow-hidden rounded-lg border border-border bg-muted/20"
+                    className="block max-w-full overflow-hidden rounded-lg border border-border bg-surface-hover"
                     to={adminAssetHref(d.outputAsset.id)}
                     aria-label="在素材库查看产出图"
                   >
@@ -459,7 +459,7 @@ export function ShowView({
                 </span>
               }
             >
-              <pre className="max-h-[360px] overflow-auto rounded-lg border border-border bg-muted/60 p-3 font-mono text-[12px] leading-5 whitespace-pre-wrap break-words text-foreground">
+              <pre className="max-h-[360px] overflow-auto rounded-lg border border-border bg-surface-muted p-3 font-mono text-[12px] leading-5 whitespace-pre-wrap break-words text-foreground">
                 {paramsJson}
               </pre>
             </DetailSection>

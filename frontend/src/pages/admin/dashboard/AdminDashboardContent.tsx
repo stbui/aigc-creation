@@ -193,7 +193,7 @@ export function AdminDashboardContent() {
       <Panel title="经营概况">
         <Subhead title={`近 ${days} 天`} note={`对比上一个 ${days} 天`} />
         <WindowStrip data={data} finance={isFinance} />
-        <div className="mt-4 border-t border-border pt-4">
+        <div className="mt-4 border-t border-border-row pt-4">
           <Subhead title="累计存量" note="不受指标窗口影响" />
           <TotalsStrip data={data} finance={isFinance} />
         </div>

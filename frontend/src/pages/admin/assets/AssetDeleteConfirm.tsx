@@ -144,7 +144,7 @@ export function AssetDeleteConfirm({
               onConfirm();
             }}
           >
-            {target.kind === 'single' ? '确认删除' : '确认批量删除'}
+            {target.kind === 'single' ? '删除' : '批量删除'}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

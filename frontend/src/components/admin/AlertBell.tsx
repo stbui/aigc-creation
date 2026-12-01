@@ -6,6 +6,7 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  Button,
   cn,
 } from '../../admin-ui/components/admin';
 import { ALERT_SEVERITY_META } from './AlertCenter';
@@ -25,12 +26,14 @@ export function AdminAlertBell({ onNavigate }: { onNavigate: (to: string) => voi
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="icon"
           data-testid="admin-alert-trigger"
           aria-label={pending > 0 ? `告警中心，${pending} 项待处理` : '告警中心'}
           title={pending > 0 ? `${pending} 项待处理` : '告警中心'}
-          className="relative flex size-9 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          className="relative rounded-md text-ink-600 hover:bg-sidebar-accent hover:text-foreground"
         >
           <Bell className="size-[18px]" aria-hidden />
           {pending > 0 && (
@@ -41,11 +44,12 @@ export function AdminAlertBell({ onNavigate }: { onNavigate: (to: string) => voi
               {pending > 99 ? '99+' : pending}
             </span>
           )}
-        </button>
+        </Button>
       </DropdownMenuTrigger>
 
-      <DropdownMenuContent align="end" sideOffset={8} className="w-[390px] p-0">
-        <div className="flex items-center justify-between border-b border-border px-4 py-3">
+      {/* portal 到 body 的浮层不在 .admin-root 内，需显式带 admin-portal 继承后台中性令牌。 */}
+      <DropdownMenuContent align="end" sideOffset={8} className="admin-portal w-[390px] p-0">
+        <div className="flex items-center justify-between border-b border-border-row px-4 py-3">
           <div>
             <p className="text-sm font-semibold text-foreground">告警中心</p>
             <p className="mt-0.5 text-xs text-muted-foreground">
@@ -132,7 +136,7 @@ export function AdminAlertBell({ onNavigate }: { onNavigate: (to: string) => voi
         )}
 
         {error && data && (
-          <DropdownMenuGroup className="border-t border-border bg-warn-soft px-2 py-1">
+          <DropdownMenuGroup className="border-t border-border-row bg-warn-soft px-2 py-1">
             <DropdownMenuItem
               onSelect={(event) => {
                 event.preventDefault();
@@ -150,7 +154,7 @@ export function AdminAlertBell({ onNavigate }: { onNavigate: (to: string) => voi
         <DropdownMenuGroup>
           <DropdownMenuItem
             onSelect={() => onNavigate('/admin/alerts')}
-            className="justify-center rounded-none border-t border-border py-2.5 text-xs font-medium text-primary focus:text-primary"
+            className="justify-center rounded-none border-t border-border-row py-2.5 text-xs font-medium text-primary focus:text-primary"
           >
             查看全部告警
           </DropdownMenuItem>

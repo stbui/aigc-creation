@@ -8,6 +8,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '../ui/dropdown-menu';
+import { Button } from '../ui/button';
 import { cn } from '../../lib/cn';
 
 export interface RowMenuItem {
@@ -24,14 +25,16 @@ export function RowMenu({ items, label = '更多' }: { items: RowMenuItem[]; lab
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="icon-sm"
           aria-label={label}
           title={label}
-          className="inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground"
+          className="rounded-lg text-muted-foreground hover:bg-surface-muted hover:text-foreground"
         >
           <MoreHorizontal className="size-4" aria-hidden />
-        </button>
+        </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"

@@ -93,13 +93,13 @@ export function EmailOverview({
               {runtimeNote || configMessage}
             </p>
           </div>
-          <div className="rounded-lg border border-border/70 bg-background/80 px-3 py-2 text-right">
+          <div className="rounded-lg border border-border bg-surface-hover px-3 py-2 text-right">
             <p className="text-xs font-medium tracking-wide text-muted-foreground">当前选择</p>
             <p className="mt-0.5 text-sm font-semibold text-foreground">{meta.label}</p>
           </div>
         </div>
 
-        <dl className="grid grid-cols-2 border-t border-border lg:grid-cols-4">
+        <dl className="grid grid-cols-2 border-t border-border-row lg:grid-cols-4">
           <OverviewCell label="邮件总开关" value={enabled ? '已启用' : '已停用'} />
           <OverviewCell
             label="发件身份"
@@ -138,7 +138,7 @@ function OverviewCell({
           ? 'text-danger-text'
           : 'text-foreground';
   return (
-    <div className="min-w-0 border-r border-border px-4 py-3 last:border-r-0 even:border-r-0 lg:even:border-r lg:last:border-r-0">
+    <div className="min-w-0 border-r border-border-row px-4 py-3 last:border-r-0 even:border-r-0 lg:even:border-r lg:last:border-r-0">
       <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
       <dd
         className={`mt-1 truncate text-[13px] font-semibold ${toneClass} ${mono ? 'font-mono' : ''}`}

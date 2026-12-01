@@ -303,14 +303,14 @@ export function ChannelFormDrawer({
           )}
         </section>
 
-        <details className="group rounded-lg border border-border bg-muted/30">
+        <details className="group rounded-lg border border-border bg-surface-hover">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2.5 [&::-webkit-details-marker]:hidden">
             <span className="text-xs font-semibold text-foreground">高级设置</span>
             <span className="text-[12px] text-muted-foreground">
               仅在服务商有特殊接入要求时配置
             </span>
           </summary>
-          <div className="flex flex-col gap-3 border-t border-border p-3">
+          <div className="flex flex-col gap-3 border-t border-border-row p-3">
             <Field label="展示顺序" hint="数字越小，位置越靠前">
               <NumberField
                 ariaLabel="展示顺序"

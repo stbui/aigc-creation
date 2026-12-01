@@ -32,7 +32,7 @@ export function DeleteConfirm({ target, saving, onCancel, onConfirm }: DeleteCon
         '该活动没有关联订单或限时免费账单，删除不影响任何历史交易',
       ]}
       danger
-      confirmText="删除活动"
+      confirmText="删除"
       loading={saving}
       onCancel={onCancel}
       onConfirm={onConfirm}

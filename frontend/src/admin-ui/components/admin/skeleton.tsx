@@ -159,7 +159,7 @@ export function SkeletonPanel({
           <SkeletonBar className="h-[13px] w-[180px]" />
         </div>
       </CardHeader>
-      <CardContent className="border-t border-border p-4">
+      <CardContent className="border-t border-border-row p-4">
         <SkeletonBody rows={rows} />
       </CardContent>
     </Card>

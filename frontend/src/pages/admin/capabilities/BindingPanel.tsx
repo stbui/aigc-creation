@@ -331,7 +331,7 @@ export function BindingPanel({
                 {(data?.invalidBindings ?? []).map((row) => (
                   <div
                     key={row.id}
-                    className="flex items-start justify-between gap-3 border-b border-border px-2 py-1.5 last:border-b-0"
+                    className="flex items-start justify-between gap-3 border-b border-border-row px-2 py-1.5 last:border-b-0"
                     title={`原始绑定 ID：${row.channelModelId}`}
                   >
                     <div className="min-w-0">

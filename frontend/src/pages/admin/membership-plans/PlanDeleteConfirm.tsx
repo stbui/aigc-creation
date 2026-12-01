@@ -22,7 +22,7 @@ export function PlanDeleteConfirm({
     <ConfirmDialog
       open
       title={`删除会员套餐「${target.name}」`}
-      confirmText="删除套餐"
+      confirmText="删除"
       description="该套餐没有存量会员与订单，删除后将从后台列表移除，且无法恢复。"
       impact={[
         `套餐：${target.name}（${target.code}）`,

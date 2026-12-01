@@ -95,7 +95,7 @@ export function UserMembershipSection({
           />
         )}
 
-        <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 rounded-lg bg-muted/40 px-3 py-2 text-[12px] text-muted-foreground">
+        <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 rounded-lg bg-surface-muted px-3 py-2 text-[12px] text-muted-foreground">
           <span>
             累计节省{' '}
             <strong className="font-semibold text-foreground tabular-nums">
@@ -119,7 +119,7 @@ export function UserMembershipSection({
                 最近 {history.length} 个周期
               </span>
             </div>
-            <ul className="flex flex-col divide-y divide-border/70">
+            <ul className="flex flex-col divide-y divide-border-row">
               {history.map((item) => (
                 <li key={item.id} className="flex items-start gap-3 px-1 py-2.5">
                   <span className="min-w-0 flex-1">

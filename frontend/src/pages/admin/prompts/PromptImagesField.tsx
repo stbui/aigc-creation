@@ -93,7 +93,7 @@ export function PromptImagesField({ images, onChange, disabled = false }: Prompt
         {images.map((image, index) => (
           <div
             key={`${image.ref}-${index}`}
-            className="group relative aspect-square overflow-hidden rounded-md border border-border bg-muted/40"
+            className="group relative aspect-square overflow-hidden rounded-md border border-border bg-surface-muted"
           >
             <PromptImagePreview
               image={image}
@@ -120,7 +120,7 @@ export function PromptImagesField({ images, onChange, disabled = false }: Prompt
         {images.length < PROMPT_IMAGES_MAX && (
           <button
             type="button"
-            className="flex aspect-square flex-col items-center justify-center gap-1 rounded-md border border-dashed border-border bg-muted/20 text-[12px] text-muted-foreground transition-colors hover:bg-muted/40 disabled:cursor-not-allowed"
+            className="flex aspect-square flex-col items-center justify-center gap-1 rounded-md border border-dashed border-border bg-surface-hover text-[12px] text-muted-foreground transition-colors hover:bg-surface-hover disabled:cursor-not-allowed"
             aria-label="上传配图"
             disabled={disabled || uploading}
             onClick={() => fileInputRef.current?.click()}
@@ -348,7 +348,7 @@ function AssetPickerDialog({
                 return (
                   <div
                     key={item.id}
-                    className="relative aspect-square overflow-hidden rounded-md border border-border bg-muted/30"
+                    className="relative aspect-square overflow-hidden rounded-md border border-border bg-surface-hover"
                   >
                     <PromptImagePreview
                       image={{ ref: item.ref, previewUrl: item.previewUrl }}

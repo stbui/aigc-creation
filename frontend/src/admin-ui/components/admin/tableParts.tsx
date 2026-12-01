@@ -86,7 +86,7 @@ export function TableSkeleton({
           <TableHeader>
             <TableRow className="border-border hover:bg-transparent">
               {selectable && (
-                <TableHead className="w-9 px-2 py-2">
+                <TableHead className="w-9 bg-surface-muted px-2 py-2">
                   <Skeleton className="size-3.5" />
                 </TableHead>
               )}
@@ -96,9 +96,10 @@ export function TableSkeleton({
                   scope="col"
                   style={column.width ? { width: column.width } : undefined}
                   className={cn(
-                    'h-9 whitespace-nowrap bg-muted/40 px-3 text-[13px] font-semibold text-foreground',
+                    // 与真实表头同一份底色（table.tsx）：骨架切到实数据时不跳色
+                    'h-9 whitespace-nowrap bg-surface-muted px-3 text-[13px] font-semibold text-foreground',
                     ALIGN_CLASS[column.align ?? 'left'],
-                    column.fixed === 'right' && 'sticky right-0 bg-muted',
+                    column.fixed === 'right' && 'sticky right-0',
                   )}
                 >
                   <Skeleton className="h-3" style={{ width: '60%' }} />
@@ -108,7 +109,7 @@ export function TableSkeleton({
           </TableHeader>
           <TableBody>
             {Array.from({ length: rows }).map((_, rowIndex) => (
-              <TableRow key={rowIndex} className={cn('border-border/70 hover:bg-transparent', rowH)}>
+              <TableRow key={rowIndex} className={cn('border-border-row hover:bg-transparent', rowH)}>
                 {selectable && (
                   <TableCell className="px-2">
                     <Skeleton className="size-3.5" />
@@ -152,7 +153,7 @@ export function TablePager({
   onNext: () => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-1 pt-3">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-row px-1 pt-3">
       <span className="text-xs text-muted-foreground">
         共 {pagination.total} {pagination.unit ?? '条'}
       </span>

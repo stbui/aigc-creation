@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { cn } from '../../lib/cn';
-import { Button } from './Button';
+import { Button } from '../ui/button';
 import {
   Tooltip,
   TooltipContent,
@@ -41,7 +41,7 @@ export function ActionButton({
   /** 把按钮外观交给子元素（如 `<Link>`）；导航必须保留链接语义 */
   asChild?: boolean;
 }) {
-  const s: 'sm' | 'md' | 'xs' = size === 'xs' ? 'sm' : size === 'default' ? 'md' : size;
+  const s = size === 'md' ? 'default' : size;
   /*
    * asChild 时由子元素（如 `<Link>`）持有原生语义，`type` / `form` 只属于
    * `<button>`，不能透传过去。动作回调和可访问属性仍然保留。

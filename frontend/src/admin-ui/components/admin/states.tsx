@@ -7,7 +7,7 @@
 import type { ReactNode } from 'react';
 import { AlertTriangle, Inbox, RotateCcw } from 'lucide-react';
 import { cn } from '../../lib/cn';
-import { Button } from './Button';
+import { Button } from '../ui/button';
 
 /** 空态：说明为什么空 + 下一步能做什么，不留一片白。 */
 export function EmptyState({

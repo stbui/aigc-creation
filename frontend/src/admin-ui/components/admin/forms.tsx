@@ -2,7 +2,6 @@ import { useId, type AriaAttributes, type ReactNode } from 'react';
 import { ChevronDown, ChevronUp, X } from 'lucide-react';
 import { findFirstControlId, injectPropsIntoFirstControl } from '../../lib/control-injection';
 import { cn } from '../../lib/cn';
-import { Button } from './Button';
 import {
   Select,
   SelectContent,
@@ -268,7 +267,7 @@ export function NumberField({
             aria-label="增加"
             tabIndex={-1}
             onClick={() => step(stepSize)}
-            className="flex h-3.5 items-center text-muted-foreground hover:text-foreground"
+            className="flex h-3.5 cursor-pointer items-center rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           >
             <ChevronUp className="size-3" aria-hidden />
           </button>
@@ -277,7 +276,7 @@ export function NumberField({
             aria-label="减少"
             tabIndex={-1}
             onClick={() => step(-stepSize)}
-            className="flex h-3.5 items-center text-muted-foreground hover:text-foreground"
+            className="flex h-3.5 cursor-pointer items-center rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           >
             <ChevronDown className="size-3" aria-hidden />
           </button>
@@ -422,7 +421,7 @@ export function ClearableField({
           type="button"
           aria-label="清空"
           onClick={() => onChange('')}
-          className="shrink-0 text-muted-foreground hover:text-foreground"
+          className="shrink-0 cursor-pointer rounded-sm p-0.5 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
         >
           <X className="size-3.5" aria-hidden />
         </button>

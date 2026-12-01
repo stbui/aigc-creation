@@ -170,10 +170,10 @@ export function AssetPreview({
 
       {/* 右：提示词 + 素材信息 + 业务动作。栏内独立滚动，长提示词不会顶掉动作区 */}
       <aside
-        className="flex w-[400px] shrink-0 flex-col border-l border-border bg-card text-foreground"
+        className="flex w-[400px] shrink-0 flex-col border-l border-border-row bg-card text-foreground"
         aria-label="素材详情"
       >
-        <header className="flex items-start gap-3 border-b border-border px-4 py-3">
+        <header className="flex items-start gap-3 border-b border-border-row px-4 py-3">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <h2
@@ -264,7 +264,7 @@ export function AssetPreview({
               )}
             </div>
             {generation?.prompt ? (
-              <p className="rounded-md border border-border bg-muted/40 p-3 text-[12px] leading-5 whitespace-pre-wrap break-words text-foreground">
+              <p className="rounded-md border border-border bg-surface-muted p-3 text-[12px] leading-5 whitespace-pre-wrap break-words text-foreground">
                 {generation.prompt}
               </p>
             ) : (
@@ -275,7 +275,7 @@ export function AssetPreview({
           </section>
         </div>
 
-        <footer className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3">
+        <footer className="flex flex-wrap items-center gap-2 border-t border-border-row px-4 py-3">
           <Button asChild variant="outline" size="sm">
             <a href={mediaUrl} download target="_blank" rel="noreferrer">
               <Download className="size-4" />

@@ -294,7 +294,7 @@ export function ItemFormDrawer({
         <div className="flex flex-col gap-2">
           <button
             type="button"
-            className="group relative flex h-40 w-full items-center justify-center overflow-hidden rounded-md border border-border bg-muted/40"
+            className="group relative flex h-40 w-full items-center justify-center overflow-hidden rounded-md border border-border bg-surface-muted"
             onClick={() => fileInputRef.current?.click()}
             aria-label="点击选择模板图片"
             title="点击更换图片"

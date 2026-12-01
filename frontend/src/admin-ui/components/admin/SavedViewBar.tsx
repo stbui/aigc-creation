@@ -1,6 +1,6 @@
 import { Bookmark, CircleAlert, Plus, X } from 'lucide-react';
 import { Badge } from '../ui/badge';
-import { Button } from './Button';
+import { Button } from '../ui/button';
 import {
   Dialog,
   DialogContent,
@@ -132,7 +132,7 @@ export function SavedViewBar({
           {onApplyDraft && (
             <button
               type="button"
-              className="font-semibold underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="cursor-pointer font-semibold text-primary underline underline-offset-2 transition-colors hover:text-primary/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               onClick={onApplyDraft}
             >
               应用筛选

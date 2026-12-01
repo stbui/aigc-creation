@@ -34,7 +34,7 @@ export function ChannelHeadersEditor({
   };
 
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-border bg-muted/40 p-3">
+    <div className="flex flex-col gap-2 rounded-lg border border-border bg-surface-muted p-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="text-xs font-medium text-foreground">附加请求信息</div>

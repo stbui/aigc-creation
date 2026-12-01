@@ -15,8 +15,10 @@ interface LandingCtaProps {
  */
 export function LandingCta({ primaryTo }: LandingCtaProps) {
   return (
-    <section className="mx-auto mt-24 max-w-[1200px] px-6 max-[900px]:px-5">
-      <div className="rounded-2xl bg-[linear-gradient(120deg,var(--brand)_0%,var(--brand-light)_100%)] px-8 py-14 text-center text-card max-[640px]:px-6 max-[640px]:py-10">
+    <section className="mx-auto mt-28 max-w-[1200px] px-6 max-[900px]:px-5">
+      <div className="relative overflow-hidden rounded-2xl bg-[linear-gradient(120deg,var(--brand)_0%,var(--brand-light)_100%)] px-8 py-16 text-center text-card max-[640px]:px-6 max-[640px]:py-11">
+        <div className="pointer-events-none absolute -right-16 -top-28 size-72 rounded-full border border-white/15" />
+        <div className="pointer-events-none absolute -bottom-40 -left-12 size-80 rounded-full border border-white/10" />
         <h2 className="m-0 text-[32px] font-bold tracking-[-0.6px] max-[640px]:text-[25px]">
           现在开始，用一张图做完一套图
         </h2>

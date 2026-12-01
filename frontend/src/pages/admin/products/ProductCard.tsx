@@ -84,7 +84,7 @@ export function ProductCard({
         'group relative flex h-full flex-col gap-0 overflow-hidden rounded-xl border py-0 transition-[transform,border-color] duration-200',
         active
           ? 'border-border bg-card hover:-translate-y-0.5 hover:border-primary/25'
-          : 'border-border/70 bg-muted/20 shadow-none hover:border-border',
+          : 'border-border-row bg-surface-hover shadow-none hover:border-border',
       )}
     >
       {/* 顶线：在售卡走近墨黑渐变，下架卡走中性细线 */}
@@ -173,7 +173,7 @@ export function ProductCard({
             'overflow-hidden rounded-lg border',
             active
               ? 'border-border bg-gradient-to-br from-surface-muted/75 via-surface-muted/35 to-card'
-              : 'border-border/60 bg-card/70',
+              : 'border-border bg-card/70',
           )}
         >
           <div className="flex items-start justify-between gap-2 px-3.5 pt-3">
@@ -218,7 +218,7 @@ export function ProductCard({
           <div
             className={cn(
               'mt-3 flex items-end justify-between gap-3 border-t px-3.5 pt-2.5 pb-3',
-              active ? 'border-border' : 'border-border/60',
+              active ? 'border-border' : 'border-border',
             )}
           >
             <div className="min-w-0">

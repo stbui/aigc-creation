@@ -116,7 +116,7 @@ function HelpImageField({
   };
 
   return (
-    <Field data-disabled={disabled || undefined} className="gap-2 rounded-lg bg-muted/20 p-3">
+    <Field data-disabled={disabled || undefined} className="gap-2 rounded-lg bg-surface-hover p-3">
       <FieldContent>
         <FieldTitle>{copy?.label ?? item.label}</FieldTitle>
         <FieldDescription className="text-[12px] leading-5">
@@ -316,7 +316,7 @@ export function PaymentRuleField({
       <Field
         data-disabled={disabled || undefined}
         orientation="horizontal"
-        className="rounded-lg bg-muted/20 p-3"
+        className="rounded-lg bg-surface-hover p-3"
       >
         <FieldContent>
           <div className="flex flex-wrap items-center gap-2">

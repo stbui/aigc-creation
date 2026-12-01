@@ -48,7 +48,7 @@ export function AssetViewToolbar({
         <BatchBar
           count={selectedCount}
           unit="张"
-          className="mb-0 h-8 rounded-md border-0 bg-muted/60 px-2.5 py-0"
+          className="mb-0 h-8 rounded-md border-0 bg-surface-muted px-2.5 py-0"
         >
           {canHide && (
             <ActionButton variant="secondary" size="sm" onClick={onBatchHide} disabled={busy}>

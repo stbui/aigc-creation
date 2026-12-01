@@ -79,7 +79,7 @@ export function WindowStrip({ data, finance }: { data: AdminOverview; finance: b
           className={
             index === 0
               ? 'min-w-0 px-4 pl-0'
-              : 'min-w-0 border-l border-border px-4'
+              : 'min-w-0 border-l border-border-row px-4'
           }
         >
           <dt className="mb-1.5 text-[13px] text-muted-foreground">{item.label}</dt>
@@ -172,7 +172,7 @@ export function TotalsStrip({ data, finance }: { data: AdminOverview; finance: b
       {items.map((item, index) => (
         <div
           key={item.key}
-          className={index === 0 ? 'min-w-0 px-4 pl-0' : 'min-w-0 border-l border-border px-4'}
+          className={index === 0 ? 'min-w-0 px-4 pl-0' : 'min-w-0 border-l border-border-row px-4'}
         >
           <dt className="mb-1.5 text-[13px] text-muted-foreground">{item.label}</dt>
           <dd

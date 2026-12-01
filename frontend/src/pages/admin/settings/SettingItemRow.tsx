@@ -116,7 +116,7 @@ function ImageUploadControl({
 
   return (
     <div className="flex w-full flex-col gap-2">
-      <div className="flex h-28 w-full items-center justify-center overflow-hidden rounded-md border border-border bg-muted/40">
+      <div className="flex h-28 w-full items-center justify-center overflow-hidden rounded-md border border-border bg-surface-muted">
         {previewUrl ? (
           <img
             src={previewUrl}
@@ -199,7 +199,7 @@ function renderControl({
     /* 只读值不画成输入框：用带「当前值」标签的静态块，避免用户反复尝试点击。 */
     return (
       <span
-        className="inline-flex min-h-8 max-w-full items-center gap-2 rounded-md border border-border/70 bg-muted/40 px-2.5 text-[12px] text-muted-foreground"
+        className="inline-flex min-h-8 max-w-full items-center gap-2 rounded-md border border-border bg-surface-muted px-2.5 text-[12px] text-muted-foreground"
         title={displayValue(item.value, item.type)}
       >
         <span className="shrink-0 text-[12px]">当前值</span>
@@ -353,7 +353,7 @@ export function SettingItemRow({
   };
 
   return (
-    <div className="flex items-start gap-5 border-b border-border py-4 first:pt-0 last:border-b-0 last:pb-0">
+    <div className="flex items-start gap-5 border-b border-border-row py-4 first:pt-0 last:border-b-0 last:pb-0">
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[13px] font-semibold text-foreground">{item.label}</span>

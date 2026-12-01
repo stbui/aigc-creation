@@ -2,7 +2,6 @@ import { Trash2 } from 'lucide-react';
 import {
   ActionButton,
   AdminDataTable,
-  BatchBar,
   BatchDeleteUsersDialog,
   Panel,
   RefreshButton,
@@ -88,40 +87,38 @@ export function ListView({
             ? '已注销账号只能物理清除；有订单 / 流水 / 发票的账号会被拒绝并原样保留'
             : '按注册时间倒序；点击整行查看批次与流水，勾选后可批量注销账号'
         }
-        extra={<RefreshButton loading={loading} onRefresh={onRetry} />}
+        extra={
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {selectedCount > 0 && (
+              <>
+                <span className="whitespace-nowrap text-xs font-medium text-foreground">
+                  已选 {selectedCount} 个
+                </span>
+                <ActionButton
+                  variant="destructive"
+                  size="sm"
+                  icon={Trash2}
+                  disabled={deleting || selectedCount > BATCH_DELETE_LIMIT}
+                  onClick={() => onRequestDelete(selectedRows, selectedCount)}
+                >
+                  批量删除
+                </ActionButton>
+                <ActionButton
+                  variant="ghost"
+                  size="sm"
+                  disabled={deleting}
+                  onClick={() => onSelectedChange([])}
+                >
+                  清除选择
+                </ActionButton>
+              </>
+            )}
+            <RefreshButton loading={loading} onRefresh={onRetry} />
+          </div>
+        }
       >
         {/* 刷新失败但手上还有上一次的数据：只挂提示，不把整个列表藏起来 */}
         {error && rows.length > 0 && <StaleError error={error} onRetry={onRetry} />}
-
-        <BatchBar count={selectedCount} unit="个账户">
-          <span
-            className={
-              selectedCount > BATCH_DELETE_LIMIT
-                ? 'text-xs font-medium text-destructive'
-                : 'text-xs text-muted-foreground'
-            }
-          >
-            {selectedCount > BATCH_DELETE_LIMIT
-              ? `${purging ? '清除' : '删除'}单次最多 ${BATCH_DELETE_LIMIT} 个账号，请分批处理`
-              : purging
-                ? '物理清除：删除账号及残量数据，不可恢复；有资金记录的账号会被拒绝'
-                : '删除即注销：清空作品、任务、素材与积分批次，资金记录匿名保留'}
-          </span>
-          <div className="ml-auto flex items-center gap-1.5">
-            <ActionButton
-              variant="destructive"
-              size="sm"
-              icon={Trash2}
-              disabled={deleting || selectedCount > BATCH_DELETE_LIMIT}
-              onClick={() => onRequestDelete(selectedRows, selectedCount)}
-            >
-              {purging ? '批量清除账号' : '批量删除账号'}
-            </ActionButton>
-            <ActionButton variant="ghost" size="sm" onClick={() => onSelectedChange([])}>
-              清除选择
-            </ActionButton>
-          </div>
-        </BatchBar>
 
         <AdminDataTable<AdminCreditRow>
           rows={rows}
@@ -134,7 +131,7 @@ export function ListView({
           selectable={canDeleteUsers}
           selected={selectedRows.map((row) => row.userId)}
           onSelectedChange={onSelectedChange}
-          // 勾选数已由上方 BatchBar 显示，表格底部不再重复一遍
+          // 勾选数已由面板右上角操作区显示，表格底部不再重复一遍
           hideSelectionSummary
           // 正常视图勾选 = 注销；已注销视图勾选 = 物理清除。两种都可勾，只排除自己
           rowSelectable={(row) => row.userId !== selfId}

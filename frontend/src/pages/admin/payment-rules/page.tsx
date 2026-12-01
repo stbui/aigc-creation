@@ -309,7 +309,7 @@ export function AdminPaymentRulesPage() {
               extra={<ToneBadge tone="brand">运营口径</ToneBadge>}
             >
               {renderGrid(REFUND_RULE_KEYS)}
-              <div className="mt-5 flex items-start gap-3 rounded-lg bg-muted/50 p-3">
+              <div className="mt-5 flex items-start gap-3 rounded-lg bg-surface-muted p-3">
                 <RotateCcw className="mt-0.5 size-4 shrink-0 text-foreground" aria-hidden />
                 <div>
                   <p className="m-0 text-[13px] font-medium text-foreground">客户可感知的退款边界</p>
@@ -330,7 +330,7 @@ export function AdminPaymentRulesPage() {
               note="减少重复下单和恶意占单，同时保留客户正常的支付重试空间。"
             >
               {renderGrid(ORDER_LIMIT_KEYS)}
-              <div className="mt-4 flex items-start gap-3 rounded-lg bg-muted/50 p-3">
+              <div className="mt-4 flex items-start gap-3 rounded-lg bg-surface-muted p-3">
                 <ShieldCheck className="mt-0.5 size-4 shrink-0 text-foreground" aria-hidden />
                 <p className="m-0 text-[12px] leading-5 text-muted-foreground">
                   {cancelLimitEnabled

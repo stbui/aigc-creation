@@ -98,6 +98,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       <Dialog open={pending !== null} onOpenChange={(next) => !next && close(false)}>
         <DialogContent
           data-testid="ui-app-dialog"
+          onOpenAutoFocus={(event) => {
+            if (isInfo) return;
+            event.preventDefault();
+            event.currentTarget
+              .querySelector<HTMLElement>('[data-confirm-cancel]')
+              ?.focus();
+          }}
           className="gap-4 p-6"
           style={{ maxWidth: width ?? (options?.content ? 560 : 480) }}
           showCloseButton={false}
@@ -112,7 +119,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
           </DialogHeader>
           <DialogFooter>
             {!isInfo && (
-              <Button variant="secondary" onClick={() => close(false)}>
+              <Button
+                data-confirm-cancel
+                variant="secondary"
+                onClick={() => close(false)}
+              >
                 {options?.cancelText ?? '取消'}
               </Button>
             )}

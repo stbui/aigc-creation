@@ -2,16 +2,16 @@
 
 后台管理端 `/admin` 的统一视觉语言、组件契约与交互规则。功能口径见 `docs/admin-console-design.md`，信息架构与权限见 `docs/admin-suite-design.md`，字段与接口见 `docs/admin-detailed-design.md`。
 
-> **一句话结论：品牌紫定义“这是货觉AI”；中性灰定义“这是运营工具”。**
+> **一句话结论：后台整体是中性灰的运营工具；品牌紫只属于 C 端。**
 >
-> 后台采用双层视觉体系，而不是两套可任选的主题：
+> 后台采用双层结构（外壳 / 内容），但两层共享同一套中性视觉语言，而不是两套可任选的主题：
 >
 > | 层 | 视觉语言 | 覆盖范围 | 事实源 |
 > | --- | --- | --- | --- |
-> | 外壳层 | 产品品牌紫 + shadcn | 侧栏、顶栏、跳链、外壳焦点 | `frontend/src/admin-ui/shell/AdminBoardLayout.tsx` |
+> | 外壳层 | 后台中性灰 + shadcn | 侧栏、顶栏、跳链、外壳焦点 | `frontend/src/admin-ui/shell/AdminBoardLayout.tsx` |
 > | 内容层 | 后台中性灰 | 页头、页签、筛选、表格、面板、表单、浮层、反馈 | `frontend/src/styles/admin.css` + `frontend/src/admin-ui/components/admin/*` |
 >
-> 边界只有一个：**品牌紫不得进入业务内容，后台中性值不得重绘外壳。** 这不是过渡期兼容策略，而是 2026-11 全量迁移后的稳定规范。
+> 边界只有一个：**品牌紫不得进入后台任何层（外壳与内容一视同仁）。** 产品身份由品牌标记（logo 图）表达，不由外壳配色表达。2026-11-25 起后台根 `.admin-root` 统一声明中性令牌，外壳与内容区不再存在「紫外壳 + 墨黑内容」的割裂；portal 到 body 的浮层必须显式带 `admin-portal` 才能继承同一套映射。
 
 | 项 | 事实源 |
 | --- | --- |
@@ -42,9 +42,9 @@
 
 ## 2. 视觉边界
 
-### 2.1 外壳层：品牌紫
+### 2.1 外壳层：后台中性灰
 
-外壳表达产品身份，固定使用品牌色。配置来自 `tokens.css`、`styles/admin.css` 与 shadcn `Sidebar` 组合，不跟随内容页的 `.admin-scope` 重映射。
+外壳与内容区消费同一套中性令牌：`.admin-root` 在后台根重映射 shadcn 语义变量（`styles/admin.css`），侧栏 / 顶栏与内容区不再分色。配置来自 `tokens.css`、`styles/admin.css` 与 shadcn `Sidebar` 组合。产品身份只由品牌标记（`/brand/huojue-mark.svg`）表达，外壳配色不使用品牌紫。
 
 | 部位 | 规格 |
 | --- | --- |
@@ -53,14 +53,14 @@
 | 导航 | 7 个分组，分组可折叠，按权限过滤；导航区自身滚动 |
 | 顶栏 | 56px：折叠开关、面包屑、告警铃铛、非生产环境标识 |
 | 内容区 | padding `18px 26px 56px`；横向与纵向滚动都限制在内容区内 |
-| 主色 | 品牌紫 `#5546d8`；用于外壳选中态、焦点与品牌识别 |
+| 主色 | 近黑 `#111318`；用于外壳选中态与焦点，与内容层品牌动作同源 |
 | 账号菜单 | 固定在侧栏底部；折叠态只留头像 |
 
 `.adm-*` 只允许外壳契约类：`adm-layout`、`adm-content`、`adm-skip-link`、`adm-nav-scroll`。它们是几何、滚动与可访问性契约，不是页面样式工具。
 
 ### 2.2 内容层：后台中性灰
 
-页面内容必须被 `RadarPage`（或自动使用它的 `AdminPage`）包裹。`.admin-scope` 把 shadcn 语义变量重映射为后台中性值，避免门户组件泄漏品牌色。
+页面内容必须被 `RadarPage`（或自动使用它的 `AdminPage`）包裹。中性令牌在后台根 `.admin-root` 统一声明（外壳同样消费）；`RadarPage` 的 `.admin-scope` 标记内容区范围，供零阴影等规则命中。portal 到 body 的浮层不在 `.admin-root` 内，必须显式带 `admin-portal` 类，否则退回 `tokens.css` `:root` 的品牌紫。
 
 | 规则 | 要求 |
 | --- | --- |
@@ -124,7 +124,7 @@
 ### 3.3 令牌禁令
 
 - 业务页面不写裸 hex、`rgb()`、`hsl()`；新增颜色必须先进入后台令牌。
-- 不把 `--brand`、`bg-brand`、`text-brand` 等品牌紫外壳语义用于页面内容。
+- 后台任何层不得出现产品紫 `#5546d8`；`bg-brand` / `text-brand` / `--brand` 在后台作用域已被重映射为近黑，禁止绕过 `.admin-root` / `.admin-portal` 作用域取值。
 - 不新增与现有色阶近似的灰色、蓝色或紫色。
 - 状态色必须成对使用“深色文字 + 浅色底”；不得只换文字色而没有文字标签。
 
@@ -407,7 +407,8 @@ RadarPage
 以下写法一律拒绝：
 
 - 页面直连 `admin-ui/components/ui/*`。
-- 在业务内容中使用品牌紫、`bg-brand`、`text-brand` 或 shadcn 默认紫色焦点环。
+- 在后台任何层（外壳或业务内容）使用品牌紫、`bg-brand`、`text-brand` 或 shadcn 默认紫色焦点环。
+- portal 浮层不带 `admin-portal` 类（会退回 `:root` 品牌紫，账号菜单与告警铃铛曾因此翻车）。
 - 在页面内新增 `adm-*` 类或复制后台令牌值。
 - 用阴影区分普通面板；弹窗和菜单加阴影。
 - 用 11px 及以下字号；用颜色单独表示成功、警告、危险。
@@ -422,7 +423,7 @@ RadarPage
 提交后台页面前逐项确认：
 
 - [ ] 页面从 `~/admin-ui/components/admin` 取件，并由 `AdminPage` 或 `RadarPage` 包裹。
-- [ ] 外壳仍为品牌紫；业务内容中没有品牌紫泄漏。
+- [ ] 外壳与内容层都是后台中性灰，没有品牌紫；portal 浮层都带 `admin-portal`。
 - [ ] 面板为白底、1px 细线、8px 圆角、零阴影；抽屉是唯一有阴影的浮层。
 - [ ] 页面标题 22px，面板标题 13px，浮层标题 15px；没有低于 12px 的文字。
 - [ ] 筛选条只有一种提交时机；清除芯片会同步清除草稿。

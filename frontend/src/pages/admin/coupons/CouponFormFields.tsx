@@ -97,7 +97,7 @@ export function CouponFormFields({ form, onPatch, codeLocked }: CouponFormFields
       </div>
 
       {form.scope === 'product' && (
-        <p className="rounded-lg border border-border bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
+        <p className="rounded-lg border border-border bg-surface-muted px-3 py-2 text-xs text-muted-foreground">
           商品范围由后端按订单明细校验，此处留空表示不限具体商品（仅限制在指定范围订单内）。
         </p>
       )}

@@ -135,7 +135,7 @@ export function BroadcastPanel({
         </div>
 
         {result ? (
-          <dl className="grid grid-cols-4 divide-x divide-border rounded-lg border border-border bg-muted/20">
+          <dl className="grid grid-cols-4 divide-x divide-border-row rounded-lg border border-border bg-surface-hover">
             <MiniStat label="站内消息" value={result.sent} />
             <MiniStat
               label="邮件已提交"

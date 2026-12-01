@@ -258,14 +258,14 @@ export function ChannelModelPriceTierEditor({
                 <TierSaleFields control={control} index={index} mode={mode} />
               </FieldGroup>
 
-              <details className="group rounded-lg border border-border bg-muted/20">
+              <details className="group rounded-lg border border-border bg-surface-hover">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2.5 [&::-webkit-details-marker]:hidden">
                   <span className="text-xs font-semibold text-foreground">高级价格设置</span>
                   <span className="text-[12px] text-muted-foreground">
                     规格条件、成本价与免费开关
                   </span>
                 </summary>
-                <div className="flex flex-col gap-3 border-t border-border p-3">
+                <div className="flex flex-col gap-3 border-t border-border-row p-3">
                   <FieldGroup className="grid grid-cols-3 gap-3">
                     <TierTextField
                       control={control}

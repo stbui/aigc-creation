@@ -25,7 +25,7 @@ export function ContextBanner({
   return (
     <div
       className={cn(
-        'flex flex-wrap items-center gap-2 rounded-lg border border-border bg-muted/60 px-3.5 py-2.5 text-sm',
+        'flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface-muted px-3.5 py-2.5 text-sm',
         className,
       )}
       data-testid="admin-context-banner"

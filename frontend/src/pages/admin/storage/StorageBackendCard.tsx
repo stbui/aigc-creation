@@ -66,7 +66,7 @@ export function StorageBackendCard({
       className={cn(
         'flex flex-col rounded-lg border bg-card p-4',
         b.active ? 'border-ring' : 'border-border',
-        !b.configured && 'bg-muted/40',
+        !b.configured && 'bg-surface-muted',
       )}
     >
       <div className="flex items-start gap-2.5">

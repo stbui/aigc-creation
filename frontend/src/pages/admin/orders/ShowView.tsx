@@ -382,7 +382,7 @@ export function ShowView({
 
           {d.items.length > 0 && (
             <DetailSection title="商品明细" note="下单时的快照，不随后续改价变化">
-              <ul className="divide-y divide-border rounded-lg border border-border">
+              <ul className="divide-y divide-border-row rounded-lg border border-border">
                 {d.items.map((it) => (
                   <RecordRow
                     key={it.id}
@@ -412,7 +412,7 @@ export function ShowView({
                 尚无支付记录。订单未支付，或渠道回调尚未到达。
               </p>
             ) : (
-              <ul className="divide-y divide-border rounded-lg border border-border">
+              <ul className="divide-y divide-border-row rounded-lg border border-border">
                 {d.payments.map((p) => (
                   <RecordRow
                     key={p.id}
@@ -459,12 +459,12 @@ export function ShowView({
                * 这里不替渠道判定。
                */}
               {d.refunds.some((r) => r.status === 'processing') && (
-                <p className="mb-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-[12px] leading-5 text-foreground">
+                <p className="mb-2 rounded-lg border border-border bg-surface-muted px-3 py-2 text-[12px] leading-5 text-foreground">
                   有退款仍在<b>渠道处理中</b>：订单状态与积分尚未变化。请先到渠道商户后台核对最终结果，
                   再在下方选择「确认渠道已退款」或「确认退款失败」。
                 </p>
               )}
-              <ul className="divide-y divide-border rounded-lg border border-border">
+              <ul className="divide-y divide-border-row rounded-lg border border-border">
                 {d.refunds.map((r) => (
                   <RecordRow
                     key={r.id}

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { RotateCcw } from 'lucide-react';
 
 import { useDetailData } from './detail-data';
-import { Button } from './Button';
+import { Button } from '../ui/button';
 import { Drawer } from './Drawer';
 import { EmptyState } from './states';
 import { SkeletonBody } from './skeleton';

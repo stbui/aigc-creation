@@ -144,7 +144,7 @@ export function ProjectFormDrawer({ open, editing, onClose, onSaved }: ProjectFo
 
       {editing ? (
         <FormField label="所属用户">
-          <div className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-foreground">
+          <div className="rounded-md border border-border bg-surface-muted px-3 py-2 text-sm text-foreground">
             <div>{editing.ownerName || '未命名用户'}</div>
             <div className="mt-0.5 text-xs text-muted-foreground">{editing.ownerEmail}</div>
           </div>

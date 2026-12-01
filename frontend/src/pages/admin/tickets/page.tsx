@@ -132,7 +132,7 @@ export function AdminTicketsPage() {
         <ConfirmDialog
           open={actions.deleteOpen}
           title={`删除工单 ${actions.detail.ticketNo}`}
-          confirmText="删除工单"
+          confirmText="删除"
           danger
           loading={actions.busy}
           description="删除后工单与全部回复将从列表消失，无法恢复。订单、积分与退款记录不受影响。"

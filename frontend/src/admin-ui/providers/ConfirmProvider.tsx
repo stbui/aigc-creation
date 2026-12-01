@@ -3,7 +3,6 @@ import { AlertTriangle } from 'lucide-react';
 
 import { cn } from '../lib/cn';
 import { Button } from '../components/ui/button';
-import { Button as RadarButton } from '../components/admin/Button';
 import {
   Dialog,
   DialogContent,
@@ -84,6 +83,12 @@ export function ConfirmProvider({
       >
         <DialogContent
           data-testid="admin-confirm-dialog"
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            event.currentTarget
+              .querySelector<HTMLElement>('[data-confirm-cancel]')
+              ?.focus();
+          }}
           className={cn(
             'max-w-[480px] gap-4',
             admin &&
@@ -131,20 +136,29 @@ export function ConfirmProvider({
           <DialogFooter>
             {admin ? (
               <>
-                <RadarButton variant="secondary" size="sm" onClick={() => close(null)}>
+                <Button
+                  data-confirm-cancel
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => close(null)}
+                >
                   {pending?.options.cancelText ?? '取消'}
-                </RadarButton>
-                <RadarButton
+                </Button>
+                <Button
                   variant={pending?.options.danger ? 'destructive' : 'default'}
                   size="sm"
                   onClick={submit}
                 >
                   {pending?.options.confirmText ?? '确认'}
-                </RadarButton>
+                </Button>
               </>
             ) : (
               <>
-                <Button variant="secondary" onClick={() => close(null)}>
+                <Button
+                  data-confirm-cancel
+                  variant="secondary"
+                  onClick={() => close(null)}
+                >
                   {pending?.options.cancelText ?? '取消'}
                 </Button>
                 <Button

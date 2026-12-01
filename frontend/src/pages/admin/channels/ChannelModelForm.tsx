@@ -196,14 +196,14 @@ export function ChannelModelForm({
         tierError={errors.tiers?.root?.message}
       />
 
-      <details className="group rounded-xl border border-border bg-muted/20">
+      <details className="group rounded-xl border border-border bg-surface-hover">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
           <span className="text-xs font-semibold text-foreground">高级：能力参数</span>
           <span className="text-[12px] text-muted-foreground">
             参考素材限制、可用参数与响应格式；默认使用推荐值
           </span>
         </summary>
-        <div className="border-t border-border p-3">
+        <div className="border-t border-border-row p-3">
           {values.capability === 'image' ? (
             <ChannelModelImageCapabilityField
               control={control}

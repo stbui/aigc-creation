@@ -18,7 +18,7 @@ interface LandingScenesProps {
  */
 export function LandingScenes({ cards }: LandingScenesProps) {
   return (
-    <LandingSection>
+    <LandingSection id="scenes">
       <header className="max-w-[640px]">
         <LandingKicker>核心场景</LandingKicker>
         <LandingHeading>从一张商品图，到一整套视觉</LandingHeading>
@@ -29,7 +29,7 @@ export function LandingScenes({ cards }: LandingScenesProps) {
         {cards.map((card) => (
           <Card
             key={card.title}
-            className="group gap-0 overflow-hidden rounded-2xl border-border py-0 transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.75 hover:border-brand hover:shadow-card"
+            className="group gap-0 overflow-hidden rounded-2xl border-border bg-card py-0 transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-1 hover:border-brand hover:shadow-2"
           >
             <div className="aspect-[1712/800] overflow-hidden bg-muted">
               <img

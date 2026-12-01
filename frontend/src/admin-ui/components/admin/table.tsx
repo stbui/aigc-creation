@@ -342,7 +342,7 @@ export function AdminDataTable<T>({
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id} className="border-border hover:bg-transparent">
                 {selectable && (
-                  <TableHead className="w-9 px-2 py-2">
+                  <TableHead className="w-9 bg-surface-muted px-2 py-2">
                     <Checkbox
                       aria-label={allSelected ? '取消选择本页全部' : '选择本页全部'}
                       checked={allSelected ? true : someSelected ? 'indeterminate' : false}
@@ -368,9 +368,10 @@ export function AdminDataTable<T>({
                             : undefined
                       }
                       className={cn(
-                        'h-9 whitespace-nowrap bg-muted/40 px-3 text-[13px] font-semibold text-foreground',
+                        // 表头统一实心浅底：吸附列与滚动列同色，横向滚动时不露出深浅断层
+                        'h-9 whitespace-nowrap bg-surface-muted px-3 text-[13px] font-semibold text-foreground',
                         ALIGN_CLASS[column.align ?? 'left'],
-                        column.fixed === 'right' && 'sticky right-0 bg-muted',
+                        column.fixed === 'right' && 'sticky right-0',
                       )}
                     >
                       {header.isPlaceholder ? null : <FlexRender header={header} />}
@@ -393,9 +394,11 @@ export function AdminDataTable<T>({
                     data-row-key={key}
                     data-state={checked ? 'selected' : undefined}
                     className={cn(
-                      'border-border/70 transition-colors hover:bg-muted/50',
+                      // 行分隔线走发丝档（border-border-row）：数据密度高时，
+                      // 深一档的 --border 会把表格切成一条条格子
+                      'border-border-row transition-colors hover:bg-surface-hover',
                       rowH,
-                      checked && 'bg-accent/40',
+                      checked && 'bg-surface-muted',
                       onRowClick && 'cursor-pointer',
                       rowClassName?.(original),
                     )}
@@ -443,10 +446,10 @@ export function AdminDataTable<T>({
                     })}
                   </TableRow>
                   {isExpanded && renderExpanded && (
-                    <TableRow data-testid="admin-table-expanded" className="border-border/70">
+                    <TableRow data-testid="admin-table-expanded" className="border-border-row">
                       <TableCell
                         colSpan={visibleColumns.length + (selectable ? 1 : 0)}
-                        className="bg-muted/40 px-3 py-3"
+                        className="bg-surface-muted px-3 py-3"
                       >
                         {renderExpanded(original)}
                       </TableCell>

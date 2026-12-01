@@ -20,7 +20,7 @@ export function OrderDeleteConfirm({
     <ConfirmDialog
       open
       title={`删除订单 ${target.orderNo}`}
-      confirmText="删除订单"
+      confirmText="删除"
       description="仅可删除未支付且没有任何支付、退款、积分、会员、发票、对账或工单关联的订单。删除后无法恢复。"
       impact={[
         `用户：${target.userEmail}`,

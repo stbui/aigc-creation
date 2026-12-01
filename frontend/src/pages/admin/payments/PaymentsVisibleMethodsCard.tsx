@@ -210,7 +210,7 @@ export function PaymentsVisibleMethodsCard({
                 return (
                   <div
                     key={method}
-                    className="flex min-w-0 flex-col rounded-lg border border-border bg-muted/20 p-3"
+                    className="flex min-w-0 flex-col rounded-lg border border-border bg-surface-hover p-3"
                   >
                     <div className="flex items-start gap-2.5">
                       <span
@@ -234,7 +234,7 @@ export function PaymentsVisibleMethodsCard({
                       />
                     </div>
 
-                    <div className="mt-3 flex min-w-0 items-start justify-between gap-2 border-t border-border/70 pt-2.5 text-[12px] leading-4">
+                    <div className="mt-3 flex min-w-0 items-start justify-between gap-2 border-t border-border-row pt-2.5 text-[12px] leading-4">
                       <span
                         className={availability.ok ? 'text-success-text' : 'text-muted-foreground'}
                         title={availability.ok ? undefined : reason}

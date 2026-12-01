@@ -221,7 +221,7 @@ function PayloadBlock({ text, emptyText }: { text: string; emptyText: string }) 
     return <p className="py-2 text-[12.5px] text-muted-foreground">{emptyText}</p>;
   }
   return (
-    <pre className="max-h-[320px] overflow-auto rounded-lg border border-border bg-muted/60 p-3 font-mono text-[12px] leading-5 whitespace-pre-wrap break-words text-foreground">
+    <pre className="max-h-[320px] overflow-auto rounded-lg border border-border bg-surface-muted p-3 font-mono text-[12px] leading-5 whitespace-pre-wrap break-words text-foreground">
       {text}
     </pre>
   );

@@ -57,7 +57,7 @@ function ProviderIcon({ icon }: { icon: string }) {
     <span
       aria-hidden
       className={cn(
-        'inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-border/70 text-[13px] font-semibold',
+        'inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-border text-[13px] font-semibold',
         PROVIDER_ACCENTS[icon] ?? 'bg-muted text-muted-foreground',
       )}
     >
@@ -149,7 +149,7 @@ export function PaymentsProviderCard({
           {STATE_STORY[state]}
         </p>
 
-        <div className="mt-3 grid grid-cols-2 divide-x divide-border/60 rounded-lg border border-border/60 bg-muted/20">
+        <div className="mt-3 grid grid-cols-2 divide-x divide-border-row rounded-lg border border-border bg-surface-hover">
           <div className="min-w-0 px-3 py-2.5">
             <div className="text-[12px] leading-4 text-muted-foreground">可用通道</div>
             <div className="mt-0.5 truncate text-[14px] leading-5 font-semibold text-foreground tabular-nums">

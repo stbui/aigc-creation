@@ -110,7 +110,7 @@ export function StorageCapacitySection({
           <Distribution title="按存储后端" rows={backendRows} total={stats.total} />
           <Distribution title="按素材来源" rows={kindRows} total={stats.total} />
         </div>
-        <p className="mt-3 border-t border-border pt-3 text-[12px] leading-5 text-muted-foreground">
+        <p className="mt-3 border-t border-border-row pt-3 text-[12px] leading-5 text-muted-foreground">
           每条素材记录写入时的 <code className="font-mono">storageBackend</code>
           ，切换默认后端不会改变已有素材的读取位置。
         </p>

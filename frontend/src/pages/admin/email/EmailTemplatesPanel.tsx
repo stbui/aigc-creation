@@ -278,7 +278,7 @@ export function EmailTemplatesPanel({ canManage }: { canManage: boolean }) {
       >
         {editingMeta && form ? (
           <>
-            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2">
+            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface-hover px-3 py-2">
               <ToneBadge tone="neutral">{editingMeta.code}</ToneBadge>
               <span className="text-[12px] text-muted-foreground">
                 变量格式：

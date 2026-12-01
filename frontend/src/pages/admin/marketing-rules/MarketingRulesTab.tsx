@@ -40,7 +40,7 @@ function RuleActions({
   invalid?: boolean;
 }) {
   return (
-    <div className="mt-4 flex items-center gap-2 border-t border-border pt-3">
+    <div className="mt-4 flex items-center gap-2 border-t border-border-row pt-3">
       <span className="mr-auto text-[12px] text-muted-foreground">
         {dirty && <span className="text-warn-text">有未保存修改 · </span>}
         {hint}

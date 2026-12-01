@@ -9,7 +9,7 @@ import {
 import { Progress } from '../ui/progress';
 import { STATUS_META, type TagTone } from '../../../components/admin/statusMeta';
 import { cn } from '../../lib/cn';
-import { Button } from './Button';
+import { Button } from '../ui/button';
 
 export type { TagTone };
 
@@ -373,25 +373,29 @@ export function AppliedFilters({
         >
           <span className="truncate">{item.label}</span>
           {item.onClear && (
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="icon-xs"
               aria-label={`清除筛选：${item.label}`}
               onClick={item.onClear}
-              className="shrink-0 rounded-sm p-0 text-muted-foreground hover:text-foreground"
+              className="shrink-0 rounded-sm p-0 text-muted-foreground hover:bg-transparent hover:text-foreground"
             >
               <X className="size-3" aria-hidden />
-            </button>
+            </Button>
           )}
         </span>
       ))}
       {onClearAll && (
-        <button
+        <Button
           type="button"
-          className="ml-1 text-[12px] text-ink-faint hover:text-foreground"
+          variant="link"
+          size="xs"
+          className="ml-1 h-auto p-0 text-[12px] text-ink-faint hover:text-foreground"
           onClick={onClearAll}
         >
           清除全部
-        </button>
+        </Button>
       )}
     </div>
   );

@@ -224,7 +224,7 @@ export function AssetGrid({
       </div>
 
       {total > 0 && (
-        <div className="mt-3 flex items-center justify-end border-t border-border pt-3">
+        <div className="mt-3 flex items-center justify-end border-t border-border-row pt-3">
           <Pagination
             page={Math.min(page, totalPages)}
             totalPages={totalPages}

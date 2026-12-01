@@ -57,11 +57,13 @@ export function DetailSection({
 export function BatchBar({
   count,
   unit = '项',
+  showCount = true,
   className,
   children,
 }: {
   count: number;
   unit?: string;
+  showCount?: boolean;
   className?: string;
   children: ReactNode;
 }) {
@@ -75,9 +77,11 @@ export function BatchBar({
         className,
       )}
     >
-      <span className="text-[13px] font-medium text-ink-mid">
-        已选 {count} {unit}
-      </span>
+      {showCount && (
+        <span className="text-[13px] font-medium text-ink-mid">
+          已选 {count} {unit}
+        </span>
+      )}
       {children}
     </div>
   );

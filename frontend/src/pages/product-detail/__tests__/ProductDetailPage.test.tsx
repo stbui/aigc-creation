@@ -107,6 +107,25 @@ vi.mock('../components', () => ({
   AssetLibraryModal: () => null,
   ExpandTextModal: () => null,
   MobileUploadModal: () => null,
+  // 骨架直通: 保持 pane / children / overlays 的渲染顺序, 不引真实组件的样式依赖
+  SplitPanel: ({
+    title,
+    pane,
+    children,
+    overlays,
+  }: {
+    title: string;
+    pane: React.ReactNode;
+    children: React.ReactNode;
+    overlays?: React.ReactNode;
+  }) => (
+    <main>
+      <h1>{title}</h1>
+      {pane}
+      {children}
+      {overlays}
+    </main>
+  ),
   ToolBatchOutputPane: () => null,
   ToolTypeTabs: () => null,
   ToolWorkflowSteps: () => null,

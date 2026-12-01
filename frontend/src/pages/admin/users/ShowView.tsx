@@ -106,7 +106,7 @@ function RecentLoginsSection({ userId }: { userId: string }) {
     >
       {state === 'loading' ? <SkeletonBody rows={3} /> : null}
       {state === 'forbidden' ? (
-        <p className="rounded-lg border border-dashed border-border bg-muted/20 px-3 py-4 text-center text-xs leading-5 text-muted-foreground">
+        <p className="rounded-lg border border-dashed border-border bg-surface-hover px-3 py-4 text-center text-xs leading-5 text-muted-foreground">
           当前角色没有用户读取权限（user.read），无法查看登录记录。
         </p>
       ) : null}
@@ -121,7 +121,7 @@ function RecentLoginsSection({ userId }: { userId: string }) {
             className="border-0 px-4 py-7"
           />
         ) : (
-          <ul className="flex flex-col divide-y divide-border/70">
+          <ul className="flex flex-col divide-y divide-border-row">
             {data.items.map((item) => (
               <li key={item.id} className="flex items-center gap-2.5 px-1 py-2">
                 <StatusTag
@@ -193,7 +193,7 @@ export function ShowView({
     >
       {(d) => (
         <div className="flex flex-col gap-5">
-          <Card className="gap-0 rounded-xl border-border bg-muted/30 py-0 shadow-none">
+          <Card className="gap-0 rounded-xl border-border bg-surface-hover py-0 shadow-none">
             <CardHeader className="gap-2 px-4 pt-4 pb-3">
               <div className="flex flex-wrap items-center gap-2">
                 <CardTitle>
@@ -207,13 +207,13 @@ export function ShowView({
               <p className="break-all text-[13px] leading-5 text-muted-foreground">{d.email}</p>
             </CardHeader>
             <CardContent className="grid grid-cols-3 gap-2 px-4 pb-4">
-              <Button variant="outline" size="sm" className="bg-background/80" asChild>
+              <Button variant="outline" size="sm" className="bg-surface-hover" asChild>
                 <Link to={adminTasksHref({ email: d.email })}>任务记录</Link>
               </Button>
-              <Button variant="outline" size="sm" className="bg-background/80" asChild>
+              <Button variant="outline" size="sm" className="bg-surface-hover" asChild>
                 <Link to={adminOrderHref({ email: d.email })}>订单记录</Link>
               </Button>
-              <Button variant="outline" size="sm" className="bg-background/80" asChild>
+              <Button variant="outline" size="sm" className="bg-surface-hover" asChild>
                 <Link to={adminCreditHref({ userId: d.id, email: d.email })}>积分账本</Link>
               </Button>
             </CardContent>
@@ -313,7 +313,7 @@ export function ShowView({
 
           <DetailSection title="资源统计">
             <div className="overflow-hidden rounded-lg border border-border bg-card">
-              <dl className="grid grid-cols-3 divide-x divide-border/70 px-4">
+              <dl className="grid grid-cols-3 divide-x divide-border-row px-4">
                 <MiniStat size="xl" label="项目" value={d.stats.projects} />
                 <MiniStat size="xl" label="任务" value={d.stats.tasks} />
                 <MiniStat size="xl" label="素材" value={d.stats.assets} />
@@ -352,11 +352,11 @@ export function ShowView({
                 className="border-0 px-4 py-7"
               />
             ) : (
-              <ul className="flex flex-col divide-y divide-border/70">
+              <ul className="flex flex-col divide-y divide-border-row">
                 {d.recentTasks.map((t) => (
                   <li key={t.id}>
                     <Link
-                      className="flex items-center gap-3 rounded-md px-1.5 py-2 transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                      className="flex items-center gap-3 rounded-md px-1.5 py-2 transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                       to={adminTaskHref(t.id)}
                       aria-label={`查看任务详情：${t.capabilityName} ${t.id.slice(-8)}`}
                     >

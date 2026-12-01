@@ -41,6 +41,8 @@ function NavItem({
   const Icon = item.icon;
   const tooltip = item.planned ? `${item.label} (待开放)` : item.label;
 
+  // 「纸面导轨」激活态：侧栏与内容同处浅灰场，白卡片是全后台唯一的“纸”——
+  // 当前页浮成白底细线卡片，与内容面板同一层次语言，不再用色条 + 加粗双重强调。
   return (
     <SidebarMenuItem>
       <SidebarMenuButton
@@ -51,20 +53,19 @@ function NavItem({
         aria-current={active ? 'page' : undefined}
         onClick={() => onNavigate(item.path)}
         className={cn(
-          'relative h-9 gap-2.5 px-2.5 text-sm font-medium data-[active=true]:font-semibold',
+          'h-8 gap-2.5 rounded-md text-[13px] font-medium transition-colors',
+          'text-ink-600 hover:bg-sidebar-accent hover:text-foreground',
+          'data-[active=true]:bg-card data-[active=true]:text-foreground data-[active=true]:ring-1 data-[active=true]:ring-border data-[active=true]:hover:bg-card',
           'group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:justify-center',
         )}
       >
-        {active && (
-          <span
-            className="absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-r-full bg-primary group-data-[collapsible=icon]:hidden"
-            aria-hidden
-          />
-        )}
-        <Icon className="size-4 shrink-0" aria-hidden />
+        <Icon
+          className={cn('size-4 shrink-0', active ? 'text-foreground' : 'text-ink-400')}
+          aria-hidden
+        />
         <span className="truncate group-data-[collapsible=icon]:hidden">{item.label}</span>
         {item.planned && (
-          <span className="ml-auto shrink-0 rounded-sm bg-muted px-1 text-[12px] text-muted-foreground group-data-[collapsible=icon]:hidden">
+          <span className="ml-auto shrink-0 rounded-sm border border-border px-1 text-[12px] text-muted-foreground group-data-[collapsible=icon]:hidden">
             待建
           </span>
         )}
@@ -147,46 +148,43 @@ function SidebarNav({
       data-testid="admin-nav-scroll"
       role="navigation"
       aria-label="后台导航"
-      className="adm-nav-scroll gap-0 py-1.5"
+      className="adm-nav-scroll gap-0 py-2"
     >
       {groups.map((group, index) => (
-        <Collapsible key={group.name} open={group.open}>
+        <Collapsible key={group.name} open={group.open} className={index > 0 ? 'mt-1.5' : undefined}>
           <SidebarGroup className="p-0.5">
+            {/*
+             * 分组头是眉题（eyebrow）：小字、加宽字距、灰——层级由“说明性”
+             * 表达，不与条目标题抢权重。当前页所在分组只提一档到正文灰，
+             * 不再叠圆点 / 底色；展开态才是导航，收起态只是一个开关。
+             */}
             <SidebarGroupLabel asChild>
               <button
                 type="button"
                 aria-expanded={group.open}
                 aria-controls={`admin-nav-group-${index}`}
                 onClick={() => onToggleGroup(group.name)}
-                data-active={group.name === activeGroupName ? 'true' : undefined}
                 className={cn(
-                  'w-full justify-between gap-2 text-sm! font-semibold tracking-[0.08em] outline-none transition-colors',
-                  'hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring',
-                  'data-[active=true]:text-sidebar-accent-foreground',
+                  'group h-7 w-full justify-between gap-2 rounded-md px-2.5 text-[12px] font-medium tracking-[0.14em] outline-none transition-colors',
+                  'text-muted-foreground hover:bg-sidebar-accent hover:text-foreground',
+                  'focus-visible:ring-2 focus-visible:ring-sidebar-ring',
+                  group.name === activeGroupName && 'text-ink-700',
                 )}
               >
-                <span className="flex min-w-0 items-center gap-2">
-                  <span
-                    className={cn(
-                      'size-1.5 shrink-0 rounded-full transition-colors',
-                      group.name === activeGroupName ? 'bg-primary' : 'bg-transparent',
-                    )}
-                    aria-hidden
-                  />
-                  <span className="truncate">{group.name}</span>
-                </span>
+                <span className="truncate">{group.name}</span>
                 <ChevronDown
                   className={cn(
-                    'size-3.5 shrink-0 transition-transform',
+                    'size-3.5 shrink-0 opacity-60 transition-[transform,opacity]',
                     !group.open && '-rotate-90',
+                    'group-hover:opacity-100',
                   )}
                   aria-hidden
                 />
               </button>
             </SidebarGroupLabel>
             <CollapsibleContent id={`admin-nav-group-${index}`}>
-              <SidebarGroupContent className="mt-0.5 ml-8 w-auto border-l border-sidebar-border">
-                <SidebarMenu className="gap-0.5">
+              <SidebarGroupContent className="mt-0.5 w-auto px-1">
+                <SidebarMenu className="gap-px">
                   {group.items.map((item) => (
                     <NavItem
                       key={item.path}
@@ -244,7 +242,9 @@ function AccountMenu({
           />
         </SidebarMenuButton>
       </DropdownMenuTrigger>
-      <DropdownMenuContent side="right" align="end" sideOffset={8} className="w-60">
+      {/* radix portal 渲染到 body，不在 .admin-root 内；必须显式带 admin-portal
+          才能继承后台中性令牌，否则浮层退回 :root 的品牌紫（同 AdminCommandPalette）。 */}
+      <DropdownMenuContent side="right" align="end" sideOffset={8} className="admin-portal w-60">
         <div className="flex items-center gap-2.5 px-2 py-2">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
             {initial}
@@ -311,14 +311,16 @@ export function AdminSidebar({
               data-testid="admin-brand"
               aria-label="货觉AI 运营后台首页"
               onClick={onHome}
-              className="h-10 group-data-[collapsible=icon]:mx-auto"
+              className="h-10 rounded-md group-data-[collapsible=icon]:mx-auto"
             >
               <img className="size-7 shrink-0" src="/brand/huojue-mark.svg" alt="" />
               <span className="grid flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
-                <span className="truncate text-[15px] font-semibold text-sidebar-foreground">
+                <span className="truncate text-[15px] font-semibold tracking-tight text-sidebar-foreground">
                   货觉AI
                 </span>
-                <span className="truncate text-[12px] text-muted-foreground">运营后台</span>
+                <span className="truncate text-[12px] tracking-[0.14em] text-muted-foreground">
+                  运营后台
+                </span>
               </span>
             </SidebarMenuButton>
           </SidebarMenuItem>

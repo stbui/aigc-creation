@@ -12,12 +12,13 @@
  */
 import type { ReactNode } from 'react';
 import { cn } from '../../lib/cn';
+import { ToggleGroup, ToggleGroupItem } from '../ui/toggle-group';
 
 /* ────────────────────────── 全幅画布容器 ────────────────────────── */
 
 /**
- * 中性风格页面容器：灰底与 26/18 内边距统一由外壳 `.adm-content` 提供
- * （`bg-page` + `px-[26px] pt-[18px] pb-14`，页面底色与 canvas 同值
+ * 中性风格页面容器：灰底与 24/20 内边距统一由外壳 `.adm-content` 提供
+ * （`bg-page` + `px-6 pt-5 pb-10`，页面底色与 canvas 同值
  * 同为 #f6f7f9），内部白底细线面板浮在上面 ——「灰底 + 白卡」层次不变。
  *
  * 2026-11-25：移除此处的负边距抵消与重复 padding。旧实现用负外边距把灰底铺到
@@ -262,34 +263,29 @@ export function Segmented({
   className?: string;
 }) {
   return (
-    <div
-      role="radiogroup"
+    <ToggleGroup
+      type="single"
+      value={value}
+      onValueChange={(next) => {
+        if (next) onChange(next);
+      }}
       aria-label={ariaLabel}
       className={cn(
-        'inline-flex rounded-[8px] border border-border bg-card p-0.5',
+        'h-auto inline-flex rounded-[8px] border border-border bg-card p-0.5',
         className,
       )}
     >
       {options.map((opt) => {
-        const active = opt.value === value;
         return (
-          <button
+          <ToggleGroupItem
             key={opt.value}
-            type="button"
-            role="radio"
-            aria-checked={active}
-            onClick={() => onChange(opt.value)}
-            className={cn(
-              'rounded-[6px] px-3 py-1.5 text-[13px] font-medium transition-colors',
-              active
-                ? 'bg-primary text-white'
-                : 'text-ink-soft hover:bg-surface-muted',
-            )}
+            value={opt.value}
+            className="h-7 rounded-[6px] px-3 py-1.5 text-[13px] font-medium text-ink-soft hover:bg-surface-muted hover:text-foreground data-[state=on]:bg-primary data-[state=on]:text-white data-[state=on]:hover:bg-primary/90 data-[state=on]:hover:text-white"
           >
             {opt.label}
-          </button>
+          </ToggleGroupItem>
         );
       })}
-    </div>
+    </ToggleGroup>
   );
 }

@@ -62,6 +62,24 @@
   --color-ink-200: #e6e8ec;
   --color-ink-100: #f1f3f6;
 
+  /*
+   * 语义别名必须登记进 @theme：它们此前只出现在下方 `.admin-root` 的 base 层
+   * 变量声明里，Tailwind 不认识 → 对应工具类（text-ink-soft / border-border-row /
+   * bg-warn 等，全站 60+ 处）静默产出 0 条规则：边框类回退 currentColor（深色
+   * 分隔线）、底色类直接不渲染（告警点与进度条无色）。
+   * 值与 base 层同名声明逐字一致；base 层保留给页面 CSS 的 var() 消费者。
+   * 审计方式：@source inline() 探针编译后 grep 选择器，不靠肉眼。
+   */
+  --color-ink-soft: #4b5563;
+  --color-ink-faint: #525c6b;
+  --color-ink-mid: #374151;
+  --color-ink-strong: #d1d5de;
+  --color-border-strong: #d1d5de;
+  --color-border-row: #f1f3f6;
+  --color-warn: #92400e;
+  --color-success: #047857;
+  --color-danger-border: #fecaca;
+
   /* 品牌：近墨黑，区别于产品品牌紫 #5546d8 */
   --color-brand: #111318;
   --color-brand-hover: #272b36;
@@ -338,8 +356,8 @@
   }
 
   /*
-   * 链接排版默认值：后台链接统一为品牌紫 + 500 字重；默认不显示下划线，
-   * 悬停或键盘聚焦时显示，并加宽下划线距离。
+   * 链接排版默认值：后台链接统一为品牌动作色（`--brand` 在本作用域已重映射为
+   * 近黑）+ 500 字重；默认不显示下划线，悬停或键盘聚焦时显示，并加宽下划线距离。
    *
    * 页面里的 `text-inherit` / `no-underline` 等工具类仍可覆盖这些默认值，
    * 因此概览页整行可点击条目和图片链接不会被误染成品牌色。
@@ -407,6 +425,12 @@
  * `var()` 链在根计算时已锁定为品牌色，后代重映射 --brand 影响不到它。
  * 这里在后台根用字面值直接覆盖，让 rail 与中性外壳一致；不改 :root，
  * C 端不受影响。
+ *
+ * 外壳层次（2026-12-01 全浅色精修）：灰轨（侧栏 #f1f3f6）→ 纸白场
+ * （内容画布 #f6f7f9）→ 白卡片（面板 / 激活条目），三层只靠 1px 发丝线
+ * 分隔，零阴影不变。--sidebar-accent 从 #f1f3f6 深到 #e9ebef：此前它
+ * 等于侧栏底色本身，悬停与按压反馈是隐形的；激活条目不走 accent 底，
+ * 由组件层显式浮成白卡（与内容面板同一“纸”语言）。
  */
 .admin-root,
 .admin-portal {
@@ -414,7 +438,7 @@
   --sidebar-foreground: #1b1e26;
   --sidebar-primary: #111318;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #f1f3f6;
+  --sidebar-accent: #e9ebef;
   --sidebar-accent-foreground: #111318;
   --sidebar-border: #e6e8ec;
   --sidebar-ring: #272b36;

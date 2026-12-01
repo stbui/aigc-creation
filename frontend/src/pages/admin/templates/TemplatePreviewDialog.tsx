@@ -40,7 +40,7 @@ export function TemplatePreviewDialog({
               {item.tags.map((tag) => (
                 <span
                   key={tag}
-                  className="rounded-full border border-border bg-muted/50 px-2 py-0.5 text-[12px] leading-5 text-muted-foreground"
+                  className="rounded-full border border-border bg-surface-muted px-2 py-0.5 text-[12px] leading-5 text-muted-foreground"
                 >
                   {tag}
                 </span>

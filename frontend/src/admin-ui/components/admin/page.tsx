@@ -20,10 +20,12 @@ export function AdminPage({
   className?: string;
   children: ReactNode;
 }) {
+  // 页面起手式的节奏由本组件持有：页头自带 pb-4，页签区与内容同为 16px ——
+  // 三段等距，页面不必再自己调 margin。
   return (
     <RadarPage className={className}>
-      <PageHeader title={title} description={description} actions={actions} className="mb-3" />
-      {tabs && <div className="mb-3">{tabs}</div>}
+      <PageHeader title={title} description={description} actions={actions} />
+      {tabs && <div className="mb-4">{tabs}</div>}
       {children}
     </RadarPage>
   );

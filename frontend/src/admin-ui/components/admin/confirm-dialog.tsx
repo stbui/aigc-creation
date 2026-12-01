@@ -45,7 +45,15 @@ export function ConfirmDialog({
         if (!next && !loading) onCancel();
       }}
     >
-      <AlertDialogContent data-testid="admin-confirm-action">
+      <AlertDialogContent
+        data-testid="admin-confirm-action"
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          event.currentTarget
+            .querySelector<HTMLElement>('[data-confirm-cancel]')
+            ?.focus();
+        }}
+      >
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           {description && (
@@ -71,7 +79,9 @@ export function ConfirmDialog({
         {extra}
 
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={loading}>取消</AlertDialogCancel>
+          <AlertDialogCancel data-confirm-cancel disabled={loading}>
+            取消
+          </AlertDialogCancel>
           <AlertDialogAction
             variant={danger ? 'destructive' : 'default'}
             disabled={loading || confirmDisabled}

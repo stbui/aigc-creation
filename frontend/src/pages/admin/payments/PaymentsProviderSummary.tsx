@@ -115,7 +115,7 @@ export function PaymentsProviderSummary({
         </span>
       </CardHeader>
 
-      <CardContent className="mt-auto border-t border-border px-4 py-3">
+      <CardContent className="mt-auto border-t border-border-row px-4 py-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
             {visible.map((state) => {

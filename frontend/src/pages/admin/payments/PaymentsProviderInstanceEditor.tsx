@@ -192,7 +192,7 @@ export function PaymentsProviderInstanceEditor({
 
   return (
     <div className="flex min-w-0 flex-col gap-5">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border-row pb-4">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="m-0 truncate text-[15px] font-semibold text-foreground">
@@ -364,7 +364,7 @@ export function PaymentsProviderInstanceEditor({
       </div>
 
       {provider.configFields.length > 0 && (
-        <div className="flex flex-col gap-3 border-t border-border pt-4">
+        <div className="flex flex-col gap-3 border-t border-border-row pt-4">
           <div>
             <span className="text-xs font-medium text-foreground">接入参数</span>
             <span className="mt-0.5 block text-[12px] text-muted-foreground">
@@ -384,7 +384,7 @@ export function PaymentsProviderInstanceEditor({
         </div>
       )}
 
-      <div className="flex items-center justify-between gap-3 border-t border-border pt-4">
+      <div className="flex items-center justify-between gap-3 border-t border-border-row pt-4">
         <span className="text-[12px] text-muted-foreground">
           {dirty ? '有未保存的修改' : '所有修改已保存'}
         </span>

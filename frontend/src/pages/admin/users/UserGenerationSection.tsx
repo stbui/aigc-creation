@@ -31,7 +31,7 @@ export function UserGenerationSection({
     <div data-testid="admin-user-generation">
       <DetailSection title="生成" note={`近 30 天 ${generation.last30d.total} 次`}>
         <div className="overflow-hidden rounded-lg border border-border bg-card">
-          <dl className="grid grid-cols-4 divide-x divide-border/70 px-4">
+          <dl className="grid grid-cols-4 divide-x divide-border-row px-4">
             <MiniStat label="任务总数" value={String(generation.total)} />
             <MiniStat
               label="成功"
@@ -52,7 +52,7 @@ export function UserGenerationSection({
               }
             />
           </dl>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 bg-muted/40 px-4 py-2 text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 bg-surface-muted px-4 py-2 text-xs text-muted-foreground">
             <span className="font-medium text-foreground">进行中</span>
             <span>
               运行{' '}
@@ -97,7 +97,7 @@ export function UserGenerationSection({
         ) : (
           <>
             <div
-              className="mt-3 flex h-16 items-end gap-[2px] rounded-md border border-border/70 bg-card px-2 py-2"
+              className="mt-3 flex h-16 items-end gap-[2px] rounded-md border border-border bg-card px-2 py-2"
               role="img"
               aria-label={`近 30 天任务趋势：共 ${generation.last30d.total} 次，成功 ${generation.last30d.succeeded} 次，失败 ${generation.last30d.failed} 次`}
             >

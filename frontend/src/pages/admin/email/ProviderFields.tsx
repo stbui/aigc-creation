@@ -54,7 +54,7 @@ export function ProviderFields({
   }
 
   return (
-    <div className="mt-4 border-t border-border pt-4">
+    <div className="mt-4 border-t border-border-row pt-4">
       <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-1 items-start gap-2">
           <ProviderIcon className="mt-0.5 size-4 shrink-0 text-foreground" aria-hidden />

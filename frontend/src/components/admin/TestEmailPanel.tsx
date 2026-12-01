@@ -117,7 +117,7 @@ export function TestEmailPanel({
           </Notice>
         ) : null}
 
-        <div className="rounded-md bg-muted/40 px-3 py-2 text-[12px] leading-5 text-muted-foreground">
+        <div className="rounded-md bg-surface-muted px-3 py-2 text-[12px] leading-5 text-muted-foreground">
           <p className="m-0 flex items-center gap-1.5 font-medium text-foreground">
             <ShieldCheck className="size-3.5 text-success-text" aria-hidden />
             验证建议

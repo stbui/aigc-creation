@@ -152,7 +152,7 @@ function TaskDeleteDialog({
           {note && <p className="text-xs text-muted-foreground">{note}</p>}
         </div>
       }
-      confirmText="确认删除"
+      confirmText="删除"
       loading={loading}
       onCancel={onCancel}
       onConfirm={onConfirm}

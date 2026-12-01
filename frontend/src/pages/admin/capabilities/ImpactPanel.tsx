@@ -123,7 +123,7 @@ export function ImpactPanel({
         )}
 
         <div className="overflow-hidden rounded-lg border border-border">
-          <div className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_100px_100px] gap-3 border-b border-border bg-muted/40 px-3 py-2 text-xs font-medium text-muted-foreground">
+          <div className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_100px_100px] gap-3 border-b border-border-row bg-surface-muted px-3 py-2 text-xs font-medium text-muted-foreground">
             <span>商品</span>
             <span>供应商</span>
             <span>商品开关</span>
@@ -151,7 +151,7 @@ export function ImpactPanel({
               return (
                 <div
                   key={row.channelModelId}
-                  className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_100px_100px] items-center gap-3 border-b border-border px-3 py-2 text-sm last:border-b-0"
+                  className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_100px_100px] items-center gap-3 border-b border-border-row px-3 py-2 text-sm last:border-b-0"
                 >
                   <div className="min-w-0">
                     <div className="truncate font-medium text-foreground">

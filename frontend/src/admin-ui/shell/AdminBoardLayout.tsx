@@ -77,11 +77,11 @@ function EnvironmentTag() {
   const label = import.meta.env.VITE_ENV_LABEL || fallback;
   return (
     <span
-      className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2 py-1 text-xs text-muted-foreground"
+      className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2 py-1 text-xs text-muted-foreground"
       title={`当前环境: ${APP_ENV} (${label})`}
       aria-label={`当前环境: ${label}`}
     >
-      <span className="size-1.5 rounded-full bg-warn-text" aria-hidden />
+      <span className="size-1.5 rounded-full bg-warn" aria-hidden />
       {label}
     </span>
   );
@@ -253,7 +253,7 @@ export function AdminBoardLayout({ children }: { children: ReactNode }) {
       <SidebarInset className="min-w-0 overflow-hidden bg-page">
         <header
           data-testid="admin-header"
-          className="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-background px-4"
+          className="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-page px-4"
         >
           <SidebarTrigger className="-ml-1" aria-label="切换侧栏" />
           <Separator orientation="vertical" className="mr-2 h-4" />
@@ -263,13 +263,17 @@ export function AdminBoardLayout({ children }: { children: ReactNode }) {
               <BreadcrumbList className="flex-nowrap">
                 {/* 后台最低支持宽度 1280（docs/design/admin/admin-ui-design.md §5.3）：
                     `md:`（≥768）在支持区间内恒生效 ⇒ 不写断点，直接给终值。
-                    `BreadcrumbItem` 基类是 inline-flex，故显式 `block` 保像素不变。 */}
+                    `BreadcrumbItem` 基类是 inline-flex，故显式 `block` 保像素不变。
+                    层级分工：分组名走眉题字距（12px + 宽 tracking），页面名走 13px
+                    正文色 —— 顶栏只回答「我在哪个域的哪页」，页面大标题留给 PageHeader。 */}
                 <BreadcrumbItem className="shrink-0 block">
-                  <span className="text-muted-foreground">{currentGroup.name}</span>
+                  <span className="text-[12px] tracking-[0.14em] text-muted-foreground">
+                    {currentGroup.name}
+                  </span>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="block" />
                 <BreadcrumbItem className="min-w-0">
-                  <BreadcrumbPage className="truncate font-medium">
+                  <BreadcrumbPage className="truncate text-[13px] font-medium text-foreground">
                     {currentItem.label}
                   </BreadcrumbPage>
                 </BreadcrumbItem>
@@ -302,7 +306,7 @@ export function AdminBoardLayout({ children }: { children: ReactNode }) {
         <div
           id="adm-main"
           tabIndex={-1}
-          className="adm-content min-h-0 min-w-0 flex-1 overflow-x-auto overflow-y-auto bg-page px-[26px] pt-[18px] pb-14 outline-none"
+          className="adm-content min-h-0 min-w-0 flex-1 overflow-x-auto overflow-y-auto bg-page px-6 pt-5 pb-10 outline-none"
         >
           {children}
         </div>

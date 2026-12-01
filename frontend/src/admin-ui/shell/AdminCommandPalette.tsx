@@ -10,6 +10,7 @@ import {
   CommandItem,
   CommandList,
 } from '../components/ui/command';
+import { Button } from '../components/ui/button';
 
 /**
  * 后台全局命令面板（2026-11-25）。
@@ -24,6 +25,12 @@ import {
  * portal 渲染到 body，不在 `.admin-root` 内，故 DialogContent 必须显式带
  * `admin-portal` 才能继承阶段 1 的中性令牌；否则浮层会退回品牌紫。
  */
+/**
+ * 键标按平台给符号：macOS 显示 ⌘K，其余显示 Ctrl K。
+ * `⌘` 字形不在 Noto Sans SC 里，键标单独走系统字体栈，避免渲染成豆腐块。
+ */
+const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
+
 export function AdminCommandPalette({
   groups,
   onNavigate,
@@ -58,21 +65,26 @@ export function AdminCommandPalette({
 
   return (
     <>
-      <button
+      <Button
         type="button"
+        variant="outline"
+        size="default"
         data-testid="admin-global-search-trigger"
         aria-label="全局搜索"
         aria-keyshortcuts="Meta+K Control+K"
         title="全局搜索 (⌘K / Ctrl+K)"
         onClick={() => setOpen(true)}
-        className="flex h-9 items-center gap-2 rounded-md border border-border bg-background px-2.5 text-[13px] text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        className="h-9 bg-card px-2.5 text-[13px] text-muted-foreground shadow-none hover:bg-accent hover:text-foreground"
       >
         <Search className="size-4 shrink-0" aria-hidden />
         <span className="hidden lg:inline">搜索功能…</span>
-        <kbd className="ml-2 hidden rounded border border-border bg-muted px-1.5 py-0.5 font-sans text-[12px] leading-none lg:inline">
-          ⌘K
+        <kbd
+          className="ml-2 hidden rounded border border-border bg-muted px-1.5 py-0.5 text-[12px] leading-none lg:inline"
+          style={{ fontFamily: 'system-ui, sans-serif' }}
+        >
+          {IS_MAC ? '⌘K' : 'Ctrl K'}
         </kbd>
-      </button>
+      </Button>
 
       <CommandDialog
         open={open}

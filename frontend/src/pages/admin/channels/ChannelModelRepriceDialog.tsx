@@ -291,7 +291,7 @@ function RepriceTable({
     <div className="flex max-h-[420px] flex-col gap-2 overflow-y-auto rounded-lg border border-border p-2">
       {groups.map((group) => (
         <div key={group[0].modelId} className="rounded-lg border border-border">
-          <div className="flex items-center gap-2 border-b border-border px-3 py-2">
+          <div className="flex items-center gap-2 border-b border-border-row px-3 py-2">
             <span className="font-mono text-[12px] text-foreground">{group[0].modelKey}</span>
             <span className="text-[12px] text-muted-foreground">
               {group[0].modelName}
@@ -299,7 +299,7 @@ function RepriceTable({
               {group[0].providerModelKey ? ` · 服务商 ${group[0].providerModelKey}` : ''}
             </span>
           </div>
-          <div className="flex flex-col divide-y divide-border">
+          <div className="flex flex-col divide-y divide-border-row">
             {group.map((row) => {
               let sale: number | null = null;
               try {

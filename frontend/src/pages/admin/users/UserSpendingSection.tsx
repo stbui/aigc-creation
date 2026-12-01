@@ -44,7 +44,7 @@ export function UserSpendingSection({
         }
       >
         <div className="overflow-hidden rounded-lg border border-border bg-card">
-          <dl className="grid grid-cols-4 divide-x divide-border/70 px-4">
+          <dl className="grid grid-cols-4 divide-x divide-border-row px-4">
             <MiniStat
               label="累计实付"
               value={formatYuan(spending.paidCents)}
@@ -69,7 +69,7 @@ export function UserSpendingSection({
               tone={spending.refundingCents > 0 ? 'warn' : 'muted'}
             />
           </dl>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 bg-muted/40 px-4 py-2 text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 bg-surface-muted px-4 py-2 text-xs text-muted-foreground">
             <span className="font-medium text-foreground">订单状态</span>
             <span>
               待支付{' '}
@@ -132,11 +132,11 @@ export function UserSpendingSection({
             className="mt-2 border-0 px-4 py-6"
           />
         ) : (
-          <ul className="mt-2 flex flex-col divide-y divide-border/70">
+          <ul className="mt-2 flex flex-col divide-y divide-border-row">
             {orders.map((order) => (
               <li key={order.id}>
                 <Link
-                  className="flex items-center gap-3 rounded-md px-1.5 py-2 transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                  className="flex items-center gap-3 rounded-md px-1.5 py-2 transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                   to={adminOrderDetailHref(order.id)}
                   aria-label={`查看订单 ${order.orderNo}`}
                 >

@@ -9,7 +9,7 @@ export function BackupCleanupLog({ logs }: { logs: AdminCleanupLog[] }) {
       {logs.length === 0 ? (
         <EmptyState title="暂无清理记录" />
       ) : (
-        <ul className="flex flex-col divide-y divide-border">
+        <ul className="flex flex-col divide-y divide-border-row">
           {logs.map((log) => (
             <li key={log.id} className="flex items-center gap-3 py-2 first:pt-0 last:pb-0">
               <StatusTag

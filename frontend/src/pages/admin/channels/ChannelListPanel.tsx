@@ -156,7 +156,7 @@ export function ChannelListPanel({
           接入供应商
         </ActionButton>
         {importFile && (
-          <div className="rounded-md border border-border bg-muted/50 p-2">
+          <div className="rounded-md border border-border bg-surface-muted p-2">
             <div className="flex min-w-0 items-center gap-1.5 text-xs">
               <FileJson className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
               <span className="min-w-0 flex-1 truncate text-foreground" title={importFile.name}>
@@ -235,7 +235,7 @@ export function ChannelListPanel({
                  * 否则整列看起来都像选中。
                  */
                 className={cn(
-                  'h-auto w-full rounded-lg px-3 py-2.5 text-left whitespace-normal hover:bg-muted',
+                  'h-auto w-full cursor-pointer rounded-lg px-3 py-2.5 text-left whitespace-normal hover:bg-muted',
                   'outline-none focus-visible:ring-2 focus-visible:ring-ring/40',
                   active && 'bg-accent ring-1 ring-inset ring-border-strong hover:bg-accent',
                 )}

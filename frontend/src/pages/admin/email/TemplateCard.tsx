@@ -71,7 +71,7 @@ export function TemplateCard({
         </div>
       </CardHeader>
 
-      <CardContent className="flex flex-col gap-3 border-t border-border px-4 py-3">
+      <CardContent className="flex flex-col gap-3 border-t border-border-row px-4 py-3">
         <div>
           <p className="m-0 text-xs font-medium text-muted-foreground">邮件主题</p>
           <p className="m-0 mt-0.5 truncate text-[13px] font-medium text-foreground" title={subject}>
@@ -97,7 +97,7 @@ export function TemplateCard({
         </div>
       </CardContent>
 
-      <CardFooter className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-muted/20 px-4 py-2.5">
+      <CardFooter className="flex flex-wrap items-center justify-between gap-3 border-t border-border-row bg-surface-hover px-4 py-2.5">
         <SwitchField
           ariaLabel={`启用${meta.label}邮件模板`}
           label="启用模板"

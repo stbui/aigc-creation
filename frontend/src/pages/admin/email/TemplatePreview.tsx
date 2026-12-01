@@ -17,7 +17,7 @@ export function TemplatePreview({
         示例预览
       </h3>
       <div className="overflow-hidden rounded-xl border border-border bg-card">
-        <div className="border-b border-border bg-muted/30 px-4 py-3">
+        <div className="border-b border-border-row bg-surface-hover px-4 py-3">
           <p className="m-0 text-xs text-muted-foreground">主题</p>
           <p className="m-0 mt-1 whitespace-pre-wrap break-words text-[13px] font-semibold text-foreground">
             {renderEmailTemplatePreview(meta, subject) || '未填写邮件主题'}

@@ -19,7 +19,7 @@ export function DeleteConfirm({ target, saving, onCancel, onConfirm }: DeleteCon
   return (
     <ConfirmDialog
       open
-      title={`删除分组「${target.name}」？`}
+      title={`删除分组「${target.name}」`}
       description="删除为软删除；会员套餐若仍映射到该编码，需要先改套餐。"
       impact={[
         `该分组当前有 ${target.userCount} 名有效会员`,

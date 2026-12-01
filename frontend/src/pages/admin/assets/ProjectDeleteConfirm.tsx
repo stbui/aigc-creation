@@ -120,7 +120,7 @@ export function ProjectDeleteConfirm({ target, onCancel, onDeleted }: ProjectDel
     >
       <AlertDialogContent data-testid="admin-confirm-action">
         <AlertDialogHeader>
-          <AlertDialogTitle>删除项目「{target.name}」？</AlertDialogTitle>
+          <AlertDialogTitle>删除项目「{target.name}」</AlertDialogTitle>
           <AlertDialogDescription asChild>
             <div>
               <p>项目执行软删除，素材、任务和对象存储文件都不会被物理删除。</p>

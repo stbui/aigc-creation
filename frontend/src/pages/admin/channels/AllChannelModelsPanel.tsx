@@ -450,7 +450,7 @@ export function AllChannelModelsPanel({
       />
 
       {selectedIds.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2">
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface-muted px-3 py-2">
           <span className="text-xs text-muted-foreground">已选 {selectedIds.length} 个商品</span>
           <ActionButton
             variant="secondary"

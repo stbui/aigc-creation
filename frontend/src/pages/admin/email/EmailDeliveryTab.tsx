@@ -71,7 +71,7 @@ export function EmailDeliveryTab({
             onClear={config.requestClear}
             onUndoClear={config.undoClear}
           />
-          <div className="mt-4 border-t border-border pt-3">
+          <div className="mt-4 border-t border-border-row pt-3">
             <ChannelStateHint
               channel={channelState.channel}
               loading={channelState.loading}

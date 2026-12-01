@@ -95,7 +95,7 @@ export function UserCard({
       </CardHeader>
 
       <CardContent className={cn('pointer-events-none px-4 pb-3.5', disabled && 'opacity-65')}>
-        <div className="grid grid-cols-3 divide-x divide-border/70 rounded-md bg-muted/40 px-2 py-2.5 text-center">
+        <div className="grid grid-cols-3 divide-x divide-border-row rounded-md bg-surface-muted px-2 py-2.5 text-center">
           <UserMetric label="项目" value={user.projectCount} />
           <UserMetric label="任务" value={user.taskCount} />
           <UserMetric label="素材" value={user.assetCount} />
@@ -107,7 +107,7 @@ export function UserCard({
         data-testid="admin-user-card-actions"
         role="group"
         aria-label="用户操作"
-        className={cn('relative grid items-center gap-1 bg-muted/15 px-1.5 py-1.5', actionCols)}
+        className={cn('relative grid items-center gap-1 bg-surface-hover px-1.5 py-1.5', actionCols)}
       >
         {actions.map((action) => (
           <ActionButton

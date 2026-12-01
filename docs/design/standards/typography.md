@@ -7,8 +7,8 @@
 | 字体导入 | `frontend/index.html` |
 | 设计令牌 | `frontend/src/styles/tokens.css` 的 `:root`（由 `global.css` 入口 @import）；分层与命名见 [`design-tokens.md`](design-tokens.md) |
 | 前台 UI 层 | `frontend/src/ui/styles.css`（Tailwind 主题变量桥接到 `tokens.css` 令牌） |
-| 后台外壳层 | `frontend/src/styles/admin.css`（品牌紫，作用于侧栏与顶栏） |
-| 后台内容层 | `frontend/src/styles/radar-admin.css`（Radar 中性令牌，作用于业务页面） |
+| 后台外壳层 | `frontend/src/styles/admin.css`（后台中性令牌，作用于侧栏与顶栏） |
+| 后台内容层 | 同一入口 `frontend/src/styles/admin.css`（`.admin-root` 统一声明，外壳与内容共享） |
 
 ## 1. 字体
 
@@ -98,7 +98,7 @@ Noto Sans SC 优先：Windows 没有 PingFang，把 webfont 放在首位才能�
 | 弹层 | `0 14px 40px #22294314` |
 | focus ring | `0 0 0 3px #5546d81a` |
 
-shadcn 控件的 focus ring 取自 `--color-ring`（即 `--brand`），改令牌即自动变紫。自绘组件要手写 focus ring 时使用上表的紫色值，不要用浏览器默认蓝。
+shadcn 控件的 focus ring 取自 `--color-ring`（即 `--brand`），改令牌即自动变紫。自绘组件要手写 focus ring 时使用上表的紫色值，不要用浏览器默认蓝。后台不适用本条：`.admin-root` / `.admin-portal` 已把 `--brand` 重映射为近黑 `#111318`，后台焦点环与焦点轮廓都是中性色。
 
 ## 6. 过渡时长
 

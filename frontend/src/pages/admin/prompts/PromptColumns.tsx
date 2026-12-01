@@ -36,7 +36,7 @@ export function usePromptColumns({
         render: (row) => (
           <div className="flex min-w-0 items-center gap-2">
             {row.images.length > 0 && (
-              <div className="relative size-9 shrink-0 overflow-hidden rounded border border-border bg-muted/40">
+              <div className="relative size-9 shrink-0 overflow-hidden rounded border border-border bg-surface-muted">
                 <PromptImagePreview
                   image={row.images[0]}
                   size={96}

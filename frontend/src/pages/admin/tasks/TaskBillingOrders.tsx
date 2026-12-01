@@ -270,7 +270,7 @@ function TaskBillingOrdersContent({ taskId }: { taskId: string }) {
         </div>
       )}
       {!loading && !error && orders.length === 0 && (
-        <div className="rounded-lg border border-dashed border-border bg-muted/30 px-3 py-3 text-[12px] leading-5 text-muted-foreground">
+        <div className="rounded-lg border border-dashed border-border bg-surface-hover px-3 py-3 text-[12px] leading-5 text-muted-foreground">
           该任务尚未产生账单。免费任务、批次子任务或尚未进入预留阶段时会显示为空。
         </div>
       )}
@@ -290,7 +290,7 @@ function TaskBillingOrdersContent({ taskId }: { taskId: string }) {
 export function TaskBillingOrders({ taskId, canRead }: { taskId: string; canRead: boolean }) {
   if (!canRead) {
     return (
-      <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2.5 text-[12px] leading-5 text-muted-foreground">
+      <div className="flex items-start gap-2 rounded-lg border border-border bg-surface-hover px-3 py-2.5 text-[12px] leading-5 text-muted-foreground">
         <ShieldCheck className="mt-0.5 size-3.5 shrink-0" aria-hidden />
         <span>当前角色没有账单查看权限，积分预留、退款和人工核对结果暂不可见。</span>
       </div>

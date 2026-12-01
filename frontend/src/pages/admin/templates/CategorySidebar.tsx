@@ -58,14 +58,14 @@ export function CategorySidebar({
           type="button"
           onClick={onSelectAll}
           className={`flex w-full items-center justify-between gap-2 rounded-md px-2 py-2 text-left transition-colors ${
-            !categoryId ? 'bg-muted' : 'hover:bg-muted/50'
+            !categoryId ? 'bg-muted' : 'hover:bg-surface-hover'
           }`}
         >
           <span className="text-[13px] font-semibold text-foreground">全部模板</span>
           <span className="text-[12px] text-muted-foreground">{totalItems}</span>
         </button>
 
-        <div className="my-1 border-t border-border" />
+        <div className="my-1 border-t border-border-row" />
 
         {categories.map((category) => {
           const active = category.id === categoryId;
@@ -77,7 +77,7 @@ export function CategorySidebar({
             <div key={category.id} className="mb-1">
               <div
                 className={`group flex items-center gap-1 rounded-md px-2 py-2 transition-colors ${
-                  active ? 'bg-muted' : 'hover:bg-muted/50'
+                  active ? 'bg-muted' : 'hover:bg-surface-hover'
                 }`}
               >
                 <button
@@ -121,7 +121,7 @@ export function CategorySidebar({
               </div>
 
               {active && (
-                <div className="ml-3 border-l border-border pl-2">
+                <div className="ml-3 border-l border-border-row pl-2">
                   {category.groups.length === 0 && (
                     <p className="px-2 py-1 text-[12px] text-muted-foreground">
                       暂无二级分类
@@ -131,7 +131,7 @@ export function CategorySidebar({
                     <div
                       key={group.id}
                       className={`group flex items-center gap-1 rounded-md px-2 py-1.5 transition-colors ${
-                        groupId === group.id ? 'bg-muted' : 'hover:bg-muted/50'
+                        groupId === group.id ? 'bg-muted' : 'hover:bg-surface-hover'
                       }`}
                     >
                       <button
@@ -168,7 +168,7 @@ export function CategorySidebar({
                   {writable && (
                     <button
                       type="button"
-                      className="mt-1 flex w-full items-center gap-1 rounded-md px-2 py-1.5 text-[12px] text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
+                      className="mt-1 flex w-full items-center gap-1 rounded-md px-2 py-1.5 text-[12px] text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
                       onClick={onCreateGroup}
                     >
                       <Plus className="size-3.5" aria-hidden />

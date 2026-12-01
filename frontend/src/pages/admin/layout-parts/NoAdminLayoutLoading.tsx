@@ -9,8 +9,8 @@ import { AdminLoading } from './AdminLoading';
 export function NoAdminLayoutLoading() {
   return (
     <div className="admin-root flex min-h-screen bg-page" aria-busy="true" aria-live="polite">
-      <div className="w-[232px] shrink-0 border-r border-border bg-sidebar" aria-hidden />
-      <div className="min-w-0 flex-1 px-[26px] pt-[18px]">
+      <div className="w-[232px] shrink-0 border-r border-border-row bg-sidebar" aria-hidden />
+      <div className="min-w-0 flex-1 px-6 pt-5">
         <AdminLoading tip="校验后台权限…" />
       </div>
     </div>

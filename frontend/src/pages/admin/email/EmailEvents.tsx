@@ -46,7 +46,7 @@ export function EmailEvents({
         </Notice>
       ) : null}
 
-      <dl className="grid grid-cols-2 gap-0 divide-y divide-border rounded-lg border border-border bg-muted/20 px-4 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+      <dl className="grid grid-cols-2 gap-0 divide-y divide-border-row rounded-lg border border-border bg-surface-hover px-4 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
         <MiniStat label="可配置业务用途" value={`${eventKeys.length} 类`} />
         <MiniStat
           label="已启用用途"
@@ -71,7 +71,7 @@ export function EmailEvents({
               className="overflow-hidden rounded-lg border border-border bg-background"
               aria-labelledby={`email-event-${group.title}`}
             >
-              <div className="flex items-start gap-3 border-b border-border bg-muted/20 px-4 py-3">
+              <div className="flex items-start gap-3 border-b border-border-row bg-surface-hover px-4 py-3">
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-foreground">
                   <GroupIcon className="size-4" aria-hidden />
                 </span>
@@ -90,7 +90,7 @@ export function EmailEvents({
                   <p className="mt-1 text-[12px] leading-5 text-muted-foreground">{group.note}</p>
                 </div>
               </div>
-              <div className="flex flex-col divide-y divide-border px-4">
+              <div className="flex flex-col divide-y divide-border-row px-4">
                 {group.items.map(({ key, icon: Icon }) => {
                   const item = itemFor(key);
                   if (!item) return null;

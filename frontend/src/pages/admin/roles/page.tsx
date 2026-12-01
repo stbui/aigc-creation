@@ -318,7 +318,7 @@ export function AdminRolesPage() {
         }
       >
         {/* 图例：每个角色当前勾了多少，与右侧模块表同一份草稿 */}
-        <div className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 border-b border-border pb-3">
+        <div className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 border-b border-border-row pb-3">
           {roles.map((r) => (
             <span key={r.code} className="flex items-baseline gap-1.5 text-[13px] text-muted-foreground">
               {r.label}
@@ -340,7 +340,7 @@ export function AdminRolesPage() {
         )}
 
         <div className="max-h-[calc(100svh-300px)] overflow-auto rounded-md border border-border">
-          <div className="sticky top-0 z-10 flex items-center gap-3 border-b border-border bg-card px-3 py-2">
+          <div className="sticky top-0 z-10 flex items-center gap-3 border-b border-border-row bg-card px-3 py-2">
             <span className="min-w-0 flex-1 text-[13px] font-semibold text-foreground">权限点</span>
             <div className="flex shrink-0">
               {roles.map((role) => (
@@ -363,7 +363,7 @@ export function AdminRolesPage() {
             {visibleModules.map((mod) => (
               <section key={mod.module}>
                 {/* 模块头：每个角色一个「全选 / 全不选」的快捷切换 */}
-                <div className="flex items-center gap-3 border-b border-border pb-1.5">
+                <div className="flex items-center gap-3 border-b border-border-row pb-1.5">
                   <strong className="min-w-0 flex-1 text-[13px] font-semibold text-foreground">
                     {mod.label}
                   </strong>
@@ -409,7 +409,7 @@ export function AdminRolesPage() {
                   <div
                     key={code}
                     className={cn(
-                      'flex items-center gap-3 border-b border-border/60 py-1.5 last:border-b-0',
+                      'flex items-center gap-3 border-b border-border-row py-1.5 last:border-b-0',
                       isHighRisk(code) && 'bg-danger-soft/30',
                     )}
                   >

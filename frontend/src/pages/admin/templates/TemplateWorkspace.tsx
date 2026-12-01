@@ -126,7 +126,7 @@ export function TemplateWorkspace({
         </div>
       }
     >
-      <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2">
+      <div className="flex flex-wrap items-center gap-2 border-b border-border-row px-3 py-2">
         <TextField
           value={search}
           onChange={onSearchChange}
@@ -154,6 +154,7 @@ export function TemplateWorkspace({
               type="button"
               onClick={() => onTagFilter(null)}
               aria-label={`清除标签筛选${tagFilter}`}
+              className="cursor-pointer rounded-sm outline-none transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
             >
               标签：{tagFilter}
               <X className="size-3" aria-hidden />
@@ -181,7 +182,7 @@ export function TemplateWorkspace({
             >
               <button
                 type="button"
-                className="relative block aspect-[4/3] w-full overflow-hidden bg-muted"
+                className="relative block aspect-[4/3] w-full cursor-pointer overflow-hidden bg-muted outline-none transition-[filter] hover:brightness-105 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                 onClick={() => onPreview(item)}
                 aria-label={`预览模板${item.name}`}
                 title="查看大图与提示词"
@@ -216,7 +217,7 @@ export function TemplateWorkspace({
                     <button
                       type="button"
                       onClick={() => onGroupClick(item.groupId)}
-                      className="shrink-0 rounded-full border border-border-strong bg-surface-muted px-1.5 py-0.5 text-[12px] leading-4 text-foreground transition-colors hover:border-border-strong"
+                      className="shrink-0 cursor-pointer rounded-full border border-border-strong bg-surface-muted px-1.5 py-0.5 text-[12px] leading-4 text-foreground transition-colors hover:border-primary hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       aria-label={`只看分组${groupNameById.get(item.groupId) ?? ''}`}
                       title="只看该分组"
                     >
@@ -234,8 +235,8 @@ export function TemplateWorkspace({
                         onPressedChange={() => onTagFilter(active ? null : tag)}
                         title={`按标签「${tag}」筛选`}
                         className={cn(
-                          'h-auto min-w-0 shrink-0 gap-1 rounded-full border-border bg-muted/50 px-1.5 py-0.5 text-[12px] leading-4 font-normal shadow-none',
-                          'text-muted-foreground hover:border-border-strong hover:bg-muted/50 hover:text-foreground',
+                          'h-auto min-w-0 shrink-0 gap-1 rounded-full border-border bg-surface-muted px-1.5 py-0.5 text-[12px] leading-4 font-normal shadow-none',
+                          'text-muted-foreground hover:border-border-strong hover:bg-surface-hover hover:text-foreground',
                           'data-[state=on]:border-border-strong data-[state=on]:bg-surface-muted data-[state=on]:text-foreground',
                           'data-[state=on]:hover:bg-surface-muted data-[state=on]:hover:text-foreground',
                         )}
@@ -245,7 +246,7 @@ export function TemplateWorkspace({
                     );
                   })}
                   {item.tags.length > 4 && (
-                    <span className="shrink-0 rounded-full border border-border bg-muted/50 px-1.5 py-0.5 text-[12px] leading-4 text-muted-foreground">
+                    <span className="shrink-0 rounded-full border border-border bg-surface-muted px-1.5 py-0.5 text-[12px] leading-4 text-muted-foreground">
                       +{item.tags.length - 4}
                     </span>
                   )}
@@ -256,7 +257,7 @@ export function TemplateWorkspace({
                 </p>
 
                 {writable && (
-                  <div className="mt-auto flex items-center gap-0.5 border-t border-border pt-1.5">
+                  <div className="mt-auto flex items-center gap-0.5 border-t border-border-row pt-1.5">
                     <ActionButton
                       variant="ghost"
                       size="xs"
@@ -297,7 +298,7 @@ export function TemplateWorkspace({
 
       {totalPages > 1 && (
         <div
-          className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-3 py-2"
+          className="flex flex-wrap items-center justify-between gap-2 border-t border-border-row px-3 py-2"
           data-testid="admin-template-pagination"
         >
           <span className="text-[12px] text-muted-foreground">

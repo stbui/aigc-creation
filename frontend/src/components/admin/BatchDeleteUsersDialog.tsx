@@ -84,7 +84,7 @@ export function BatchDeleteUsersDialog({
         purging ? (
           <p>将物理删除选中账号及其残量数据，不可恢复；存在订单、支付、退款、发票或积分流水的账号会被拒绝并原样保留。</p>
         ) : (
-          <p>将以「注销」方式删除选中账号：立即失效，作品与积分清零，操作不可撤销。</p>
+          <p>删除即注销：清空作品、任务、素材与积分批次，资金记录匿名保留。</p>
         )
       }
       confirmText={
@@ -92,9 +92,7 @@ export function BatchDeleteUsersDialog({
           ? purging
             ? '清除中…'
             : '删除中…'
-          : purging
-            ? `确认清除 ${targets.length} 个`
-            : `确认删除 ${targets.length} 个`
+          : '批量删除'
       }
       loading={loading}
       confirmDisabled={overLimit}

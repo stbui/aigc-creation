@@ -58,6 +58,8 @@ export function AdminCreditsPage() {
         then: () => {
           batchDelete.cancel();
           list.setSelected([]);
+          // 注销成功后从正常账号列表移除已注销账号，不能只清空勾选状态。
+          list.reload();
           // 抽屉里正开着某个被删账号时一起关掉，否则会停在已不存在的数据上
           if (detail && ids.includes(detail.userId)) setDetail(null);
         },

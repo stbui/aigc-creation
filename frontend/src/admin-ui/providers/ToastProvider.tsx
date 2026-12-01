@@ -11,6 +11,7 @@ import {
 import { createPortal } from 'react-dom';
 import { CheckCircle2, Info, TriangleAlert, X, XCircle } from 'lucide-react';
 import { cn } from '../lib/cn';
+import { Button } from '../components/ui/button';
 
 /**
  * 全局轻提示。
@@ -29,9 +30,9 @@ import { cn } from '../lib/cn';
  *
  * ## 两层视觉边界
  *
- * toast 渲染在 `body` 下，拿不到内容层的 `.admin-scope`。后台挂载时传
- * `surface="admin"`，容器补上 `admin-scope`，边框 / 文字 / hover 底才走
- * Radar 中性值而不是外壳的品牌紫；C 端保持 `shell`（默认），外观不变。
+ * toast 渲染在 `body` 下，不在 `.admin-root` 内。后台挂载时传
+ * `surface="admin"`，容器补上 `admin-portal`，边框 / 文字 / hover 底才继承
+ * 后台中性令牌；C 端保持 `shell`（默认），外观不变。
  */
 
 type ToastTone = 'success' | 'error' | 'info' | 'warning';
@@ -150,14 +151,16 @@ export function ToastProvider({
                     </p>
                   )}
                 </div>
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="icon-xs"
                   aria-label="关闭提示"
-                  className="pointer-events-auto rounded-md p-0.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                  className="pointer-events-auto rounded-md p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground"
                   onClick={() => dismiss(item.id)}
                 >
                   <X className="size-3.5" aria-hidden />
-                </button>
+                </Button>
               </div>
             );
           })}

@@ -527,7 +527,7 @@ export function ChannelModelManager({
 
           <ConfirmDialog
             open={deleteTarget !== null}
-            title={`删除商品 ${deleteTarget?.modelKey ?? ''}？`}
+            title={`删除商品 ${deleteTarget?.modelKey ?? ''}`}
             description="删除后该商品将停止使用；历史账单与调用记录保留。"
             impact={[
               consumptionImpactText(
@@ -537,7 +537,7 @@ export function ChannelModelManager({
               '消费该商品的能力需要重新选择来源',
             ]}
             danger
-            confirmText="确认删除"
+            confirmText="删除"
             loading={saving}
             onCancel={() => setDeleteTarget(null)}
             onConfirm={() => void runDelete()}
@@ -545,7 +545,7 @@ export function ChannelModelManager({
 
           <ConfirmDialog
             open={batchDeleteOpen}
-            title={`批量删除 ${selectedIds.length} 个商品？`}
+            title={`批量删除 ${selectedIds.length} 个商品`}
             description="删除后所选商品将停止使用，售价方案一并作废；历史账单与调用记录保留。"
             impact={[
               consumptionImpactText(batchImpactRefs),
@@ -553,7 +553,7 @@ export function ChannelModelManager({
               '消费这些商品的能力需要重新选择来源',
             ]}
             danger
-            confirmText="确认删除"
+            confirmText="删除"
             loading={saving}
             onCancel={() => setBatchDeleteOpen(false)}
             onConfirm={() => void runBatchDelete()}

@@ -341,7 +341,7 @@ export function BatchMarkPaidResultDialog({
         </ActionButton>
       }
     >
-      <ul className="divide-y divide-border rounded-lg border border-border">
+      <ul className="divide-y divide-border-row rounded-lg border border-border">
         {summary.failures.map((failure) => (
           <li key={failure.orderNo} className="flex flex-col gap-0.5 px-3 py-2">
             <code className="font-mono text-xs text-foreground">{failure.orderNo}</code>

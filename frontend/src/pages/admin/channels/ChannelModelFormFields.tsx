@@ -236,14 +236,14 @@ export function ChannelModelBasicFields({
         />
       </FieldGroup>
 
-      <details className="group rounded-lg border border-border bg-muted/30">
+      <details className="group rounded-lg border border-border bg-surface-hover">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2.5 [&::-webkit-details-marker]:hidden">
           <span className="text-xs font-semibold text-foreground">高级商品信息</span>
           <span className="text-[12px] text-muted-foreground">
             上游模型名、供应商内名称、展示素材与结算币种
           </span>
         </summary>
-        <FieldGroup className="grid grid-cols-2 gap-3 border-t border-border p-3">
+        <FieldGroup className="grid grid-cols-2 gap-3 border-t border-border-row p-3">
           <ControlledTextField
             control={control}
             name="providerModelKey"

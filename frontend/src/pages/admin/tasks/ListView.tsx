@@ -68,7 +68,7 @@ export function ListView({
             任务列表
           </CardTitle>
           <CardAction className="col-auto row-auto flex flex-wrap items-center justify-end gap-2 self-center justify-self-end">
-            <BatchBar count={selected.length} unit="项" className="mb-0 h-8 rounded-md border-0 bg-muted/60 px-2.5 py-0">
+            <BatchBar count={selected.length} unit="项" className="mb-0 h-8 rounded-md border-0 bg-surface-muted px-2.5 py-0">
               {canRetry && (
                 <ActionButton variant="secondary" size="sm" disabled={busy} onClick={() => onBatchAction('retry')}>
                   批量重试

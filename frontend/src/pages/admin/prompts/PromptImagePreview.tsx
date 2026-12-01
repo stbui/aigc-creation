@@ -29,7 +29,7 @@ export function PromptImagePreview({
       <span
         role="img"
         aria-label={`${alt}（不可用）`}
-        className="flex h-full w-full items-center justify-center bg-muted/40 text-muted-foreground"
+        className="flex h-full w-full items-center justify-center bg-surface-muted text-muted-foreground"
       >
         <ImageOff className="size-4" aria-hidden />
       </span>

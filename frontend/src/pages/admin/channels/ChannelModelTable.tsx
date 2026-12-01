@@ -275,7 +275,7 @@ export function ChannelModelTable({
   return (
     <>
       <section className="flex flex-col gap-3" aria-labelledby="admin-model-list-title">
-        <div className="flex flex-wrap items-start gap-3 border-b border-border pb-3">
+        <div className="flex flex-wrap items-start gap-3 border-b border-border-row pb-3">
           <div className="min-w-0 flex-1">
             <h3 id="admin-model-list-title" className="text-sm font-semibold text-foreground">
               商品清单
@@ -322,7 +322,7 @@ export function ChannelModelTable({
           </ActionButton>
         </div>
 
-        <FilterBar className="mb-0 rounded-lg border-0 bg-muted/60">
+        <FilterBar className="mb-0 rounded-lg border-0 bg-surface-muted">
           <div className="flex shrink-0 items-center gap-2">
             <ActionButton variant="default" size="sm" icon={Plus} disabled={!writable} onClick={onOpenCreate}>
               新建商品

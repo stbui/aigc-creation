@@ -52,7 +52,7 @@ export function PlanCard({
         'group relative flex h-full flex-col gap-0 overflow-hidden rounded-xl border py-0 transition-all duration-200',
         active
           ? 'border-border bg-card hover:-translate-y-0.5 hover:border-primary/30'
-          : 'border-border/80 bg-muted/25 shadow-none hover:border-border',
+          : 'border-border-row bg-surface-hover shadow-none hover:border-border',
       )}
     >
       {/* 卡面顶边：在售卡走近墨黑渐变，下架卡走中性细线 */}
@@ -84,19 +84,19 @@ export function PlanCard({
           <div
             className={cn(
               'absolute inset-0 rounded-full border',
-              active ? 'border-primary/12' : 'border-border/70',
+              active ? 'border-primary/12' : 'border-border',
             )}
           />
           <div
             className={cn(
               'absolute inset-5 rounded-full border',
-              active ? 'border-primary/10' : 'border-border/55',
+              active ? 'border-primary/10' : 'border-border',
             )}
           />
           <div
             className={cn(
               'absolute inset-10 rounded-full border',
-              active ? 'border-primary/8' : 'border-border/40',
+              active ? 'border-primary/8' : 'border-border',
             )}
           />
         </div>
@@ -123,7 +123,7 @@ export function PlanCard({
               tone={active ? 'brand' : 'neutral'}
               className={cn(
                 'shrink-0 gap-1 border px-2',
-                active ? 'border-primary/15' : 'border-border/60',
+                active ? 'border-primary/15' : 'border-border',
               )}
             >
               <Crown className="size-3" aria-hidden />
@@ -158,7 +158,7 @@ export function PlanCard({
         <div className="mt-1 text-xs text-muted-foreground">订阅价</div>
 
         {/* 次要信息：每月积分 / 有效期 */}
-        <div className="mt-3 grid grid-cols-2 divide-x divide-border/80 overflow-hidden rounded-lg border border-border/70 bg-muted/40">
+        <div className="mt-3 grid grid-cols-2 divide-x divide-border-row overflow-hidden rounded-lg border border-border bg-surface-muted">
           <div className="flex min-w-0 items-center gap-2 px-2.5 py-2">
             <span
               className={cn(
@@ -239,7 +239,7 @@ export function PlanCard({
           </div>
         </div>
 
-        <div className="mt-auto flex items-center gap-2 border-t border-border/60 pt-2.5 text-xs text-muted-foreground tabular-nums">
+        <div className="mt-auto flex items-center gap-2 border-t border-border-row pt-2.5 text-xs text-muted-foreground tabular-nums">
           <span>会员 {row.memberCount}</span>
           <span aria-hidden className="h-3 w-px bg-border" />
           <span>订单 {row.orderCount}</span>
