@@ -34,7 +34,7 @@
 | --- | --- | --- |
 | 后端 | NestJS + Prisma（开发/测试 SQLite、生产 PostgreSQL） | `backend/src/`、`backend/prisma/`、`backend/plugins/` |
 | 前端 | React + Vite + shadcn | `frontend/src/`、`frontend/src/admin-ui/`、`frontend/src/ui/` |
-| 测试 | Vitest + Playwright + HTTP 冒烟 | `backend/scripts/`、`frontend/tests/`、`test/` |
+| 测试 | Vitest + Playwright + HTTP 冒烟 | `backend/scripts/`、`frontend/tests/`、`mock-model-gateway/` |
 | Agent | Node + OpenAI Codex SDK | `agent/src/` |
 | 浏览器扩展 | Chrome MV3 | `extension/` |
 | 基础设施 | Docker Compose + CI | `start.sh`、`docker-compose*.yml`、`.github/workflows/` |
@@ -50,7 +50,7 @@
 主责：接口、鉴权与权限、能力注册、模型路由、计费与退款、支付、存储、环境校验；数据库结构经 S2 数据线落地。
 
 - 可改：`backend/src/**`、`backend/plugins/**`、`backend/src/**/*.spec.ts`；`backend/prisma/**` 默认走 S2 数据线
-- 不主动改：`frontend/src/**`、`frontend/tests/**`、`test/**`、根目录锁文件
+- 不主动改：`frontend/src/**`、`frontend/tests/**`、`mock-model-gateway/**`、根目录锁文件
 - 事实源：能力 `capabilities/definitions/`、权限 `admin/permissions.ts`、账单 `model/billing/`、任务 `model/tasks/`、协议 `plugins/<plugin>/manifest.json`
 - 验证：`cd backend && npm run build && npm test`；按域补 `npm run verify:<x>` 或测试档 `node scripts/smoke-<x>.js`
 - 交付：接口契约、DTO 白名单、权限校验、失败与退款路径、同目录 `*.spec.ts`
@@ -62,7 +62,7 @@
 主责：C 端页面、后台页面、组件层、设计令牌、交互状态、接口消费与路由。
 
 - 可改：`frontend/src/**`、`frontend/scripts/**`、`frontend/src/**/__tests__/**`
-- 不主动改：`backend/src/**`、`backend/prisma/**`、`frontend/tests/**`、`test/**`
+- 不主动改：`backend/src/**`、`backend/prisma/**`、`frontend/tests/**`、`mock-model-gateway/**`
 - 组件边界：后台页面只从 `admin-ui/components/admin` 取件；C 端页面只从 `src/ui` 取件；不得绕过组件层直连原子件。
 - 视觉边界：颜色只引 `var(--token)`，不写裸 hex；最小字号 12px；页面样式只放本页独占选择器。
 - 验证：`cd frontend && npm run typecheck && npm test && npm run build:prod`；涉及页面链路时再跑 `npm run e2e`
@@ -74,7 +74,7 @@
 
 主责：测试策略、跨端契约用例、L2 断言、L3 HTTP 冒烟、L4 浏览器 E2E、测试数据隔离与现场清理。
 
-- 可改：`docs/testing.md`、`test/**`、`frontend/tests/**`、`backend/scripts/smoke-*.js`、`backend/scripts/verify-*.ts`、`backend/scripts/probe-environments.ts`
+- 可改：`docs/testing.md`、`mock-model-gateway/**`、`frontend/tests/**`、`backend/scripts/smoke-*.js`、`backend/scripts/verify-*.ts`、`backend/scripts/probe-environments.ts`
 - 不主动改：业务实现文件；测试轮只出报告，不在同一轮顺手修业务代码
 - 分层：L1 构建与类型、L1.5 前端单测、L1.6 后端单测、L2 架构与纯逻辑、L3 HTTP 冒烟、L4 Playwright
 - 验证：先确认 `NODE_ENV=test` 与库路径，再跑对应层级；测试档用 `./start.sh --env test`
@@ -190,7 +190,7 @@ npm run check          # 版本、依赖、约定、Prisma schema、环境同步
 cd backend && npm run build && npm test
 cd frontend && npm run typecheck && npm test && npm run build:prod
 cd frontend && npm run e2e
-cd test && npm test
+cd mock-model-gateway && npm test
 npm --prefix agent test
 ```
 

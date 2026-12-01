@@ -59,6 +59,7 @@ backend/src/
   payments/ credits/ orders/ membership/ marketing/ products/
   account/ auth/ assets/ projects/ storage/ tickets/ notifications/
 backend/plugins/    内置协议插件清单；后台上传包另存 plugins-installed
+mock-model-gateway/ 零依赖仿真模型网关与协议链路测试
 frontend/src/
   admin-ui/         后台 shadcn 原子件、radar 组件层、外壳、providers
   ui/               C 端组件取用层

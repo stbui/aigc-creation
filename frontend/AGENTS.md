@@ -7,7 +7,7 @@
 主责：C 端页面、后台页面、组件层、设计令牌、交互状态、接口消费与路由。
 
 - 本线拥有：`src/**`、`scripts/**`、`src/**/__tests__/**`
-- 本线不主动改：`tests/**`（E2E 归测试线）、`backend/**`、`test/**`
+- 本线不主动改：`tests/**`（E2E 归测试线）、`backend/**`、`mock-model-gateway/**`
 - 组件边界：后台页面只从 `admin-ui/components/admin` 取件；C 端页面只从 `src/ui` 取件；原子件只在组件层内部使用
 - 数据边界：接口失败就展示失败态，不用本地假数据、占位图或 mock 成功兜底
 

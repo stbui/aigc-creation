@@ -61,7 +61,7 @@ Docker 启动与生产部署见 [`docs/docker-deployment.md`](docs/docker-deploy
 | `frontend/` | C 端页面与后台管理端 |
 | `agent/` | AI 智能体子项目 |
 | `extension/` | Chrome 图片采集扩展 |
-| `test/` | 零依赖仿真模型网关，用于本地联调与失败注入 |
+| `mock-model-gateway/` | 零依赖仿真模型网关，用于本地联调与失败注入 |
 | `docs/` | 产品、技术、测试与规划文档 |
 
 ## 更多文档

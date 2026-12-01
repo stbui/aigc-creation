@@ -1,10 +1,10 @@
-# test/AGENTS.md
+# mock-model-gateway/AGENTS.md
 
-适用于 `test/` 目录树。根 `AGENTS.md` 负责跨线协作；本文件负责仿真模型网关与测试线的落地规则。冲突时本文件优先，但不得覆盖 `CLAUDE.md` 的仓库不变量。
+适用于 `mock-model-gateway/` 目录树。根 `AGENTS.md` 负责跨线协作；本文件负责仿真模型网关与测试线的落地规则。冲突时本文件优先，但不得覆盖 `CLAUDE.md` 的仓库不变量。
 
 ## 1. 这个目录是什么
 
-`test/` 是**零依赖的仿真模型网关**，不是全仓测试目录。它提供 OpenAI 标准协议与 MiniMax 兼容接口，让「渠道配置 → 连通性测试 → 生成 → 下载 → 落库」在没有真实厂商凭据时也能走通正反两条路。
+`mock-model-gateway/` 是**零依赖的仿真模型网关**，不是全仓测试目录。它提供 OpenAI 标准协议与 MiniMax 兼容接口，让「渠道配置 → 连通性测试 → 生成 → 下载 → 落库」在没有真实厂商凭据时也能走通正反两条路。
 
 测试线还覆盖：
 
@@ -13,7 +13,7 @@
 - `frontend/tests/**`：L4 Playwright
 - `docs/testing.md`：测试分层、闸口、覆盖矩阵与已知缺口
 
-这些路径的跨目录规则以根 `AGENTS.md` §2C 为准；本文件补充 `test/` 网关本身。
+这些路径的跨目录规则以根 `AGENTS.md` §2C 为准；本文件补充 `mock-model-gateway/` 网关本身。
 
 ## 2. 网关结构
 
@@ -32,7 +32,7 @@
 ## 3. 启动与配置
 
 ```bash
-cd test
+cd mock-model-gateway
 node server.js     # 默认 http://127.0.0.1:3900
 npm start
 ```
@@ -64,7 +64,7 @@ npm start
 ## 5. 验证
 
 ```bash
-cd test
+cd mock-model-gateway
 npm test              # node:test，自起随机端口
 npm run smoke         # 打已启动的 127.0.0.1:3900
 npm run smoke:spawn   # 自己起临时实例
@@ -107,10 +107,10 @@ npm run smoke:spawn   # 自己起临时实例
 ## 9. 线程启动提示词
 
 ```text
-你是本仓库的「测试线」线程。开始前按顺序读根 AGENTS.md、test/AGENTS.md、CLAUDE.md、docs/testing.md，以及任务对应的契约文档。
+你是本仓库的「测试线」线程。开始前按顺序读根 AGENTS.md、mock-model-gateway/AGENTS.md、CLAUDE.md、docs/testing.md，以及任务对应的契约文档。
 
 目标：<一句话>
-范围：可改 test/**、backend/scripts/smoke-*/verify-*、frontend/tests/**、docs/testing.md；不改业务实现。
+范围：可改 mock-model-gateway/**、backend/scripts/smoke-*/verify-*、frontend/tests/**、docs/testing.md；不改业务实现。
 先做：确认测试档库路径、接口契约、覆盖矩阵与需要的前置数据；先跑红，再给计划与命令。
 执行：按改动域选择 L1 / L2 / L3 / L4；L1.5 / L1.6 由业务线补，测试线负责复跑确认；每条结论带命令、关键输出、落库或落盘证据。
 禁止：改断言、改业务代码、把单次运行结果写进 docs/testing.md、在没有证据时写「已通过」。

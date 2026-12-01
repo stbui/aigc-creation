@@ -13,7 +13,7 @@
 ## 快速开始
 
 ```bash
-cd test
+cd mock-model-gateway
 node server.js        # 默认 http://127.0.0.1:3900
 # 或
 npm start
