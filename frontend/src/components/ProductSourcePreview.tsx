@@ -25,7 +25,7 @@ const PREVIEW_BTN =
   'box-border block h-40 w-40 flex-none cursor-zoom-in overflow-hidden rounded-[var(--radius-control)] border border-border bg-[var(--surface)] p-0 min-[901px]:max-[1366px]:aspect-square min-[901px]:max-[1366px]:h-auto min-[901px]:max-[1366px]:w-full max-[900px]:h-[min(160px,48vw)] max-[900px]:w-[min(160px,48vw)]';
 
 const ACTION_BTN =
-  'inline-flex h-10 w-[88px] min-w-[88px] flex-none cursor-pointer items-center justify-center whitespace-nowrap rounded-[var(--radius-control)] border-0 bg-[var(--color-border-soft)] px-3 text-sm leading-none text-[color:var(--text-body)] enabled:hover:bg-[var(--tool-surface-6)] disabled:cursor-wait disabled:opacity-65 min-[901px]:max-[1366px]:w-full min-[901px]:max-[1366px]:flex-none';
+  'inline-flex h-10 w-[88px] min-w-[88px] flex-none cursor-pointer items-center justify-center whitespace-nowrap rounded-[var(--radius-control)] border-0 bg-[var(--border-soft)] px-3 text-sm leading-none text-[color:var(--text-body)] enabled:hover:bg-[var(--tool-surface-6)] disabled:cursor-wait disabled:opacity-65 min-[901px]:max-[1366px]:w-full min-[901px]:max-[1366px]:flex-none';
 
 export function ProductSourceUploadPreview({ image, controls, alt }: SourceUploadPreviewProps) {
   return (

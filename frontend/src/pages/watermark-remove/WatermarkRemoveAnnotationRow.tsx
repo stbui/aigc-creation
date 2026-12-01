@@ -2,6 +2,7 @@ import { X } from 'lucide-react';
 
 import type { ToolAsset, WatermarkMaskRegion } from './components';
 import { previewStyleOf } from './utils';
+import { RD_PROMPT, RD_PROMPT_LABEL } from '../../components/redrawClasses';
 
 interface WatermarkRemoveAnnotationRowProps {
   /** null 表示还没有任何标注，渲染一条待标注占位行 */
@@ -21,11 +22,9 @@ export function WatermarkRemoveAnnotationRow({
   const label = `标注${index + 1}`;
 
   return (
-    <div
-      className={`redraw-prompt watermark-annotation-row${region ? ' is-marked' : ' is-pending'}`}
-    >
-      <label className={`redraw-prompt-label ${region ? 'is-marked' : 'is-pending'}`}>
-        <i />
+    <div className={RD_PROMPT} data-testid="redraw-prompt">
+      <label className={RD_PROMPT_LABEL}>
+        <i className={region ? '' : 'border-[var(--text-desc)]!'} />
         {label}
       </label>
       {region && sourceImage ? (

@@ -100,7 +100,7 @@ await page.waitForTimeout(900);
 /* ── 2. 手机上传 ── */
 await page.getByRole('button', { name: /手机上传/ }).first().click();
 await page.waitForTimeout(2200);
-console.log(await dump('.mum-modal', '\n════ MUM 手机上传 ════'));
+console.log(await dump('[data-testid=mobile-upload-modal]', '\n════ MUM 手机上传 ════'));
 await page.screenshot({ path: '/tmp/local-mum.png' });
 await page.keyboard.press('Escape');
 await page.waitForTimeout(900);

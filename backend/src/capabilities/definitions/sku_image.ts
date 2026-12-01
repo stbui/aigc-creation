@@ -1,5 +1,5 @@
 /**
- * 商品SKU图 —— 参考站 product-sku。按 SKU 清单批量出图。
+ * 商品SKU图 —— 线上实拍 product-sku。按 SKU 清单批量出图。
  *
  * 2026-10-20 从 capability.registry.ts 抽离为独立文件。
  * 抽离的意义: 能力定义此前散在 registry / gateway-prompt / mock provider /

@@ -10,6 +10,7 @@ import { StatsEmptyPanel } from './StatsEmptyPanel';
 import { StatsKpiGrid } from './StatsKpiGrid';
 import { StatsRecentPanel } from './StatsRecentPanel';
 import { StatsTrendPanel } from './StatsTrendPanel';
+import { STATE_SPINNER_SMALL_ALL } from '../../components/stateViewsClasses';
 
 /**
  * 数据中心（C 端）。
@@ -126,7 +127,7 @@ export function StatsPage() {
             </span>
           )}
           <Button disabled={refreshing} onClick={refresh}>
-            {refreshing && <span className="state-spinner is-small" aria-hidden />}
+            {refreshing && <span className={STATE_SPINNER_SMALL_ALL} aria-hidden />}
             刷新数据
           </Button>
           <Button asChild variant="default">

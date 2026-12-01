@@ -81,12 +81,12 @@ function check(name, ok, detail = '') {
   check('本地后端已注册', st.data?.backends?.some(b => b.backend === 'local'));
   check('本地连通正常', st.data?.backends?.find(b => b.backend === 'local')?.available === true);
   check('凭据不可编辑(PRD约束)', st.data?.editable === false, st.data?.credentialSource);
-  check('OSS 未配置时不出现在列表', !st.data?.backends?.some(b => b.backend === 'oss' && b.configured));
+  check('S3 未配置时不出现在列表', !st.data?.backends?.some(b => b.backend === 's3' && b.configured));
 
   console.log('\n【连通性测试 B-62】');
   const probe = await call('POST', '/admin/storage/probe?backend=local', T);
   check('探测接口可用', probe.status === 200 || probe.status === 201, probe.data?.message);
-  const badProbe = await call('POST', '/admin/storage/probe?backend=oss', T);
+  const badProbe = await call('POST', '/admin/storage/probe?backend=s3', T);
   check('探测未启用后端返回 404', badProbe.status === 404, badProbe.message);
 
   console.log('\n【素材列表 B-23】');
@@ -165,7 +165,7 @@ function check(name, ok, detail = '') {
   console.log('\n【切换默认后端】');
   const sw = await call('POST', '/admin/storage/active?backend=local', T);
   check('切换到 local 成功', sw.status === 200 || sw.status === 201, sw.data?.note);
-  const badSw = await call('POST', '/admin/storage/active?backend=s3', T);
+  const badSw = await call('POST', '/admin/storage/active?backend=ftp', T);
   check('非法后端被拒', badSw.status === 400, badSw.message);
   const notEnabled = await call('POST', '/admin/storage/active?backend=minio', T);
   check('未启用后端不可切换', notEnabled.status === 400 && notEnabled.code === 40001 &&

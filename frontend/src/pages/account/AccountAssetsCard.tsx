@@ -5,6 +5,7 @@ import type { CreditBalance, MyMembership } from '../../types/api';
 import { fmtDate, formatNumber } from './utils';
 import { ACCOUNT_CARD, ACCOUNT_CARD_HEAD } from './constants';
 import { Button } from '../../ui';
+import { STATE_SPINNER_SMALL_ALL } from '../../components/stateViewsClasses';
 
 /**
  * 积分与会员卡。
@@ -73,7 +74,7 @@ export function AccountAssetsCard({
             </Button>
             {membership?.isMember && !membership.cancelAtPeriodEnd && (
               <Button disabled={cancelling} size="sm" variant="ghost" onClick={onCancelMembership}>
-                {cancelling && <span className="state-spinner is-small" aria-hidden />}
+                {cancelling && <span className={STATE_SPINNER_SMALL_ALL} aria-hidden />}
                 取消自动续费
               </Button>
             )}

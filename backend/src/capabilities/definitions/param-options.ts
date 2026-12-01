@@ -5,14 +5,14 @@ import type { ParamOption, ParamOptionMeta, PlatformDetailMeta } from '../capabi
  *
  * 为什么独立成文件而不是每个能力文件各写一份: 平台/语言/比例这几组选项
  * 被 5~6 项能力共用 (主图、详情图、爆款复刻都带「平台 + 语言」),
- * 各写一份必然漂移 —— 参考站的平台清单是 9 项, 少一项就会让某个页面的
- * 下拉与参考站对不上, 而这种差异极难在 review 时看出来。
+ * 各写一份必然漂移 —— 线上实拍的平台清单是 9 项, 少一项就会让某个页面的
+ * 下拉与线上实拍对不上, 而这种差异极难在 review 时看出来。
  *
- * 取值来源均为参考站实拍 (见各常量注释), 与上游一一对应, 不得擅自增删。
+ * 取值来源均为线上实拍实拍 (见各常量注释), 与上游一一对应, 不得擅自增删。
  */
 
 /**
- * 平台清单与参考站 product-kit 一致 (9 项, value 与参考站 data 属性相同)。
+ * 平台清单与线上实拍 product-kit 一致 (9 项, value 与线上实拍 data 属性相同)。
  *
  * `meta` 是平台主图规格（2026-11 复核各平台商家后台的公开建议值）：
  *   - 前端据此在切换平台时带出默认比例 / 画质（用户手动改过则不再覆盖）；
@@ -120,7 +120,7 @@ export const PLATFORMS: ParamOption[] = PLATFORM_ROWS.map(({ value, label, ...sp
 }));
 
 /**
- * 输出语言 (参考站「语言」下拉 10 项)
+ * 输出语言 (线上实拍「语言」下拉 10 项)
  *
  * 该参数会进入模型提示词，并原样记录在任务参数中。
  */
@@ -137,7 +137,7 @@ export const LANGUAGES: ParamOption[] = [
   { value: 'th-TH', label: 'ไทย' },
 ];
 
-/** 画面比例 (参考站高级设置 8 项) */
+/** 画面比例 (线上实拍高级设置 8 项) */
 export const RATIOS: ParamOption[] = [
   { value: '1:1', label: '1:1' },
   { value: '4:3', label: '4:3' },
@@ -158,7 +158,7 @@ export const DETAIL_RATIOS: ParamOption[] = [
 ];
 
 /**
- * 修图系工具的比例选项: 参考站这些页面高级设置默认「原比例」(保持输入图尺寸),
+ * 修图系工具的比例选项: 线上实拍这些页面高级设置默认「原比例」(保持输入图尺寸),
  * 复刻时把「原比例」作为首项与默认值, 其余 8 项与生图工具一致。
  */
 export const RATIOS_WITH_ORIGINAL: ParamOption[] = [
@@ -166,7 +166,7 @@ export const RATIOS_WITH_ORIGINAL: ParamOption[] = [
   ...RATIOS,
 ];
 
-/** 抠图/换色的背景色板 (参考站 background-color-options 实拍: 色值与 aria-label 一致) */
+/** 抠图/换色的背景色板 (线上实拍 background-color-options 实拍: 色值与 aria-label 一致) */
 export const BG_COLOR_OPTIONS: ParamOption[] = [
   { value: 'transparent', label: '透明底' },
   { value: '#FFFFFF', label: '白色' },
@@ -178,9 +178,9 @@ export const BG_COLOR_OPTIONS: ParamOption[] = [
 ];
 
 /**
- * 抠图页的「语义色名」色板 (2026-10-25 对齐参考站 createBackgroundRemoval)。
+ * 抠图页的「语义色名」色板 (2026-10-25 对齐线上实拍 createBackgroundRemoval)。
  *
- * 参考站提交的是 `selectedColor: transparent|white|light-blue|...|custom`，
+ * 线上实拍提交的是 `selectedColor: transparent|white|light-blue|...|custom`，
  * 而不是直接提交 HEX；具体色值由服务端解析。保留上面的 BG_COLOR_OPTIONS
  * 给 SKU/换色等旧能力使用，避免一次改动把既有契约连带改掉。
  */
@@ -194,7 +194,7 @@ export const MATTING_COLOR_OPTIONS: ParamOption[] = [
   { value: 'custom', label: '自定义颜色' },
 ];
 
-/** 智能扩图「原图位置」九宫格 (参考站 smart-expand-position-grid 实拍, 默认 center) */
+/** 智能扩图「原图位置」九宫格 (线上实拍 smart-expand-position-grid 实拍, 默认 center) */
 export const EXPAND_POSITIONS: ParamOption[] = [
   { value: 'top-left', label: '左上' },
   { value: 'top', label: '上' },
@@ -207,7 +207,7 @@ export const EXPAND_POSITIONS: ParamOption[] = [
   { value: 'bottom-right', label: '右下' },
 ];
 
-/** 产品精修 6 种模式 (参考站 retouch-mode-options 实拍, 默认综合精修) */
+/** 产品精修 6 种模式 (线上实拍 retouch-mode-options 实拍, 默认综合精修) */
 export const RETOUCH_MODES: ParamOption[] = [
   { value: 'comprehensive', label: '综合精修' },
   { value: 'texture', label: '质感增强' },
@@ -217,7 +217,7 @@ export const RETOUCH_MODES: ParamOption[] = [
   { value: 'material', label: '材质强化' },
 ];
 
-/** 多图融合 15 个场景 (参考站场景网关实拍: 表面附着 7 + 空间摆放 8, 默认第一个) */
+/** 多图融合 15 个场景 (线上实拍场景网关实拍: 表面附着 7 + 空间摆放 8, 默认第一个) */
 export const FUSION_SCENARIOS: ParamOption[] = [
   { value: 'print_pattern', label: '印花/图案' },
   { value: 'embroidery', label: '刺绣/绣花' },
@@ -236,7 +236,7 @@ export const FUSION_SCENARIOS: ParamOption[] = [
   { value: 'shelf_display', label: '货架陈列' },
 ];
 
-/** 多图融合「变体张数」 (参考站输出参数按钮 4/3/2/1, 默认 4) */
+/** 多图融合「变体张数」 (线上实拍输出参数按钮 4/3/2/1, 默认 4) */
 export const FUSION_VARIANT_COUNTS: ParamOption[] = [
   { value: '4', label: '4 张' },
   { value: '3', label: '3 张' },
@@ -244,7 +244,7 @@ export const FUSION_VARIANT_COUNTS: ParamOption[] = [
   { value: '1', label: '1 张' },
 ];
 
-/** 主图变体: 对应参考站「自定义配置」的四类计数, 每类一次生成一张 */
+/** 主图变体: 对应线上实拍「自定义配置」的四类计数, 每类一次生成一张 */
 export const MAIN_IMAGE_VARIANTS: ParamOption[] = [
   { value: 'white_background', label: '白底图' },
   { value: 'scene', label: '场景图' },
@@ -253,7 +253,7 @@ export const MAIN_IMAGE_VARIANTS: ParamOption[] = [
 ];
 
 /**
- * 详情页模块 (参考站 product-detail「包含模块」多选 16 项, 默认勾选前 6 项, 上限 10)。
+ * 详情页模块 (线上实拍 product-detail「包含模块」多选 16 项, 默认勾选前 6 项, 上限 10)。
  * value 为英文键: 界面显示中文标签, 发送给模型的参数使用稳定英文键。
  */
 export const DETAIL_SECTIONS: ParamOption[] = [
@@ -284,7 +284,7 @@ export const MAX_DETAIL_SECTIONS = 10;
 
 /**
  * 解析「包含模块」参数: 逗号分隔字符串 → 合法键数组。
- * 保序去重、过滤未知键、上限 10 (与参考站「已选 N/10」一致), 空值回落默认 6 项。
+ * 保序去重、过滤未知键、上限 10 (与线上实拍「已选 N/10」一致), 空值回落默认 6 项。
  */
 export function parseDetailSections(raw: unknown): string[] {
   const valid = new Set(DETAIL_SECTIONS.map((s) => String(s.value)));
@@ -297,7 +297,7 @@ export function parseDetailSections(raw: unknown): string[] {
 }
 
 /**
- * 画质枚举 (参考站高级设置 1K/2K/4K)。
+ * 画质枚举 (线上实拍高级设置 1K/2K/4K)。
  *
  * 2026-10-22 起 4K 由后端声明 —— 原先只声明 1K/2K, 前端再按运行时补一档,
  * 结果是「后端不认的档位靠前端兜」: 直接调接口传 `size=4k` 会被 sanitizeParams

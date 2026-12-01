@@ -252,7 +252,7 @@ model PaymentReconciliationItem {
 
 ### 3.1 事实源与复刻边界
 
-- 页面事实源：`open-ai-canvas/web/src/pages/admin/payments/payments-page.tsx`。参考站当前不可达，因此复刻依据是源码中的列、筛选、抽屉、空态、导出与按钮启用条件，不以截图猜测。
+- 页面事实源：`open-ai-canvas/web/src/pages/admin/payments/payments-page.tsx`。线上实拍当前不可达，因此复刻依据是源码中的列、筛选、抽屉、空态、导出与按钮启用条件，不以截图猜测。
 - 后端事实源：`open-ai-canvas/backend/internal/app/payment*.go` 与 `backend/payment-plugins/`；协议细节仍以支付宝/微信官方文档为准。
 - 本仓库现状事实源：`backend/src/payments/*`、`backend/src/orders/order.service.ts`、`backend/prisma/schema.prisma`、`frontend/src/admin-ui/*`。
 - “完整复刻”的范围是支付工作台三标签页（收款设置 / 交易核对 / 异常处理）的**信息架构与可操作项**：列、工具栏、筛选口径、分页、导出、详情 / 配置抽屉、五态与按钮禁用条件。视觉不照搬旧版 UI 库，改用本仓库 shadcn 原语；不新增旧版 UI 库引用。

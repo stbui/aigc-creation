@@ -9,7 +9,7 @@
 import type { Project } from "./api";
 
 /** 存储后端标识 */
-export type StorageBackendId = "local" | "oss" | "minio";
+export type StorageBackendId = "local" | "s3" | "minio";
 
 /** 素材上架状态。hidden = 已下架, 用户端不可见但记录与文件保留 */
 export type AssetStatus = "visible" | "hidden";

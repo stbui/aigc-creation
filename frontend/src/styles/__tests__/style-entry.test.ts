@@ -67,12 +67,7 @@ describe('style entry', () => {
   });
 
   it('targets shadcn slots instead of legacy ui-* aliases in shared baselines', () => {
-    const sharedFiles = [
-      join(STYLES_DIR, 'ui.css'),
-      join(STYLES_DIR, 'auth.css'),
-      join(SRC_DIR, 'layout', 'AppHeader.css'),
-      join(SRC_DIR, 'layout', 'UserAccountMenu.css'),
-    ];
+    const sharedFiles = [join(STYLES_DIR, 'ui.css'), join(STYLES_DIR, 'auth.css')];
     const source = stripComments(sharedFiles.map((file) => readFileSync(file, 'utf8')).join('\n'));
 
     expect(source).toContain("[data-slot='input']");

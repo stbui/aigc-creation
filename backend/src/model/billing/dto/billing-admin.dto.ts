@@ -12,6 +12,8 @@ import { PageQueryDto } from '../../../admin/dto/page-query.dto';
 export class BillingOrderListQueryDto extends PageQueryDto {
   @IsOptional() @IsString() status?: string;
   @IsOptional() @IsString() userId?: string;
+  /** 用户邮箱：`BillingOrder` 只存 userId，service 先换 id 再筛 */
+  @IsOptional() @IsString() userEmail?: string;
   @IsOptional() @IsString() taskId?: string;
   @IsOptional() @IsString() model?: string;
   @IsOptional() @IsString() channelId?: string;

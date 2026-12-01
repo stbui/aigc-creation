@@ -10,6 +10,23 @@ import {
   DialogHeader,
   DialogTitle,
 } from '../../ui';
+import {
+  SC_TEMPLATE_CARD,
+  SC_TEMPLATE_CARD_SELECTED,
+  SC_TEMPLATE_CONTENT,
+  SC_TEMPLATE_DESC,
+  SC_TEMPLATE_DETAILS,
+  SC_TEMPLATE_GALLERY,
+  SC_TEMPLATE_GRID,
+  SC_TEMPLATE_GRID_EMPTY,
+  SC_TEMPLATE_GROUP,
+  SC_TEMPLATE_GROUP_ITEM,
+  SC_TEMPLATE_PREVIEW,
+  SC_TEMPLATE_SLOT,
+  SC_TEMPLATE_TITLE,
+  SC_TEMPLATE_USE,
+  SC_TEMPLATE_USE_SELECTED,
+} from './shoppableCarouselClasses';
 
 /**
  * 模板网格（右栏主内容）。
@@ -64,28 +81,28 @@ function TemplateGridImpl({ templates, selectedId, onSelect, error, loading }: T
   }
 
   if (loading && templates.length === 0) {
-    return <div className="sc-template-grid-empty">模板加载中…</div>;
+    return <div className={SC_TEMPLATE_GRID_EMPTY}>模板加载中…</div>;
   }
 
   if (templates.length === 0) {
-    return <div className="sc-template-grid-empty">该分类下暂无模板</div>;
+    return <div className={SC_TEMPLATE_GRID_EMPTY}>该分类下暂无模板</div>;
   }
 
   return (
     <>
-      <div className="sc-template-grid">
+      <div className={SC_TEMPLATE_GRID}>
         {templates.map((template) => {
           const selected = template.id === selectedId;
           const beats = templateBeatsText(template);
           return (
             <article
               key={template.id}
-              className={`sc-template-card${selected ? ' is-selected' : ''}`}
+              className={selected ? SC_TEMPLATE_CARD_SELECTED : SC_TEMPLATE_CARD}
               data-testid={`sc-template-${template.id}`}
             >
-              <div className="sc-template-gallery">
+              <div className={SC_TEMPLATE_GALLERY}>
                 {template.thumbFiles.map((url, index) => (
-                  <div className="sc-template-slot" key={`${template.id}-${index}`}>
+                  <div className={SC_TEMPLATE_SLOT} key={`${template.id}-${index}`}>
                     <img
                       src={url}
                       alt={`${template.name} 第 ${index + 1} 张`}
@@ -97,7 +114,7 @@ function TemplateGridImpl({ templates, selectedId, onSelect, error, loading }: T
                 {/* 位置与线上实拍一致（左上角、hover 显）；点开三张一组的弹窗 */}
                 <button
                   type="button"
-                  className="sc-template-preview"
+                  className={SC_TEMPLATE_PREVIEW}
                   aria-label={`查看模板${template.name}的一组图片`}
                   title="查看图片"
                   onClick={() => setGroup(template)}
@@ -106,16 +123,16 @@ function TemplateGridImpl({ templates, selectedId, onSelect, error, loading }: T
                 </button>
               </div>
 
-              <div className="sc-template-content">
-                <span className="sc-template-details">
-                  <strong className="sc-template-title">{template.name}</strong>
-                  <small className="sc-template-desc" title={beats}>
+              <div className={SC_TEMPLATE_CONTENT}>
+                <span className={SC_TEMPLATE_DETAILS}>
+                  <strong className={SC_TEMPLATE_TITLE}>{template.name}</strong>
+                  <small className={SC_TEMPLATE_DESC} title={beats}>
                     {beats}
                   </small>
                 </span>
                 <button
                   type="button"
-                  className="sc-template-use"
+                  className={selected ? SC_TEMPLATE_USE_SELECTED : SC_TEMPLATE_USE}
                   aria-label={`选用模板${template.name}`}
                   onClick={() => onSelect(template)}
                 >
@@ -136,12 +153,12 @@ function TemplateGridImpl({ templates, selectedId, onSelect, error, loading }: T
             <DialogHeader>
               <DialogTitle>{`${group.name} · 三张一组`}</DialogTitle>
             </DialogHeader>
-            <div className="sc-template-group">
+            <div className={SC_TEMPLATE_GROUP}>
               {group.thumbFiles.map((url, index) => (
                 <button
                   key={`${group.id}-group-${index}`}
                   type="button"
-                  className="sc-template-group-item"
+                  className={SC_TEMPLATE_GROUP_ITEM}
                   aria-label={`查看模板${group.name}第 ${index + 1} 张大图`}
                   onClick={() => openFromGroup(group, index)}
                 >

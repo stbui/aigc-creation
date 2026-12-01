@@ -2,6 +2,7 @@ import type { ReactNode, RefObject } from 'react';
 import { Lock, Mail, Smartphone, User } from 'lucide-react';
 import { Button, FormControl, FormField, FormItem, FormLabel, FormMessage, IconInput } from '../ui';
 import type { SmsPurpose } from '../types/api';
+import { STATE_SPINNER_SMALL_ALL } from '../components/stateViewsClasses';
 
 /**
  * 登录卡的账号字段区（昵称 / 邮箱 / 密码 / 手机号 / 各类验证码 + 提交按钮）。
@@ -186,7 +187,7 @@ export function AuthFormFields({
 
       {/* 线上实拍 .auth-submit: 340x48 / linear-gradient(90deg,#8064f6,#5546d8) / 14px 600 / radius 8 */}
       <Button disabled={submitting} variant="default" type="submit" className="w-full login-submit">
-        <span className="state-spinner is-small" aria-hidden />
+        <span className={STATE_SPINNER_SMALL_ALL} aria-hidden />
         {mode === 'login' ? '登录' : mode === 'sms' ? '登录' : '注册并登录'}
       </Button>
     </>

@@ -5,6 +5,7 @@ import type { MyProfile } from '../../types/api';
 import { fmtDate, fmtDateTime } from './utils';
 import { ACCOUNT_CARD } from './constants';
 import { Avatar, AvatarFallback, Button, Input } from '../../ui';
+import { STATE_SPINNER_SMALL_ALL } from '../../components/stateViewsClasses';
 
 /**
  * 身份与资料卡。
@@ -134,7 +135,7 @@ export function AccountIdentityCard({
               disabled={!nameDirty || savingName}
               onClick={onSaveName}
             >
-              {savingName && <span className="state-spinner is-small" aria-hidden />}
+              {savingName && <span className={STATE_SPINNER_SMALL_ALL} aria-hidden />}
               保存
             </Button>
           </div>

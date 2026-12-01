@@ -1,4 +1,3 @@
-import './AssetLibraryModal.css';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { useCapabilities } from '../hooks/useCapabilities';
@@ -31,6 +30,54 @@ import {
   PaginationContent,
   PaginationItem,
 } from '../ui';
+import {
+  ALP_BODY,
+  ALP_BTN,
+  ALP_BTN_CANCEL,
+  ALP_BTN_CONFIRM,
+  ALP_CARD,
+  ALP_CARD_SELECTED,
+  ALP_CHECK,
+  ALP_CHIP,
+  ALP_CHIP_ACTIVE,
+  ALP_CLEAR,
+  ALP_CLOSE,
+  ALP_CONTENT,
+  ALP_COVER,
+  ALP_COVER_PLACEHOLDER,
+  ALP_COVER_IMG,
+  ALP_CAPABILITY,
+  ALP_FOOTER,
+  ALP_FOOTER_ACTIONS,
+  ALP_FOOTER_INFO,
+  ALP_GRID,
+  ALP_GROUPS,
+  ALP_HEADER,
+  ALP_HEADER_MAIN,
+  ALP_LAYOUT,
+  ALP_MAIN,
+  ALP_MODAL,
+  ALP_ORIGIN_BADGE,
+  ALP_ORIGIN_BADGE_GENERATED,
+  ALP_ORIGIN_BADGE_ORIGINAL,
+  ALP_SEARCH,
+  ALP_SIDEBAR,
+  ALP_SIDEBAR_BUTTON,
+  ALP_SIDEBAR_BUTTON_ACTIVE,
+  ALP_SIDEBAR_BUTTON_ACTIVE_COUNT,
+  ALP_SIDEBAR_BUTTON_SECTION,
+  ALP_SIDEBAR_BUTTON_SPAN,
+  ALP_SIDEBAR_COUNT,
+  ALP_SIDEBAR_NAV,
+  ALP_SIDEBAR_SECTION,
+  ALP_SIDEBAR_SECTION_NAV,
+  ALP_SIDEBAR_SECTION_STRONG,
+  ALP_SIDEBAR_STRONG,
+  ALP_STATE,
+  ALP_TITLE,
+  ALP_TOOLBAR,
+  ALP_TOOLBAR_RIGHT,
+} from './assetLibraryClasses';
 
 /**
  * 素材库导入选择器
@@ -202,32 +249,32 @@ export function AssetLibraryModal({
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onCancel()}>
       <DialogContent
-        className="alp-modal gap-0 p-0 sm:max-w-[min(1180px,calc(100vw-40px))]"
+        className={`${ALP_MODAL} gap-0 p-0 sm:max-w-[min(1180px,calc(100vw-40px))]`}
         showCloseButton={false}
       >
-        <DialogHeader className="alp-header flex-row gap-[var(--space-16)] text-left">
-          <div className="alp-header-main">
-            <DialogTitle className="alp-title">从素材库导入</DialogTitle>
+        <DialogHeader className={`${ALP_HEADER} flex-row gap-[var(--space-16)] text-left`}>
+          <div className={ALP_HEADER_MAIN}>
+            <DialogTitle className={ALP_TITLE}>从素材库导入</DialogTitle>
             <DialogDescription className="sr-only">
               选择素材并导入到当前编辑区域。
             </DialogDescription>
           </div>
           <DialogClose asChild>
-            <Button variant="ghost" className="alp-close" aria-label="关闭素材库">
+            <Button variant="ghost" className={ALP_CLOSE} aria-label="关闭素材库">
               <X size={19} className="size-[19px]" />
             </Button>
           </DialogClose>
         </DialogHeader>
-        <div className="alp-body">
+        <div className={ALP_BODY}>
           {/* ── 工具栏: 来源胶囊 + 日期筛选 + 搜索 ── */}
-          <div className="alp-toolbar">
-            <div className="alp-groups" role="group" aria-label="素材来源">
+          <div className={ALP_TOOLBAR}>
+            <div className={ALP_GROUPS} role="group" aria-label="素材来源">
               {KIND_LABELS.map((k) => (
                 <Button
                   key={k.id}
                   variant="ghost"
                   aria-pressed={kind === k.id}
-                  className={`alp-chip${kind === k.id ? ' is-active' : ''}`}
+                  className={`${ALP_CHIP} ${kind === k.id ? ALP_CHIP_ACTIVE : ''}`}
                   onClick={() => setKind(k.id)}
                 >
                   {k.label}
@@ -235,7 +282,7 @@ export function AssetLibraryModal({
               ))}
             </div>
 
-            <div className="alp-toolbar-right">
+            <div className={`${ALP_TOOLBAR_RIGHT} [@media(max-width:640px)]:w-full`}>
               <FilterRadioGroup
                 options={DATE_LABELS}
                 value={dateFilter}
@@ -245,7 +292,7 @@ export function AssetLibraryModal({
               />
 
               <Search
-                inputClassName="alp-search"
+                inputClassName={`${ALP_SEARCH} [@media(max-width:640px)]:w-full`}
                 value={keyword}
                 placeholder="搜索素材名称 / 地址"
                 ariaLabel="搜索素材名称 / 地址"
@@ -255,15 +302,15 @@ export function AssetLibraryModal({
           </div>
 
           {/* ── 主体: 来源/用途侧栏 + 内容区 ── */}
-          <div className="alp-layout">
-            <aside className="alp-sidebar">
-              <strong>素材来源</strong>
-              <nav aria-label="素材来源">
+          <div className={ALP_LAYOUT}>
+            <aside className={`${ALP_SIDEBAR} [@media(max-width:640px)]:basis-[124px] [@media(max-width:640px)]:w-[124px] [@media(max-width:640px)]:px-[var(--space-8)]`}>
+              <strong className={`${ALP_SIDEBAR_STRONG} [@media(max-width:640px)]:px-[var(--space-6)] [@media(max-width:640px)]:text-[12px]`}>素材来源</strong>
+              <nav className={ALP_SIDEBAR_NAV} aria-label="素材来源">
                 {KIND_LABELS.map((k) => (
                   <Button
                     key={k.id}
                     variant="ghost"
-                    className={kind === k.id ? 'is-active' : ''}
+                    className={`${ALP_SIDEBAR_BUTTON} ${kind === k.id ? ALP_SIDEBAR_BUTTON_ACTIVE : ''}`}
                     aria-current={kind === k.id}
                     onClick={() => setKind(k.id)}
                   >
@@ -273,29 +320,29 @@ export function AssetLibraryModal({
               </nav>
 
               {capabilityOptions.length > 0 && (
-                <section className="alp-sidebar-section">
-                  <strong>用途分类</strong>
-                  <nav aria-label="用途分类">
+                <section className={`${ALP_SIDEBAR_SECTION} [@media(max-width:640px)]:mt-[var(--space-8)] [@media(max-width:640px)]:pt-[var(--space-8)]`}>
+                  <strong className={`${ALP_SIDEBAR_SECTION_STRONG} [@media(max-width:640px)]:px-[var(--space-6)] [@media(max-width:640px)]:text-[12px]`}>用途分类</strong>
+                  <nav className={`${ALP_SIDEBAR_SECTION_NAV} [@media(max-width:640px)]:gap-[1px]`} aria-label="用途分类">
                     <Button
                       variant="ghost"
-                      className={capabilityFilter === 'all' ? 'is-active' : ''}
+                      className={`${ALP_SIDEBAR_BUTTON} ${ALP_SIDEBAR_BUTTON_SECTION} ${capabilityFilter === 'all' ? ALP_SIDEBAR_BUTTON_ACTIVE : ''}`}
                       aria-current={capabilityFilter === 'all'}
                       onClick={() => setCapabilityFilter('all')}
                     >
-                      <span>全部用途</span>
-                      <em className="alp-sidebar-count">{items.length}</em>
+                      <span className={ALP_SIDEBAR_BUTTON_SPAN}>全部用途</span>
+                      <em className={`${ALP_SIDEBAR_COUNT} ${capabilityFilter === 'all' ? ALP_SIDEBAR_BUTTON_ACTIVE_COUNT : ''}`}>{items.length}</em>
                     </Button>
                     {capabilityOptions.map((option) => (
                       <Button
                         key={option.id}
                         variant="ghost"
-                        className={capabilityFilter === option.id ? 'is-active' : ''}
+                        className={`${ALP_SIDEBAR_BUTTON} ${ALP_SIDEBAR_BUTTON_SECTION} ${capabilityFilter === option.id ? ALP_SIDEBAR_BUTTON_ACTIVE : ''}`}
                         aria-current={capabilityFilter === option.id}
                         title={`${option.label}（${option.count}）`}
                         onClick={() => setCapabilityFilter(option.id)}
                       >
-                        <span>{option.label}</span>
-                        <em className="alp-sidebar-count">{option.count}</em>
+                        <span className={ALP_SIDEBAR_BUTTON_SPAN}>{option.label}</span>
+                        <em className={`${ALP_SIDEBAR_COUNT} ${capabilityFilter === option.id ? ALP_SIDEBAR_BUTTON_ACTIVE_COUNT : ''}`}>{option.count}</em>
                       </Button>
                     ))}
                   </nav>
@@ -303,8 +350,8 @@ export function AssetLibraryModal({
               )}
             </aside>
 
-            <div className="alp-main">
-              <div className="alp-content" ref={contentRef}>
+            <div className={ALP_MAIN}>
+              <div className={ALP_CONTENT} ref={contentRef}>
                 {loading ? (
                   <div className="alp-state">
                     <StateLoading tip="正在加载素材库…" />
@@ -349,7 +396,7 @@ export function AssetLibraryModal({
                     )}
                   </div>
                 ) : (
-                  <div className="alp-grid">
+                  <div className={ALP_GRID}>
                     {pageItems.map((a, index) => (
                       <AssetLibraryPickerCard
                         key={a.id}
@@ -414,25 +461,25 @@ export function AssetLibraryModal({
             横跨整个弹窗宽度, 而不是缩在内容列里 —— 放进 .alp-main 会让「已选 N」从
             侧栏右边 26px 处才开始, 与线上实拍差 184px。
           */}
-          <div className="alp-footer">
-            <div className="alp-footer-info">
+          <div className={`${ALP_FOOTER} [@media(max-width:640px)]:flex-col [@media(max-width:640px)]:items-start`}>
+            <div className={`${ALP_FOOTER_INFO} [@media(max-width:640px)]:w-full`}>
               <span>
                 已选 {selected.length}
                 {maxSelectable !== undefined ? ` / 最多选择 ${maxSelectable} 张` : ' 张'}
               </span>
               {selected.length > 0 && (
-                <Button variant="ghost" className="alp-clear" onClick={() => setSelected([])}>
+                <Button variant="ghost" className={ALP_CLEAR} onClick={() => setSelected([])}>
                   清除选择
                 </Button>
               )}
             </div>
-            <div className="alp-footer-actions">
-              <Button variant="ghost" className="alp-btn alp-btn-cancel" onClick={onCancel}>
+            <div className={`${ALP_FOOTER_ACTIONS} [@media(max-width:640px)]:w-full`}>
+              <Button variant="ghost" className={`${ALP_BTN} ${ALP_BTN_CANCEL}`} onClick={onCancel}>
                 取消
               </Button>
               <Button
                 variant="ghost"
-                className="alp-btn alp-btn-confirm"
+                className={`${ALP_BTN} ${ALP_BTN_CONFIRM}`}
                 disabled={selected.length === 0}
                 onClick={confirm}
               >

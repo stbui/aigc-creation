@@ -48,7 +48,7 @@ export function ProductRetouchPage() {
       <h1 className="sr-only">产品精修</h1>
       <ToolShell
       capability="enhance"
-      pageClass={`${PRODUCT_TOOL_PAGE} product-retouch-page product-retouch-main-page`}
+      pageClass={`${PRODUCT_TOOL_PAGE} product-retouch-page`}
       title="产品精修"
       desc="商品图去瑕疵，提高清晰度"
       upload={{
@@ -83,13 +83,13 @@ export function ProductRetouchPage() {
         <ToolHistoryPane capability="enhance" refreshKey={result?.url} emptyText="暂无精修记录" />
       }
     >
-      <ToolCard title="精修模式" className={`product-retouch-card ${RETOUCH_CARD}`}>
+      <ToolCard title="精修模式" className={RETOUCH_CARD}>
         <div className={MODE_PILLS}>
           <PillOptions options={MODE_OPTIONS} value={mode} onChange={setMode} ariaLabel="精修模式" />
         </div>
       </ToolCard>
 
-      <ToolCard title="补充要求（选填）" className={`product-retouch-card ${RETOUCH_CARD}`}>
+      <ToolCard title="补充要求（选填）" className={RETOUCH_CARD}>
         <textarea
           className={NOTE_TEXTAREA}
           maxLength={NOTE_MAX_LENGTH}

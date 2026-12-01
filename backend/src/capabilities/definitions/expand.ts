@@ -1,5 +1,5 @@
 /**
- * 智能扩图 —— 参考站 image-expand。向外延展画面并自然补全。
+ * 智能扩图 —— 线上实拍 image-expand。向外延展画面并自然补全。
  *
  * 2026-10-20 从 capability.registry.ts 抽离为独立文件。
  * 抽离的意义: 能力定义此前散在 registry / gateway-prompt / mock provider /
@@ -30,7 +30,7 @@ export const Expand: CapabilityPlugin = {
     { key: 'ratio', label: '画面比例', type: 'enum', default: 'original', options: RATIOS_WITH_ORIGINAL },
     { key: 'size', label: '画质（输出边长）', type: 'enum', default: '1k', options: QUALITY_OPTIONS },
     /*
-     * 参考站 SMART_EXPAND 的定位字段（均相对目标画布 0..1），由页面按
+     * 线上实拍 SMART_EXPAND 的定位字段（均相对目标画布 0..1），由页面按
      * occupy + position + 源图尺寸推导后提交，作为任务参数快照保留。
      *
      * ⚠️ 诚实披露：buildPrompt 与模型请求当前都不消费这四个字段，构图只由
@@ -43,11 +43,11 @@ export const Expand: CapabilityPlugin = {
     { key: 'placementWidth', label: '原图宽（0-1）', type: 'number', min: 0.01, max: 1, step: 0.001, hidden: true },
     { key: 'placementHeight', label: '原图高（0-1）', type: 'number', min: 0.01, max: 1, step: 0.001, hidden: true },
     /*
-     * 仅作参考站字段快照：比例由 ratio → 意图 size → 协议 aspectRatio 下发，
+     * 仅作线上实拍字段快照：比例由 ratio → 意图 size → 协议 aspectRatio 下发，
      * 不进提示词。带数字比例白名单，与 rotate.imageRatio 同口径，避免任意
      * 自由文本经 hidden 字段注入提示词。
      */
-    { key: 'targetImageRatio', label: '目标画幅（参考站字段）', type: 'text', hidden: true, pattern: '^[0-9]+:[0-9]+$' },
+    { key: 'targetImageRatio', label: '目标画幅（线上实拍字段）', type: 'text', hidden: true, pattern: '^[0-9]+:[0-9]+$' },
   ],
   /*
    * 2026-11-14 审核整改：原模板把英文枚举键（top-left / center / original）

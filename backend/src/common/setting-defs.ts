@@ -78,8 +78,7 @@ export const SETTING_DEFS: SettingDef[] = [
   {
     key: 'upload.maxSizeMb',
     label: '单文件大小上限（MB）',
-    description:
-      '限制单张图片的字节数，填写 1–100 的整数 MB。前端会提前提示，后端仍按此值校验。',
+    description: '单张图片最大 1–100 MB，填写整数。超出后上传被拒绝。',
     type: 'number',
     default: 10,
     min: 1,
@@ -91,8 +90,7 @@ export const SETTING_DEFS: SettingDef[] = [
   {
     key: 'upload.maxPixels',
     label: '单图像素总量上限',
-    description:
-      '限制宽 × 高的像素总数，填写 1,000,000–200,000,000 的整数。超过后后端拒绝上传，避免解码超大图片。',
+    description: '宽 × 高的像素总数，填写 1,000,000–200,000,000 的整数。',
     type: 'number',
     default: 40_000_000,
     min: 1_000_000,
@@ -104,8 +102,7 @@ export const SETTING_DEFS: SettingDef[] = [
   {
     key: 'upload.allowedTypes',
     label: '允许的图片格式',
-    description:
-      '至少保留一种格式。后端按文件内容识别真实格式，并把 JPEG 统一按 JPG 保存。',
+    description: '至少保留一种格式。JPEG 统一按 JPG 保存。',
     type: 'string',
     default: 'jpg,png,webp',
     maxLength: 200,
@@ -125,7 +122,7 @@ export const SETTING_DEFS: SettingDef[] = [
     key: 'generate.billingAutoRefund',
     label: '冻结积分自动退回',
     description:
-      '开启后，账单清扫任务每 5 分钟检查一次：结果不明、运行超过 40 分钟，或任务已失败/取消但仍预留的冻结积分会自动退回。已出作品或正在补交付的订单不自动退回；关闭后保留在待核对队列，由后台人工处理。',
+      '开启后，系统每 5 分钟退回一次确定没有交付的冻结积分，已出作品的不自动退。关闭时全部留在待核对队列，由人工处理。',
     type: 'boolean',
     default: false,
     group: 'generate',
@@ -584,8 +581,7 @@ export const SETTING_DEFS: SettingDef[] = [
   {
     key: 'backup.frequencyDays',
     label: '自动备份周期（天）',
-    description:
-      '每隔 1 / 7 / 30 天执行一次自动备份。调度器每 10 分钟检查一次，到期后的下一个检查周期执行。',
+    description: '每隔 1 / 7 / 30 天自动备份一次。到期后的下一个检查周期执行。',
     type: 'number',
     default: 1,
     enum: [1, 7, 30],

@@ -9,6 +9,7 @@ import {
   type ToolSettings,
 } from './components';
 import type { SkuBatchResult } from './constants';
+import { SKU_PAGE_CLASSES } from './skuPageClasses';
 import { useCreditCost, type GalleryItem } from './hooks';
 import type { SkuBatchGroup } from './utils';
 
@@ -87,7 +88,7 @@ export function ProductSkuWorkspace({
     <ToolShell
       key={`sku-${settingsSeed}`}
       capability="sku_image"
-      pageClass="product-sku-page"
+      pageClass={SKU_PAGE_CLASSES}
       title="商品SKU图"
       desc="一张图，批量套出版式完全一致的整组 SKU 图。"
       upload={null}

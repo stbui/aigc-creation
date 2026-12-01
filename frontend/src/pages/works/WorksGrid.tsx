@@ -4,6 +4,7 @@ import { ImageLightbox, type LightboxItem } from './components';
 import { mediaHeightRatio, useMasonryColumns } from './hooks';
 import { WorkCard } from './WorkCard';
 import { taskModality } from './utils';
+import { WS_COLUMN, WS_GRID } from './worksClasses';
 import type { Task } from '../../types/api';
 
 /**
@@ -63,11 +64,12 @@ export function WorksGrid({
   return (
     <>
       <div
-        className="my-works-grid"
+        className={WS_GRID}
+        data-testid="works-grid"
         style={{ ['--works-columns' as string]: columns.length } as CSSProperties}
       >
         {columns.map((column, columnIndex) => (
-          <div className="my-works-column" key={columnIndex}>
+          <div className={WS_COLUMN} key={columnIndex}>
             {column.map(({ task, index }) => (
               <WorkCard
                 key={task.id}

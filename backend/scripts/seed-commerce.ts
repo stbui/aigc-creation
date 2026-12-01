@@ -22,13 +22,13 @@ interface Seed {
 }
 
 /**
- * 积分加油包：三段结构与价格对齐参考站 SeeAny `/vip`（见 docs/design/web/packages-design.md）。
+ * 积分加油包：三段结构与价格对齐线上实拍 线上实拍 `/vip`（见 docs/design/web/packages-design.md）。
  *
  *   - 限时抢购包：永久积分，活动价（原价划线）
  *   - 短期高能包：31 天有效，单价最低，适合当月高频生成
  *   - 长期通用包：永久有效、永不清零，适合沉淀资产
  *
- * 排序按「抢购 → 短期 → 长期」与参考站一致；新用户体验包排最前（免费档）。
+ * 排序按「抢购 → 短期 → 长期」与线上实拍一致；新用户体验包排最前（免费档）。
  * 旧的 CREDITS_STARTER / STANDARD / PRO 已下架，见 main() 末尾的 offline 处理。
  */
 const PRODUCTS: Seed[] = [

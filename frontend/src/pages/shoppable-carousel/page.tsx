@@ -27,6 +27,7 @@ import {
 import { generateApi, newIdempotencyKey, promptToolsApi, resolveModelKey } from './api';
 import { clampCount, isUncertainSubmitError } from './utils';
 import { SectionCard, useApp } from '../../ui';
+import { SC_INPUT_PANE, SC_WORKSPACE, SC_FORM_SCROLL, SC_TAB_PANEL } from './shoppableCarouselClasses';
 import type { ShoppableCarouselTemplate } from '../../types/api';
 
 /**
@@ -373,10 +374,10 @@ export function ShoppableCarouselPage() {
   return (
     <>
       <h1 className="sr-only">带货图文</h1>
-      <div className="sc-workspace">
+      <div className={SC_WORKSPACE}>
         {/* ── 左: 配置栏 ── */}
-        <aside className="sc-input-pane">
-          <div className="sc-form-scroll">
+        <aside className={SC_INPUT_PANE}>
+          <div className={SC_FORM_SCROLL}>
             <SectionCard>
               <ShoppableCarouselConfig
                 images={images}

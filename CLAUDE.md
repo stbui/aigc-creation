@@ -28,7 +28,7 @@
 | 数据库表结构 | `backend/prisma/schema.prisma`（PostgreSQL 主源）；SQLite 派生件 `schema.sqlite.prisma` 由 `npm run prisma:sync-sqlite` 生成，不手改 |
 | 跨请求缓存 / 默认 TTL | `backend/src/cache/cache.module.ts` 的 `CacheModule`；业务侧注入 `CACHE_MANAGER` |
 | 后台菜单与分组 | `frontend/src/components/admin/adminNav.ts` 的 `ADMIN_MENU` |
-| 设计令牌 | `frontend/src/styles/tokens.css` 的 `:root`；`admin.css` 的 `@theme inline` 只做语义桥接 |
+| 设计令牌 | `frontend/src/styles/tokens.css` 的 `:root`；`admin.css` 的 `@theme` 只登记后台内容层令牌 |
 | 错误码与响应信封 | `docs/api-contract.md`；用户文案见 `docs/error-copy.md` |
 | 测试清单与覆盖矩阵 | `docs/testing.md` |
 | 文档分类地图 | `docs/README.md` |
@@ -110,7 +110,7 @@ docs/               需求 / 产品 / 技术 / 测试 / 规划；入口见 docs/
 - 权限链为 `AdminGuard` → `PermissionGuard` → controller。前端 `AdminContext.can()` 只隐藏入口，安全边界必须在后端。
 - 后台页面只从 `admin-ui/radar` barrel 取件，不直连 `admin-ui/components/ui`；原子件仅供 radar 组合。
 - 后台组件底座是 radix，官方 `new-york` 风格，组合使用 `asChild`。新增官方件用 `shadcn add`，完成后必须运行 `frontend/scripts/post-shadcn.mjs`。
-- 类名合并只走 `admin-ui/lib/cn.ts`；修改 `admin.css` 的 `@theme inline` 后，同步补登 `cn` 的 token 合并表。
+- 类名合并只走 `admin-ui/lib/cn.ts`；新增自定义工具类 token 后，按需补登 `cn` 的合并表。
 - 后台不做移动端与响应式设计。页面关键节点使用 `data-testid="admin-*"`，表单控件使用 `aria-label`；e2e 按 test id、label 与角色查询，不追 Tailwind 类名。
 - C 端页面只从 `frontend/src/ui` 取件。C 端路由公开可浏览；需要身份的动作唤起登录，`/login` 只作深链接兜底。
 - `/admin/*` 必须注册在 catch-all 之前；`VITE_API_BASE` 默认留空走同源代理。
@@ -193,7 +193,7 @@ npx biome format --write <files>
 8. **`ConfigModule` 必须是 `AppModule.imports` 第一项**。原因不是 DI —— `isGlobal` 在模块图解析阶段注册，顺序不会让谁注入 `undefined`；真正的前提是**导入期**：本模块被 require 时才会把 env 文件读进 `process.env`，所以任何在**类定义期**直读 `process.env` 的代码必须在它之后被 import。顺序错了不报错，只静默拿兜底值（表现为上传落到默认 `uploads/`）。需要读配置的装配写进 `MulterModule.registerAsync` 工厂，别放回装饰器参数——见 `docs/backend-nestjs-conventions.md`。
 9. **新增环境变量同步四处**：`ENV_SPECS`、`backend/.env.example`、三档 env；影响库路径时再加 `scripts/db-url.js`。随后运行环境探针。
 10. **嵌套依赖 pin 不可被“正常重装”覆盖**。关键是 `multer` 下的 `type-is@1.6.18` / `media-typer@0.3.0`；错误版本会让 multipart 静默不解析，接口收到 0 个文件。另有 `webpack` 的 `mime-types@2.1.35` 与 `@nestjs/config` 的 `dotenv@18.0.3`。依赖安装遇 5 分钟 broker 超时属已知环境限制。
-11. **云存储 SDK 当前不是依赖**。默认使用 local；OSS / MinIO 的连接参数和凭据只在后台存储配置页维护，切云端前需安装 `ali-oss` 或 `minio`。
+11. **云存储 SDK 当前不是依赖**。默认使用 local；S3 / MinIO 的连接参数和凭据只在后台存储配置页维护，切云端前需按需安装 `minio`。
 12. **普通账号与后台管理员是两套**。`seed` 普通账号永远没有 admin 角色；production 必须显式生成后台密码，重复 seed 不重置已有密码。
 
 ## 8. 工作纪律

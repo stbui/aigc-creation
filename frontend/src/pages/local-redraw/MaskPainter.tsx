@@ -1,4 +1,12 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 
 import {
   RESIZE_HANDLES,
@@ -19,6 +27,14 @@ import {
   MASK_MARK_SELECTED,
   resizeHandleClass,
 } from '../../components/canvasMaskClasses';
+import {
+  RD_FRAME_IMAGE,
+  RD_MASK_OVERLAY,
+  RD_MASK_OVERLAY_HAND,
+  RD_MASK_STAGE,
+  RD_MASK_TRANSFORM,
+} from '../../components/redrawClasses';
+import { cn } from '../../ui';
 import { MaskSession, sourcePoint } from './utils';
 
 /**
@@ -264,17 +280,24 @@ export const MaskPainter = memo(function MaskPainter({
   return (
     <div
       ref={stageRef}
-      className={`redraw-mask-stage tool-${tool} mt-0! border-0! rounded-none! bg-[var(--surface-2)]!`}
-      style={fittedSize ? { width: `${fittedSize.width}px`, height: `${fittedSize.height}px` } : undefined}
+      data-tool={tool}
+      className={`${RD_MASK_STAGE} mt-0! border-0! rounded-none! bg-[var(--surface-2)]!`}
+      data-testid="redraw-mask-stage"
+      style={
+        fittedSize
+          ? { width: `${fittedSize.width}px`, height: `${fittedSize.height}px` }
+          : undefined
+      }
     >
       <div
         ref={transformRef}
-        className="redraw-mask-transform"
+        className={RD_MASK_TRANSFORM}
         style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom / 100})` }}
       >
         <div
           ref={frameRef}
-          className={`redraw-image-frame tool-${tool} relative size-full touch-none overflow-hidden bg-[var(--surface-2)]`}
+          className="relative size-full touch-none overflow-hidden bg-[var(--surface-2)]"
+          data-testid="redraw-image-frame"
           onPointerMove={(e) => {
             if (tool === 'brush' || tool === 'eraser') {
               updateCursor(pointFromClient(e.clientX, e.clientY));
@@ -283,7 +306,8 @@ export const MaskPainter = memo(function MaskPainter({
           onPointerLeave={() => updateCursor(null)}
         >
           <img
-            className="redraw-mask-bg absolute inset-0 block size-full! object-fill select-none"
+            className={RD_FRAME_IMAGE}
+            data-testid="redraw-image-frame-img"
             src={url}
             alt="待重绘的原图"
             draggable={false}
@@ -291,8 +315,13 @@ export const MaskPainter = memo(function MaskPainter({
           />
           {/* 交互面本身不绘制内容：尺寸交给 CSS 拉伸，避免按原图尺寸分配一块空 canvas。 */}
           <canvas
-            className={`redraw-mask-overlay tool-${tool} z-1${tool === 'brush' || tool === 'eraser' ? ' cursor-none' : ''}`}
+            className={cn(
+              RD_MASK_OVERLAY,
+              tool === 'hand' && RD_MASK_OVERLAY_HAND,
+              (tool === 'brush' || tool === 'eraser') && 'cursor-none',
+            )}
             aria-label="在图上涂抹、框选或圈选要重绘的区域"
+            data-testid="redraw-mask-overlay"
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}

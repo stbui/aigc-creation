@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ShoppingBag } from 'lucide-react';
 import type { Order, OrderStatus } from '../../types/api';
 import type { Invoice } from '../../types/payment';
+import { STATE_SPINNER_SMALL_ALL } from '../../components/stateViewsClasses';
 import {
   EMPTY_INVOICE_FORM,
   FILTERS,
@@ -359,7 +360,7 @@ export function OrdersPage() {
       {!loading && !error && orders.length > 0 && orders.length < total && (
         <div className="my-4 mb-2 flex justify-center">
           <Button disabled={loadingMore} onClick={() => void load({ append: true })}>
-            {loadingMore && <span className="state-spinner is-small" aria-hidden />}
+            {loadingMore && <span className={STATE_SPINNER_SMALL_ALL} aria-hidden />}
             加载更多订单（已加载 {orders.length} / {total}）
           </Button>
         </div>

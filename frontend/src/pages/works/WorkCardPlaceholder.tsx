@@ -1,6 +1,7 @@
 import { ImageOff, Loader2, RefreshCw } from 'lucide-react';
 
 import { runtimeOf, taskErrorText } from './utils';
+import { WK_PLACEHOLDER, WK_PLACEHOLDER_RETRY, WK_PLACEHOLDER_VIDEO } from './worksClasses';
 import type { CapabilityDef, Task } from '../../types/api';
 
 /**
@@ -12,6 +13,8 @@ import type { CapabilityDef, Task } from '../../types/api';
 export interface WorkCardPlaceholderProps {
   task: Task;
   capability?: CapabilityDef;
+  /** 视频任务的占位卡按 16:9，与播放器一致 */
+  video?: boolean;
   retrying: boolean;
   onRetry: () => void;
 }
@@ -19,13 +22,16 @@ export interface WorkCardPlaceholderProps {
 export function WorkCardPlaceholder({
   task,
   capability,
+  video,
   retrying,
   onRetry,
 }: WorkCardPlaceholderProps) {
+  const className = `${WK_PLACEHOLDER}${video ? ` ${WK_PLACEHOLDER_VIDEO}` : ''}`;
+
   if (task.status !== 'failed') {
     return (
-      <span className="my-work-image-placeholder">
-        <Loader2 size={18} className="my-work-generating-spinner" />
+      <span className={className}>
+        <Loader2 size={18} className="animate-spin" />
         <strong>生成中</strong>
         <small>完成后会自动出现在这里</small>
       </span>
@@ -42,14 +48,14 @@ export function WorkCardPlaceholder({
     : '沿用原参数重新生成';
 
   return (
-    <span className="my-work-image-placeholder">
+    <span className={className}>
       <ImageOff size={18} />
       <strong>生成失败</strong>
       <small>{taskErrorText(task.errorCode)}</small>
       {capability && (
         <button
           type="button"
-          className="my-work-placeholder-retry"
+          className={WK_PLACEHOLDER_RETRY}
           disabled={retrying}
           title={retryTitle}
           onClick={(event) => {
@@ -58,7 +64,7 @@ export function WorkCardPlaceholder({
           }}
         >
           {retrying ? (
-            <Loader2 size={12} className="my-work-generating-spinner" />
+            <Loader2 size={12} className="animate-spin" />
           ) : (
             <RefreshCw size={12} />
           )}

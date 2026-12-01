@@ -1,5 +1,5 @@
 /**
- * 一键抠图 —— 参考站 background-remove。分离主体与背景, 支持换底色。
+ * 一键抠图 —— 线上实拍 background-remove。分离主体与背景, 支持换底色。
  *
  * 2026-10-20 从 capability.registry.ts 抽离为独立文件。
  * 抽离的意义: 能力定义此前散在 registry / gateway-prompt / mock provider /
@@ -32,7 +32,7 @@ export const Matting: CapabilityPlugin = {
     },
     { key: 'ratio', label: '画面比例', type: 'enum', default: 'original', options: RATIOS_WITH_ORIGINAL },
     /*
-     * 2026-10-25 对齐参考站 createBackgroundRemoval 的字段名；2026-11-14
+     * 2026-10-25 对齐线上实拍 createBackgroundRemoval 的字段名；2026-11-14
      * 提示词审核后改为纯前端合成参数。
      *
      * 页面代填 selectedColor，旧调用方仍可继续传 bgColor。这四个颜色字段
@@ -43,7 +43,7 @@ export const Matting: CapabilityPlugin = {
      */
     {
       key: 'selectedColor',
-      label: '背景颜色（参考站字段）',
+      label: '背景颜色（线上实拍字段）',
       type: 'enum',
       default: 'transparent',
       options: MATTING_COLOR_OPTIONS,
@@ -61,10 +61,10 @@ export const Matting: CapabilityPlugin = {
     },
     {
       key: 'resolution',
-      label: '输出分辨率（参考站字段）',
+      label: '输出分辨率（线上实拍字段）',
       type: 'text',
       hidden: true,
-      help: '参考站 createBackgroundRemoval 的 resolution；与 size 同义，页面代填',
+      help: '线上实拍 createBackgroundRemoval 的 resolution；与 size 同义，页面代填',
     },
   ],
   /*

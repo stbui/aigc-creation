@@ -20,12 +20,15 @@ import { fusionResultStatusOf, type FusionFailureKind, type FusionResultState } 
  */
 const STATUS_BADGE_CLASS: Record<FusionResultState, string> = {
   idle: '',
-  generating: 'border-brand/35 bg-brand-bg text-brand',
-  complete: 'border-success-border bg-success-soft text-success-text',
-  partial: 'border-warn-border bg-warn-soft text-warn-text',
-  failed: 'border-danger-soft bg-danger-soft text-danger-text',
-  submit_failed: 'border-danger-soft bg-danger-soft text-danger-text',
-  timeout: 'border-warn-border bg-warn-soft text-warn-text',
+  generating: 'border-[var(--brand)]/35 bg-[var(--brand-bg)] text-[color:var(--brand)]',
+  complete:
+    'border-[var(--success-border)] bg-[var(--success-soft-bg)] text-[color:var(--success-text)]',
+  partial: 'border-[var(--warn-border)] bg-[var(--warn-bg)] text-[color:var(--warn-text)]',
+  failed:
+    'border-[var(--danger-soft-bg)] bg-[var(--danger-soft-bg)] text-[color:var(--danger-text)]',
+  submit_failed:
+    'border-[var(--danger-soft-bg)] bg-[var(--danger-soft-bg)] text-[color:var(--danger-text)]',
+  timeout: 'border-[var(--warn-border)] bg-[var(--warn-bg)] text-[color:var(--warn-text)]',
 };
 
 export function MultiFusionResultPanel({
@@ -44,6 +47,7 @@ export function MultiFusionResultPanel({
   onRegenerate,
   onDownload,
   onSelectResult,
+  stageWidth,
 }: {
   submitting: boolean;
   results: ToolResult[];
@@ -56,6 +60,8 @@ export function MultiFusionResultPanel({
   ratio: string;
   ratioWidth: number;
   ratioHeight: number;
+  /** 舞台外框的最大宽度（按所选比例与视口高度算好的 CSS 值） */
+  stageWidth: string;
   /** 重新生成按钮的禁用判定由页面持有（提交中 / 能力不可用 / 没有可重试状态） */
   canRegenerate: boolean;
   /** 超时任务沿用原 taskId 再查询，不重新发起生成 */
@@ -74,10 +80,10 @@ export function MultiFusionResultPanel({
     status.state === 'failed' || status.state === 'submit_failed' ? 'alert' : 'status';
 
   return (
-    <section className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-border/70 bg-[linear-gradient(145deg,var(--card-bg),var(--brand-bg))] p-5.5 max-[640px]:p-3">
+    <section className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-[var(--border)]/70 bg-[linear-gradient(145deg,var(--card-bg),var(--brand-bg))] p-5.5 max-[640px]:p-3">
       <div className="mb-4 flex items-start justify-between gap-4.5 max-[640px]:flex-col max-[640px]:items-stretch max-[640px]:gap-2.5">
         <div className="min-w-0">
-          <h2 className="m-0 mt-0.5 text-lg leading-6.25 font-bold text-foreground">生成结果</h2>
+          <h2 className="m-0 mt-0.5 text-lg leading-6.25 font-bold text-[color:var(--wb-text)]">生成结果</h2>
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
             {status.badge && (
               <Badge
@@ -89,7 +95,7 @@ export function MultiFusionResultPanel({
                 {status.badge}
               </Badge>
             )}
-            <p className="m-0 text-xs leading-4.75 text-muted-foreground">
+            <p className="m-0 text-xs leading-4.75 text-[color:var(--text-desc)]">
               {status.summary} · {ratio}
             </p>
           </div>
@@ -143,6 +149,7 @@ export function MultiFusionResultPanel({
         requestedCount={requestedCount}
         ratioWidth={ratioWidth}
         ratioHeight={ratioHeight}
+        stageWidth={stageWidth}
         onSelectResult={onSelectResult}
       />
     </section>

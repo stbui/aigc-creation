@@ -6,6 +6,7 @@ import { BackgroundRemoveIntro } from './BackgroundRemoveIntro';
 import { BackgroundRemoveUploadPreview } from './BackgroundRemoveUploadPreview';
 import { BackgroundResultPane } from './BackgroundResultPane';
 import { ColorStudio, ToolCard, ToolShell } from './components';
+import { BACKGROUND_REMOVE_PAGE } from './backgroundRemovePageClasses';
 import { DEFAULT_CUSTOM_COLOR, MATTING_COLOR_SWATCHES } from './constants';
 import { useApp, useCreditCost, useToolTask } from './hooks';
 import { colorLabelOf, isValidHexColor, normalizeHexColor } from './utils';
@@ -66,7 +67,7 @@ export function BackgroundRemovePage() {
       <h1 className="sr-only">一键抠图</h1>
       <ToolShell
       capability="matting"
-      pageClass={`background-remove-page ${PAGE_TW}`}
+      pageClass={`${BACKGROUND_REMOVE_PAGE} ${PAGE_TW}`}
       title="一键抠图"
       desc="上传图片后，自动去除图片背景"
       upload={{
@@ -102,7 +103,7 @@ export function BackgroundRemovePage() {
         const image = images[0];
         if (!image) return <BackgroundRemoveIntro />;
         return (
-          <div className="background-remove-stage background-remove-source-stage">
+          <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-[var(--card-bg)]">
             <BackgroundSourcePreview key={image.url} image={image} />
           </div>
         );

@@ -1,4 +1,3 @@
-import './ImageLightbox.css';
 import { useEffect, useRef, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, Copy, Download, FileText, Minus, Plus, RotateCw, X } from 'lucide-react';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
@@ -6,6 +5,41 @@ import { MAX_ZOOM, MIN_ZOOM, ZOOM_STEP } from '../lib/lightboxViewport';
 import { useLightboxViewport } from './useLightboxViewport';
 import { Button } from '../ui';
 import type { ImageLightboxProps } from './imageLightboxTypes';
+import {
+  IV_ACTION,
+  IV_ACTION_DANGER,
+  IV_ACTION_SPAN,
+  IV_BAR,
+  IV_CLOSE,
+  IV_DOWNLOAD,
+  IV_DOWNLOAD_TEXT,
+  IV_FAILED,
+  IV_FAILED_BUTTON,
+  IV_FAILED_STRONG,
+  IV_HINT,
+  IV_IMG,
+  IV_IMG_LOADED,
+  IV_IMG_QUARTER_TURN,
+  IV_META,
+  IV_NAV,
+  IV_NAV_NEXT,
+  IV_NAV_PREV,
+  IV_PROMPT,
+  IV_PROMPT_HEAD,
+  IV_PROMPT_HEAD_BUTTON,
+  IV_PROMPT_HEAD_STRONG,
+  IV_PROMPT_P,
+  IV_ROOT,
+  IV_ROTATE,
+  IV_SPINNER,
+  IV_STAGE,
+  IV_STAGE_DRAGGING,
+  IV_STAGE_PINCHING,
+  IV_STAGE_ZOOMED,
+  IV_ZOOM,
+  IV_ZOOM_BUTTON,
+  IV_ZOOM_VALUE,
+} from './imageLightboxClasses';
 
 /**
  * 生成图大图查看器。
@@ -107,7 +141,7 @@ export function ImageLightbox({
 
   return (
     <div
-      className="img-viewer"
+      className={IV_ROOT}
       role="dialog"
       aria-modal="true"
       aria-label={ariaLabel}
@@ -118,7 +152,7 @@ export function ImageLightbox({
       <Button
         ref={closeRef}
         variant="ghost"
-        className="img-viewer-close"
+        className={IV_CLOSE}
         aria-label="关闭预览"
         title="关闭（Esc）"
         onClick={onClose}
@@ -130,7 +164,7 @@ export function ImageLightbox({
         <>
           <Button
             variant="ghost"
-            className="img-viewer-nav is-prev"
+            className={`${IV_NAV} ${IV_NAV_PREV}`}
             aria-label="上一张"
             title="上一张（←）"
             onClick={() => go(-1)}
@@ -139,7 +173,7 @@ export function ImageLightbox({
           </Button>
           <Button
             variant="ghost"
-            className="img-viewer-nav is-next"
+            className={`${IV_NAV} ${IV_NAV_NEXT}`}
             aria-label="下一张"
             title="下一张（→）"
             onClick={() => go(1)}
@@ -151,7 +185,7 @@ export function ImageLightbox({
 
       <div
         ref={stageRef}
-        className={`img-viewer-stage${zoom > 1 ? ' is-zoomed' : ''}${dragging ? ' is-dragging' : ''}${pinching ? ' is-pinching' : ''}${rotation % 180 !== 0 ? ' is-quarter-turn' : ''}`}
+        className={`${IV_STAGE} ${zoom > 1 ? IV_STAGE_ZOOMED : ''} ${dragging ? IV_STAGE_DRAGGING : ''} ${pinching ? IV_STAGE_PINCHING : ''} ${rotation % 180 !== 0 ? IV_IMG_QUARTER_TURN : ''}`}
         onContextMenu={(e) => {
           if (!onItemContextMenu) return;
           e.preventDefault();
@@ -168,7 +202,7 @@ export function ImageLightbox({
           draggable={false}
           decoding="async"
           fetchPriority="high"
-          className={imgState === 'loaded' ? 'is-loaded' : undefined}
+          className={`${IV_IMG} ${imgState === 'loaded' ? IV_IMG_LOADED : ''}`}
           onLoad={onImageLoad}
           onError={onImageError}
           style={{ transform: `translate3d(${offset.x}px, ${offset.y}px, 0) scale(${zoom}) rotate(${rotation}deg)` }}
@@ -176,44 +210,44 @@ export function ImageLightbox({
 
         {/* 加载态: 与缩略图同款淡底, 不闪白; 失败态给出可点重试的原因提示 */}
         {imgState === 'loading' && (
-          <span className="img-viewer-hint" role="status">
-            <span className="img-viewer-spinner" aria-hidden="true" />
+          <span className={IV_HINT} role="status">
+            <span className={IV_SPINNER} aria-hidden="true" />
             正在加载原图…
           </span>
         )}
         {imgState === 'failed' && (
-          <div className="img-viewer-failed" role="alert" onClick={(e) => e.stopPropagation()}>
-            <strong>原图加载失败</strong>
+          <div className={IV_FAILED} role="alert" onClick={(e) => e.stopPropagation()}>
+            <strong className={IV_FAILED_STRONG}>原图加载失败</strong>
             <span>链接可能已过期或文件已被清理，可先重新加载一次。</span>
-            <Button variant="ghost" onClick={retry}>
+            <Button variant="ghost" className={IV_FAILED_BUTTON} onClick={retry}>
               重新加载
             </Button>
           </div>
         )}
       </div>
 
-      <div className="img-viewer-bar" onClick={(e) => e.stopPropagation()}>
-        <span className="img-viewer-meta" aria-live="polite">{meta.join(' · ')}</span>
-        <div className="img-viewer-zoom">
-          <Button variant="ghost" aria-label="缩小" title="缩小（-）" disabled={zoom <= MIN_ZOOM} onClick={() => zoomBy(-ZOOM_STEP)}>
+      <div className={IV_BAR} onClick={(e) => e.stopPropagation()}>
+        <span className={IV_META} aria-live="polite">{meta.join(' · ')}</span>
+        <div className={IV_ZOOM}>
+          <Button variant="ghost" className={IV_ZOOM_BUTTON} aria-label="缩小" title="缩小（-）" disabled={zoom <= MIN_ZOOM} onClick={() => zoomBy(-ZOOM_STEP)}>
             <Minus size={16} />
           </Button>
           <Button
             variant="ghost"
-            className="img-viewer-zoom-value"
+            className={`${IV_ZOOM_BUTTON} ${IV_ZOOM_VALUE}`}
             aria-label={zoom === 1 ? '适应窗口' : `当前缩放 ${Math.round(zoom * 100)}%，点击适应窗口`}
             title="适应窗口（0）"
             onClick={resetView}
           >
             {zoom === 1 ? '适应' : `${Math.round(zoom * 100)}%`}
           </Button>
-          <Button variant="ghost" aria-label="放大" title="放大（+）" disabled={zoom >= MAX_ZOOM} onClick={() => zoomBy(ZOOM_STEP)}>
+          <Button variant="ghost" className={IV_ZOOM_BUTTON} aria-label="放大" title="放大（+）" disabled={zoom >= MAX_ZOOM} onClick={() => zoomBy(ZOOM_STEP)}>
             <Plus size={16} />
           </Button>
         </div>
         <Button
           variant="ghost"
-          className="img-viewer-rotate"
+          className={IV_ROTATE}
           aria-label={`顺时针旋转图片${rotation ? `，当前 ${rotation}°` : ''}`}
           aria-keyshortcuts="R"
           title="顺时针旋转 90°（R）"
@@ -221,35 +255,35 @@ export function ImageLightbox({
         >
           <RotateCw size={15} className="size-[15px]" />
         </Button>
-        <a className="img-viewer-download" href={item.url} download target="_blank" rel="noreferrer" aria-label="下载原图" title="下载原图">
+        <a className={IV_DOWNLOAD} href={item.url} download target="_blank" rel="noreferrer" aria-label="下载原图" title="下载原图">
           <Download size={15} />
-          <span className="img-viewer-download-text">下载原图</span>
+          <span className={IV_DOWNLOAD_TEXT}>下载原图</span>
         </a>
         {item.prompt && (
           <Button
             variant="ghost"
-            className="img-viewer-action"
+            className={IV_ACTION}
             aria-label={promptOpen ? '收起提示词' : '查看提示词'}
             aria-expanded={promptOpen}
             onClick={() => setPromptOpen((open) => !open)}
           >
             <FileText size={15} className="size-[15px]" />
-            <span>提示词</span>
+            <span className={IV_ACTION_SPAN}>提示词</span>
           </Button>
         )}
         {renderActions?.(index)}
       </div>
 
       {item.prompt && promptOpen && (
-        <div className="img-viewer-prompt" role="region" aria-label="生成提示词" onClick={(e) => e.stopPropagation()}>
-          <div className="img-viewer-prompt-head">
-            <strong>生成提示词</strong>
-            <Button variant="ghost" onClick={() => void copyPrompt()}>
+        <div className={IV_PROMPT} role="region" aria-label="生成提示词" onClick={(e) => e.stopPropagation()}>
+          <div className={IV_PROMPT_HEAD}>
+            <strong className={IV_PROMPT_HEAD_STRONG}>生成提示词</strong>
+            <Button variant="ghost" className={IV_PROMPT_HEAD_BUTTON} onClick={() => void copyPrompt()}>
               {promptCopied ? <Check size={14} className="size-[14px]" /> : <Copy size={14} className="size-[14px]" />}
               {promptCopied ? '已复制' : '复制'}
             </Button>
           </div>
-          <p>{item.prompt}</p>
+          <p className={IV_PROMPT_P}>{item.prompt}</p>
         </div>
       )}
     </div>

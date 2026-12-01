@@ -43,7 +43,7 @@ export function MultiFusionAnalysisCard({
     <SectionCard title="AI 分析" contentClassName="flex flex-col items-start gap-0">
       <Button
         type="button"
-        className="h-9 w-full gap-1.5 rounded-md text-xs font-semibold shadow-card"
+        className="h-9 w-full gap-1.5 rounded-md text-xs font-semibold shadow-[var(--shadow-card)]"
         disabled={analyzing}
         onClick={onAnalyze}
       >
@@ -71,7 +71,7 @@ export function MultiFusionAnalysisCard({
         <Field className="mt-3 gap-1.5">
           <FieldLabel
             htmlFor="multi-image-fusion-prompt"
-            className="text-xs font-semibold text-foreground"
+            className="text-xs font-semibold text-[color:var(--wb-text)]"
           >
             画面描述
           </FieldLabel>
@@ -81,7 +81,7 @@ export function MultiFusionAnalysisCard({
             maxLength={4000}
             value={prompt}
             placeholder="分析后生成场景描述，可继续修改"
-            className="max-h-80 min-h-40 resize-y bg-muted text-xs leading-5.25"
+            className="max-h-80 min-h-40 resize-y bg-[var(--surface)] text-xs leading-5.25"
             onChange={(event) => onPromptChange(event.target.value)}
           />
         </Field>

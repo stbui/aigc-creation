@@ -1,6 +1,14 @@
 import { Minus, Plus, Redo2, Trash2, Undo2 } from 'lucide-react';
 
+import { cn } from '../../ui';
 import { SHORTCUT_HINT } from './constants';
+import {
+  RD_FOOTER_BTN,
+  RD_SHORTCUT_HINT,
+  RD_TOOL_DIVIDER,
+  RD_ZOOM_BTN,
+  RD_ZOOM_VALUE,
+} from '../../components/redrawClasses';
 
 interface LocalRedrawCanvasFooterProps {
   canUndo: boolean;
@@ -35,11 +43,12 @@ export function LocalRedrawCanvasFooter({
   return (
     <>
       <div
-        className={`redraw-canvas-footer absolute bottom-[45px] left-1/2 z-5 h-10 gap-2! py-0! px-4! -translate-x-1/2 shadow-[0_4px_16px_rgba(107,112,128,0.16)]${dimmedClass}`}
+        className={`absolute bottom-[45px] left-1/2 z-5 flex h-10 items-center gap-2! py-0! px-4! -translate-x-1/2 rounded-[var(--radius-control)] bg-[var(--card-bg)] shadow-[0_4px_16px_rgba(107,112,128,0.16)]${dimmedClass}`}
+        data-testid="redraw-canvas-footer"
       >
         <button
           type="button"
-          className="redraw-footer-btn px-0!"
+          className={cn(RD_FOOTER_BTN, 'px-0!')}
           disabled={!canUndo || busy}
           title="撤回 (Ctrl+Z)"
           onClick={onUndo}
@@ -49,7 +58,7 @@ export function LocalRedrawCanvasFooter({
         </button>
         <button
           type="button"
-          className="redraw-footer-btn px-0!"
+          className={cn(RD_FOOTER_BTN, 'px-0!')}
           disabled={!canRedo || busy}
           title="恢复 (Ctrl+Shift+Z)"
           onClick={onRedo}
@@ -57,24 +66,29 @@ export function LocalRedrawCanvasFooter({
           <Redo2 size={16} />
           恢复
         </button>
-        <button type="button" className="redraw-footer-btn px-0!" disabled={busy} onClick={onClear}>
+        <button
+          type="button"
+          className={cn(RD_FOOTER_BTN, 'px-0!')}
+          disabled={busy}
+          onClick={onClear}
+        >
           <Trash2 size={16} />
           清空
         </button>
-        <span className="redraw-tool-divider mx-0!" />
+        <span className={RD_TOOL_DIVIDER} />
         <button
           type="button"
-          className="redraw-footer-btn redraw-zoom-btn"
+          className={cn(RD_FOOTER_BTN, RD_ZOOM_BTN)}
           aria-label="缩小"
           title="缩小 (-)"
           onClick={onZoomOut}
         >
           <Minus size={16} />
         </button>
-        <span className="redraw-zoom-value min-w-10!">{zoom}%</span>
+        <span className={cn(RD_ZOOM_VALUE, 'min-w-10!')}>{zoom}%</span>
         <button
           type="button"
-          className="redraw-footer-btn redraw-zoom-btn"
+          className={cn(RD_FOOTER_BTN, RD_ZOOM_BTN)}
           aria-label="放大"
           title="放大 (+)"
           onClick={onZoomIn}
@@ -83,7 +97,9 @@ export function LocalRedrawCanvasFooter({
         </button>
       </div>
       {/* 提示相对画布舞台定位；嵌在绝对定位的操作条内会以操作条为包含块而压住按钮 */}
-      <p className="redraw-shortcut-hint absolute bottom-2 left-1/2 z-4 m-0 leading-4! whitespace-nowrap text-[color:var(--text-9)]! -translate-x-1/2 max-[1200px]:hidden">{SHORTCUT_HINT}</p>
+      <p className={`${RD_SHORTCUT_HINT} max-[1200px]:hidden`} data-testid="redraw-shortcut-hint">
+        {SHORTCUT_HINT}
+      </p>
     </>
   );
 }

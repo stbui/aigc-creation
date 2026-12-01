@@ -2,6 +2,7 @@ import { Download, KeyRound, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { Button } from '../../ui';
 import { ACCOUNT_CARD, ACCOUNT_CARD_HEAD } from './constants';
 import type { OAuthProviderInfo } from './api';
+import { STATE_SPINNER_SMALL_ALL } from '../../components/stateViewsClasses';
 
 /**
  * 安全与数据卡。
@@ -74,7 +75,7 @@ export function AccountSecurityCard({
                 disabled={linked || (linkingProvider === provider.id)}
                 onClick={() => onLinkOAuth(provider)}
               >
-                {linkingProvider === provider.id && <span className="state-spinner is-small" aria-hidden />}
+                {linkingProvider === provider.id && <span className={STATE_SPINNER_SMALL_ALL} aria-hidden />}
                 {linked ? '已绑定' : '绑定账号'}
               </Button>
             </li>
@@ -91,7 +92,7 @@ export function AccountSecurityCard({
             </span>
           </div>
           <Button disabled={exporting} onClick={onExportData}>
-            {exporting && <span className="state-spinner is-small" aria-hidden />}
+            {exporting && <span className={STATE_SPINNER_SMALL_ALL} aria-hidden />}
             导出我的数据
           </Button>
         </li>

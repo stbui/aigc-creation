@@ -2,6 +2,7 @@ import type { Order } from '../../types/api';
 import { formatYuan } from './utils';
 import type { InvoiceFormState } from './constants';
 import { Button, Input, Select, SelectTrigger, SelectValue, SelectContent, SelectGroup, SelectItem } from './components';
+import { STATE_SPINNER_SMALL_ALL } from '../../components/stateViewsClasses';
 
 /**
  * 开票信息表单。
@@ -107,7 +108,7 @@ export function OrderInvoiceForm({
           disabled={!form.title.trim() || submitting}
           onClick={onSubmit}
         >
-          {submitting && <span className="state-spinner is-small" aria-hidden />}
+          {submitting && <span className={STATE_SPINNER_SMALL_ALL} aria-hidden />}
           提交开票申请
         </Button>
       </div>

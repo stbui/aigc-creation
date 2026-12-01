@@ -62,7 +62,7 @@ describe("AdminUsersService 用户生命周期与角色", () => {
       asset: {
         findMany: vi.fn().mockResolvedValue([
           { storageBackend: "local", storageKey: "uploads/ok.png" },
-          { storageBackend: "oss", storageKey: "uploads/fail.png" },
+          { storageBackend: "s3", storageKey: "uploads/fail.png" },
         ]),
         deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
       },

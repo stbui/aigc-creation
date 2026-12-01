@@ -2,6 +2,20 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ShieldCheck } from 'lucide-react';
 
+import {
+  CO_BACK,
+  CO_HEAD,
+  CO_HEAD_BADGE,
+  CO_HEAD_H1,
+  CO_HEAD_SUB,
+  CO_HEAD_TITLE,
+  CO_HEAD_TOP,
+  CO_LAYOUT,
+  CO_MAIN,
+  CO_PAGE,
+  CO_SHELL,
+  CO_TRUST,
+} from './checkoutClasses';
 import { QUOTE_DEBOUNCE_MS } from './constants';
 import { StateButton, StateError, StateSkeleton } from './components';
 import { membershipApi, myMarketingApi, ordersApi, productsApi } from './api';
@@ -283,8 +297,8 @@ export function CheckoutPage() {
 
   if (loading) {
     return (
-      <div className="pkg-checkout-page">
-        <div className="co-shell">
+      <div className={CO_PAGE}>
+        <div className={CO_SHELL}>
           {/* 2026-10-20: 原为纯文本「正在加载…」—— 慢网下与"空页面"难以区分 */}
           <StateSkeleton variant="panel" count={3} />
         </div>
@@ -294,8 +308,8 @@ export function CheckoutPage() {
 
   if (!product && !plan) {
     return (
-      <div className="pkg-checkout-page">
-        <div className="co-shell">
+      <div className={CO_PAGE}>
+        <div className={CO_SHELL}>
           <StateError
             title={isMembership ? '套餐信息加载失败' : '商品信息加载失败'}
             desc={
@@ -366,30 +380,30 @@ export function CheckoutPage() {
         : null;
 
   return (
-    <div className="pkg-checkout-page">
-      <div className="co-head-top">
-        <button type="button" className="co-back" onClick={() => navigate(-1)}>
+    <div className={CO_PAGE}>
+      <div className={CO_HEAD_TOP}>
+        <button type="button" className={CO_BACK} onClick={() => navigate(-1)}>
           <ArrowLeft size={14} aria-hidden /> 返回
         </button>
-        <span className="co-trust">
+        <span className={CO_TRUST}>
           <ShieldCheck size={14} aria-hidden /> 支付信息加密传输
         </span>
       </div>
 
-      <header className="co-head">
-        <div className="co-head-title">
-          <h1>{title}</h1>
-          <span className="co-head-badge">{plan ? '会员订阅' : '积分包'}</span>
+      <header className={CO_HEAD}>
+        <div className={CO_HEAD_TITLE}>
+          <h1 className={CO_HEAD_H1}>{title}</h1>
+          <span className={CO_HEAD_BADGE}>{plan ? '会员订阅' : '积分包'}</span>
         </div>
-        <p>
+        <p className={CO_HEAD_SUB}>
           {plan
             ? `${plan.durationDays} 天有效 · 每月 ${plan.monthlyCredits} 积分`
             : '支付完成后积分立即到账'}
         </p>
       </header>
 
-      <div className="co-layout">
-        <div className="co-main">
+      <div className={CO_LAYOUT}>
+        <div className={CO_MAIN}>
           <CheckoutOrderCard product={product} plan={plan} />
           <CheckoutPaymentMethodCard
             providers={providers}

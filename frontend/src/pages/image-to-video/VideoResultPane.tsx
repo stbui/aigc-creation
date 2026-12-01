@@ -2,7 +2,15 @@ import { Download, Film, LoaderCircle, TriangleAlert } from 'lucide-react';
 
 import type { ToolAsset, ToolResult } from './components';
 import type { CapabilityParam } from './constants';
-import { ResultMedia } from './components';
+import {
+  Badge,
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+  ResultMedia,
+} from './components';
 import { VIDEO_DOWNLOAD_NAME } from './constants';
 import {
   formatDuration,
@@ -29,7 +37,22 @@ interface VideoResultPaneProps {
  * - 成功/失败：播放真实视频并提供一键下载，或如实展示失败原因。
  *
  * 视频结果必须走共享 `ResultMedia` 的 `<video>` 分支，不能按图片渲染。
+ *
+ * 2026-11-30 页面样式表删除后的结构改写：
+ *   - 失败态由自绘图标块改为 `Empty` + `EmptyHeader`（警告色图标放进 `EmptyMedia`）；
+ *   - 生成中保留轨道与转圈，但循环动画走 Tailwind 的 `animate-spin`，
+ *     不再为页面注册 `image-to-video-spin` 关键帧；
+ *   - 参数摘要胶囊改用 `Badge variant="secondary"`，首个标签用品牌浅底强调；
+ *   - 下载从自绘 `<a>` 改为 `Button asChild`（`variant` 默认实心品牌色）。
  */
+const RESULT_CARD =
+  'flex flex-1 min-w-0 min-h-0 flex-col gap-4 rounded-[var(--radius-panel)] bg-[radial-gradient(circle_at_82%_6%,rgba(127,101,255,0.11),transparent_28%),var(--card-bg)] p-[18px] max-[640px]:p-3.5';
+
+const STATUS_BASE =
+  'inline-flex h-6 items-center rounded-full px-2.25 text-xs leading-6 transition-colors';
+
+const CHIP = 'h-6 gap-1 rounded-full px-2.25 text-xs leading-6 font-normal';
+
 export function VideoResultPane({
   source,
   result,
@@ -42,95 +65,145 @@ export function VideoResultPane({
   const failed = result?.status === 'failed';
   const summary = videoConfigSummary(params, succeeded ? submittedValues : currentValues);
   const duration = formatDuration(result?.durationMs);
+  const statusClass = succeeded
+    ? 'bg-[var(--success-bg)] text-[color:var(--success-text)]'
+    : submitting
+      ? 'bg-[var(--brand-bg)] text-[color:var(--brand-hover)]'
+      : 'bg-[var(--surface)] text-[color:var(--text-desc)]';
 
   return (
-    <section className="pk-result-pane image-to-video-result-pane" aria-label="视频生成结果">
-      <div className="image-to-video-result-card">
-        <div className="image-to-video-result-head">
-          <div>
-            <span className="image-to-video-eyebrow">AI VIDEO</span>
-            <h2>视频预览</h2>
+    <section
+      className="pk-result-pane overflow-hidden rounded-[var(--radius-panel)] bg-[var(--card-bg)] max-[901px]:min-h-[480px]"
+      aria-label="视频生成结果"
+    >
+      <div className={RESULT_CARD}>
+        <div className="flex items-center justify-between gap-4">
+          <div className="grid gap-px">
+            <span className="text-xs leading-3.5 font-bold tracking-[0.13em] text-[color:var(--brand)]">
+              AI VIDEO
+            </span>
+            <h2 className="m-0 text-base leading-6 font-bold text-[color:var(--wb-text)]">
+              视频预览
+            </h2>
           </div>
-          <span className={`image-to-video-status${succeeded ? ' is-success' : submitting ? ' is-running' : ''}`}>
+          <span className={`${STATUS_BASE} ${statusClass}`} role="status" aria-live="polite">
             {succeeded ? '已生成' : submitting ? '生成中' : failed ? '生成失败' : '待生成'}
           </span>
         </div>
 
         {submitting && !result ? (
-          <div className="image-to-video-generating" aria-live="polite">
-            <div className="image-to-video-generating-stage">
-              <span className="image-to-video-orbit" aria-hidden />
-              <LoaderCircle size={34} className="image-to-video-spinner" />
-              <strong>正在生成视频</strong>
-              <p>任务已提交，完成后会自动显示在这里。</p>
+          <div
+            className="grid place-items-center rounded-[14px] border border-[var(--border-soft)] bg-[radial-gradient(circle_at_50%_45%,rgba(129,104,255,0.16),transparent_32%),var(--surface)]"
+            aria-live="polite"
+          >
+            <div className="relative grid justify-items-center gap-2 p-8 text-center">
+              <span
+                className="absolute -top-6 size-[110px] animate-spin rounded-full border border-dashed border-[rgba(119,91,242,0.32)] motion-reduce:animate-none"
+                aria-hidden
+              />
+              <LoaderCircle size={34} className="animate-spin text-[color:var(--brand)]" aria-hidden />
+              <strong className="text-[15px] leading-6 font-bold text-[color:var(--wb-text)]">
+                正在生成视频
+              </strong>
+              <p className="m-0 text-xs leading-5 text-[color:var(--text-desc)]">
+                任务已提交，完成后会自动显示在这里。
+              </p>
             </div>
           </div>
         ) : failed ? (
-          <div className="image-to-video-failed" role="alert">
-            <span className="image-to-video-failed-icon">
-              <TriangleAlert size={24} />
-            </span>
-            <strong>视频生成失败</strong>
-            <p>{videoTaskErrorText(result.errorCode)}</p>
-            <span>本次失败会自动按平台规则处理积分退款，可直接修改参数后重试。</span>
-          </div>
+          <Empty className="flex-1 gap-0 border-0 p-0" role="alert">
+            <EmptyMedia className="mb-2.75 grid size-[52px] place-items-center rounded-full bg-[var(--warn-bg)] text-[color:var(--warn-text)]">
+              <TriangleAlert size={24} aria-hidden />
+            </EmptyMedia>
+            <EmptyHeader className="gap-1.75">
+              <EmptyTitle className="text-[15px] leading-6 font-bold text-[color:var(--wb-text)]">
+                视频生成失败
+              </EmptyTitle>
+              <EmptyDescription className="text-xs leading-5 text-[color:var(--text-desc)]">
+                {videoTaskErrorText(result.errorCode)}
+              </EmptyDescription>
+              <EmptyDescription className="text-xs leading-5 text-[color:var(--text-desc)]">
+                本次失败会自动按平台规则处理积分退款，可直接修改参数后重试。
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
         ) : succeeded && result.url ? (
-          <div className="image-to-video-success">
-            <div className="image-to-video-video-stage">
+          <div className="flex flex-col gap-3">
+            <div className="min-h-[260px] flex-1 overflow-hidden rounded-xl bg-[var(--surface-ink)] max-[901px]:min-h-[300px]">
               <ResultMedia
                 url={result.url}
                 modality="video"
                 alt="图生视频生成结果"
-                className="image-to-video-video"
+                className="block size-full max-h-[min(64vh,640px)] object-contain"
               />
             </div>
-            <div className="image-to-video-result-meta">
-              <div className="image-to-video-result-tags">
-                <span>
-                  <Film size={14} />
+            <div className="flex items-center justify-between gap-3.5 max-[640px]:flex-col max-[640px]:items-start">
+              <div className="flex flex-wrap justify-start gap-1.5">
+                <Badge variant="secondary" className={`${CHIP} bg-[var(--brand-bg)] text-[color:var(--brand-hover)]`}>
+                  <Film size={14} aria-hidden />
                   视频
-                </span>
+                </Badge>
                 {summary.map((item) => (
-                  <span key={item}>{item}</span>
+                  <Badge key={item} variant="secondary" className={CHIP}>
+                    {item}
+                  </Badge>
                 ))}
-                {duration && <span>{duration}</span>}
+                {duration && (
+                  <Badge variant="secondary" className={CHIP}>
+                    {duration}
+                  </Badge>
+                )}
               </div>
               <a
-                className="image-to-video-download"
+                className="inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-[var(--radius-control)] bg-[var(--brand)] px-3.5 text-xs font-semibold text-[color:var(--on-brand)] no-underline hover:bg-[var(--brand-hover)] max-[640px]:w-full max-[640px]:justify-center"
                 href={result.url}
                 download={VIDEO_DOWNLOAD_NAME}
                 target="_blank"
                 rel="noreferrer"
               >
-                <Download size={15} />
+                <Download size={15} aria-hidden />
                 一键下载
               </a>
             </div>
           </div>
         ) : (
-          <div className="image-to-video-idle">
-            <div className={`image-to-video-idle-visual${source ? ' has-source' : ''}`}>
+          <div className="flex flex-1 flex-col items-center justify-center gap-[18px] p-[18px] max-[640px]:px-0 max-[640px]:py-3">
+            <div
+              className={`relative grid aspect-video w-[min(620px,82%)] place-items-center overflow-hidden rounded-[14px] border border-[var(--tool-border-7)] bg-[radial-gradient(circle_at_50%_42%,rgba(132,110,255,0.2),transparent_38%),linear-gradient(145deg,var(--tool-surface-brand-2),var(--surface))] max-[901px]:w-[min(620px,92%)] max-[640px]:w-full${
+                source ? '' : ' before:absolute before:size-[150px] before:rounded-full before:border before:border-dashed before:border-[rgba(119,91,242,0.34)] before:blur-[2px] before:content-[""] after:absolute after:size-[88px] after:rounded-full after:border after:border-[rgba(119,91,242,0.18)] after:content-[""]'
+              }`}
+            >
               {source ? (
-                <img src={source.url} alt="图生视频首帧预览" />
+                <img src={source.url} alt="图生视频首帧预览" className="size-full object-contain" />
               ) : (
-                <span className="image-to-video-idle-play" aria-hidden>
+                <span
+                  className="relative z-1 grid size-[70px] place-items-center rounded-full bg-[var(--card-bg)] text-[color:var(--brand)] shadow-[0_12px_34px_rgba(85,70,216,0.2)]"
+                  aria-hidden
+                >
                   <Film size={34} />
                 </span>
               )}
-              <i aria-hidden />
+              <i
+                className="absolute right-4 bottom-3.5 size-2.25 rounded-full bg-[var(--brand-light)] shadow-[0_0_0_6px_rgba(127,101,255,0.12)]"
+                aria-hidden
+              />
             </div>
-            <div className="image-to-video-idle-copy">
-              <h3>{source ? '首帧已就绪' : '把静态画面变成动态视频'}</h3>
-              <p>
+            <div className="grid gap-1 text-center">
+              <h3 className="m-0 text-[15px] leading-6 font-bold text-[color:var(--wb-text)]">
+                {source ? '首帧已就绪' : '把静态画面变成动态视频'}
+              </h3>
+              <p className="m-0 max-w-[520px] text-xs leading-5 text-[color:var(--text-desc)]">
                 {source
                   ? '填写动态描述并选择运动幅度、时长与分辨率，生成结果将在这里播放。'
                   : '上传一张图片作为首帧，描述希望画面如何运动，即可生成短视频。'}
               </p>
             </div>
             {summary.length > 0 && (
-              <div className="image-to-video-ready-tags">
+              <div className="flex flex-wrap justify-center gap-1.5">
                 {summary.map((item) => (
-                  <span key={item}>{item}</span>
+                  <Badge key={item} variant="secondary" className={CHIP}>
+                    {item}
+                  </Badge>
                 ))}
               </div>
             )}

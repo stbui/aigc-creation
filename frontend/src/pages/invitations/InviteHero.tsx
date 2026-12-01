@@ -2,6 +2,7 @@ import { Link2 } from 'lucide-react';
 
 import type { MyInvites } from './constants';
 import { Button } from './components';
+import { STATE_SPINNER_SMALL_ALL } from '../../components/stateViewsClasses';
 
 interface InviteHeroProps {
   enabled: boolean;
@@ -47,7 +48,7 @@ export function InviteHero({
             复制邀请链接
           </Button>
           <Button disabled={posterBusy} onClick={onOpenPoster}>
-            {posterBusy && <span className="state-spinner is-small" aria-hidden />}
+            {posterBusy && <span className={STATE_SPINNER_SMALL_ALL} aria-hidden />}
             查看邀请海报
           </Button>
         </div>

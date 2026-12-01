@@ -1,8 +1,8 @@
-import './AppSidebar.css';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '../ui';
 import { Link, useLocation } from 'react-router-dom';
 import type { CapabilityDef, CapabilityGroup } from '../types/api';
 import { SideRail } from './SideRail';
+import { SB_MOBILE_DRAWER, SB_MOBILE_LINKS, SB_SIDER_WRAP } from './appSidebarClasses';
 
 interface Props {
   groups: CapabilityGroup[];
@@ -23,14 +23,14 @@ export function AppSidebar({ groups, items, mobileOpen, onCloseMobile }: Props) 
   return (
     <>
       {/* 宽度由 CSS 管理，别用内联宽度覆盖媒体查询 */}
-      <div className="app-sider-wrap">
+      <div className={SB_SIDER_WRAP} data-testid="app-sider-wrap">
         <SideRail groups={groups} items={items} activePath={activePath} />
       </div>
 
       <Sheet open={mobileOpen} onOpenChange={(next) => !next && onCloseMobile()}>
         <SheetContent
           side="left"
-          className="app-mobile-drawer"
+          className={SB_MOBILE_DRAWER}
           style={{ width: 280 }}
           showCloseButton={false}
         >
@@ -38,7 +38,7 @@ export function AppSidebar({ groups, items, mobileOpen, onCloseMobile }: Props) 
             <SheetTitle>导航菜单</SheetTitle>
           </SheetHeader>
           <div className="min-h-0 flex-1 overflow-y-auto">
-            <nav className="app-mobile-links" aria-label="快捷导航">
+            <nav className={SB_MOBILE_LINKS} aria-label="快捷导航">
               <Link to="/" onClick={onCloseMobile}>
                 首页
               </Link>

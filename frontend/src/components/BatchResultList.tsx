@@ -1,5 +1,3 @@
-import './BatchResultList.css';
-import './result-list.css';
 import { memo, useState, type ReactNode } from 'react';
 import { Download, ImagePlus, RotateCcw, Trash2 } from 'lucide-react';
 
@@ -10,6 +8,56 @@ import { assetThumbUrl } from '../lib/api';
 import { downloadUrlsAsZip } from '../lib/zip';
 import type { GalleryItem } from '../hooks/useResultGallery';
 import { cellState, formatBatchDate, type BatchRowBase } from './batchResult';
+import { FC_RESULT_LOADING } from './resultListClasses';
+import {
+  PD_RESULT_CARD,
+  PD_RESULT_CARD_GRID,
+  PD_RESULT_CARD_HEAD,
+  PD_RESULT_CARD_META,
+  PD_RESULT_CARD_SOURCE,
+  PD_RESULT_CARD_SOURCE_EMPTY,
+  PD_RESULT_CARD_SOURCE_MAIN,
+  PD_RESULT_CARD_SOURCE_THUMBS,
+  PD_RESULT_CARD_TITLE,
+  PD_RESULT_CARD_TITLE_STRONG,
+  PD_RESULT_CARD_TITLE_TIME,
+  PD_RESULT_CELL,
+  PD_RESULT_CELL_CARD,
+  PD_RESULT_CELL_SOURCE_MULTIPLE,
+  PD_RESULT_DATE,
+  PD_RESULT_DELETE,
+  PD_RESULT_DOWNLOAD,
+  PD_RESULT_DOWNLOAD_ALL,
+  PD_RESULT_FAILURE_LABEL,
+  PD_RESULT_HEAD,
+  PD_RESULT_LABEL,
+  PD_RESULT_LABEL_CARD,
+  PD_RESULT_LIST,
+  PD_RESULT_META_CHIP,
+  PD_RESULT_PROMPT,
+  PD_RESULT_REGENERATE,
+  PD_RESULT_ROW,
+  PD_RESULT_SOURCE_GRID,
+  PD_RESULT_SOURCE_GRID_NON_SINGLE,
+  PD_RESULT_SOURCE_GRID_SINGLE,
+  PD_RESULT_SOURCE_INDEX,
+  PD_RESULT_SOURCE_THUMB,
+  PD_RESULT_SOURCE_THUMB_IMG,
+  PD_RESULT_SOURCE_THUMB_SOURCE_BORDER,
+  PD_RESULT_STRIP,
+  PD_RESULT_STATUS,
+  PD_RESULT_STATUS_FAILED,
+  PD_RESULT_THUMB,
+  PD_RESULT_THUMB_EMPTY,
+  PD_RESULT_THUMB_FAILED,
+  PD_RESULT_THUMB_FAILED_BG,
+  PD_RESULT_THUMB_FAILED_HOVER,
+  PD_RESULT_THUMB_IMG,
+  PD_RESULT_THUMB_PENDING,
+  PD_RESULT_THUMB_STATE,
+  PD_RESULT_THUMB_WRAP,
+  PD_RESULT_TEMPLATE,
+} from './batchResultListClasses';
 
 /**
  * 批次结果列表 —— 详情图 / 商品主图 / 带货图文三页共用。
@@ -201,18 +249,29 @@ function BatchResultListImpl<Row extends BatchRow>({
     const state = cellState(item);
     const label = cellLabelOf?.(item, index) ?? labelOf(item);
     const caption = (
-      <figcaption className={isCardLayout ? 'pd-result-label u-font-14' : 'pd-result-label u-font-12'} title={label}>
+      <figcaption
+        className={isCardLayout ? `${PD_RESULT_LABEL_CARD} u-font-14` : `${PD_RESULT_LABEL} u-font-12`}
+        title={label}
+      >
         {label}
       </figcaption>
     );
+    const thumbStateClass =
+      state === 'failed'
+        ? `${PD_RESULT_THUMB_FAILED} ${PD_RESULT_THUMB_FAILED_BG}`
+        : PD_RESULT_THUMB_PENDING;
     return (
-      <figure className="pd-result-cell" key={item.id}>
+      <figure
+        className={isCardLayout ? `${PD_RESULT_CELL} ${PD_RESULT_CELL_CARD}` : PD_RESULT_CELL}
+        key={item.id}
+        data-testid="pd-result-cell"
+      >
         {isCardLayout && caption}
         {state === 'ready' ? (
-          <div className="pd-result-thumb-wrap">
+          <div className={PD_RESULT_THUMB_WRAP}>
             <button
               type="button"
-              className="pd-result-thumb"
+              className={PD_RESULT_THUMB}
               aria-label={`查看${label}大图`}
               onClick={() => openPreview(row, item.id)}
             >
@@ -224,7 +283,7 @@ function BatchResultListImpl<Row extends BatchRow>({
             </button>
             <button
               type="button"
-              className="pd-result-download"
+              className={PD_RESULT_DOWNLOAD}
               aria-label={`下载${label}结果图`}
               title="下载原图"
               onClick={() => downloadImage(item, label)}
@@ -234,13 +293,13 @@ function BatchResultListImpl<Row extends BatchRow>({
           </div>
         ) : (
           <div
-            className={`pd-result-thumb u-font-12${state === 'failed' ? ' is-failed' : ' is-pending'}`}
+            className={`${PD_RESULT_THUMB} ${PD_RESULT_THUMB_STATE} ${thumbStateClass}`}
             role="status"
             aria-live="polite"
             aria-label={state === 'failed' ? `${label}生成失败` : `正在生成${label}`}
           >
             {state === 'failed' ? (
-              <span className="pd-result-failure-label u-font-12">生成失败</span>
+              <span className={`${PD_RESULT_FAILURE_LABEL} u-font-12`}>生成失败</span>
             ) : (
               <>
                 <ImagePlus size={20} />
@@ -257,7 +316,7 @@ function BatchResultListImpl<Row extends BatchRow>({
   if (loading && isEmpty) {
     return (
       <section className="pk-result-pane">
-        <div className="fc-result-loading">
+        <div className={FC_RESULT_LOADING}>
           <Spinner />
         </div>
       </section>
@@ -277,22 +336,36 @@ function BatchResultListImpl<Row extends BatchRow>({
   return (
     <section className="pk-result-pane">
       <div className="pk-result-body">
-        {error && <p className="tool-submit-notice tool-submit-notice-error">历史生成图加载失败：{error}</p>}
+        {error && (
+          <p className="tool-submit-notice tool-submit-notice-error">
+            历史生成图加载失败：{error}
+          </p>
+        )}
 
-        <div className="pd-result-list">
+        <div className={PD_RESULT_LIST}>
           {rows.map((row) => {
             return (
-              <article className={`pd-result-row${isCardLayout ? ' pd-result-card' : ''}`} key={row.key}>
-                <header className={`pd-result-head${isCardLayout ? ' pd-result-card-head' : ''}`}>
+              <article
+                className={`${PD_RESULT_ROW}${isCardLayout ? ` ${PD_RESULT_CARD}` : ''}`}
+                key={row.key}
+                data-testid={isCardLayout ? 'pd-result-card' : 'pd-result-row'}
+              >
+                <header className={`${PD_RESULT_HEAD}${isCardLayout ? ` ${PD_RESULT_CARD_HEAD}` : ''}`}>
                   {isCardLayout ? (
                     renderRowTitle?.(row) ?? (
-                      <time className="pd-result-date u-font-12" dateTime={row.createdAt}>
+                      <time
+                        className={`${PD_RESULT_DATE} u-font-12`}
+                        dateTime={row.createdAt}
+                      >
                         {formatBatchDate(row.createdAt)}
                       </time>
                     )
                   ) : (
                     <>
-                      <time className="pd-result-date u-font-12" dateTime={row.createdAt}>
+                      <time
+                        className={`${PD_RESULT_DATE} u-font-12`}
+                        dateTime={row.createdAt}
+                      >
                         {formatBatchDate(row.createdAt)}
                       </time>
                       {renderRowMeta?.(row)}
@@ -300,7 +373,7 @@ function BatchResultListImpl<Row extends BatchRow>({
                   )}
                   <button
                     type="button"
-                    className="pd-result-delete"
+                    className={PD_RESULT_DELETE}
                     aria-label="删除这次生成的全部图片"
                     title={row.pending ? '生成中，完成后可删除' : '删除这次生成'}
                     disabled={row.pending}
@@ -312,27 +385,40 @@ function BatchResultListImpl<Row extends BatchRow>({
 
                 {isCardLayout ? (
                   <>
-                    {renderRowMeta && <div className="pd-result-card-meta">{renderRowMeta(row)}</div>}
+                    {renderRowMeta && (
+                      <div className={PD_RESULT_CARD_META}>{renderRowMeta(row)}</div>
+                    )}
 
-                    <div className="pd-result-card-source u-p-10">
-                      <div className="pd-result-card-source-main">
+                    <div className={`${PD_RESULT_CARD_SOURCE} u-p-10`} data-testid="pd-result-card-source">
+                      <div className={PD_RESULT_CARD_SOURCE_MAIN}>
                         {row.sourceUrls.length > 0 ? (
-                          <div className="pd-result-card-source-thumbs">
+                          <div className={PD_RESULT_CARD_SOURCE_THUMBS}>
                             {row.sourceUrls.map((sourceUrl, index) => {
                               const sourceLabel =
-                                row.sourceUrls.length > 1 ? `商品原图 ${index + 1}` : '商品原图';
+                                row.sourceUrls.length > 1
+                                  ? `商品原图 ${index + 1}`
+                                  : '商品原图';
                               return (
                                 <button
                                   type="button"
-                                  className="pd-result-source-thumb"
+                                  className={`${PD_RESULT_SOURCE_THUMB} ${PD_RESULT_SOURCE_THUMB_SOURCE_BORDER}`}
                                   key={`${row.key}:source:${index}`}
                                   aria-label={`查看${sourceLabel}大图`}
                                   title={sourceLabel}
-                                  onClick={() => openPreview(row, `${row.key}:source:${index}`)}
+                                  onClick={() =>
+                                    openPreview(row, `${row.key}:source:${index}`)
+                                  }
                                 >
-                                  <img src={assetThumbUrl(sourceUrl, 160)} alt={sourceLabel} loading="lazy" />
+                                  <img
+                                    src={assetThumbUrl(sourceUrl, 160)}
+                                    alt={sourceLabel}
+                                    loading="lazy"
+                                  />
                                   {row.sourceUrls.length > 1 && (
-                                    <span className="pd-result-source-index u-font-12" aria-hidden="true">
+                                    <span
+                                      className={`${PD_RESULT_SOURCE_INDEX} u-font-12`}
+                                      aria-hidden="true"
+                                    >
                                       {index + 1}
                                     </span>
                                   )}
@@ -341,15 +427,23 @@ function BatchResultListImpl<Row extends BatchRow>({
                             })}
                           </div>
                         ) : (
-                          <span className="pd-result-card-source-empty u-font-12">原图已删除</span>
+                          <span
+                            className={`${PD_RESULT_CARD_SOURCE_EMPTY} u-font-12`}
+                          >
+                            原图已删除
+                          </span>
                         )}
                       </div>
                       {onRegenerateRow && (
                         <button
                           type="button"
-                          className="pd-result-regenerate u-font-12"
+                          className={`${PD_RESULT_REGENERATE} u-font-12`}
                           disabled={row.pending}
-                          title={row.pending ? '生成中，完成后可重新生成' : '把这次生成的参数带回左侧'}
+                          title={
+                            row.pending
+                              ? '生成中，完成后可重新生成'
+                              : '把这次生成的参数带回左侧'
+                          }
                           onClick={() => onRegenerateRow(row)}
                         >
                           <RotateCcw size={13} />
@@ -358,15 +452,20 @@ function BatchResultListImpl<Row extends BatchRow>({
                       )}
                       <button
                         type="button"
-                        className="pd-result-download-all u-font-12"
+                        className={`${PD_RESULT_DOWNLOAD_ALL} u-font-12`}
                         aria-label={
                           downloadingRow === row.key
                             ? '正在打包本次生成的结果图'
-                            : `一键下载本次生成的 ${row.cells.filter((item) => Boolean(item.url)).length} 张结果图`
+                            : `一键下载本次生成的 ${row.cells.filter(
+                                (item) => Boolean(item.url),
+                              ).length} 张结果图`
                         }
                         title="下载本次生成的全部图片"
                         aria-busy={downloadingRow === row.key}
-                        disabled={!row.cells.some((item) => Boolean(item.url)) || Boolean(downloadingRow)}
+                        disabled={
+                          !row.cells.some((item) => Boolean(item.url)) ||
+                          Boolean(downloadingRow)
+                        }
                         onClick={() => void downloadRow(row)}
                       >
                         <Download size={13} />
@@ -374,48 +473,68 @@ function BatchResultListImpl<Row extends BatchRow>({
                       </button>
                     </div>
 
-                    <div className="pd-result-card-grid">
+                    <div className={PD_RESULT_CARD_GRID} data-testid="pd-result-card-grid">
                       {row.cells.map((item, index) => renderResultCell(row, item, index))}
                     </div>
                   </>
                 ) : (
-                  <div className="pd-result-strip">
+                  <div className={PD_RESULT_STRIP}>
                     {/* 第一格: 上传的全部原图, 下方由图注说明这次用了哪些素材 */}
                     <figure
-                      className={`pd-result-cell pd-result-cell-source${row.sourceUrls.length > 1 ? ' is-multiple' : ''}`}
+                      className={`${PD_RESULT_CELL}${row.sourceUrls.length > 1 ? ` ${PD_RESULT_CELL_SOURCE_MULTIPLE}` : ''}`}
                     >
                       {row.sourceUrls.length > 0 ? (
                         <div
-                          className={`pd-result-source-grid${row.sourceUrls.length === 1 ? ' is-single' : ''}${row.sourceUrls.length === 2 ? ' is-pair' : ''}`}
+                          className={`${PD_RESULT_SOURCE_GRID}${
+                            row.sourceUrls.length === 1
+                              ? ` ${PD_RESULT_SOURCE_GRID_SINGLE}`
+                              : ''
+                          }${row.sourceUrls.length === 2
+                            ? ` ${PD_RESULT_SOURCE_GRID_NON_SINGLE}`
+                            : ''}`}
                         >
                           {row.sourceUrls.map((sourceUrl, index) => {
                             const sourceLabel =
-                              row.sourceUrls.length > 1 ? `商品原图 ${index + 1}` : '商品原图';
+                              row.sourceUrls.length > 1
+                                ? `商品原图 ${index + 1}`
+                                : '商品原图';
                             return (
                               <button
                                 type="button"
-                                className="pd-result-source-thumb"
+                                className={`${PD_RESULT_SOURCE_THUMB} ${PD_RESULT_SOURCE_THUMB_SOURCE_BORDER}`}
                                 key={`${row.key}:source:${index}`}
                                 aria-label={`查看${sourceLabel}大图`}
                                 title={sourceLabel}
-                                onClick={() => openPreview(row, `${row.key}:source:${index}`)}
-                              >
-                                <img src={assetThumbUrl(sourceUrl, 640)} alt={sourceLabel} loading="lazy" />
-                                {row.sourceUrls.length > 1 && (
-                                  <span className="pd-result-source-index u-font-12" aria-hidden="true">
-                                    {index + 1}
-                                  </span>
-                                )}
-                              </button>
-                            );
-                          })}
+                                onClick={() =>
+                                  openPreview(row, `${row.key}:source:${index}`)
+                              }
+                            >
+                              <img
+                                src={assetThumbUrl(sourceUrl, 640)}
+                                alt={sourceLabel}
+                                loading="lazy"
+                              />
+                              {row.sourceUrls.length > 1 && (
+                                <span
+                                  className={`${PD_RESULT_SOURCE_INDEX} u-font-12`}
+                                  aria-hidden="true"
+                                >
+                                  {index + 1}
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
                         </div>
                       ) : (
-                        <div className="pd-result-thumb is-empty u-font-12">
-                          <span className="pd-result-empty-tip">原图已删除</span>
+                        <div className={`${PD_RESULT_THUMB} ${PD_RESULT_THUMB_EMPTY} u-font-12`}>
+                          <span className={`${PD_RESULT_FAILURE_LABEL} u-font-12`}>原图已删除</span>
                         </div>
                       )}
-                      <figcaption className="pd-result-label u-font-12" title={sourceCaptionTitle?.(row)}>
+                      <figcaption
+                        className={`${PD_RESULT_LABEL} u-font-12`}
+                        title={sourceCaptionTitle?.(row)}
+                      >
                         {renderSourceCaption(row)}
                       </figcaption>
                     </figure>
@@ -434,7 +553,11 @@ function BatchResultListImpl<Row extends BatchRow>({
         <ImageLightbox
           items={preview.items}
           index={Math.min(preview.index, preview.items.length - 1)}
-          onIndexChange={(index) => setPreview((prev) => (prev ? { ...prev, index } : prev))}
+          onIndexChange={(index) =>
+            setPreview((prev) =>
+              prev ? { ...prev, index } : prev,
+            )
+          }
           onClose={() => setPreview(null)}
         />
       )}

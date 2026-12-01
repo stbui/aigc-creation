@@ -7,16 +7,13 @@ import {
   Patch,
   Post,
   Query,
-  Res,
 } from "@nestjs/common";
-import type { Response } from "express";
 import { ArrayMaxSize, IsArray, IsIn, IsOptional, IsString } from "class-validator";
-import { AdminUser, RequireAllPermissions, RequirePermission } from "./admin.decorator";
+import { AdminUser, RequirePermission } from "./admin.decorator";
 import { AdminRoleService } from "./admin-role.service";
 import { AdminUsersService } from "./users.service";
 import { PERMISSIONS } from "./permissions";
 import { AppError } from "../common/app.exception";
-import { sendCsv } from "../common/csv-response";
 import {
   ChangeUserRoleDto,
   ChangeUserStatusDto,
@@ -69,26 +66,6 @@ export class AdminUsersController {
   @RequirePermission(PERMISSIONS.userRead)
   list(@Query() query: UserListQueryDto) {
     return this.users.list(query);
-  }
-
-  /**
-   * 导出用户 (CSV)。
-   *
-   * 用 @Res() 直接写文件流：统一信封会把 CSV 包成 JSON，浏览器拿到的是字符串
-   * 而不是可下载的文件。
-   *
-   * ⚠️ 必须声明在 `:id` 之前：否则 `/admin/users/export` 会被当成 id 为 export 的用户。
-   */
-  @Get("export")
-  @RequireAllPermissions(PERMISSIONS.userRead, PERMISSIONS.dataExport)
-  async export(@Query() query: UserListQueryDto, @Res() res: Response) {
-    const result = await this.users.exportCsv(query);
-    sendCsv(res, "users", result.csv, {
-      // 前端据此提示「已截断」；不把提示写进 CSV 首行，避免破坏表头解析。
-      "X-Export-Total": String(result.total),
-      "X-Export-Limit": String(result.limit),
-      "X-Export-Truncated": result.truncated ? "1" : "0",
-    });
   }
 
   /**

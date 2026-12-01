@@ -3,6 +3,7 @@ import { MonitorSmartphone } from 'lucide-react';
 import type { QrStatusResult } from '../../types/api';
 import { Button } from './components';
 import { QrConfirmCard } from './QrConfirmCard';
+import { STATE_SPINNER_SMALL_ALL } from '../../components/stateViewsClasses';
 
 interface QrConfirmStateProps {
   scan: QrStatusResult | null;
@@ -65,7 +66,7 @@ export function QrConfirmState({ scan, scanError, busy, onDecide }: QrConfirmSta
           disabled={Boolean(scanError) || !scan || busy}
           onClick={() => onDecide(true)}
         >
-          {busy && <span className="state-spinner is-small" aria-hidden />}
+          {busy && <span className={STATE_SPINNER_SMALL_ALL} aria-hidden />}
           确认登录
         </Button>
       </div>

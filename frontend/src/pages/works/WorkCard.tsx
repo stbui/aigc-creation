@@ -1,3 +1,18 @@
+import {
+  WK_ACTION,
+  WK_ACTION_DANGER,
+  WK_CAPTION,
+  WK_CAPTION_NAME,
+  WK_CAPTION_TIME,
+  WK_CARD,
+  WK_CARD_SELECTED,
+  WK_CHECK,
+  WK_CHECK_INPUT,
+  WK_CHECK_SPAN,
+  WK_MEDIA,
+  WK_MEDIA_VIDEO,
+  WK_PLACEHOLDER_VIDEO,
+} from './worksClasses';
 import { Check } from 'lucide-react';
 
 import { assetSrc, assetThumbSrc } from './api';
@@ -55,10 +70,11 @@ export function WorkCard({
       : undefined;
 
   return (
-    <article className={`my-work-card${selected ? ' selected' : ''}`}>
-      <div
-        className={`my-work-media${isVideo ? ' is-video' : ''}${hasOutput ? '' : ' is-placeholder'}`}
-      >
+    <article
+      className={selected ? WK_CARD_SELECTED : WK_CARD}
+      data-testid="work-card"
+    >
+      <div className={`${WK_MEDIA}${isVideo ? ` ${WK_MEDIA_VIDEO}` : ''}`}>
         {src ? (
           isVideo ? (
             <ResultMedia
@@ -83,6 +99,7 @@ export function WorkCard({
           <WorkCardPlaceholder
             task={task}
             capability={capability}
+            video={isVideo}
             retrying={retrying}
             onRetry={() => onRetry(task)}
           />
@@ -93,6 +110,7 @@ export function WorkCard({
           reuseTo={hasOutput ? toolPath(task.capability) : undefined}
           canPreview={canPreview}
           canDownload={hasOutput}
+          video={isVideo}
           onPreview={() => onPreview(lightboxIndex)}
           onDownload={() => onDownload(task)}
           onRemove={() => onRemove(task.id)}
@@ -101,15 +119,20 @@ export function WorkCard({
 
       {/* 没有产出的生成中任务不能勾选: 下载的是文件, 不能把「任务」当成作品选中 */}
       {hasOutput && (
-        <label className="my-work-check" onClick={(event) => event.stopPropagation()}>
-          <input type="checkbox" checked={selected} onChange={() => onToggleSelect(task.id)} />
-          <span>{selected && <Check size={11} />}</span>
+        <label className={WK_CHECK} onClick={(event) => event.stopPropagation()}>
+          <input
+            type="checkbox"
+            className={WK_CHECK_INPUT}
+            checked={selected}
+            onChange={() => onToggleSelect(task.id)}
+          />
+          <span className={WK_CHECK_SPAN}>{selected && <Check size={11} />}</span>
         </label>
       )}
 
-      <div className="my-work-caption">
-        <span className="my-work-caption-name">{capabilityName(task.capability)}</span>
-        <small>{formatCreatedAt(task.createdAt)}</small>
+      <div className={WK_CAPTION}>
+        <span className={WK_CAPTION_NAME}>{capabilityName(task.capability)}</span>
+        <small className={WK_CAPTION_TIME}>{formatCreatedAt(task.createdAt)}</small>
       </div>
     </article>
   );

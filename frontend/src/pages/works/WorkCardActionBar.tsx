@@ -1,6 +1,14 @@
 import { Download, Eye, Sparkles, Trash2 } from 'lucide-react';
 
 import { WorkCardAction } from './WorkCardAction';
+import {
+  WK_HOVER_ACTIONS,
+  WK_HOVER_ACTIONS_PLACEHOLDER,
+  WK_HOVER_ACTIONS_VIDEO,
+  WK_HOVER_BOTTOM,
+  WK_HOVER_BOTTOM_VIDEO,
+  WK_HOVER_TOP,
+} from './worksClasses';
 
 /**
  * 作品卡 hover / 聚焦浮层：顶部「再来一张」，底部查看 / 下载 / 删除。
@@ -16,6 +24,8 @@ export interface WorkCardActionBarProps {
   onPreview: () => void;
   onDownload: () => void;
   onRemove: () => void;
+  /** 视频卡：操作收到顶部一行，避免压住原生播放控件 */
+  video?: boolean;
 }
 
 export function WorkCardActionBar({
@@ -26,17 +36,26 @@ export function WorkCardActionBar({
   onPreview,
   onDownload,
   onRemove,
+  video,
 }: WorkCardActionBarProps) {
+  const actionsClass = [
+    WK_HOVER_ACTIONS,
+    video ? WK_HOVER_ACTIONS_VIDEO : '',
+    canDownload ? '' : WK_HOVER_ACTIONS_PLACEHOLDER,
+  ]
+    .filter(Boolean)
+    .join(' ');
+
   return (
-    <span className={`my-work-hover-actions${canDownload ? '' : ' is-placeholder'}`}>
+    <span className={actionsClass}>
       {canReuse && reuseTo && (
-        <span className="my-work-hover-top">
+        <span className={WK_HOVER_TOP}>
           <WorkCardAction to={reuseTo}>
             <Sparkles size={12} /> 再来一张
           </WorkCardAction>
         </span>
       )}
-      <span className="my-work-hover-bottom">
+      <span className={`${WK_HOVER_BOTTOM}${video ? ` ${WK_HOVER_BOTTOM_VIDEO}` : ''}`}>
         {canPreview && (
           <WorkCardAction onActivate={onPreview}>
             <Eye size={12} /> 查看

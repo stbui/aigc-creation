@@ -1,8 +1,18 @@
-import './PersonalPage.css';
 import type { ReactNode } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../ui';
+import {
+  PP_BACK,
+  PP_BODY,
+  PP_DESC,
+  PP_EXTRA,
+  PP_HEAD,
+  PP_HEADING,
+  PP_ROOT,
+  PP_ROOT_NARROW,
+  PP_TITLE,
+} from './personalPageClasses';
 
 /**
  * 个人域页面统一骨架（账户 / 积分 / 订单 / 工单 / 邀请 / 数据中心）。
@@ -42,13 +52,16 @@ export function PersonalPage({
 }) {
   const navigate = useNavigate();
   return (
-    <div className={`personal-page is-${width}${className ? ` ${className}` : ''}`}>
+    <div
+      className={`${PP_ROOT}${width === 'narrow' ? ` ${PP_ROOT_NARROW}` : ''}${className ? ` ${className}` : ''}`}
+      data-testid="personal-page"
+    >
       {pageHeading && <h1 className="sr-only">{pageHeading}</h1>}
       {showBack && (
         <Button
           variant="ghost"
           size="sm"
-          className="personal-page-back"
+          className={PP_BACK}
           onClick={() => (onBack ? onBack() : navigate(-1))}
         >
           {<ArrowLeft size={15} />}
@@ -56,15 +69,15 @@ export function PersonalPage({
         </Button>
       )}
       {(title || description || extra) && (
-        <header className="personal-page-head">
-          <div className="personal-page-heading">
-            {title && <h3 className="personal-page-title">{title}</h3>}
-            {description && <p className="text-muted-foreground">{description}</p>}
+        <header className={PP_HEAD}>
+          <div className={PP_HEADING}>
+            {title && <h3 className={PP_TITLE}>{title}</h3>}
+            {description && <p className={PP_DESC}>{description}</p>}
           </div>
-          {extra && <div className="personal-page-extra">{extra}</div>}
+          {extra && <div className={PP_EXTRA}>{extra}</div>}
         </header>
       )}
-      <div className="personal-page-body">{children}</div>
+      <div className={PP_BODY}>{children}</div>
     </div>
   );
 }

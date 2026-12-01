@@ -46,7 +46,7 @@ export function WatermarkRemoveUploadPreview({
         </button>
         <button
           type="button"
-          className={`${action} border-transparent bg-[var(--color-border-soft)]`}
+          className={`${action} border-transparent bg-[var(--border-soft)]`}
           disabled={uploading}
           onClick={onOpen}
         >

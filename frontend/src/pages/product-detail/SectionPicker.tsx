@@ -41,19 +41,19 @@ function SectionPickerBase({ selected, onToggle }: SectionPickerProps) {
           return (
             <label
               key={m.value}
-              className={`pk-section-option${checked ? ' pk-section-option-selected' : ''}${locked ? ' pk-section-option-limit' : ''}`}
+              className="flex min-h-[66px] cursor-pointer items-start gap-[var(--space-8)] rounded-[var(--radius-control)] bg-[var(--surface)] py-[var(--space-8)] pl-[var(--space-16)] pr-[var(--space-8)] hover:bg-[var(--border)]"
               title={locked ? `最多选择 ${MAX_SECTIONS} 个模块` : undefined}
             >
               <Checkbox
-                className="pk-section-check align-middle"
+                className="mt-[var(--space-4)] h-[14px]! w-[14px]! shrink-0 cursor-pointer align-middle accent-[var(--brand)] [&_svg]:h-3 [&_svg]:w-3"
                 checked={checked}
                 disabled={locked}
                 aria-label={m.label}
                 onCheckedChange={() => onToggle(m.value)}
               />
-              <span>
-                <strong>{m.label}</strong>
-                <small>{m.desc}</small>
+              <span className="flex min-w-0 flex-col">
+                <strong className="text-sm font-normal leading-[22px] text-[color:var(--wb-text)]">{m.label}</strong>
+                <small className="text-xs leading-5 text-[color:var(--text-desc)]">{m.desc}</small>
               </span>
             </label>
           );

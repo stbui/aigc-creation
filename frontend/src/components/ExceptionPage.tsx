@@ -1,8 +1,28 @@
-import './ExceptionPage.css';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronDown, Copy, Home, RotateCcw } from 'lucide-react';
 import { StateIllustration } from './illustrations';
+import {
+  EXC,
+  EXC_ACTIONS,
+  EXC_BTN_GHOST,
+  EXC_BTN_PRIMARY,
+  EXC_CODE,
+  EXC_CODE_MARK,
+  EXC_DESC,
+  EXC_DETAIL,
+  EXC_DETAIL_BODY,
+  EXC_DETAIL_CARET,
+  EXC_DETAIL_CARET_OPEN,
+  EXC_DETAIL_COPY,
+  EXC_DETAIL_HEAD,
+  EXC_DETAIL_TOGGLE,
+  EXC_FOOTNOTE,
+  EXC_FULL,
+  EXC_HOME_LINK,
+  EXC_INNER,
+  EXC_TITLE,
+} from './exceptionPageClasses';
 
 /**
  * 全站统一异常页。
@@ -62,8 +82,8 @@ interface Props {
 /** 404 专用大字: 让用户第一眼知道是路径问题而不是应用崩了 */
 function NotFoundCode() {
   return (
-    <div className="exc-code" aria-hidden>
-      4<span className="exc-code-mark">0</span>4
+    <div className={EXC_CODE} aria-hidden>
+      4<span className={EXC_CODE_MARK}>0</span>4
     </div>
   );
 }
@@ -90,26 +110,26 @@ function DetailPanel({ detail, footnote }: { detail: string; footnote?: string }
   }
 
   return (
-    <div className="exc-detail">
-      <div className="exc-detail-head">
+    <div className={EXC_DETAIL}>
+      <div className={EXC_DETAIL_HEAD}>
         <button
           type="button"
-          className="exc-detail-toggle"
+          className={EXC_DETAIL_TOGGLE}
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
         >
-          <ChevronDown size={14} className={`exc-detail-caret${open ? ' is-open' : ''}`} />
+          <ChevronDown size={14} className={`${EXC_DETAIL_CARET}${open ? ` ${EXC_DETAIL_CARET_OPEN}` : ''}`} />
           技术详情
         </button>
-        <button type="button" className="exc-detail-copy" onClick={() => void copy()}>
+        <button type="button" className={EXC_DETAIL_COPY} onClick={() => void copy()}>
           <Copy size={13} />
           {copied ? '已复制' : '复制'}
         </button>
       </div>
       {open && (
         <>
-          <pre className="exc-detail-body">{detail}</pre>
-          {footnote && <p className="exc-footnote">{footnote}</p>}
+          <pre className={EXC_DETAIL_BODY}>{detail}</pre>
+          {footnote && <p className={EXC_FOOTNOTE}>{footnote}</p>}
         </>
       )}
     </div>
@@ -121,7 +141,7 @@ function renderAction(node: ExceptionAction): ReactNode {
   // 站内链接走 router, 避免整页刷新丢掉 SPA 状态
   if (typeof node === 'object' && 'to' in node) {
     return (
-      <Link to={node.to} className="exc-btn is-primary">
+      <Link to={node.to} className={EXC_BTN_PRIMARY}>
         {node.label}
       </Link>
     );
@@ -148,7 +168,7 @@ export function ExceptionPage({
     showBack && !secondary ? (
       <button
         type="button"
-        className="exc-btn is-ghost"
+        className={EXC_BTN_GHOST}
         onClick={() => {
           // 无历史记录 (直接输网址进站) 时 history.back() 原地不动, 退化为回工作台
           if (window.history.length > 1) window.history.back();
@@ -160,13 +180,13 @@ export function ExceptionPage({
     ) : null;
 
   return (
-    <div className={`exc${fullScreen ? ' is-full' : ''}`} role="alert">
-      <div className="exc-inner">
+    <div className={`${EXC}${fullScreen ? ` ${EXC_FULL}` : ''}`} role="alert">
+      <div className={EXC_INNER}>
         {kind === 'not-found' ? <NotFoundCode /> : <StateIllustration kind={kind} />}
-        <h2 className="exc-title">{title}</h2>
-        {desc && <p className="exc-desc">{desc}</p>}
+        <h2 className={EXC_TITLE}>{title}</h2>
+        {desc && <p className={EXC_DESC}>{desc}</p>}
         {(primary || secondary || back) && (
-          <div className="exc-actions">
+          <div className={EXC_ACTIONS}>
             {primary}
             {secondary}
             {back}
@@ -197,7 +217,7 @@ export function NotFoundPage() {
       desc="链接可能已失效，或地址输入有误。可以回到工作台继续创作，也可以退回上一页。"
       action={{ to: '/workbench', label: '返回工作台' }}
       secondaryAction={
-        <button type="button" className="exc-btn is-ghost" onClick={() => window.history.back()}>
+        <button type="button" className={EXC_BTN_GHOST} onClick={() => window.history.back()}>
           返回上一页
         </button>
       }
@@ -210,7 +230,7 @@ export function NotFoundPage() {
 /** 404 页的第三出口: 无 referrer 时「返回上一页」是死按钮, 首页才是可靠落点 */
 export function HomeLink() {
   return (
-    <Link to="/" className="exc-home-link">
+    <Link to="/" className={EXC_HOME_LINK}>
       <Home size={13} />
       回到首页
     </Link>
@@ -240,7 +260,7 @@ export function LoadFailedPage({
       desc={message}
       detail={detail}
       action={
-        <button type="button" className="exc-btn is-primary" onClick={onRetry}>
+        <button type="button" className={EXC_BTN_PRIMARY} onClick={onRetry}>
           <RotateCcw size={14} />
           重试
         </button>

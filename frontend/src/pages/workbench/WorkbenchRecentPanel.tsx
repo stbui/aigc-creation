@@ -4,6 +4,23 @@ import type { StatsOverview } from '../../types/api';
 import { assetThumbUrl } from './api';
 import { formatCompactDateTime, statusLabel } from './utils';
 import { CapabilityIcon, StateError, StateSkeleton } from './components';
+import {
+  WB_JOBS_EMPTY,
+  WB_JOBS_LIST,
+  WB_JOB,
+  WB_JOB_COPY,
+  WB_JOB_NAME,
+  WB_JOB_STATUS,
+  WB_JOB_STATUS_COMPLETED,
+  WB_JOB_STATUS_FAILED,
+  WB_JOB_STATUS_PROCESSING,
+  WB_JOB_THUMB,
+  WB_JOB_TIME,
+  WB_LOGIN_PROMPT,
+  WB_PANEL,
+  WB_PANEL_RECENT,
+  WB_PANEL_TITLE,
+} from './workbenchClasses';
 
 /**
  * 最近任务面板。
@@ -19,6 +36,12 @@ export interface WorkbenchRecentPanelProps {
   onOpenLogin: () => void;
 }
 
+const STATUS_CLASS = {
+  completed: WB_JOB_STATUS_COMPLETED,
+  failed: WB_JOB_STATUS_FAILED,
+  processing: WB_JOB_STATUS_PROCESSING,
+} as const;
+
 export function WorkbenchRecentPanel({
   token,
   loading,
@@ -28,15 +51,15 @@ export function WorkbenchRecentPanel({
   onOpenLogin,
 }: WorkbenchRecentPanelProps) {
   return (
-    <article className="wb-panel wb-recent">
+    <article className={`${WB_PANEL} ${WB_PANEL_RECENT}`} data-testid="workbench-panel-recent">
       {!token ? (
-        <div className="wb-login-prompt">
+        <div className={WB_LOGIN_PROMPT} data-testid="workbench-login-prompt">
           <p>登录后保存和查看最近任务</p>
           <button type="button" onClick={onOpenLogin}>登录查看</button>
         </div>
       ) : (
         <>
-          <div className="wb-panel-title">
+          <div className={WB_PANEL_TITLE}>
             <strong>最近任务</strong>
             <Link to="/works">
               全部作品 <ArrowRight size={12} aria-hidden />
@@ -47,22 +70,30 @@ export function WorkbenchRecentPanel({
           ) : error ? (
             <StateError title="加载失败" desc="没能取回最近任务列表。" onRetry={onRetry} compact />
           ) : stats && stats.recentTasks.length > 0 ? (
-            <div className="wb-jobs-list">
-              {stats.recentTasks.slice(0, 4).map((t) => (
-                <Link key={t.id} className="wb-job" to="/works">
-                  <span className="wb-job-thumb">
-                    {t.thumbnailUrl ? <img src={assetThumbUrl(t.thumbnailUrl, 96)} alt="" loading="lazy" /> : <CapabilityIcon id={t.capability} size={18} />}
-                  </span>
-                  <span className="wb-job-copy">
-                    <b>{t.name}</b>
-                    <span>{formatCompactDateTime(t.createdAt, { fallback: '' })}</span>
-                  </span>
-                  <span className={`wb-job-status ${t.status === 'succeeded' ? 'completed' : t.status === 'failed' ? 'failed' : 'processing'}`}>{statusLabel(t.status)}</span>
-                </Link>
-              ))}
+            <div className={WB_JOBS_LIST}>
+              {stats.recentTasks.slice(0, 4).map((t) => {
+                const tone =
+                  t.status === 'succeeded'
+                    ? 'completed'
+                    : t.status === 'failed'
+                      ? 'failed'
+                      : 'processing';
+                return (
+                  <Link key={t.id} className={`${WB_JOB} wb-job`} to="/works">
+                    <span className={WB_JOB_THUMB}>
+                      {t.thumbnailUrl ? <img src={assetThumbUrl(t.thumbnailUrl, 96)} alt="" loading="lazy" /> : <CapabilityIcon id={t.capability} size={18} />}
+                    </span>
+                    <span className={WB_JOB_COPY}>
+                      <b className={WB_JOB_NAME}>{t.name}</b>
+                      <span className={WB_JOB_TIME}>{formatCompactDateTime(t.createdAt, { fallback: '' })}</span>
+                    </span>
+                    <span className={`${WB_JOB_STATUS} ${STATUS_CLASS[tone]}`}>{statusLabel(t.status)}</span>
+                  </Link>
+                );
+              })}
             </div>
           ) : (
-            <div className="wb-jobs-empty">还没有生成记录，去工作台创建第一条</div>
+            <div className={WB_JOBS_EMPTY}>还没有生成记录，去工作台创建第一条</div>
           )}
         </>
       )}

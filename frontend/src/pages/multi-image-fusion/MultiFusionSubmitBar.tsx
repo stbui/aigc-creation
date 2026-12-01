@@ -38,7 +38,7 @@ export function MultiFusionSubmitBar({
   onSubmit: () => void;
 }) {
   return (
-    <div className="sticky bottom-0 z-10 mt-auto grid w-full min-w-0 gap-3.5 rounded-xl bg-card px-4 pt-3.5 pb-4">
+    <div className="sticky bottom-0 z-10 mt-auto grid w-full min-w-0 gap-3.5 rounded-xl bg-[var(--card-bg)] px-4 pt-3.5 pb-4">
       <MultiFusionOutputSettings
         open={settingsOpen}
         ratio={ratio}
@@ -66,7 +66,7 @@ export function MultiFusionSubmitBar({
                 此时不显示任何价格占位 —— "加载中…"放在价格位上会被读成价格文案,
                 且用户点下按钮前看不到扣费提示。空着即可, 清单到达后会补上。 */}
             {creditLabel && (
-              <small className="text-xs font-normal whitespace-nowrap text-primary-foreground/80">
+              <small className="text-xs font-normal whitespace-nowrap text-[color:rgba(255,255,255,0.8)]">
                 {creditLabel}
               </small>
             )}

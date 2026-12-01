@@ -46,9 +46,9 @@ export function MultiFusionOutputSettings({
           type="button"
           variant="outline"
           aria-label="高级设置"
-          className="h-8.5 w-full justify-start gap-2 rounded-md border-0 bg-card px-2.5 text-xs font-normal text-muted-foreground"
+          className="h-8.5 w-full justify-start gap-2 rounded-md border-0 bg-[var(--card-bg)] px-2.5 text-xs font-normal text-[color:var(--text-desc)]"
         >
-          <span className="mr-auto text-xs font-semibold text-foreground">高级设置</span>
+          <span className="mr-auto text-xs font-semibold text-[color:var(--wb-text)]">高级设置</span>
           <Badge variant="outline" className="h-7 rounded-[5px] px-2.25 text-xs font-normal">
             比例 {ratio}
           </Badge>
@@ -66,11 +66,11 @@ export function MultiFusionOutputSettings({
         side="top"
         align="start"
         sideOffset={8}
-        className="z-[1600] w-[var(--radix-popover-trigger-width)] min-w-0 gap-4.75 rounded-xl border border-border bg-card p-4 shadow-card"
+        className="z-[1600] w-[var(--radix-popover-trigger-width)] min-w-0 gap-4.75 rounded-xl border border-[var(--border)] bg-[var(--card-bg)] p-4 shadow-[var(--shadow-card)]"
       >
         {/* 图片比例 */}
         <FieldSet className="gap-2.5">
-          <FieldLegend variant="label" className="mb-0 text-xs font-medium text-foreground">
+          <FieldLegend variant="label" className="mb-0 text-xs font-medium text-[color:var(--wb-text)]">
             图片比例
           </FieldLegend>
           <ToggleGroup
@@ -89,7 +89,7 @@ export function MultiFusionOutputSettings({
                 <ToggleGroupItem
                   key={value}
                   value={value}
-                  className="h-9.75 min-w-0 rounded-md border-border bg-card text-xs font-medium text-muted-foreground data-[state=on]:border-brand data-[state=on]:bg-brand-bg data-[state=on]:text-brand"
+                  className="h-9.75 min-w-0 rounded-md border-[var(--border)] bg-[var(--card-bg)] text-xs font-medium text-[color:var(--text-desc)] data-[state=on]:border-[var(--brand)] data-[state=on]:bg-[var(--brand-bg)] data-[state=on]:text-[color:var(--brand)]"
                 >
                   {value}
                 </ToggleGroupItem>
@@ -100,7 +100,7 @@ export function MultiFusionOutputSettings({
 
         {/* 分辨率 */}
         <FieldSet className="gap-2.5">
-          <FieldLegend variant="label" className="mb-0 text-xs font-medium text-foreground">
+          <FieldLegend variant="label" className="mb-0 text-xs font-medium text-[color:var(--wb-text)]">
             分辨率（积分/权益消耗）
           </FieldLegend>
           <ToggleGroup
@@ -119,12 +119,12 @@ export function MultiFusionOutputSettings({
                 value={String(option.value)}
                 disabled={option.disabled}
                 title={option.disabled ? option.disabledReason : undefined}
-                className="group/toggle grid h-15.5 min-w-0 place-items-center gap-1 rounded-md border-border bg-card p-2 data-[state=on]:border-brand data-[state=on]:bg-brand-bg data-[state=on]:text-brand disabled:opacity-[0.56] data-[state=on]:disabled:opacity-100"
+                className="group/toggle grid h-15.5 min-w-0 place-items-center gap-1 rounded-md border-[var(--border)] bg-[var(--card-bg)] p-2 data-[state=on]:border-[var(--brand)] data-[state=on]:bg-[var(--brand-bg)] data-[state=on]:text-[color:var(--brand)] disabled:opacity-[0.56] data-[state=on]:disabled:opacity-100"
               >
                 <strong className="text-xs leading-none font-medium">
                   {option.shortLabel ?? option.label}
                 </strong>
-                <span className="text-xs font-normal text-muted-foreground group-data-[state=on]/toggle:text-brand">
+                <span className="text-xs font-normal text-[color:var(--text-desc)] group-data-[state=on]/toggle:text-[color:var(--brand)]">
                   {option.sub}
                 </span>
               </ToggleGroupItem>

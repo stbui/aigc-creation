@@ -1,5 +1,5 @@
 /**
- * 局部重绘 —— 参考站 local-redraw。只重绘指定区域, 其余像素不变。
+ * 局部重绘 —— 线上实拍 local-redraw。只重绘指定区域, 其余像素不变。
  * 必须由真实 inpainting 模型完成。
  *
  * 2026-10-20 从 capability.registry.ts 抽离为独立文件。
@@ -28,7 +28,7 @@ export interface InpaintingBounds {
   sourceHeight: number;
 }
 
-/** 参考站 createInpainting 的标注项（前端以 JSON 字符串提交）。 */
+/** 线上实拍 createInpainting 的标注项（前端以 JSON 字符串提交）。 */
 interface InpaintingAnnotation {
   annotationId: string;
   label: string;
@@ -142,7 +142,7 @@ export const LocalRedraw: CapabilityPlugin = {
       label: '模型引导素材',
       type: 'text',
       hidden: true,
-      help: '参考站 createInpainting 的模型引导图 id；与 maskAssetId 同义，页面代填',
+      help: '线上实拍 createInpainting 的模型引导图 id；与 maskAssetId 同义，页面代填',
     },
     {
       key: 'annotations',
@@ -161,7 +161,7 @@ export const LocalRedraw: CapabilityPlugin = {
       max: 1,
       step: 0.01,
       default: 0.5,
-      help: '参考站 strength=brushSize/60；当前图像通道暂未消费，仅按协议留存',
+      help: '线上实拍 strength=brushSize/60；当前图像通道暂未消费，仅按协议留存',
     },
     {
       key: 'outputCount',
@@ -172,15 +172,15 @@ export const LocalRedraw: CapabilityPlugin = {
       max: 1,
       step: 1,
       hidden: true,
-      help: '参考站 createInpainting 固定单张输出；保留字段以兼容其请求契约',
+      help: '线上实拍 createInpainting 固定单张输出；保留字段以兼容其请求契约',
     },
     { key: 'ratio', label: '画面比例', type: 'enum', default: 'original', options: RATIOS_WITH_ORIGINAL },
     {
       key: 'imageRatio',
-      label: '画面比例（参考站字段）',
+      label: '画面比例（线上实拍字段）',
       type: 'text',
       hidden: true,
-      help: '参考站 createInpainting 仅在非原比例时提交；与 ratio 同义',
+      help: '线上实拍 createInpainting 仅在非原比例时提交；与 ratio 同义',
     },
     { key: 'size', label: '画质（输出边长）', type: 'enum', default: '1k', options: QUALITY_OPTIONS },
   ],

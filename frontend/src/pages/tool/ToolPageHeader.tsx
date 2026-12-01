@@ -20,7 +20,7 @@ export function ToolPageHeader({ def }: ToolPageHeaderProps) {
           <h3 className="m-0 mb-0.5 flex flex-wrap items-center gap-2 text-xl">
             {def.name}
             {def.badge && (
-              <Badge variant="secondary" className="border-0 bg-[color-mix(in_oklab,var(--color-cta)_12%,transparent)] text-[color:var(--color-cta-text)]">
+              <Badge variant="secondary" className="border-0 bg-[color-mix(in_oklab,var(--accent-amber)_12%,transparent)] text-[color:var(--warn-text)]">
                 {def.badge}
               </Badge>
             )}
@@ -33,7 +33,7 @@ export function ToolPageHeader({ def }: ToolPageHeaderProps) {
               variant="secondary"
               className={`border-0 text-xs ${
                 runtime.effective === 'remote'
-                  ? 'bg-[color-mix(in_oklab,var(--color-success-text)_12%,transparent)] text-[color:var(--color-success-text)]'
+                  ? 'bg-[color-mix(in_oklab,var(--success-text)_12%,transparent)] text-[color:var(--success-text)]'
                   : 'bg-muted text-muted-foreground'
               }`}
             >

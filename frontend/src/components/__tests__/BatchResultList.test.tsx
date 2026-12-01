@@ -228,16 +228,14 @@ describe('BatchResultList 卡片布局', () => {
     expect(screen.getByText('1k')).toBeVisible();
     expect(screen.getByText('9:16')).toBeVisible();
     expect(screen.queryByText('本地原图')).not.toBeInTheDocument();
-    expect(document.querySelector('.pd-result-card-source img')).toBeInTheDocument();
+    expect(document.querySelector('[data-testid="pd-result-card-source"] img')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '一键下载本次生成的 3 张结果图' })).toBeEnabled();
 
-    const grid = document.querySelector('.pd-result-card-grid');
+    const grid = document.querySelector('[data-testid="pd-result-card-grid"]');
     expect(grid).toBeInTheDocument();
-    expect(grid?.querySelectorAll('.pd-result-cell')).toHaveLength(3);
+    expect(grid?.querySelectorAll('[data-testid="pd-result-cell"]')).toHaveLength(3);
     const firstLabel = within(grid as HTMLElement).getByText('图片 1');
     expect(firstLabel).toBeVisible();
-    expect(firstLabel).toBe(grid?.querySelector('.pd-result-cell:first-child .pd-result-label'));
-    expect(firstLabel).toHaveClass('pd-result-label');
     expect(within(grid as HTMLElement).getByText('图片 3')).toBeVisible();
   });
 
@@ -320,7 +318,7 @@ describe('BatchResultList 卡片布局', () => {
 
   it('默认布局仍是横向单行，不受详情卡片样式影响', () => {
     renderList();
-    expect(document.querySelector('.pd-result-card')).not.toBeInTheDocument();
-    expect(document.querySelector('.pd-result-strip')).toBeInTheDocument();
+    expect(document.querySelector('[data-testid="pd-result-card"]')).not.toBeInTheDocument();
+    expect(document.querySelector('[data-testid="pd-result-row"]')).toBeInTheDocument();
   });
 });

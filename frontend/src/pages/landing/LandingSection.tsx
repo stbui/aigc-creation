@@ -19,7 +19,7 @@ export function LandingSection({
   return (
     <section
       id={id}
-      className={`mx-auto max-w-[1200px] px-6 max-[900px]:px-5 ${
+      className={`mx-auto max-w-[1200px] scroll-mt-[72px] px-6 max-[900px]:px-5 ${
         tight ? 'pt-14 max-[900px]:pt-11' : 'pt-22'
       }`}
     >

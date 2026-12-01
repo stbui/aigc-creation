@@ -10,6 +10,7 @@ import {
 } from './illustrations';
 import type { ComponentType } from 'react';
 import { StateSkeleton } from './StateViews';
+import { STATE_SKELETON_BLOCK_IN_GENERATING } from './stateViewsClasses';
 
 /**
  * 结果栏空态 —— 工具页通用能力。
@@ -94,7 +95,7 @@ export function ToolWorkflowSteps() {
 export function ToolGeneratingState({ tip = '正在生成，请稍候…' }: { tip?: string }) {
   return (
     <div className="pk-result-generating">
-      <StateSkeleton variant="block" count={1} />
+      <StateSkeleton variant="block" count={1} className={STATE_SKELETON_BLOCK_IN_GENERATING} />
       <p className="pk-result-generating-tip u-font-12">{tip}</p>
     </div>
   );

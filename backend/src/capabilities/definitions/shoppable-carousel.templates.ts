@@ -2,11 +2,11 @@
  * AI 带货图文模板数据（2026-10-26 实测落库）。
  *
  * 来源与抓取口径见 docs/shoppable-carousel-template-sources.md。
- * 参考站卡片实际为「一个模板 × 三张预览图」，故同时保留 thumbFile（首图）
+ * 线上实拍卡片实际为「一个模板 × 三张预览图」，故同时保留 thumbFile（首图）
  * 与 thumbFiles（三张完整预览）；后者才是模板卡的完整视觉结构。
  *
  * promptFragment 由公开标题与三拍文案合成，是本站可执行的结构化提示词，
- * 不是参考站未公开的站内提示词原文。
+ * 不是线上实拍未公开的站内提示词原文。
  */
 export const SHOPPABLE_CAROUSEL_SOURCE_URL = "https://www.designkit.cn/shoppable-carousel?from=product_kit_web";
 export const SHOPPABLE_CAROUSEL_CAPTURED_AT = "2026-10-26T07:09:48.232Z";
@@ -35,7 +35,7 @@ export interface ShoppableCarouselTemplate {
   promptFragment: string;
   /** 卡片首图，等价于 thumbFiles[0]。 */
   thumbFile: string;
-  /** 参考站模板卡中的三张连续预览图，顺序与 beats 一致。 */
+  /** 线上实拍模板卡中的三张连续预览图，顺序与 beats 一致。 */
   thumbFiles: readonly [string, string, string];
   sourceUrl: string;
   capturedAt: string;

@@ -5,6 +5,7 @@ import { WorksCapabilityFilter } from './WorksCapabilityFilter';
 import { WorksDateFilter } from './WorksDateFilter';
 import { WorksStatusFilter } from './WorksStatusFilter';
 import { WorksTaskFilter } from './WorksTaskFilter';
+import { WS_DOWNLOAD, WS_FILTER_CLEAR, WS_TOOLBAR } from './worksClasses';
 
 /**
  * 我的作品 · 工具栏。
@@ -69,7 +70,7 @@ export function WorksToolbar({
   };
 
   return (
-    <div className="my-works-toolbar" onMouseLeave={closeAll}>
+    <div className={WS_TOOLBAR} data-testid="works-toolbar" onMouseLeave={closeAll}>
       <WorksCapabilityFilter
         open={capabilityOpen}
         selected={selectedCapabilities}
@@ -108,16 +109,17 @@ export function WorksToolbar({
 
       {/* 清除筛选紧跟筛选器 (次要动作), 主操作「下载所选」守在工具栏右端 */}
       {activeFilterCount > 0 && (
-        <button type="button" className="my-works-filter-clear" onClick={clearAll}>
+        <button type="button" className={WS_FILTER_CLEAR} onClick={clearAll}>
           清除筛选
         </button>
       )}
 
       <button
         type="button"
-        className="my-works-download"
+        className={WS_DOWNLOAD}
         disabled={downloadableCount === 0}
         title={downloadableCount === 0 ? '请先勾选已生成成功的作品' : undefined}
+        data-testid="works-download"
         onClick={onDownloadSelected}
       >
         <Download size={14} />

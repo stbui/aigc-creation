@@ -1,4 +1,3 @@
-import './ColorStudio.css';
 import { useMemo } from 'react';
 import { Pipette, RotateCcw } from 'lucide-react';
 
@@ -9,6 +8,30 @@ import {
   normalizeHexColor,
   type ColorOption,
 } from '../lib/colorPalette';
+import {
+  CS_ACTIONS,
+  CS_CLEAR,
+  CS_EYEDROPPER,
+  CS_HEX,
+  CS_HEX_ERROR,
+  CS_HEX_INPUT,
+  CS_HEX_LABEL,
+  CS_NATIVE,
+  CS_NATIVE_INPUT,
+  CS_NATIVE_Swatch,
+  CS_PANEL,
+  CS_PRESET_BTN,
+  CS_PRESET_BTN_ACTIVE,
+  CS_PRESETS,
+  CS_PREVIEW,
+  CS_PREVIEW_SWATCH,
+  CS_ROOT,
+  CS_ROW,
+  CS_SLIDER,
+  CS_SLIDER_INPUT,
+  CS_SLIDER_LABEL,
+  CS_SLIDER_VALUE,
+} from './colorStudioClasses';
 
 /**
  * 线上实拍色板 + 自定义颜色面板。
@@ -124,7 +147,7 @@ export function ColorStudio({
   };
 
   return (
-    <div className="color-studio">
+    <div className={CS_ROOT}>
       <ColorSwatchGrid
         options={options}
         value={value}
@@ -146,24 +169,26 @@ export function ColorStudio({
       />
 
       {value === 'custom' && (
-        <div className="color-studio-panel">
-          <div className="color-studio-row">
-            <label className="color-studio-native" title="打开系统拾色器">
+        <div className={CS_PANEL}>
+          <div className={CS_ROW}>
+            <label className={CS_NATIVE} title="打开系统拾色器">
               <input
                 type="color"
                 value={hex}
                 aria-label="选择自定义颜色"
+                className={CS_NATIVE_INPUT}
                 onChange={(e) => onCustomColor(e.target.value.toUpperCase())}
               />
-              <i style={{ background: hex }} />
+              <i className={CS_NATIVE_Swatch} style={{ background: hex }} />
             </label>
-            <label className="color-studio-hex">
-              <span>HEX</span>
+            <label className={CS_HEX}>
+              <span className={CS_HEX_LABEL}>HEX</span>
               <input
                 value={customColor}
                 maxLength={7}
                 placeholder="#RRGGBB"
                 aria-invalid={customHexInvalid}
+                className={CS_HEX_INPUT}
                 onChange={(e) => {
                   const next = e.target.value;
                   const normalized = normalizeHexColor(next);
@@ -174,7 +199,7 @@ export function ColorStudio({
             </label>
             <button
               type="button"
-              className="color-studio-eyedropper"
+              className={CS_EYEDROPPER}
               aria-label="从屏幕取色"
               title={pickerSupported ? '从屏幕取色' : '当前浏览器不支持屏幕取色'}
               disabled={!pickerSupported}
@@ -184,14 +209,14 @@ export function ColorStudio({
             </button>
           </div>
           {customHexInvalid && (
-            <p className="color-studio-hex-error" role="alert">
+            <p className={CS_HEX_ERROR} role="alert">
               请输入有效的 HEX 颜色，例如 #5546D8
             </p>
           )}
 
-          <label className="color-studio-slider">
-            <span>
-              色相 <b>{Math.round(hsv.h)}°</b>
+          <label className={CS_SLIDER}>
+            <span className={CS_SLIDER_LABEL}>
+              色相 <b className={CS_SLIDER_VALUE}>{Math.round(hsv.h)}°</b>
             </span>
             <input
               type="range"
@@ -200,14 +225,15 @@ export function ColorStudio({
               step={1}
               value={Math.round(hsv.h)}
               style={{ ['--hue' as string]: hsv.h }}
+              className={CS_SLIDER_INPUT}
               onChange={(e) => onCustomColor(hsvToHex(Number(e.target.value), hsv.s || 0.75, hsv.v || 0.85))}
             />
           </label>
 
           {allowAlpha && onCustomAlpha && (
-            <label className="color-studio-slider">
-              <span>
-                不透明度 <b>{customAlpha}%</b>
+            <label className={CS_SLIDER}>
+              <span className={CS_SLIDER_LABEL}>
+                不透明度 <b className={CS_SLIDER_VALUE}>{customAlpha}%</b>
               </span>
               <input
                 type="range"
@@ -215,36 +241,40 @@ export function ColorStudio({
                 max={100}
                 step={1}
                 value={customAlpha}
+                className={CS_SLIDER_INPUT}
                 onChange={(e) => onCustomAlpha(Number(e.target.value))}
               />
             </label>
           )}
 
-          <div className="color-studio-presets" role="group" aria-label="常用颜色">
+          <div className={CS_PRESETS} role="group" aria-label="常用颜色">
             {COLOR_PRESETS.map((preset) => (
               <button
                 key={preset}
                 type="button"
                 aria-label={preset}
                 title={preset}
-                className={hex === preset ? 'active' : ''}
+                className={`${CS_PRESET_BTN} ${hex === preset ? CS_PRESET_BTN_ACTIVE : ''}`}
                 style={{ background: preset }}
                 onClick={() => onCustomColor(preset)}
               />
             ))}
           </div>
 
-          <div className="color-studio-actions">
+          <div className={CS_ACTIONS}>
             <button
               type="button"
-              className="color-studio-clear"
+              className={CS_CLEAR}
               onClick={() => (onClear ? onClear() : onChange('transparent'))}
             >
               <RotateCcw size={13} />
               {clearLabel}
             </button>
-            <span className="color-studio-preview" aria-label="颜色预览">
-              <i style={{ background: hex, opacity: allowAlpha ? customAlpha / 100 : 1 }} />
+            <span className={CS_PREVIEW} aria-label="颜色预览">
+              <i
+                className={CS_PREVIEW_SWATCH}
+                style={{ background: hex, opacity: allowAlpha ? customAlpha / 100 : 1 }}
+              />
               {hex}
             </span>
           </div>

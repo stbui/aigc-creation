@@ -28,8 +28,8 @@ AppHeader 64px（≤900px 54px）sticky top:0 z-index 20
 | --- | --- |
 | 高度 | 64px（≤900px 54px） |
 | 定位 | `sticky; top: 0; z-index: 20` |
-| 背景 | `var(--color-card)` |
-| 下边框 | `1px solid var(--color-border-soft)`（`#f2f3f5`） |
+| 背景 | `var(--card-bg)` |
+| 下边框 | `1px solid var(--border-soft)`（2026-11-30 兼容别名迁移，值随语义层；原 `#f2f3f5`） |
 | 内边距 | `0 24px` |
 | 布局 | flex，gap 24，`align-items: center` |
 | 行高 | `normal` |
@@ -79,7 +79,7 @@ AppHeader 64px（≤900px 54px）sticky top:0 z-index 20
 | ≤1149 | 隐藏 `.app-quota` 与 `.app-header-divider`（省 128px） |
 | 901–1024 | `.app-header` padding `0 24 → 0 12`、导航项 padding `0 14 → 0 8`、`.app-topnav` gap `10 → 2` |
 
-≤1024 只有内边距与间距收窄，**字号与 8 项导航一个不少**（参考站 901 档同样显示全部 8 项）。这一段侧栏仍在（折叠 60），并没有切移动外壳，所以不能沿用 ≤900 的 `display:none` 方案。
+≤1024 只有内边距与间距收窄，**字号与 8 项导航一个不少**（线上实拍 901 档同样显示全部 8 项）。这一段侧栏仍在（折叠 60），并没有切移动外壳，所以不能沿用 ≤900 的 `display:none` 方案。
 
 阈值按 8 项导航实测：导航右缘固定在 869px，右侧动作区含邮箱 350px / 不含邮箱 230px，加 24px 间距后分别需要 1267 / 1147 视口。原阈值 1199 / 1099 会在 1200–1266 与 1100–1122 两段顶出文档级横向滚动（`scrollWidth > clientWidth`）；901–1024 在收紧前最小需要约 995px，901–994 同样溢出。调整后 901 起各档位均无溢出。
 

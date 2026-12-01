@@ -41,6 +41,7 @@ function renderPanel({
       ratio="1:1"
       ratioWidth={1}
       ratioHeight={1}
+      stageWidth="100%"
       canRegenerate={canRegenerate}
       onRetryPoll={onRetryPoll}
       onRegenerate={() => {}}

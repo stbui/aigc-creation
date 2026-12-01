@@ -10,3 +10,17 @@ export { ModelPicker, type ModelPickerProps } from '../../components/ModelPicker
 export { ResultMedia, formatDuration } from '../../components/ResultMedia';
 export { ToolEmptyState, ToolGeneratingState } from '../../components/ToolEmptyState';
 export type { PublicModelGroup } from '../../lib/models';
+
+/* shadcn 组合件：状态提示 / 骨架 / 下载动作统一从 C 端取用层来。 */
+export {
+  Alert,
+  AlertDescription,
+  Badge,
+  Button,
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+  Skeleton,
+} from '../../ui';

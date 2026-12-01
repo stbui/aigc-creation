@@ -1,5 +1,5 @@
 /**
- * 产品精修 —— 参考站 product-retouch。优化质感与细节, 6 种精修模式。
+ * 产品精修 —— 线上实拍 product-retouch。优化质感与细节, 6 种精修模式。
  *
  * 2026-10-20 从 capability.registry.ts 抽离为独立文件。
  * 抽离的意义: 能力定义此前散在 registry / gateway-prompt / mock provider /
@@ -7,10 +7,10 @@
  * 漏声明由 assertCapabilityIntegrity 在装配期拦下。
  *
  * 2026-11-14 提示词修订: 上游 `createTemplateImageTool('PRODUCT_REFINEMENT')` 的
- * `templateCode` 是服务端模板 ID（见 reference/ijihua/index.js 的 Lg 映射），由上游
+ * `templateCode` 是服务端模板 ID（模板码由上游目录定义），由上游
  * 展开成各模式自己的提示词；本地没有模板系统。旧实现把模板码当自然语言写进提示词，
  * 6 个模式除代号外逐字相同 —— 等于选了模板却没实现模板内容。现改为按 `mode` 生成
- * 6 条差异化画面要求；模板码 / additionalRequirement / imageRatio 仍是参考站契约
+ * 6 条差异化画面要求；模板码 / additionalRequirement / imageRatio 仍是线上实拍契约
  * 字段，只留在参数快照里，不进入提示词（比例由协议字段下发）。
  */
 
@@ -21,7 +21,7 @@ import { QUALITY_OPTIONS, RATIOS_WITH_ORIGINAL, RETOUCH_MODES } from './param-op
 /**
  * 6 个模式各自的画面目标。
  *
- * 只把参考站 pill 的中文名复述成动作句，并用「只… / 不额外改变…」保证互斥。
+ * 只把线上实拍 pill 的中文名复述成动作句，并用「只… / 不额外改变…」保证互斥。
  * 色彩校正是否允许改白平衡、材质强化是否允许改变材质观感一类细粒度口径属产品
  * 决策，这里用中性措辞收敛，待裁定后再调整，不自造语义。
  */
@@ -77,13 +77,13 @@ export const Enhance: CapabilityPlugin = {
     { key: 'ratio', label: '画面比例', type: 'enum', default: 'original', options: RATIOS_WITH_ORIGINAL },
     { key: 'size', label: '画质（输出边长）', type: 'enum', default: '1k', options: QUALITY_OPTIONS },
     /*
-     * 参考站 createTemplateImageTool('PRODUCT_REFINEMENT') 的模板码。上游是服务端
+     * 线上实拍 createTemplateImageTool('PRODUCT_REFINEMENT') 的模板码。上游是服务端
      * 模板 ID，本地没有模板系统：这里只作为任务参数快照 / 溯源元数据保留，提示词
      * 统一按 mode 生成，不再把代号当自然语言发给模型。
      */
     {
       key: 'templateCode',
-      label: '精修模板（参考站字段）',
+      label: '精修模板（线上实拍字段）',
       type: 'enum',
       default: 'IT_PR_COMPREHENSIVE',
       options: [
@@ -96,22 +96,22 @@ export const Enhance: CapabilityPlugin = {
       ],
       hidden: true,
     },
-    /* 参考站 parameters.additionalRequirement；与 note 同源，两个字段名都认。 */
+    /* 线上实拍 parameters.additionalRequirement；与 note 同源，两个字段名都认。 */
     {
       key: 'additionalRequirement',
-      label: '补充要求（参考站字段）',
+      label: '补充要求（线上实拍字段）',
       type: 'text',
       maxLength: 200,
       hidden: true,
     },
     /*
-     * 参考站 PRODUCT_REFINEMENT 仅在非原比例时提交 imageRatio。比例由 `ratio` 经
+     * 线上实拍 PRODUCT_REFINEMENT 仅在非原比例时提交 imageRatio。比例由 `ratio` 经
      * 意图 size → aspectRatio 下发，不进提示词（写进去是元指令，可能被当成画面
-     * 内容）；这里保留字段只为对齐参考站契约，并挡住任意文本注入。
+     * 内容）；这里保留字段只为对齐线上实拍契约，并挡住任意文本注入。
      */
     {
       key: 'imageRatio',
-      label: '画面比例（参考站字段）',
+      label: '画面比例（线上实拍字段）',
       type: 'text',
       hidden: true,
       pattern: '^[0-9]+:[0-9]+$',

@@ -4,8 +4,7 @@ import { Link } from 'react-router-dom';
  * 顶部条：品牌 + 返回首页。
  *
  * 视觉全部来自 Tailwind 语义类与 `tokens.css` 令牌，本页不再有独占样式表。
- * 边框与次要文字用 `border-border` / `text-muted-foreground`（语义类自
- * 2026-11-30 起回退 Tailwind 默认，`tailwind-theme.css` 桥接已移除）。
+ * 边框与次要文字用 `border-border` / `text-muted-foreground`。
  */
 export function SitemapTopbar() {
   return (

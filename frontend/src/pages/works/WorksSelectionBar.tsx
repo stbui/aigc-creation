@@ -1,5 +1,7 @@
 import { Download } from 'lucide-react';
 
+import { WS_SELECTION_BAR, WS_SELECTION_EXIT } from './worksClasses';
+
 /** 多选操作条：选中任一卡片后出现 */
 export interface WorksSelectionBarProps {
   selectedCount: number;
@@ -16,12 +18,12 @@ export function WorksSelectionBar({
   onClear,
 }: WorksSelectionBarProps) {
   return (
-    <div className="my-works-selection-bar">
+    <div className={WS_SELECTION_BAR} data-testid="works-selection-bar">
       <span>已选 {selectedCount} 个作品</span>
       <button type="button" disabled={downloadableCount === 0} onClick={onDownload}>
         <Download size={11} /> 下载所选
       </button>
-      <button type="button" className="my-works-selection-exit" onClick={onClear}>
+      <button type="button" className={WS_SELECTION_EXIT} onClick={onClear}>
         取消选择
       </button>
     </div>

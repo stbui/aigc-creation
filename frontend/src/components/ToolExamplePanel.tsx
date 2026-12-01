@@ -1,6 +1,21 @@
-import '../styles/product-detail-kit.css';
-
 import type { ReactNode } from 'react';
+
+import {
+  PD_DEMO,
+  PD_DEMO_CARD,
+  PD_DEMO_CARD_HEAD,
+  PD_DEMO_CARDS,
+  PD_DEMO_DOT,
+  PD_DEMO_FACTS,
+  PD_DEMO_INTRO,
+  PD_DEMO_NOTE,
+  PD_DEMO_SHOT,
+  PD_DEMO_SOURCE,
+  PD_DEMO_STEP,
+  PD_DEMO_STEP_NO,
+  PD_DEMO_STEPS,
+  PD_DEMO_TAG,
+} from './toolExamplePanelClasses';
 
 export interface ToolExampleStep {
   title: string;
@@ -32,14 +47,14 @@ export function ToolExamplePanel({
   note: string;
 }) {
   return (
-    <div className="pd-demo">
-      <header className="pd-demo-intro">
+    <div className={PD_DEMO}>
+      <header className={PD_DEMO_INTRO}>
         <h3>{title}</h3>
         <p>{description}</p>
-        <ol className="pd-demo-steps">
+        <ol className={PD_DEMO_STEPS}>
           {steps.map((step, index) => (
-            <li key={step.title} className="pd-demo-step u-py-10 u-px-12">
-              <span className="pd-demo-step-no u-font-12">{String(index + 1).padStart(2, '0')}</span>
+            <li key={step.title} className={`${PD_DEMO_STEP} u-py-10 u-px-12`}>
+              <span className={`${PD_DEMO_STEP_NO} u-font-12`}>{String(index + 1).padStart(2, '0')}</span>
               <div>
                 <strong>{step.title}</strong>
                 <small className="u-font-12">{step.desc}</small>
@@ -49,9 +64,9 @@ export function ToolExamplePanel({
         </ol>
       </header>
 
-      <div className="pd-demo-cards">{children}</div>
+      <div className={PD_DEMO_CARDS}>{children}</div>
 
-      <p className="pd-demo-note u-font-12">{note}</p>
+      <p className={`${PD_DEMO_NOTE} u-font-12`}>{note}</p>
     </div>
   );
 }
@@ -69,13 +84,13 @@ export function ToolExampleCard({
   children: ReactNode;
 }) {
   return (
-    <article className="pd-demo-card">
-      <header className="pd-demo-card-head">
+    <article className={PD_DEMO_CARD}>
+      <header className={PD_DEMO_CARD_HEAD}>
         <h4>
-          <i className="pd-demo-dot" aria-hidden />
+          <i className={PD_DEMO_DOT} aria-hidden />
           {step}. {title}
         </h4>
-        <span className="pd-demo-tag u-font-12">{tag}</span>
+        <span className={`${PD_DEMO_TAG} u-font-12`}>{tag}</span>
       </header>
       {children}
     </article>
@@ -95,8 +110,8 @@ export function ToolExampleSource({
   facts: ToolExampleFact[];
 }) {
   return (
-    <div className="pd-demo-source">
-      <figure className="pd-demo-shot">
+    <div className={PD_DEMO_SOURCE}>
+      <figure className={PD_DEMO_SHOT}>
         <img src={src} alt={alt} loading="lazy" />
         <figcaption className="u-py-2 u-px-8 u-font-12">{caption}</figcaption>
       </figure>
@@ -107,7 +122,7 @@ export function ToolExampleSource({
 
 export function ToolExampleFactList({ facts }: { facts: ToolExampleFact[] }) {
   return (
-    <ul className="pd-demo-facts">
+    <ul className={PD_DEMO_FACTS}>
       {facts.map((fact) => (
         <li key={fact.label}>
           <strong>{fact.label}：</strong>

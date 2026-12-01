@@ -1,5 +1,12 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { StorageService, STORAGE_CONFIG_FIELDS, type StorageConfigValues } from './storage.service';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  DEFAULT_STORAGE_PATH_PREFIX,
+  normalizePathPrefix,
+  StorageService,
+  validateS3Bucket,
+  STORAGE_CONFIG_FIELDS,
+  type StorageConfigValues,
+} from './storage.service';
 
 /**
  * StorageService 的配置中心行为单测。
@@ -80,232 +87,177 @@ function makeService(prisma: ReturnType<typeof fakePrisma>, env: Record<string, 
   };
 }
 
-const OSS_VALUES: StorageConfigValues = {
-  region: 'oss-cn-hangzhou',
-  bucket: 'my-bucket',
-  accessKeyId: 'LTAI000000000000abcd',
-  accessKeySecret: 'super-secret-value',
-  endpoint: '',
-};
+describe('StorageService S3 兼容后端', () => {
+  const S3_VALUES: StorageConfigValues = {
+    vendor: 'tencent',
+    region: 'ap-guangzhou',
+    bucket: 'mybucket-1250000000',
+    accessKey: 'AKID...',
+    secretKey: 'SECRET...',
+  };
 
-describe('StorageService 配置中心', () => {
-  beforeEach(() => {
-    delete process.env.STORAGE_BACKEND;
-    for (const k of ['OSS_REGION', 'OSS_BUCKET', 'OSS_ACCESS_KEY_ID', 'OSS_ACCESS_KEY_SECRET', 'OSS_ENDPOINT']) {
-      delete process.env[k];
-    }
+  it('字段定义带厂商下拉、桶名与双密钥必填，Region 参与签名', () => {
+    const s3Fields = STORAGE_CONFIG_FIELDS.s3;
+    expect(s3Fields.find((f) => f.name === 'vendor')?.type).toBe('select');
+    expect(s3Fields.some((f) => f.name === 'bucket' && f.required)).toBe(true);
+    expect(s3Fields.some((f) => f.name === 'accessKey' && f.secret)).toBe(true);
+    expect(s3Fields.some((f) => f.name === 'secretKey' && f.secret)).toBe(true);
   });
 
-  it('字段定义把密钥标为 secret，status 视图不返回明文密钥', () => {
-    const fields = STORAGE_CONFIG_FIELDS.oss;
-    expect(fields.find((f) => f.name === 'accessKeySecret')?.secret).toBe(true);
-    expect(fields.find((f) => f.name === 'region')?.secret).toBeUndefined();
-
+  it('status 视图按厂商下发 label 并带脱敏密钥标记', async () => {
     const prisma = fakePrisma();
     const { service, restore } = makeService(prisma);
-    const view = service.configView('oss');
-    restore();
+    await service.saveConfig('s3', S3_VALUES, 'admin-1');
 
-    expect(view).not.toBeNull();
-    expect(JSON.stringify(view)).not.toContain('super-secret');
-    expect(view!.secretConfigured.accessKeySecret).toBe(false);
+    const view = service.configView('s3');
+    expect(view.values.vendor).toBe('tencent');
+    expect(view.values.region).toBe('ap-guangzhou');
+    expect(view.values.bucket).toBe('mybucket-1250000000');
+    expect(view.secretConfigured.accessKey).toBe(true);
+    expect(view.secretConfigured.secretKey).toBe(true);
+    expect(JSON.stringify(view)).not.toContain(S3_VALUES.secretKey);
+    restore();
   });
 
-  it('DB 无配置时不读取环境变量，保持未启用', async () => {
-    const prisma = fakePrisma();
-    const { service, restore } = makeService(prisma, {
-      OSS_REGION: OSS_VALUES.region,
-      OSS_BUCKET: OSS_VALUES.bucket,
-      OSS_ACCESS_KEY_ID: OSS_VALUES.accessKeyId,
-      OSS_ACCESS_KEY_SECRET: OSS_VALUES.accessKeySecret,
-    });
-    await service.onModuleInit();
-    const view = service.configView('oss');
-    restore();
-
-    expect(view!.source).toBe('none');
-    expect(view!.values.region).toBe('');
-    expect(view!.secretConfigured.accessKeyId).toBe(false);
-    expect(service.get('oss')).toBeNull();
-  });
-
-  it('saveConfig 加密落库并即时生效，密钥留空沿用旧值', async () => {
+  it('保存后按厂商 + Region 推导服务地址，手填 endpoint 优先并归一成纯主机名', async () => {
     const prisma = fakePrisma();
     const { service, restore } = makeService(prisma);
-    await service.onModuleInit();
 
-    await service.saveConfig('oss', OSS_VALUES, 'admin-1');
-    // 改 bucket，密钥全部留空
-    await service.saveConfig('oss', { region: 'oss-cn-shanghai', bucket: 'new-bucket', accessKeyId: '', accessKeySecret: '', endpoint: '' }, 'admin-1');
-    const view = service.configView('oss');
+    await service.saveConfig('s3', S3_VALUES, 'admin-1');
+    expect(service.configView('s3').values.endpoint).toBe('cos.ap-guangzhou.myqcloud.com');
 
-    // 内存即时生效
-    expect(view!.values.bucket).toBe('new-bucket');
-    expect(view!.secretConfigured.accessKeyId).toBe(true);
-    // 落库的是密文，不含明文密钥
-    const row = prisma.rows.get('oss')!;
-    expect(row.configCipher.startsWith('enc:fake:')).toBe(true);
-    expect(row.configCipher).not.toContain(OSS_VALUES.accessKeySecret);
-    expect(row.updatedBy).toBe('admin-1');
-    expect(row.active).toBe(false);
+    await service.saveConfig(
+      's3',
+      {
+        ...S3_VALUES,
+        endpoint: 'https://cos.internal.example.com/',
+      },
+      'admin-2',
+    );
+    expect(service.configView('s3').values.endpoint).toBe('cos.internal.example.com');
     restore();
   });
 
-  it('从 DB 读取配置并归一化字段', async () => {
-    const rows = new Map<string, FakeRow>([
-      [
-        'minio',
-        {
-          backend: 'minio',
-          configCipher: fakeCipher().encrypt(
-            JSON.stringify({
-              endPoint: 'db.minio.local',
-              port: '9000',
-              useSSL: 'false',
-              accessKey: 'db-access',
-              secretKey: 'db-secret',
-              bucket: 'huojue',
-            }),
-          ),
-          configDigest: 'x',
-          updatedBy: null,
-          active: false,
-        },
-      ],
-    ]);
-    const prisma = fakePrisma(rows);
-    const { service, restore } = makeService(prisma);
-    await service.onModuleInit();
-    const view = service.configView('minio');
-    restore();
-
-    expect(view!.source).toBe('db');
-    expect(view!.values.endPoint).toBe('db.minio.local');
-    expect(view!.secretMasked.accessKey).toBe('****cess');
-  });
-
-  it('没有数据库默认后端时固定使用 local', async () => {
+  it('必填缺一时拒绝并点出字段标签，不落库', async () => {
     const prisma = fakePrisma();
     const { service, restore } = makeService(prisma);
-    await service.onModuleInit();
-    restore();
 
-    expect(service.activeBackend).toBe('local');
-  });
-
-  it('必填项不全时配置不完整，provider 不注册', async () => {
-    const prisma = fakePrisma();
-    const { service, restore } = makeService(prisma, { OSS_REGION: 'oss-cn-hangzhou' });
-    await service.onModuleInit();
-    restore();
-
-    expect(service.get('oss')).toBeNull();
-    expect(service.configView('oss').source).toBe('none');
-  });
-
-  it('saveConfig 校验必填项，缺字段时抛错且不落库', async () => {
-    const prisma = fakePrisma();
-    const { service, restore } = makeService(prisma);
-    let thrown: unknown;
+    let thrown: Error | null = null;
     try {
-      await service.saveConfig('oss', { region: 'oss-cn-hangzhou' }, 'admin-1');
+      await service.saveConfig('s3', { ...S3_VALUES, accessKey: '' }, 'admin-1');
     } catch (e) {
-      thrown = e;
+      thrown = e as Error;
     }
-    restore();
-
-    expect(thrown).toBeInstanceOf(Error);
+    expect(thrown?.message).toContain('SecretId');
     expect(prisma.rows.size).toBe(0);
+    restore();
   });
 
-  it('字段定义覆盖连接位置 / 读取出口 / 凭据 / 高级四组', () => {
-    const groups = new Set(STORAGE_CONFIG_FIELDS.oss.map((f) => f.group));
-    for (const group of ['连接位置', '读取出口', '服务端凭据', '高级']) {
-      expect(groups.has(group)).toBe(true);
-    }
-    // 新增的可编辑项：路径前缀、公开域名、签名有效期、STS
-    for (const name of ['pathPrefix', 'publicBaseUrl', 'urlExpiresSeconds', 'sessionToken']) {
-      expect(STORAGE_CONFIG_FIELDS.oss.some((f) => f.name === name)).toBe(true);
-    }
-    // 本地后端也带公开访问地址配置
-    expect(STORAGE_CONFIG_FIELDS.local.map((f) => f.name)).toEqual(['publicBaseUrl']);
-  });
-
-  it('保存时拒绝带路径的 Endpoint 与非法端口', async () => {
+  it('自定义端口 / 路径 / 协议粘贴一律拒绝，区分 cos 与 s3 寻址形态', async () => {
     const prisma = fakePrisma();
     const { service, restore } = makeService(prisma);
 
     await expect(
-      service.saveConfig('oss', { ...OSS_VALUES, endpoint: 'https://oss.example.com/bucket' }, 'admin-1'),
-    ).rejects.toThrow(/服务根地址/);
-    await expect(
-      service.saveConfig('minio', {
-        endPoint: 'minio.local',
-        port: '70000',
-        accessKey: 'a',
-        secretKey: 'b',
-      }, 'admin-1'),
+      service.saveConfig('s3', { ...S3_VALUES, endpoint: 'https://cos.ap-guangzhou.myqcloud.com:8080/' }, 'admin-1'),
     ).rejects.toThrow(/端口/);
+    await expect(
+      service.saveConfig('s3', { ...S3_VALUES, endpoint: 'cos.ap-guangzhou.myqcloud.com/bucket' }, 'admin-1'),
+    ).rejects.toThrow(/路径/);
     restore();
-    expect(prisma.rows.size).toBe(0);
   });
 
-  it('路径前缀归一：去首尾斜杠、空值回落默认 huojue', async () => {
+  it('含点号桶名在未开路径寻址时被拦截（避免 404 报与真实原因无关）', async () => {
+    const prisma = fakePrisma();
+    const { service, restore } = makeService(prisma);
+
+    await expect(
+      service.saveConfig('s3', { ...S3_VALUES, bucket: 'my.bucket.1250000000' }, 'admin-1'),
+    ).rejects.toThrow(/点号/);
+    restore();
+  });
+
+  it('SDK 缺失时 saveConfig 不落库诊断，testDraft 返回 ok=false 而非抛错', async () => {
+    const prisma = fakePrisma();
+    const { service, restore } = makeService(prisma);
+
+    // 配置本身会落库（供运维查看并补 SDK），只是不注册 provider
+    await service.saveConfig('s3', S3_VALUES, 'admin-1');
+    expect(prisma.rows.size).toBe(1);
+    expect(service.get('s3')).toBeNull();
+
+    const draft = await service.testDraft('s3', S3_VALUES);
+    expect(typeof draft.ok).toBe('boolean');
+    expect(draft.ok).toBe(false);
+    expect(prisma.rows.size).toBe(1); // testDraft 不落库；配置已由 saveConfig 持久化
+    restore();
+  });
+
+  it('默认后端切换持久化到 DB，未启用后端拒绝切换', async () => {
     const prisma = fakePrisma();
     const { service, restore } = makeService(prisma);
     await service.onModuleInit();
 
-    const view = await service.saveConfig('oss', { ...OSS_VALUES, pathPrefix: ' /canvas/ ' }, 'admin-1');
-    expect(view.values.pathPrefix).toBe('canvas');
+    await expect(service.setActive('s3')).rejects.toThrow('后端未启用: s3');
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+
+    await service.setActive('local');
+    expect(prisma.$transaction).toHaveBeenCalledOnce();
+    expect(service.activeBackend).toBe('local');
     restore();
   });
 
-  it('云端新上传 key 带配置前缀，本地不带', async () => {
+  it('云端新写入 key 带路径前缀，本地不带；默认前缀回落 huojue', async () => {
     const prisma = fakePrisma();
     const { service, restore } = makeService(prisma);
     await service.onModuleInit();
 
-    // 本地默认不加前缀（/uploads 的目录结构是部署契约）
     expect(service.buildKey('original', 'png').startsWith('original/')).toBe(true);
 
-    await service.saveConfig('oss', { ...OSS_VALUES, pathPrefix: ' /canvas/ ' }, 'admin-1');
-    /*
-     * 本机没装 ali-oss 时 provider 不会注册，但配置值已进内存。
-     * 这里直接注入占位 provider 并切默认后端，验证 key 前缀逻辑，
-     * 不依赖真实 SDK。
-     */
+    await service.saveConfig('s3', S3_VALUES, 'admin-1');
+    // 本机没装 minio 时 provider 不注册，但配置值已进内存，可验证前缀逻辑
     const internals = service as unknown as {
       providers: Map<string, unknown>;
       active: string;
     };
-    internals.providers.set('oss', { backend: 'oss' });
-    internals.active = 'oss';
-    expect(service.buildKey('original', 'png').startsWith('canvas/original/')).toBe(true);
+    internals.providers.set('s3', { backend: 's3' });
+    internals.active = 's3';
+    expect(service.buildKey('original', 'png').startsWith('huojue/original/')).toBe(true);
     restore();
   });
 
-  it('saveConfig 记录审计信息并下发 updatedAt', async () => {
+  it('getActive 在配置后端不可用时显式抛错，不静默回落本地盘', () => {
     const prisma = fakePrisma();
-    const { service, restore } = makeService(prisma);
-    await service.onModuleInit();
+    const { service } = makeService(prisma);
+    const internals = service as unknown as {
+      providers: Map<string, unknown>;
+      active: string;
+    };
+    internals.providers.delete('local');
+    internals.active = 's3';
 
-    const view = await service.saveConfig('oss', OSS_VALUES, 'admin-9');
-    expect(view.updatedBy).toBe('admin-9');
-    expect(view.updatedAt).toBeTruthy();
-    restore();
+    expect(() => service.getActive()).toThrow(/未就绪/);
+    expect(() => service.getActive()).toThrow(/拒绝静默回落/);
+  });
+});
+
+describe('存储纯函数', () => {
+  it('normalizePathPrefix 去首尾斜杠、压缩重复斜杠、空值回落默认', () => {
+    expect(normalizePathPrefix(' /canvas/ ')).toBe('canvas');
+    expect(normalizePathPrefix('a//b')).toBe('a/b');
+    expect(normalizePathPrefix('')).toBe(DEFAULT_STORAGE_PATH_PREFIX);
+    expect(normalizePathPrefix(undefined)).toBe(DEFAULT_STORAGE_PATH_PREFIX);
   });
 
-  it('testDraft 只读配置不落库，缺 SDK 时返回诊断而不是抛错', async () => {
-    const prisma = fakePrisma();
-    const { service, restore } = makeService(prisma);
-    await service.onModuleInit();
-
-    const res = await service.testDraft('oss', { ...OSS_VALUES, pathPrefix: 'draft' });
-
-    // 本机通常没装 ali-oss：应得到 ok=false 的诊断结论
-    expect(typeof res.ok).toBe('boolean');
-    expect(prisma.rows.size).toBe(0);
-    expect(service.configView('oss').source).toBe('none');
-    restore();
+  it('validateS3Bucket 拦截空名、越界长度、非法字符与含点号桶名', () => {
+    const base: StorageConfigValues = { bucket: 'my-bucket-1250000000' };
+    expect(validateS3Bucket(base, 'host')).toBe('');
+    expect(validateS3Bucket({ ...base, bucket: '' })).toContain('请填写');
+    expect(validateS3Bucket({ ...base, bucket: 'ab' })).toContain('3-63');
+    expect(validateS3Bucket({ ...base, bucket: 'my_bucket' })).toContain('非法字符');
+    expect(validateS3Bucket({ ...base, bucket: 'a..b' })).toContain('非法字符');
+    expect(validateS3Bucket({ ...base, bucket: 'my.bucket' })).toContain('点号');
+    expect(
+      validateS3Bucket({ ...base, bucket: 'my.bucket', pathStyle: 'true' }, 'host'),
+    ).toBe('');
   });
 });

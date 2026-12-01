@@ -1,4 +1,3 @@
-import './result-list.css';
 import {
   useCallback,
   useEffect,
@@ -29,6 +28,34 @@ import { ImageContextMenu, type ImageMenuItem } from './ImageContextMenu';
 import { ToolEmptyState } from './ToolEmptyState';
 import type { GalleryItem } from '../hooks/useResultGallery';
 import { useApp, Spinner } from '../ui';
+import {
+  FC_GALLERY_BASE,
+  FC_GALLERY_COLS,
+  FC_GALLERY_NARROW,
+  FC_GRID_SIZE,
+  FC_GRID_SIZE_BTN,
+  FC_GRID_SIZE_BTN_ACTIVE,
+  FC_GRID_SIZE_LABEL,
+  FC_PAGER_BTN,
+  FC_PAGER_STATUS,
+  FC_PROMPT_VIEW,
+  FC_RESULT_ACTIONS,
+  FC_RESULT_ITEM,
+  FC_RESULT_ITEM_CAPTION,
+  FC_RESULT_ITEM_ERROR,
+  FC_RESULT_ITEM_FAILED,
+  FC_RESULT_ITEM_IMG,
+  FC_RESULT_ITEM_IMG_LOADED,
+  FC_RESULT_ITEM_LOADING,
+  FC_RESULT_ITEM_LOADING_TIP,
+  FC_RESULT_ITEM_MASK,
+  FC_RESULT_ITEM_PENDING,
+  FC_RESULT_ITEM_PROMPT,
+  FC_RESULT_ITEM_PROMPT_TEXT,
+  FC_RESULT_LOADING,
+  FC_RESULT_PAGER,
+} from './resultListClasses';
+import { cn } from '../ui/lib/cn';
 
 /**
  * 结果栏「全部生成图」网格。
@@ -134,7 +161,14 @@ function GalleryThumb({
   return (
     <button
       type="button"
-      className={`fc-result-item${loaded ? ' is-loaded' : ''}${failed ? ' is-failed' : ''}`}
+      className={cn(
+        'group/item',
+        FC_RESULT_ITEM,
+        !loaded && !failed && FC_RESULT_ITEM_PENDING,
+        failed && FC_RESULT_ITEM_FAILED,
+      )}
+      data-testid="fc-result-item"
+      data-state={failed ? 'failed' : loaded ? 'loaded' : 'pending'}
       title={
         failed
           ? '图片加载失败，点击重试'
@@ -160,6 +194,7 @@ function GalleryThumb({
       <img
         ref={imgRef}
         key={retryNonce}
+        className={cn(FC_RESULT_ITEM_IMG, loaded && FC_RESULT_ITEM_IMG_LOADED)}
         src={assetThumbUrl(item.url, 640) ?? item.url}
         alt={item.caption ? `${item.caption}生成图` : '生成图'}
         loading={priority ? 'eager' : 'lazy'}
@@ -168,21 +203,21 @@ function GalleryThumb({
         onLoad={() => setLoadedUrl(item.url)}
         onError={() => setFailedUrl(item.url)}
       />
-      {item.caption && <span className="fc-result-item-caption">{item.caption}</span>}
+      {item.caption && <span className={FC_RESULT_ITEM_CAPTION}>{item.caption}</span>}
       {item.prompt && (
-        <span className="fc-result-item-prompt" title="含生成提示词">
+        <span className={FC_RESULT_ITEM_PROMPT} title="含生成提示词" data-testid="fc-result-item-prompt">
           <FileText size={12} />
-          <span className="fc-result-item-prompt-text">提示词</span>
+          <span className={FC_RESULT_ITEM_PROMPT_TEXT} data-testid="fc-result-item-prompt-text">提示词</span>
         </span>
       )}
       {failed && (
-        <span className="fc-result-item-error">
+        <span className={FC_RESULT_ITEM_ERROR}>
           <X size={18} />
           <span>加载失败，点击重试</span>
         </span>
       )}
       {!failed && (
-        <span className="fc-result-item-mask">
+        <span className={FC_RESULT_ITEM_MASK}>
           <Maximize2 size={16} />
         </span>
       )}
@@ -317,7 +352,7 @@ export function ResultGalleryPane({
       title: '生成提示词',
       width: 560,
       okText: '关闭',
-      content: <div className="fc-prompt-view">{item.prompt}</div>,
+      content: <div className={FC_PROMPT_VIEW}>{item.prompt}</div>,
     });
   };
 
@@ -358,7 +393,7 @@ export function ResultGalleryPane({
   return (
     <section className="pk-result-pane">
       {showLoading ? (
-        <div className="fc-result-loading">
+        <div className={FC_RESULT_LOADING}>
           <Spinner />
         </div>
       ) : showEmpty ? (
@@ -373,15 +408,15 @@ export function ResultGalleryPane({
               {title}
               {readyItems.length > 0 && <span className="pk-result-count">{readyItems.length} 张</span>}
             </div>
-            <div className="fc-result-actions">
+            <div className={FC_RESULT_ACTIONS}>
               {/* 每行张数: 3~6 可选, 选择记在本机 —— 出图比例不一时用户可以自己决定看几张 */}
-              <div className="fc-grid-size" role="group" aria-label="每行显示图片数量">
-                <span className="fc-grid-size-label">每行</span>
+              <div className={FC_GRID_SIZE} role="group" aria-label="每行显示图片数量">
+                <span className={FC_GRID_SIZE_LABEL}>每行</span>
                 {GRID_COL_OPTIONS.map((n) => (
                   <button
                     key={n}
                     type="button"
-                    className={`fc-grid-size-btn${cols === n ? ' is-active' : ''}`}
+                    className={cn(FC_GRID_SIZE_BTN, cols === n && FC_GRID_SIZE_BTN_ACTIVE)}
                     aria-pressed={cols === n}
                     title={`每行显示 ${n} 张`}
                     onClick={() => changeCols(n)}
@@ -397,19 +432,19 @@ export function ResultGalleryPane({
             </div>
           </div>
           {noticeNode}
-          <div className={`fc-result-gallery fc-cols-${cols}`}>
+          <div className={cn(FC_GALLERY_BASE, FC_GALLERY_COLS[cols] ?? FC_GALLERY_COLS[4], FC_GALLERY_NARROW)}>
             {/* 生成中占位: 提交后立刻出现在网格首位, 与真实图同尺寸,
                 出图后由调用方 prepend 的新图顶替 —— 不让「已提交 → 出图」之间出现空窗。
                 占位卡只属于首页: 翻到历史页时不该再看到「正在生成」。 */}
             {pending.length > 0 && activeCount === 0 && currentPage === 1 && pending.map((p) => (
               <div
                 key={p.key}
-                className="fc-result-item fc-result-item-loading"
+                className={cn(FC_RESULT_ITEM, FC_RESULT_ITEM_LOADING)}
                 role="status"
                 aria-label={p.label ? `正在生成${p.label}` : '正在生成'}
               >
                 <ImagePlus size={22} />
-                <span className="fc-result-item-loading-tip">{p.label ? `正在生成${p.label}…` : '正在生成…'}</span>
+                <span className={FC_RESULT_ITEM_LOADING_TIP}>{p.label ? `正在生成${p.label}…` : '正在生成…'}</span>
               </div>
             ))}
             {pageItems.map((item, i) =>
@@ -424,12 +459,12 @@ export function ResultGalleryPane({
               ) : (
                 <div
                   key={item.id}
-                  className="fc-result-item fc-result-item-loading"
+                  className={cn(FC_RESULT_ITEM, FC_RESULT_ITEM_LOADING)}
                   role="status"
                   aria-label={item.caption ? `正在生成${item.caption}` : '正在生成'}
                 >
                   <ImagePlus size={22} />
-                  <span className="fc-result-item-loading-tip">
+                  <span className={FC_RESULT_ITEM_LOADING_TIP}>
                     {item.caption ? `正在生成${item.caption}…` : '正在生成…'}
                   </span>
                 </div>
@@ -439,22 +474,22 @@ export function ResultGalleryPane({
           {/* 历史图分页：每页 24 张，与「每行张数」无关。
               只有一页时整条不渲染，避免给空列表或单页列表加无意义的翻页条。 */}
           {pageCount > 1 && (
-            <nav className="fc-result-pager" aria-label="生成图分页">
+            <nav className={FC_RESULT_PAGER} aria-label="生成图分页">
               <button
                 type="button"
-                className="fc-pager-btn"
+                className={FC_PAGER_BTN}
                 disabled={currentPage <= 1}
                 onClick={() => setPage(currentPage - 1)}
               >
                 <ChevronLeft size={13} aria-hidden />
                 上一页
               </button>
-              <span className="fc-pager-status" aria-live="polite">
+              <span className={FC_PAGER_STATUS} aria-live="polite">
                 第 {currentPage} / {pageCount} 页
               </span>
               <button
                 type="button"
-                className="fc-pager-btn"
+                className={FC_PAGER_BTN}
                 disabled={currentPage >= pageCount}
                 onClick={() => setPage(currentPage + 1)}
               >

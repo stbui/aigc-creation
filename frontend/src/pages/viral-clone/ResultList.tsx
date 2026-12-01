@@ -26,6 +26,14 @@ import {
 } from './utils';
 import { triggerDownload } from '../../lib/download';
 import {
+  VC_RESULT_BODY,
+  VC_RESULT_EMPTY,
+  VC_RESULT_LIST,
+  VC_RESULT_LOADING,
+  VC_RESULT_LOADING_GRID,
+  VC_RESULT_PANE,
+} from './viralCloneClasses';
+import {
   ResultRow,
   previewItemsOf,
   sourceExtension,
@@ -210,8 +218,8 @@ function ResultListImpl({
   };
 
   return (
-    <section className="pk-result-pane">
-      <div className="pk-result-body">
+    <section className={VC_RESULT_PANE}>
+      <div className={VC_RESULT_BODY}>
         {error && (
           <Alert variant="destructive">
             <CircleAlert aria-hidden />
@@ -228,8 +236,8 @@ function ResultListImpl({
         )}
 
         {loading && rows.length === 0 ? (
-          <div className="vc-result-loading" role="status" aria-label="正在加载复刻结果">
-            <div className="vc-result-loading-grid" aria-hidden>
+          <div className={VC_RESULT_LOADING} role="status" aria-label="正在加载复刻结果">
+            <div className={VC_RESULT_LOADING_GRID} aria-hidden>
               <Skeleton className="aspect-square rounded-lg" />
               <Skeleton className="aspect-square rounded-lg" />
               <Skeleton className="aspect-square rounded-lg" />
@@ -237,7 +245,7 @@ function ResultListImpl({
             <span>正在加载复刻记录…</span>
           </div>
         ) : showStarter ? (
-          <Empty className="vc-result-empty">
+          <Empty className={VC_RESULT_EMPTY}>
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <Images />
@@ -252,7 +260,7 @@ function ResultListImpl({
             </EmptyContent>
           </Empty>
         ) : (
-          <div className="vc-result-list">
+          <div className={VC_RESULT_LIST}>
             {rows.map((row) => (
               <ResultRow
                 key={row.key}

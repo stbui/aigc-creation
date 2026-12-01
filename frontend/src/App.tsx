@@ -1,4 +1,3 @@
-import './styles/route-fallback.css';
 import { lazy, Suspense, type ComponentType } from 'react';
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
@@ -13,6 +12,19 @@ import { ExceptionPage, NotFoundPage } from './components/ExceptionPage';
 import { useCapabilities } from './hooks/useCapabilities';
 import { StateLoading } from './components/StateViews';
 import { registerRoutePreload } from './lib/routePreload';
+import {
+  RF_CARD,
+  RF_GRID,
+  RF_LINE,
+  RF_LINE_EYEBROW,
+  RF_LINE_SUBTITLE,
+  RF_LINE_TITLE,
+  RF_PROGRESS,
+  RF_PROGRESS_BAR,
+  RF_ROOT,
+  RF_SKELETON,
+  RF_TIP,
+} from './components/routeFallbackClasses';
 
 /**
  * 2026-10-19「路由对外开放」: 移除 RequireAuth 包裹 —— 未登录用户可直接浏览
@@ -118,19 +130,21 @@ const AdminLayout = lazyRoute(
 /** 懒加载页面的统一兜底：保留页面节奏的骨架，而不是一整块空白转圈。 */
 function RouteFallback() {
   return (
-    <div className="route-fallback" role="status" aria-live="polite">
-      <span className="route-fallback-progress" aria-hidden />
-      <div className="route-fallback-skeleton" aria-hidden>
-        <span className="route-skeleton-line is-eyebrow" />
-        <span className="route-skeleton-line is-title" />
-        <span className="route-skeleton-line is-subtitle" />
-        <div className="route-skeleton-grid">
+    <div className={RF_ROOT} role="status" aria-live="polite">
+      <span className={RF_PROGRESS} aria-hidden>
+        <span className={RF_PROGRESS_BAR} />
+      </span>
+      <div className={RF_SKELETON} aria-hidden>
+        <span className={`${RF_LINE} ${RF_LINE_EYEBROW}`} />
+        <span className={`${RF_LINE} ${RF_LINE_TITLE}`} />
+        <span className={`${RF_LINE} ${RF_LINE_SUBTITLE}`} />
+        <div className={RF_GRID}>
           {Array.from({ length: 3 }, (_, index) => (
-            <span key={index} className="route-skeleton-card" />
+            <span key={index} className={RF_CARD} />
           ))}
         </div>
       </div>
-      <p className="route-fallback-tip">正在加载页面…</p>
+      <p className={RF_TIP}>正在加载页面…</p>
     </div>
   );
 }

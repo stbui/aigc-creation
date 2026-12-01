@@ -25,10 +25,10 @@ export function MultiFusionEditorHeader({ scene, onBack }: { scene: string; onBa
           <ChevronLeft aria-hidden />
         </Button>
         <div className="min-w-0">
-          <h1 className="m-0 truncate text-lg leading-6 font-bold tracking-[-0.02em] text-foreground">
+          <h1 className="m-0 truncate text-lg leading-6 font-bold tracking-[-0.02em] text-[color:var(--wb-text)]">
             {sceneLabel(scene)}
           </h1>
-          <p className="mt-0.25 truncate text-xs leading-4.5 text-muted-foreground">
+          <p className="mt-0.25 truncate text-xs leading-4.5 text-[color:var(--text-desc)]">
             上传主体图和搭配图，AI 将多张图片融合为一张新图
           </p>
         </div>

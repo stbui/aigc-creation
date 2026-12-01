@@ -7,6 +7,7 @@ import type { GalleryItem } from './hooks';
 import { buildRows, filterTemplatesByCategory } from './utils';
 import { ShoppableCarouselResultList } from './ShoppableCarouselResultList';
 import { TemplateGrid } from './TemplateGrid';
+import { SC_CATEGORIES, SC_CATEGORY, SC_CATEGORY_ACTIVE, SC_SHOWCASE, SC_TEMPLATE_SCROLL } from './shoppableCarouselClasses';
 
 interface ShoppableCarouselShowcaseProps {
   categories: Array<{ id: string; label: string }>;
@@ -72,12 +73,12 @@ export function ShoppableCarouselShowcase({
       demoLabel="创作灵感"
       ariaLabel="右栏面板"
       demo={
-        <section className="sc-showcase" aria-label="带货图文模板">
-          <nav className="sc-categories" aria-label="模板分类">
+        <section className={SC_SHOWCASE} aria-label="带货图文模板">
+          <nav className={SC_CATEGORIES} aria-label="模板分类">
             <button
               type="button"
               aria-pressed={categoryId === ALL_CATEGORY}
-              className={`sc-category${categoryId === ALL_CATEGORY ? ' is-active' : ''}`}
+              className={categoryId === ALL_CATEGORY ? SC_CATEGORY_ACTIVE : SC_CATEGORY}
               onClick={() => onCategoryChange(ALL_CATEGORY)}
             >
               全部模板
@@ -87,7 +88,7 @@ export function ShoppableCarouselShowcase({
                 key={category.id}
                 type="button"
                 aria-pressed={categoryId === category.id}
-                className={`sc-category${categoryId === category.id ? ' is-active' : ''}`}
+                className={categoryId === category.id ? SC_CATEGORY_ACTIVE : SC_CATEGORY}
                 onClick={() => onCategoryChange(category.id)}
               >
                 {category.label}
@@ -95,7 +96,7 @@ export function ShoppableCarouselShowcase({
             ))}
           </nav>
 
-          <div className="sc-template-scroll">
+          <div className={SC_TEMPLATE_SCROLL}>
             <TemplateGrid
               templates={visibleTemplates}
               selectedId={selectedTemplateId}

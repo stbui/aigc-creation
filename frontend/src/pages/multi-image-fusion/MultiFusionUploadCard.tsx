@@ -102,8 +102,8 @@ export function MultiFusionUploadCard({
       {/* 主体图: 必传 1 张 */}
       <Field className="gap-2">
         <div className="flex min-h-5.5 w-full items-center gap-2">
-          <FieldTitle className="text-xs font-bold text-foreground">主体图</FieldTitle>
-          <span className="text-xs font-normal text-muted-foreground">必传 · 1 张</span>
+          <FieldTitle className="text-xs font-bold text-[color:var(--wb-text)]">主体图</FieldTitle>
+          <span className="text-xs font-normal text-[color:var(--text-desc)]">必传 · 1 张</span>
           <MultiFusionSlotActions
             target="subject"
             onOpenLibrary={onOpenLibrary}
@@ -143,7 +143,7 @@ export function MultiFusionUploadCard({
                 <Button
                   type="button"
                   variant="ghost"
-                  className="absolute inset-x-1.5 bottom-1.5 h-auto min-h-7 border border-white/40 bg-foreground/70 px-2 text-xs font-normal text-primary-foreground hover:bg-foreground/85 hover:text-primary-foreground focus-visible:ring-2 focus-visible:ring-brand/40"
+                  className="absolute inset-x-1.5 bottom-1.5 h-auto min-h-7 border border-white/40 bg-[rgba(17,24,39,0.70)] px-2 text-xs font-normal text-[color:var(--on-brand)] hover:bg-[rgba(17,24,39,0.85)] hover:text-[color:var(--on-brand)] focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--brand)_40%,transparent)]"
                   onClick={(event) => {
                     event.stopPropagation();
                     controls.open();
@@ -162,8 +162,8 @@ export function MultiFusionUploadCard({
       {/* 搭配图: 必传 1-5 张, 线上实拍是网格小槽 (S-8) */}
       <Field className="gap-2">
         <div className="flex min-h-5.5 w-full items-center gap-2">
-          <FieldTitle className="text-xs font-bold text-foreground">搭配图</FieldTitle>
-          <span className="text-xs font-normal text-muted-foreground">必传 · 1-5 张</span>
+          <FieldTitle className="text-xs font-bold text-[color:var(--wb-text)]">搭配图</FieldTitle>
+          <span className="text-xs font-normal text-[color:var(--text-desc)]">必传 · 1-5 张</span>
           <MultiFusionSlotActions
             target="accent"
             onOpenLibrary={onOpenLibrary}

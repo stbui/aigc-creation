@@ -2,6 +2,7 @@ import { CheckCircle2, MessageSquare, User } from 'lucide-react';
 import type { Ticket } from '../../types/api';
 import { formatDateTime } from './utils';
 import { Button, CharacterCountTextarea } from './components';
+import { STATE_SPINNER_SMALL_ALL } from '../../components/stateViewsClasses';
 
 /**
  * 工单详情的对话线 + 回复区。
@@ -107,7 +108,7 @@ export function TicketThread({
               问题已解决，关闭工单
             </Button>
             <Button variant="default" disabled={busy || !reply.trim()} onClick={onSendReply}>
-              {busy && <span className="state-spinner is-small" aria-hidden />}
+              {busy && <span className={STATE_SPINNER_SMALL_ALL} aria-hidden />}
               发送
             </Button>
           </div>

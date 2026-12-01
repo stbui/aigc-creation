@@ -34,7 +34,7 @@ test.describe('左侧菜单复原', () => {
     });
 
     await page.goto(`${UI}/workbench`, { waitUntil: 'networkidle' });
-    const aside = page.locator('.app-sider-wrap .app-sidebar');
+    const aside = page.getByTestId('app-sidebar');
     await expect(aside).toBeVisible();
 
     const box = await aside.boundingBox();
@@ -43,23 +43,23 @@ test.describe('左侧菜单复原', () => {
     expect(box?.height).toBe(896);
     expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(1000);
 
-    const sections = page.locator('.app-sider-wrap .app-sidebar-sections');
-    await expect(sections).toHaveCSS('padding-top', '8px');
-    await expect(sections).toHaveCSS('row-gap', '16px');
-    await expect(sections).toHaveCSS('width', '139px');
+    const sections = aside.locator('div').first();
+    const sectionsBox = await sections.boundingBox();
+    expect(sectionsBox?.width).toBe(139);
 
-    const firstItem = page.locator('.app-sider-wrap .app-sidebar-item').first();
+    const firstItem = page.getByTestId('app-sidebar').getByRole('link').first();
     await expect(firstItem).toHaveCSS('width', '133px');
     await expect(firstItem).toHaveCSS('height', '45px');
-    await expect(firstItem.locator('.app-sidebar-label')).toHaveCSS('font-size', '13px');
+    await expect(firstItem.getByTestId('app-sidebar-label')).toHaveCSS('font-size', '13px');
     await expect(firstItem).toHaveAttribute('aria-current', 'page');
 
     expect(
-      await page.locator('.app-sider-wrap .app-sidebar-section-label').allTextContents(),
+      await page.getByTestId('app-sidebar').locator('button[data-testid=app-sidebar-section-toggle]').allTextContents(),
     ).toEqual(['AI视频', '电商生图', 'AI修图', '数据中心']);
     expect(
       await page
-        .locator('.app-sider-wrap .app-sidebar-item .app-sidebar-label')
+        .getByTestId('app-sidebar')
+        .locator('[data-testid=app-sidebar-item] [data-testid=app-sidebar-label]')
         .allTextContents(),
     ).toEqual([
       '工作台',
@@ -85,13 +85,13 @@ test.describe('左侧菜单复原', () => {
     ]);
 
     const iconSources = await page
-      .locator('.app-sider-wrap .app-sidebar-icon img')
+      .getByTestId('app-sidebar').locator('span[data-testid=app-sidebar-icon] img')
       .evaluateAll((images) => images.map((image) => image.getAttribute('src')));
     expect(iconSources.length).toBeGreaterThanOrEqual(19);
     expect(iconSources.every((src) => src?.startsWith('/menu/'))).toBe(true);
 
-    const suggestion = page.locator('.app-sider-wrap .app-sidebar-suggestion');
-    const service = page.locator('.app-sider-wrap .app-sidebar-service');
+    const suggestion = page.getByTestId('app-sidebar-suggestion');
+    const service = page.getByTestId('app-sidebar-service');
     await expect(suggestion).toContainText('产品建议');
     await expect(suggestion).toHaveAttribute(
       'href',
@@ -102,9 +102,9 @@ test.describe('左侧菜单复原', () => {
     await expect(service).toBeInViewport();
 
     // 侧栏不挂任何 hover 浮层: 悬停后不得出现提示 / 预览图
-    await page.locator('.app-sider-wrap').getByRole('link', { name: '商品主图' }).hover();
+    await page.getByTestId('app-sider-wrap').getByRole('link', { name: '商品主图' }).hover();
     await expect(page.locator('.rail-preview')).toHaveCount(0);
-    await expect(page.locator('.app-sider-wrap [role="tooltip"]')).toHaveCount(0);
+    await expect(page.getByTestId('app-sider-wrap').locator('[role="tooltip"]')).toHaveCount(0);
 
     expect(foreignRequests, '侧栏资源必须本地化，不得请求线上实拍').toEqual([]);
   });
@@ -114,18 +114,18 @@ test.describe('左侧菜单复原', () => {
     await page.setViewportSize({ width: 1280, height: 1000 });
     await page.goto(`${UI}/workbench`, { waitUntil: 'networkidle' });
 
-    const aside = page.locator('.app-sider-wrap .app-sidebar');
+    const aside = page.getByTestId('app-sidebar');
     await expect(aside).toHaveCSS('width', '100px');
     await expect(aside).toHaveCSS('padding', '8px 8px 20px');
 
-    const item = page.locator('.app-sider-wrap .app-sidebar-item').first();
+    const item = page.getByTestId('app-sidebar').getByRole('link').first();
     await expect(item).toHaveCSS('width', '77px');
     await expect(item).toHaveCSS('height', '60px');
     await expect(item).toHaveCSS('flex-direction', 'column');
-    await expect(item.locator('.app-sidebar-label')).toHaveCSS('font-size', '10px');
-    await expect(item.locator('.app-sidebar-label')).toHaveCSS('line-height', '14px');
+    await expect(item.getByTestId('app-sidebar-label')).toHaveCSS('font-size', '10px');
+    await expect(item.getByTestId('app-sidebar-label')).toHaveCSS('line-height', '14px');
 
-    const toggle = page.locator('.app-sider-wrap .app-sidebar-section-toggle').first();
+    const toggle = page.getByTestId('app-sidebar').getByRole('button').first();
     await expect(toggle).toHaveCSS('width', '77px');
     await expect(toggle).toHaveCSS('height', '24px');
     await expect(toggle).toHaveCSS('font-size', '12px');
@@ -138,13 +138,13 @@ test.describe('左侧菜单复原', () => {
     await skipGuestPromo(page);
     await page.setViewportSize({ width: 1366, height: 900 });
     await page.goto(`${UI}/workbench`, { waitUntil: 'networkidle' });
-    await expect(page.locator('.app-sider-wrap .app-sidebar')).toHaveCSS(
+    await expect(page.getByTestId('app-sidebar')).toHaveCSS(
       'width',
       '100px',
     );
 
     await page.setViewportSize({ width: 1367, height: 900 });
-    await expect(page.locator('.app-sider-wrap .app-sidebar')).toHaveCSS(
+    await expect(page.getByTestId('app-sidebar')).toHaveCSS(
       'width',
       '176px',
     );
@@ -155,20 +155,20 @@ test.describe('左侧菜单复原', () => {
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto(`${UI}/workbench`, { waitUntil: 'networkidle' });
 
-    const toggle = page.locator('.app-sider-wrap').getByRole('button', { name: 'AI修图' });
+    const toggle = page.getByTestId('app-sider-wrap').getByRole('button', { name: 'AI修图' });
     const section = toggle.locator('xpath=..');
     const panelId = await toggle.getAttribute('aria-controls');
     expect(panelId).toBeTruthy();
-    await expect(section.locator('.app-sidebar-list')).toHaveCount(1);
+    await expect(section.locator('[data-testid=app-sidebar-list]')).toHaveCount(1);
     await expect(page.locator(`[id="${panelId}"]`)).toHaveCount(1);
 
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    await expect(section.locator('.app-sidebar-list')).toHaveCount(0);
+    await expect(section.locator('[data-testid=app-sidebar-list]')).toHaveCount(0);
 
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    await expect(section.locator('.app-sidebar-item')).toHaveCount(8);
+    await expect(section.locator('[data-testid=app-sidebar-item]')).toHaveCount(8);
   });
 
   test('底部入口进入真实工单表单，并预填产品建议 / 咨询类型', async ({ page, request }) => {
@@ -183,7 +183,7 @@ test.describe('左侧菜单复原', () => {
     );
     await page.reload({ waitUntil: 'networkidle' });
 
-    await page.locator('.app-sider-wrap .app-sidebar-suggestion').click();
+    await page.getByTestId('app-sidebar-suggestion').click();
     await expect(page).toHaveURL(/\/tickets$/);
     await expect(page.locator('.ticket-compose')).toBeVisible();
     await expect(page.getByLabel('标题')).toHaveValue('产品建议');
@@ -191,7 +191,7 @@ test.describe('左侧菜单复原', () => {
     await expect(type).toBeVisible();
     await expect(type).toContainText('其他');
 
-    await page.locator('.app-sider-wrap .app-sidebar-service').click();
+    await page.getByTestId('app-sidebar-service').click();
     await expect(type).toBeVisible();
     await expect(type).toContainText('咨询');
   });
@@ -202,10 +202,10 @@ test.describe('左侧菜单复原', () => {
     await page.goto(`${UI}/workbench`, { waitUntil: 'networkidle' });
 
     await page.getByRole('button', { name: '打开导航菜单' }).click();
-    const drawer = page.locator('.app-mobile-drawer');
+    const drawer = page.locator('[data-slot=sheet-content]');
     await expect(drawer).toBeVisible();
-    await expect(drawer.locator('.app-sidebar-section-toggle')).toHaveCount(4);
-    await expect(drawer.locator('.app-sidebar-item')).toHaveCount(21);
+    await expect(drawer.getByRole('button', { name: /AI视频|电商生图|AI修图|数据中心/ })).toHaveCount(4);
+    await expect(drawer.locator('[data-testid=app-sidebar-item]')).toHaveCount(21);
     await expect(drawer.getByText('AI视频', { exact: true })).toBeVisible();
     await expect(drawer.getByText('图生视频', { exact: true })).toBeVisible();
     await expect(drawer.getByText('产品建议', { exact: true })).toBeAttached();

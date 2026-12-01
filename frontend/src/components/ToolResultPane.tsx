@@ -1,6 +1,16 @@
 import { Download, RefreshCw, X } from 'lucide-react';
 import type { CSSProperties, ReactNode } from 'react';
 import { taskErrorText } from '../lib/constants';
+import {
+  RD_RESULT_CANVAS_WRAP,
+  RD_RESULT_DOWNLOAD,
+  RD_RESULT_IMAGE,
+  RD_RESULT_PREVIEW,
+  RD_RESULT_STAGE,
+  RD_STAGE_ACTIONS,
+  RD_STAGE_MAIN,
+  RD_STAGE_TOPBAR,
+} from './redrawClasses';
 import { ImageCompare } from './ImageCompare';
 import { ProductCardGenerating, ProductCardResult } from './ToolResultCards';
 import { ResultMedia, formatDuration } from './ResultMedia';
@@ -72,7 +82,11 @@ export function ToolResultPane({
           <ToolGeneratingState />
         )
       ) : !showResult ? (
-        ((sourcePane ? (typeof sourcePane === 'function' ? sourcePane(images) : sourcePane) : null) ??
+        ((sourcePane
+          ? typeof sourcePane === 'function'
+            ? sourcePane(images)
+            : sourcePane
+          : null) ??
         (emptyVideo ? (
           <div className="pk-preview-placeholder">
             <div className="pk-preview-inner">
@@ -106,10 +120,13 @@ export function ToolResultPane({
           fallbackAspect={generatingAspect}
           onPreview={() => onPreview(results[0].url!)}
         />
-      ) : resultView === 'canvas' && results.length === 1 && results[0].status === 'succeeded' && results[0].url ? (
-        <div className="pk-source-pane redraw-stage redraw-result-stage relative flex flex-1! items-center justify-center gap-0! min-h-0! overflow-hidden! rounded-[var(--radius-panel)] p-0!">
-          <div className="redraw-stage-topbar result-actions-only absolute top-0 left-0 z-5 flex min-h-10 w-full items-center justify-center">
-            <div className="stage-actions">
+      ) : resultView === 'canvas' &&
+        results.length === 1 &&
+        results[0].status === 'succeeded' &&
+        results[0].url ? (
+        <div className={RD_RESULT_STAGE} data-testid="redraw-result-stage">
+          <div className={RD_STAGE_TOPBAR}>
+            <div className={RD_STAGE_ACTIONS}>
               {resultActions}
               <button type="button" disabled={submitting} onClick={onRegenerate}>
                 <RefreshCw size={14} />
@@ -117,20 +134,22 @@ export function ToolResultPane({
               </button>
             </div>
           </div>
-          <div className="redraw-stage-main absolute inset-0 flex items-center justify-center">
+          <div className={RD_STAGE_MAIN}>
             <div
-              className="redraw-canvas-wrap"
+              className={RD_RESULT_CANVAS_WRAP}
               style={
                 {
                   '--redraw-image-aspect':
                     generatingAspect ||
-                    (results[0].width && results[0].height ? results[0].width / results[0].height : 1),
+                    (results[0].width && results[0].height
+                      ? results[0].width / results[0].height
+                      : 1),
                 } as CSSProperties
               }
             >
               <button
                 type="button"
-                className="redraw-result-preview"
+                className={RD_RESULT_PREVIEW}
                 aria-label={`预览${title}结果`}
                 onClick={() => onPreview(results[0].url!)}
               >
@@ -138,12 +157,12 @@ export function ToolResultPane({
                   url={results[0].url}
                   modality={results[0].modality}
                   alt={`${title}结果`}
-                  className="redraw-result-image"
+                  className={RD_RESULT_IMAGE}
                   priority
                 />
               </button>
               <a
-                className="redraw-result-download"
+                className={RD_RESULT_DOWNLOAD}
                 href={results[0].url}
                 download
                 target="_blank"
@@ -165,14 +184,21 @@ export function ToolResultPane({
             </div>
             <div className="tool-result-actions">
               {resultActions}
-              <button type="button" className="pk-result-regen" disabled={submitting} onClick={onRegenerate}>
+              <button
+                type="button"
+                className="pk-result-regen"
+                disabled={submitting}
+                onClick={onRegenerate}
+              >
                 <RefreshCw size={13} />
                 重新生成
               </button>
             </div>
           </div>
           <div className="pk-result-detail-scroll">
-            <div className={`tool-result-grid${results.length > 1 ? ' tool-result-grid-multi' : ''}`}>
+            <div
+              className={`tool-result-grid${results.length > 1 ? ' tool-result-grid-multi' : ''}`}
+            >
               {results.map((r, i) =>
                 r.status === 'succeeded' && r.url ? (
                   <div key={r.url} className="pk-result-card pk-result-card-detail">
@@ -185,7 +211,11 @@ export function ToolResultPane({
                           afterLabel={resultCompare.afterLabel}
                         />
                       ) : r.modality === 'video' ? (
-                        <ResultMedia url={r.url} modality={r.modality} alt={`${title}结果 ${i + 1}`} />
+                        <ResultMedia
+                          url={r.url}
+                          modality={r.modality}
+                          alt={`${title}结果 ${i + 1}`}
+                        />
                       ) : (
                         <button
                           type="button"
@@ -193,7 +223,11 @@ export function ToolResultPane({
                           aria-label={`预览${title}结果 ${i + 1}`}
                           onClick={() => onPreview(r.url!)}
                         >
-                          <ResultMedia url={r.url} modality={r.modality} alt={`${title}结果 ${i + 1}`} />
+                          <ResultMedia
+                            url={r.url}
+                            modality={r.modality}
+                            alt={`${title}结果 ${i + 1}`}
+                          />
                         </button>
                       )}
                     </div>
@@ -205,7 +239,13 @@ export function ToolResultPane({
                         {formatDuration(r.durationMs) ? ` · ${formatDuration(r.durationMs)}` : ''}
                       </span>
                     </div>
-                    <a className="pk-result-download" href={r.url} download target="_blank" rel="noreferrer">
+                    <a
+                      className="pk-result-download"
+                      href={r.url}
+                      download
+                      target="_blank"
+                      rel="noreferrer"
+                    >
                       下载原图
                     </a>
                   </div>

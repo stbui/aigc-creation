@@ -2,6 +2,17 @@ import type { ReactNode } from 'react';
 
 import { BatchResultList } from './BatchResultList';
 import {
+  PD_RESULT_CARD_TITLE,
+  PD_RESULT_CARD_TITLE_STRONG,
+  PD_RESULT_CARD_TITLE_TIME,
+  PD_RESULT_META_CHIP,
+  PD_RESULT_STATUS,
+  PD_RESULT_STATUS_DONE,
+  PD_RESULT_STATUS_FAILED,
+  PD_RESULT_STATUS_PARTIAL,
+  PD_RESULT_STATUS_PROCESSING,
+} from './batchResultListClasses';
+import {
   formatBatchDate,
   resultStatusOf,
   type BatchCardRow,
@@ -40,6 +51,13 @@ export interface BatchResultCardListProps<Row extends BatchCardRow> {
 
 const META_KEYS = ['resolution', 'ratio', 'platform', 'country', 'language'] as const;
 
+const STATUS_TONE_CLASS: Record<string, string> = {
+  processing: PD_RESULT_STATUS_PROCESSING,
+  done: PD_RESULT_STATUS_DONE,
+  partial: PD_RESULT_STATUS_PARTIAL,
+  failed: PD_RESULT_STATUS_FAILED,
+};
+
 export function BatchResultCardList<Row extends BatchCardRow>({
   rows,
   loading,
@@ -67,11 +85,16 @@ export function BatchResultCardList<Row extends BatchCardRow>({
       layout="card"
       cellLabelOf={(item) => labelOf(item)}
       renderRowTitle={(row) => (
-        <div className="pd-result-card-title">
-          <strong className="u-font-16" title={`商品：${row.productName || '未命名商品'}`}>
+        <div className={PD_RESULT_CARD_TITLE}>
+          <strong
+            className={`${PD_RESULT_CARD_TITLE_STRONG} u-font-16`}
+            title={`商品：${row.productName || '未命名商品'}`}
+          >
             商品：{row.productName || '未命名商品'}
           </strong>
-          <time className="u-font-12" dateTime={row.createdAt}>{formatBatchDate(row.createdAt) || '时间未知'}</time>
+          <time className={`${PD_RESULT_CARD_TITLE_TIME} u-font-12`} dateTime={row.createdAt}>
+            {formatBatchDate(row.createdAt) || '时间未知'}
+          </time>
         </div>
       )}
       renderRowMeta={(row) => {
@@ -80,12 +103,16 @@ export function BatchResultCardList<Row extends BatchCardRow>({
           <>
             {META_KEYS.map((key) =>
               row.meta?.[key] ? (
-                <span className="pd-result-meta-chip u-font-12" key={key}>
+                <span className={`${PD_RESULT_META_CHIP} u-font-12`} key={key}>
                   {row.meta[key]}
                 </span>
               ) : null,
             )}
-            <span className={`pd-result-status u-font-12 is-${status.tone}`}>{status.label}</span>
+            <span
+              className={`${PD_RESULT_STATUS} u-font-12 ${STATUS_TONE_CLASS[status.tone] ?? ''}`}
+            >
+              {status.label}
+            </span>
           </>
         );
       }}

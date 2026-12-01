@@ -2,7 +2,30 @@ import { CheckCircle2, Clock, XCircle } from 'lucide-react';
 
 import type { MembershipPlan } from '../../types/api';
 import type { ResultView } from './constants';
+import {
+  CO_PAGE,
+  CO_RESULT_ACTION_BTN,
+  CO_RESULT_ACTION_BTN_PRIMARY,
+  CO_RESULT_ACTIONS,
+  CO_RESULT,
+  CO_RESULT_DESC,
+  CO_RESULT_ICON_FAILED,
+  CO_RESULT_ICON_SUCCESS,
+  CO_RESULT_ICON_TIMEOUT,
+  CO_RESULT_ROW,
+  CO_RESULT_ROW_DD,
+  CO_RESULT_ROW_DT,
+  CO_RESULT_ROWS,
+  CO_RESULT_TITLE,
+  CO_SHELL,
+} from './checkoutClasses';
 import { formatYuan } from './utils';
+
+const ICON_CLASS: Record<ResultView['kind'], string> = {
+  success: CO_RESULT_ICON_SUCCESS,
+  timeout: CO_RESULT_ICON_TIMEOUT,
+  failed: CO_RESULT_ICON_FAILED,
+};
 
 /**
  * 支付结果视图。
@@ -22,57 +45,57 @@ export function CheckoutResultCard({
   const Icon = result.kind === 'success' ? CheckCircle2 : result.kind === 'timeout' ? Clock : XCircle;
 
   return (
-    <div className="pkg-checkout-page">
-      <div className="co-shell">
-        <div className="co-result">
-          <div className={`co-result-icon is-${result.kind}`}>
+    <div className={CO_PAGE}>
+      <div className={CO_SHELL}>
+        <div className={CO_RESULT}>
+          <div className={ICON_CLASS[result.kind]}>
             <Icon size={26} aria-hidden />
           </div>
-          <h1 className="co-result-title">{result.title}</h1>
-          <p className="co-result-desc">{result.desc}</p>
+          <h1 className={CO_RESULT_TITLE}>{result.title}</h1>
+          <p className={CO_RESULT_DESC}>{result.desc}</p>
 
-          <dl className="co-result-rows">
-            <div className="co-result-row">
-              <dt>订单号</dt>
-              <dd>{result.order.orderNo}</dd>
+          <dl className={CO_RESULT_ROWS}>
+            <div className={CO_RESULT_ROW}>
+              <dt className={CO_RESULT_ROW_DT}>订单号</dt>
+              <dd className={CO_RESULT_ROW_DD}>{result.order.orderNo}</dd>
             </div>
-            <div className="co-result-row">
-              <dt>实付金额</dt>
-              <dd>{formatYuan(result.order.paidCents)}</dd>
+            <div className={CO_RESULT_ROW}>
+              <dt className={CO_RESULT_ROW_DT}>实付金额</dt>
+              <dd className={CO_RESULT_ROW_DD}>{formatYuan(result.order.paidCents)}</dd>
             </div>
             {result.order.grantedCredits > 0 && (
-              <div className="co-result-row">
-                <dt>获得积分</dt>
-                <dd>{result.order.grantedCredits}</dd>
+              <div className={CO_RESULT_ROW}>
+                <dt className={CO_RESULT_ROW_DT}>获得积分</dt>
+                <dd className={CO_RESULT_ROW_DD}>{result.order.grantedCredits}</dd>
               </div>
             )}
             {result.balance && (
-              <div className="co-result-row">
-                <dt>当前余额</dt>
-                <dd>{result.balance.balance}</dd>
+              <div className={CO_RESULT_ROW}>
+                <dt className={CO_RESULT_ROW_DT}>当前余额</dt>
+                <dd className={CO_RESULT_ROW_DD}>{result.balance.balance}</dd>
               </div>
             )}
             {result.balance && result.balance.expiringSoon > 0 && (
-              <div className="co-result-row">
-                <dt>30 天内到期</dt>
-                <dd>{result.balance.expiringSoon}</dd>
+              <div className={CO_RESULT_ROW}>
+                <dt className={CO_RESULT_ROW_DT}>30 天内到期</dt>
+                <dd className={CO_RESULT_ROW_DD}>{result.balance.expiringSoon}</dd>
               </div>
             )}
             {result.order.discountCents > 0 && (
-              <div className="co-result-row">
-                <dt>优惠减免</dt>
-                <dd>-{formatYuan(result.order.discountCents)}</dd>
+              <div className={CO_RESULT_ROW}>
+                <dt className={CO_RESULT_ROW_DT}>优惠减免</dt>
+                <dd className={CO_RESULT_ROW_DD}>-{formatYuan(result.order.discountCents)}</dd>
               </div>
             )}
           </dl>
 
-          <div className="co-result-actions">
-            <button type="button" className="co-btn" onClick={() => onNavigate('/orders')}>
+          <div className={CO_RESULT_ACTIONS}>
+            <button type="button" className={CO_RESULT_ACTION_BTN} onClick={() => onNavigate('/orders')}>
               我的订单
             </button>
             <button
               type="button"
-              className="co-btn is-primary"
+              className={CO_RESULT_ACTION_BTN_PRIMARY}
               onClick={() => onNavigate(plan ? '/' : '/packages')}
             >
               {plan ? '返回首页' : '继续购买'}

@@ -1,6 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { ImageOff } from 'lucide-react';
 
+import {
+  WK_IMAGE,
+  WK_IMAGE_BUTTON,
+  WK_IMAGE_BUTTON_FAILED,
+  WK_IMAGE_BUTTON_LOADED,
+  WK_IMAGE_FAILED,
+  WK_IMAGE_LOADED,
+} from './worksClasses';
+
 /**
  * 作品卡里的图片。
  *
@@ -48,7 +57,7 @@ export function WorkImage({
   return (
     <button
       type="button"
-      className={`my-work-image-button${loaded ? ' is-loaded' : ''}${failed ? ' is-failed' : ''}`}
+      className={`${WK_IMAGE_BUTTON}${loaded ? ` ${WK_IMAGE_BUTTON_LOADED}` : ''}${failed ? ` ${WK_IMAGE_BUTTON_FAILED}` : ''}`}
       style={ratio ? { aspectRatio: ratio } : undefined}
       onClick={failed ? retry : onOpen}
       aria-label={failed ? '图片加载失败，点击重试' : `查看${alt}大图`}
@@ -62,11 +71,12 @@ export function WorkImage({
         loading={priority ? 'eager' : 'lazy'}
         fetchPriority={priority ? 'high' : 'auto'}
         decoding="async"
+        className={`${WK_IMAGE}${loaded ? ` ${WK_IMAGE_LOADED}` : ''}`}
         onLoad={() => setLoadedSrc(src)}
         onError={() => setFailedSrc(src)}
       />
       {failed && (
-        <span className="my-work-image-failed">
+        <span className={WK_IMAGE_FAILED}>
           <ImageOff size={18} />
           <small>加载失败，点击重试</small>
         </span>

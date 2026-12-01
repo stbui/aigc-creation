@@ -13,7 +13,7 @@
 | `width` / `height` | 图片尺寸；视频可空 |
 | `durationMs` | 视频时长；图片为 `null`，不用 0 冒充 |
 | `sizeBytes` | 落盘字节数 |
-| `storageBackend` | 写入时的后端：`local` / `oss` / `minio` |
+| `storageBackend` | 写入时的后端：`local` / `s3` / `minio` |
 | `storageKey` | 存储内相对路径，**唯一真相** |
 | `sourceUrl` | 可访问路径，切换域名/CDN 时由配置派生，不刷库 |
 | `status` | `visible` / `hidden`；下架保留文件与记录 |
@@ -53,17 +53,16 @@ generated/task/<taskId>/output-<n>.<ext>          # 生成产出（确定性，�
 - 配置了云端后端但 SDK/凭据缺失时**直接失败，不回落本地**，避免生产数据静默写进容器盘。
 - 读取按素材记录的 `storageBackend` 走原后端；切换默认后端不影响历史素材。
 
-### 3.1 云端后端接入（OSS / MinIO）
+### 3.1 云端后端接入（S3 / MinIO）
 
 > 2026-11 变更：凭据由「只读环境变量」改为「页面可编辑 + 加密落库 + 即时生效」。这是对 B-63 既定契约的反转，登记于 `docs/non-upstream-extensions.md`。
 
-`local` 零配置；`oss` / `minio` 走同一套启用流程。后台 `/admin/storage` 卡片点「配置后端 / 编辑配置」打开抽屉，字段由后端 `config.fields` 驱动，密钥留空表示沿用旧值。
+`local` 零配置；`s3` / `minio` 走同一套启用流程。后台 `/admin/storage` 卡片点「配置后端 / 编辑配置」打开抽屉，字段由后端 `config.fields` 驱动，密钥留空表示沿用旧值。
 
 **第 1 步 · 装 SDK**。云端 SDK 刻意不进 `package.json` —— 本地开发不该背两个云 SDK 的体积与启动开销。切哪个装哪个（部署期一次，仍需命令行）：
 
 ```bash
-npm --prefix backend install --no-save ali-oss   # 阿里云 OSS
-npm --prefix backend install --no-save minio     # MinIO / S3 兼容
+npm --prefix backend install --no-save minio     # S3 / MinIO
 ```
 
 `--no-save` 保证不改依赖清单；生产请把对应命令写进镜像构建步骤，否则容器重建后 SDK 又没了。
@@ -74,22 +73,26 @@ npm --prefix backend install --no-save minio     # MinIO / S3 兼容
 
   | 后端 | 分组 | 必填 | 可选 / 有默认 |
   | --- | --- | --- | --- |
-  | OSS | 连接位置 | `region`、`bucket` | `pathPrefix=huojue`、`endpoint`（服务根地址，留空由 SDK 推导） |
-  | OSS | 读取出口 | — | `publicBaseUrl`（CDN / 自定义域名）、`urlExpiresSeconds=3600` |
-  | OSS | 服务端凭据 | `accessKeyId`、`accessKeySecret` | `sessionToken`（STS 临时凭证） |
-  | OSS | 高级 | — | `autoCreateBucket=false` |
   | MinIO | 连接位置 | `endPoint`、`accessKey`、`secretKey` | `port=9000`、`useSSL=false`、`region=us-east-1`、`bucket=huojue`、`pathPrefix=huojue` |
   | MinIO | 读取出口 | — | `publicBaseUrl`、`urlExpiresSeconds`（留空用 SDK 默认 7 天） |
   | MinIO | 高级 | — | `autoCreateBucket=false` |
+  | S3 | 连接位置 | `vendor`、`region`、`bucket` | `endpoint`（手工服务地址，留空按厂商推导）、`pathPrefix=huojue`、公有云不开「使用路径寻址」 |
+  | S3 | 读取出口 | — | `publicBaseUrl`、`urlExpiresSeconds=3600` |
+  | S3 | 服务端凭据 | `accessKey`、`secretKey` | `sessionToken`（STS 临时凭证） |
+  | S3 | 高级 | — | `pathStyle=false`（自建网关或桶名含点号时开启） |
   | local | 读取出口 | — | `publicBaseUrl`（服务器访问地址；留空返回 `/uploads` 相对路径） |
 
   字段语义要点：
 
   - **`pathPrefix`** 只作用于**新写入**的云端 key，用于同桶多应用隔离。历史素材的 key 原样留在库里，改前缀不会让老图 404；本地盘不加前缀（`/uploads/<key>` 是部署契约）。
   - **`publicBaseUrl`** 是浏览器读取出口：配置后预览走直读、不生成签名参数（CDN 自己处理鉴权）；私有桶不配置时仍走签名 URL。
-  - **`endpoint`** 必须是服务根地址，不能包含 Bucket、路径、查询参数或认证信息；不符合时保存直接被拒绝。
-  - **`urlExpiresSeconds`** 只影响签发的预览链接，不入库；OSS 默认 1 小时，MinIO 留空沿用 SDK 默认 7 天。
+    - **`urlExpiresSeconds`** 只影响签发的预览链接，不入库；S3 默认 3600 秒，MinIO 留空沿用 SDK 默认 7 天。
   - **`sessionToken`** 用于 STS 临时凭证；切换厂商时不会沿用另一厂商的 Token。
+  - **`vendor` + `region`**：决定服务地址与 SigV4 签名域；阿里云 `cn-hangzhou`、腾讯云 `ap-guangzhou`、华为云 `cn-north-4`、七牛 `cn-east-1`、AWS `ap-southeast-1`、R2 固定填 `auto`。
+  - **`endpoint`**：手填时优先于厂商推导，必须是纯主机名（如 `cos.ap-guangzhou.myqcloud.com`），带协议/端口/路径会被拒绝。
+  - **`pathStyle`**：公有云（OSS / COS / OBS / Kodo / TOS / AWS / R2）使用虚拟主机寻址，保持关闭；只有自建网关或桶名含点号导致 HTTPS 证书不匹配时才开启。
+  - **Bucket 名称**：3-63 字符、小写字母数字点号连字符；虚拟主机寻址下桶名不得含点号（否则 SDK 会静默退回 path-style，公有云会报 404）。
+  - **Region**：参与签名计算，填错会报 `SignatureDoesNotMatch`；与写入实例的桶 Region 一致。
 
 **先测后存**：抽屉底部「测试连接」用**当前草稿**做真实读写（写 1 字节探针、读回校验、删除），不落库、不切换默认后端；连接字段变化后旧测试结论标记为「配置已变化」，避免拿过期结论背书新配置。
 
@@ -99,10 +102,10 @@ npm --prefix backend install --no-save minio     # MinIO / S3 兼容
 
 1. 页面保存配置后即时生效（重建 provider），无需重启；默认后端切换也保存到数据库。
 2. 卡片从「未启用」变为已配置，显示脱敏凭据、地址、路径前缀与公开域名；容量分布可核对各后端的实际归属。
-3. 卡片「连通性测试」对已保存配置做只读探测 + 写探针读回（OSS `list` / MinIO `bucketExists`，再写 1 字节探针、读回校验并删除），证明 put / get 权限可用。失败消息会带上 Bucket / Region / Endpoint 与失败步骤（写入 / 读回 / 删除）。状态轮询与健康检查**只做只读探测**，不会高频写云。
+3. 卡片「连通性测试」对已保存配置做只读探测 + 写探针读回（S3 `list` / MinIO `bucketExists`，再写 1 字节探针、读回校验并删除），证明 put / get 权限可用。失败消息会带上 Bucket / Region / Endpoint 与失败步骤（写入 / 读回 / 删除）。状态轮询与健康检查**只做只读探测**，不会高频写云。
 4. 需要切默认后端时点「设为默认」。切换只影响新上传，历史素材仍按各自的 `storageBackend` 读取。
 
-权限：「编辑配置」「访问地址」「设为默认」需 `setting.write`，「连通性测试」（含草稿测试）需 `channel.test`，查看状态需 `setting.read`。预览链接只用于页面即时预览、不入库 —— OSS 签名按 `urlExpiresSeconds`（默认 1 小时），MinIO 预签名默认 7 天。
+权限：「编辑配置」「访问地址」「设为默认」需 `setting.write`，「连通性测试」（含草稿测试）需 `channel.test`，查看状态需 `setting.read`。预览链接只用于页面即时预览、不入库 —— S3 签名按 `urlExpiresSeconds`（默认 1 小时），MinIO 预签名默认 7 天。
 
 **回退**：在页面把默认后端切回「本地磁盘」即可。已写到云端的素材**不会自动迁回本地**；仓库内没有云端 → 本地的自动回迁工具，需要人工迁文件并改 `Asset.storageBackend` / `storageKey`。
 
@@ -210,7 +213,7 @@ npm --prefix backend install --no-save minio     # MinIO / S3 兼容
 - **无去重**：同一文件重复上传存多份，没有内容哈希。
 - **无孤儿文件清理**：删库或删除失败会留下无主文件。
 - **视频无内嵌标识与封面**：没有 ffmpeg，AIGC 标识只到接口与播放器角标。
-- **云端后端不经过缩略图中间件**：OSS / MinIO 素材只能拿原图或依赖云厂商自身处理。
+- **云端后端不经过缩略图中间件**：S3 / MinIO 素材只能拿原图或依赖云厂商自身处理。
 - **上传目录不在数据库备份内**：必须单独备份，容易漏。
-- **云端 SDK 不在依赖里**：`ali-oss` / `minio` 需要切换前手工安装。
+- **云端 SDK 不在依赖里**：`minio` 需要切换前手工安装。
 - **GIF 识别与支持口径不一致**：字节识别包含 GIF，但上传白名单与前端 accept 不包含，文档与提示不得暗示支持。

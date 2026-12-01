@@ -412,17 +412,17 @@ test.describe('8 个工具页参数与结果态', () => {
     const env = await setup(page, request, 'remove_watermark');
     await authed(page, '/watermark-remove', env.token, env.email);
     await uploadAndWait(page);
-    await expect(page.locator('.local-redraw-stage')).toBeVisible();
-    await expect(page.locator('.redraw-toolbar')).toHaveCount(1);
-    await expect(page.locator('.redraw-toolbar input[type=range]')).toHaveCount(0);
+    await expect(page.getByTestId('local-redraw-stage')).toBeVisible();
+    await expect(page.getByTestId('redraw-toolbar')).toHaveCount(1);
+    await expect(page.getByTestId('redraw-toolbar').locator('input[type=range]')).toHaveCount(0);
     await expect(page.getByRole('button', { name: '抓手' })).toBeVisible();
     const rectTool = page.getByRole('button', { name: '框选' });
     await expect(rectTool).toHaveAttribute('aria-pressed', 'true');
 
-    const stageMetrics = await page.locator('.local-redraw-stage').evaluate((stage) => {
-      const canvas = stage.querySelector<HTMLElement>('.redraw-canvas');
-      const toolbar = stage.querySelector<HTMLElement>('.redraw-toolbar');
-      const footer = stage.querySelector<HTMLElement>('.redraw-canvas-footer');
+    const stageMetrics = await page.getByTestId('local-redraw-stage').evaluate((stage) => {
+      const canvas = stage.querySelector<HTMLElement>('[data-testid=redraw-canvas]');
+      const toolbar = stage.querySelector<HTMLElement>('[data-testid=redraw-toolbar]');
+      const footer = stage.querySelector<HTMLElement>('[data-testid=redraw-canvas-footer]');
       const canvasRect = canvas?.getBoundingClientRect();
       const toolbarRect = toolbar?.getBoundingClientRect();
       const footerRect = footer?.getBoundingClientRect();
@@ -436,7 +436,7 @@ test.describe('8 个工具页参数与结果态', () => {
     expect(stageMetrics.toolbar).toEqual([210, 40]);
     expect(stageMetrics.footer).toEqual([317, 40]);
 
-    const canvas = page.locator('.redraw-image-frame');
+    const canvas = page.getByTestId('redraw-image-frame');
     await expect(canvas).toBeVisible();
     const box = await canvas.boundingBox();
     expect(box).not.toBeNull();
@@ -455,7 +455,7 @@ test.describe('8 个工具页参数与结果态', () => {
     await expect(mark.locator('.resize-handle.s')).toBeVisible();
     await expect(mark.locator('.resize-handle.w')).toBeVisible();
     await expect(page.locator('.annotation-mark-preview')).toHaveCount(1);
-    await expect(page.locator('.redraw-shortcut-hint')).toHaveText(
+    await expect(page.getByTestId('redraw-shortcut-hint')).toHaveText(
       '快捷键：H 抓手 · Ctrl+Z 撤回 · Ctrl+Shift+Z 恢复 · +/- 缩放',
     );
 
@@ -852,7 +852,7 @@ test.describe('8 个工具页参数与结果态', () => {
     await authed(page, '/watermark-remove', env.token, env.email);
     await uploadAndWait(page);
 
-    const canvas = page.locator('.redraw-image-frame');
+    const canvas = page.getByTestId('redraw-image-frame');
     const box = await canvas.boundingBox();
     expect(box).not.toBeNull();
     await page.mouse.move(box!.x + box!.width * 0.25, box!.y + box!.height * 0.6);
@@ -904,7 +904,7 @@ test.describe('8 个工具页参数与结果态', () => {
     });
     await authed(page, '/product-retouch', env.token, env.email);
 
-    const pane = page.locator('.redraw-history-pane');
+    const pane = page.getByTestId('redraw-history-pane');
     await expect(pane.locator('.tool-history-card')).toHaveCount(1);
     await expect(pane.locator('.tool-history-meta-actions')).toBeVisible();
 
@@ -929,16 +929,16 @@ test.describe('色板复刻', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await authed(page, '/background-remove', env.token, env.email);
 
-    const root = page.locator('.background-color-options');
+    const root = page.getByTestId('color-swatch-grid');
     await expect(root).toBeVisible();
-    await expect(root.locator('.background-color-option')).toHaveCount(7);
+    await expect(root.getByRole('button')).toHaveCount(7);
 
     const metrics = await root.evaluate((el) => {
-      const options = [...el.querySelectorAll<HTMLElement>('.background-color-option')];
-      const active = el.querySelector<HTMLElement>('.background-color-option.active');
-      const white = el.querySelector<HTMLElement>('.background-color-option.white');
+      const options = [...el.querySelectorAll<HTMLElement>('button')];
+      const active = el.querySelector<HTMLElement>('button[aria-pressed=true]');
+      const white = options.find((option) => option.getAttribute('aria-label') === '白色') ?? null;
       const check = active?.querySelector('svg');
-      const custom = el.querySelector<HTMLElement>('.custom-trigger');
+      const custom = el.querySelector<HTMLElement>('[data-testid=color-custom-trigger]');
       return {
         columnGap: getComputedStyle(el).columnGap,
         sizes: options.map((node) => {
@@ -981,7 +981,7 @@ test.describe('色板复刻', () => {
     expect(metrics.custom?.imageDisplay).toBe('block');
 
     await page.getByRole('button', { name: '白色' }).click();
-    const activeWhite = await page.locator('.background-color-option.white.active').evaluate((el) => {
+    const activeWhite = await root.locator('button[aria-pressed=true][aria-label=白色]').evaluate((el) => {
       const svg = el.querySelector('svg');
       return svg
         ? { color: getComputedStyle(svg).color, background: getComputedStyle(svg).backgroundColor }
@@ -989,9 +989,9 @@ test.describe('色板复刻', () => {
     });
     expect(activeWhite).toEqual({ color: 'rgb(255, 255, 255)', background: 'rgb(85, 70, 216)' });
 
-    const custom = page.locator('.custom-trigger');
+    const custom = page.getByTestId('color-custom-trigger');
     await custom.click();
-    await expect(custom).toHaveClass(/custom-selected/);
+    await expect(custom.locator('img')).toHaveCount(0);
     const selected = await custom.evaluate((el) => {
       const svg = el.querySelector('svg');
       const img = el.querySelector('img');
@@ -1009,7 +1009,7 @@ test.describe('色板复刻', () => {
     });
     expect(selected).toEqual({
       background: 'rgb(85, 70, 216)',
-      imageDisplay: 'none',
+      imageDisplay: null,
       check: { width: 15, color: 'rgb(85, 70, 216)', background: 'rgb(255, 255, 255)' },
     });
   });
@@ -1043,8 +1043,8 @@ test.describe('移动端布局烟测', () => {
 
     await page.goto(`${UI}/watermark-remove`);
     await uploadAndWait(page);
-    await page.locator('.local-redraw-stage').scrollIntoViewIfNeeded();
-    const frame = page.locator('.redraw-image-frame');
+    await page.getByTestId('local-redraw-stage').scrollIntoViewIfNeeded();
+    const frame = page.getByTestId('redraw-image-frame');
     await expect(frame).toBeVisible({ timeout: 15000 });
     const frameBox = await frame.boundingBox();
     expect(frameBox).not.toBeNull();
@@ -1055,9 +1055,9 @@ test.describe('移动端布局烟测', () => {
     await expect(page.locator('.mask-mark.rect')).toBeVisible();
 
     const metrics = await page.evaluate(() => {
-      const canvas = document.querySelector<HTMLElement>('.redraw-canvas');
-      const toolbar = document.querySelector<HTMLElement>('.redraw-toolbar');
-      const footer = document.querySelector<HTMLElement>('.redraw-canvas-footer');
+      const canvas = document.querySelector<HTMLElement>('[data-testid=redraw-canvas]');
+      const toolbar = document.querySelector<HTMLElement>('[data-testid=redraw-toolbar]');
+      const footer = document.querySelector<HTMLElement>('[data-testid=redraw-canvas-footer]');
       const canvasRect = canvas?.getBoundingClientRect();
       const toolbarRect = toolbar?.getBoundingClientRect();
       const footerRect = footer?.getBoundingClientRect();
@@ -1187,7 +1187,7 @@ test.describe('移动端布局烟测', () => {
     });
     await authed(page, '/local-redraw', env.token, env.email);
 
-    await page.locator('.redraw-history-float-toggle').click();
+    await page.getByTestId('redraw-history-float-toggle').click();
     const drawer = page.locator('[data-testid="ui-drawer"]');
     await expect(drawer).toBeVisible();
     await expect(drawer.getByRole('button', { name: '使用历史结果继续创作' })).toBeVisible();

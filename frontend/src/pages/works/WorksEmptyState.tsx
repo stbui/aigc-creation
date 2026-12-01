@@ -2,6 +2,7 @@ import { Images } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 import type { WorksTab } from './useWorksFilters';
+import { WS_EMPTY, WS_EMPTY_ACTION } from './worksClasses';
 
 /**
  * 已登录但网格为空。
@@ -18,7 +19,7 @@ export function WorksEmptyState({ tab, activeFilterCount }: WorksEmptyStateProps
   const filtered = activeFilterCount > 0;
   const isVideo = tab === 'video';
   return (
-    <div className="my-works-empty">
+    <div className={WS_EMPTY} data-testid="works-empty">
       <Images size={72} strokeWidth={1.35} aria-hidden="true" />
       <h2>
         {filtered
@@ -37,7 +38,7 @@ export function WorksEmptyState({ tab, activeFilterCount }: WorksEmptyStateProps
             : '完成一次创作后，作品会出现在这里。'}
       </p>
       {!filtered && (
-        <Link className="my-works-empty-action" to="/workbench">
+        <Link className={WS_EMPTY_ACTION} to="/workbench">
           去创作
         </Link>
       )}

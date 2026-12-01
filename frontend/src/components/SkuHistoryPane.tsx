@@ -1,4 +1,3 @@
-import './history-pane.css';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { ChevronUp, Download, History, RotateCcw } from 'lucide-react';
 import { ToolTrailingContext } from './ToolShell';
@@ -23,6 +22,10 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '../ui';
+import {
+  HP_FLOAT_TOGGLE_BASE,
+  HP_FLOAT_TOGGLE,
+} from './historyPaneClasses';
 
 const PAGE_SIZE = 10;
 
@@ -240,7 +243,7 @@ export function SkuHistoryPane(props: Props) {
       <Button
         type="button"
         size="icon-lg"
-        className="product-sku-history-float-toggle tool-history-float-toggle rounded-full shadow-md"
+        className={`${HP_FLOAT_TOGGLE_BASE} ${HP_FLOAT_TOGGLE} rounded-full shadow-md`}
         aria-label={compact ? (drawerOpen ? '收起历史记录' : '展开历史记录') : '展开历史记录'}
         aria-expanded={compact ? drawerOpen : !trailing?.collapsed}
         onClick={() => {

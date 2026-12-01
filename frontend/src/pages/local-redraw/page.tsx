@@ -374,116 +374,116 @@ export function LocalRedrawPage() {
     <>
       <h1 className="sr-only">局部重绘</h1>
       <ToolShell
-      capability="local_redraw"
-      pageClass={`local-redraw-page${historyCollapsed ? ' history-collapsed' : ''} ${PAGE_BASE} ${
-        historyCollapsed ? PAGE_COLUMNS_COLLAPSED : PAGE_COLUMNS
-      } ${PAGE_MOBILE}`}
-      title="局部重绘"
-      desc="只想修改局部？圈出来写描述就行，适合去掉瑕疵、更换图案、修改画面中的元素"
-      upload={{
-        title: '上传图片',
-        required: true,
-        max: 1,
-        hint: '点击、拖拽或粘贴图片上传，最多 1 张',
-        dropzoneClassName: DROPZONE,
-      }}
-      requiredInputs={['mask']}
-      replaceUpload
-      onImagesChange={handleImagesChange}
-      renderUploadPreview={(uploaded, controls) => {
-        const image = uploaded[0];
-        if (!image) return null;
-        return (
-          <LocalRedrawUploadPreview
-            image={image}
-            uploading={controls.uploading}
-            onPreview={() => controls.preview(image)}
-            onRemove={() => controls.remove(image.id)}
-            onOpen={controls.open}
+        capability="local_redraw"
+        pageClass={`local-redraw-page${historyCollapsed ? ' history-collapsed' : ''} ${PAGE_BASE} ${
+          historyCollapsed ? PAGE_COLUMNS_COLLAPSED : PAGE_COLUMNS
+        } ${PAGE_MOBILE}`}
+        title="局部重绘"
+        desc="只想修改局部？圈出来写描述就行，适合去掉瑕疵、更换图案、修改画面中的元素"
+        upload={{
+          title: '上传图片',
+          required: true,
+          max: 1,
+          hint: '点击、拖拽或粘贴图片上传，最多 1 张',
+          dropzoneClassName: DROPZONE,
+        }}
+        requiredInputs={['mask']}
+        replaceUpload
+        onImagesChange={handleImagesChange}
+        renderUploadPreview={(uploaded, controls) => {
+          const image = uploaded[0];
+          if (!image) return null;
+          return (
+            <LocalRedrawUploadPreview
+              image={image}
+              uploading={controls.uploading}
+              onPreview={() => controls.preview(image)}
+              onRemove={() => controls.remove(image.id)}
+              onOpen={controls.open}
+            />
+          );
+        }}
+        settings={{ ratio: true, resolution: true }}
+        submitLabel="开始重绘"
+        emptyDesc="上传图片并标注区域、写下描述后，重绘结果将在此处展示"
+        formValid={formValid}
+        /*
+         * uploadBusy 只通过 formValid 禁用提交，不能并入 submitting：ToolShell 在
+         * submitting 时会用生成态替换 sourcePane，画布会被卸载，参考图上传完成
+         * 后重建并清空刚画好的遮罩。遮罩上传也只通过 formValid 阻止重复提交，
+         * 不切换生成态 —— 上传失败时用户仍保留画布上的笔迹，可直接重试。
+         */
+        submitting={submitting}
+        result={result}
+        resultView="canvas"
+        generatingAspect={sourceAspect}
+        onHistoryReuse={handleHistoryReuse}
+        onSubmit={submit}
+        resultActions={
+          result ? (
+            <button type="button" className="tool-result-action" onClick={handleReannotation}>
+              重新标注
+            </button>
+          ) : null
+        }
+        keepSourceWhileSubmitting
+        trailingPane={
+          <LocalRedrawHistoryPane
+            tasks={history}
+            loading={historyLoading}
+            error={historyError}
+            collapsed={historyCollapsed}
+            drawerOpen={historyOpen}
+            onToggle={toggleHistory}
+            onExpand={expandHistory}
+            onOpenDrawer={openHistoryDrawer}
+            onCloseDrawer={closeHistoryDrawer}
+            onRetry={retryHistory}
           />
-        );
-      }}
-      settings={{ ratio: true, resolution: true }}
-      submitLabel="开始重绘"
-      emptyDesc="上传图片并标注区域、写下描述后，重绘结果将在此处展示"
-      formValid={formValid}
-      /*
-       * uploadBusy 只通过 formValid 禁用提交，不能并入 submitting：ToolShell 在
-       * submitting 时会用生成态替换 sourcePane，画布会被卸载，参考图上传完成
-       * 后重建并清空刚画好的遮罩。遮罩上传也只通过 formValid 阻止重复提交，
-       * 不切换生成态 —— 上传失败时用户仍保留画布上的笔迹，可直接重试。
-       */
-      submitting={submitting}
-      result={result}
-      resultView="canvas"
-      generatingAspect={sourceAspect}
-      onHistoryReuse={handleHistoryReuse}
-      onSubmit={submit}
-      resultActions={
-        result ? (
-          <button type="button" className="tool-result-action" onClick={handleReannotation}>
-            重新标注
-          </button>
-        ) : null
-      }
-      keepSourceWhileSubmitting
-      trailingPane={
-        <LocalRedrawHistoryPane
-          tasks={history}
-          loading={historyLoading}
-          error={historyError}
-          collapsed={historyCollapsed}
-          drawerOpen={historyOpen}
-          onToggle={toggleHistory}
-          onExpand={expandHistory}
-          onOpenDrawer={openHistoryDrawer}
-          onCloseDrawer={closeHistoryDrawer}
-          onRetry={retryHistory}
-        />
-      }
-      sourcePane={(images) => {
-        const image = images[0];
-        if (!image) return <LocalRedrawIntro />;
-        return (
-          <LocalRedrawStage
-            image={image}
-            tool={tool}
-            brush={brush}
-            zoom={zoom}
-            pan={pan}
-            aspect={sourceAspect}
-            submitting={submitting}
-            canUndo={canUndo}
-            canRedo={canRedo}
-            busy={uploadBusy}
-            painter={painter}
-            onToolChange={setTool}
-            onBrushChange={setBrush}
-            onPanChange={setPan}
-            onRegionLimit={handleRegionLimit}
-            onPaintState={handlePaintState}
-            onNaturalSize={handleNaturalSize}
-            onZoomIn={zoomIn}
-            onZoomOut={zoomOut}
-          />
-        );
-      }}
-    >
-      {(images) => {
-        if (images.length === 0) return null;
-        return (
-          <LocalRedrawAnnotationPanel
-            regions={regions}
-            drafts={annotationDrafts}
-            filledCount={filledCount}
-            uploadBusy={uploadBusy}
-            referenceUploading={referenceUploading}
-            onRemove={removeAnnotationAt}
-            onDraftChange={updateAnnotationDraft}
-            onUploadReference={uploadReference}
-          />
-        );
-      }}
+        }
+        sourcePane={(images) => {
+          const image = images[0];
+          if (!image) return <LocalRedrawIntro />;
+          return (
+            <LocalRedrawStage
+              image={image}
+              tool={tool}
+              brush={brush}
+              zoom={zoom}
+              pan={pan}
+              aspect={sourceAspect}
+              submitting={submitting}
+              canUndo={canUndo}
+              canRedo={canRedo}
+              busy={uploadBusy}
+              painter={painter}
+              onToolChange={setTool}
+              onBrushChange={setBrush}
+              onPanChange={setPan}
+              onRegionLimit={handleRegionLimit}
+              onPaintState={handlePaintState}
+              onNaturalSize={handleNaturalSize}
+              onZoomIn={zoomIn}
+              onZoomOut={zoomOut}
+            />
+          );
+        }}
+      >
+        {(images) => {
+          if (images.length === 0) return null;
+          return (
+            <LocalRedrawAnnotationPanel
+              regions={regions}
+              drafts={annotationDrafts}
+              filledCount={filledCount}
+              uploadBusy={uploadBusy}
+              referenceUploading={referenceUploading}
+              onRemove={removeAnnotationAt}
+              onDraftChange={updateAnnotationDraft}
+              onUploadReference={uploadReference}
+            />
+          );
+        }}
       </ToolShell>
     </>
   );

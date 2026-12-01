@@ -86,10 +86,10 @@ const b = await launchChromium();
 
   const measure = async (name) =>
     page.evaluate((name) => {
-      const m = document.querySelector(name === 'alp' ? '.alp-modal' : '.mum-modal');
+      const m = document.querySelector(name === 'alp' ? '[data-testid=asset-library-modal]' : '[data-testid=mobile-upload-modal]');
       if (!m) return `${name}: 未打开`;
       const r = m.getBoundingClientRect();
-      const inner = m.querySelector('.alp-body, .mum');
+      const inner = m.querySelector('.alp-body, [data-testid=mobile-upload-body]');
       const ir = inner?.getBoundingClientRect();
       return `${name}: modal ${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.width)}x${Math.round(r.height)} | inner ${Math.round(ir?.width ?? 0)}x${Math.round(ir?.height ?? 0)} | docScrollW=${document.documentElement.scrollWidth} clientW=${document.documentElement.clientWidth}`;
     }, name);

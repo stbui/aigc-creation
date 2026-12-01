@@ -1,7 +1,15 @@
-import './ImageContextMenu.css';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { LucideIcon } from 'lucide-react';
+import {
+  IC_ICON_GAP,
+  IC_ITEM,
+  IC_ITEM_ACTIVE,
+  IC_ITEM_DANGER,
+  IC_ITEM_DANGER_ACTIVE,
+  IC_MENU,
+  IC_SEP,
+} from './imageContextMenuClasses';
 
 /**
  * 图片右键菜单 (2026-10-22)。
@@ -121,7 +129,8 @@ export function ImageContextMenu({ x, y, items, onClose }: ImageContextMenuProps
   return createPortal(
     <div
       ref={ref}
-      className="img-context-menu"
+      className={IC_MENU}
+      data-testid="image-context-menu"
       role="menu"
       aria-label="图片操作"
       tabIndex={-1}
@@ -132,18 +141,25 @@ export function ImageContextMenu({ x, y, items, onClose }: ImageContextMenuProps
         const Icon = item.icon;
         return (
           <div key={item.key}>
-            {item.divider && <div className="img-context-sep" role="separator" />}
+            {item.divider && <div className={IC_SEP} role="separator" />}
             <button
               type="button"
               role="menuitem"
-              className={`img-context-item${item.danger ? ' is-danger' : ''}${active === i ? ' is-active' : ''}`}
+              data-testid="image-context-item"
+              className={[
+                IC_ITEM,
+                item.danger ? (active === i ? IC_ITEM_DANGER_ACTIVE : IC_ITEM_DANGER) : '',
+                !item.danger && active === i ? IC_ITEM_ACTIVE : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
               onMouseEnter={() => setActive(i)}
               onClick={() => {
                 item.onSelect();
                 onClose();
               }}
             >
-              {Icon ? <Icon size={15} /> : <span className="img-context-icon-gap" />}
+              {Icon ? <Icon size={15} /> : <span className={IC_ICON_GAP} />}
               <span>{item.label}</span>
             </button>
           </div>

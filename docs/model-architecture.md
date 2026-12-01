@@ -328,6 +328,9 @@ C 端目录接口：`GET /models?capability=`（可选身份，登录后按分�
 
 任务队列另需 `REDIS_URL`（默认 `redis://127.0.0.1:6379`）。Redis 只保存可重建的
 队列状态；任务、账单与 `nextPollAt` 仍以数据库为准，Redis 丢数据时由启动对账补投。
+`start.sh` 仅在 test / production 档把 Redis 视为启动前置条件；development 档不可达时
+只警告并继续启动（非队列接口可用，生成任务无法入队）——见
+[`environments.md`](environments.md) 任务队列一节。
 
 队列命令有 5 秒硬截止：BullMQ 要求 `maxRetriesPerRequest: null`、ioredis 的
 `enableOfflineQueue` 又默认开启，Redis 不可达时命令既不 resolve 也不 reject，

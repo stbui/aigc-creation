@@ -1,5 +1,15 @@
 import { DATE_PRESET_SHORTCUTS, type DatePreset } from './constants';
 import { WorksFilterMenu } from './WorksFilterMenu';
+import {
+  WS_CUSTOM_DATE,
+  WS_CUSTOM_DATE_HINT,
+  WS_CUSTOM_DATE_LABEL,
+  WS_DATE_FIELDS,
+  WS_DATE_POPOVER,
+  WS_OPTION_CHIP,
+  WS_OPTION_CHIP_SELECTED,
+  WS_OPTION_CHIPS,
+} from './worksClasses';
 
 /**
  * 日期筛选：四个快捷档位 + 自定义区间。
@@ -36,23 +46,24 @@ export function WorksDateFilter({
       onToggle={onToggleOpen}
       title="日期"
       hint="只精确到日期"
-      popoverClassName="my-works-date-popover"
+      popoverClassName={WS_DATE_POPOVER}
+      popoverTestId="works-date-popover"
     >
-      <div className="my-works-date-pills">
+      <div className={WS_OPTION_CHIPS}>
         {DATE_PRESET_SHORTCUTS.map(({ value, label }) => (
           <button
             key={value}
             type="button"
-            className={preset === value ? 'selected' : ''}
+            className={preset === value ? WS_OPTION_CHIP_SELECTED : WS_OPTION_CHIP}
             onClick={() => onPresetChange(value)}
           >
             {label}
           </button>
         ))}
       </div>
-      <div className="my-works-custom-date">
-        <span className="my-works-custom-date-label">自定义日期范围</span>
-        <div className="my-works-date-fields">
+      <div className={WS_CUSTOM_DATE}>
+        <span className={WS_CUSTOM_DATE_LABEL}>自定义日期范围</span>
+        <div className={WS_DATE_FIELDS}>
           <input
             type="date"
             value={range[0]}
@@ -65,7 +76,7 @@ export function WorksDateFilter({
             onChange={(event) => changeRange([range[0], event.target.value])}
           />
         </div>
-        <span className="my-works-custom-date-hint">包含开始日和结束日</span>
+        <span className={WS_CUSTOM_DATE_HINT}>包含开始日和结束日</span>
       </div>
     </WorksFilterMenu>
   );

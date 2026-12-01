@@ -2,6 +2,7 @@ import { RefreshCw, Smartphone, Upload } from 'lucide-react';
 
 import { Button, Select, SelectTrigger, SelectValue, SelectContent, SelectGroup, SelectItem } from './components';
 import { ASSET_KIND_OPTIONS, type AssetKind } from './constants';
+import { STATE_SPINNER_SMALL_ALL } from '../../components/stateViewsClasses';
 
 /**
  * 素材库页头与筛选工具条。
@@ -107,7 +108,7 @@ export function LibraryToolbar({
             variant="default"
             onClick={onUpload}
           >
-            {uploading && <span className="state-spinner is-small" aria-hidden />}
+            {uploading && <span className={STATE_SPINNER_SMALL_ALL} aria-hidden />}
             上传素材
           </Button>
         </div>

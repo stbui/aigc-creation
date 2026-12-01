@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { FolderOpen, Pencil, Plus, Trash2 } from 'lucide-react';
+import { STATE_SPINNER_SMALL_ALL } from '../../components/stateViewsClasses';
 import {
   Button,
   Dialog,
@@ -137,7 +138,7 @@ export function LibraryProjectManagerDialog({
                 onClick={create}
                 disabled={!newName.trim() || busy}
               >
-                <span className="state-spinner is-small" aria-hidden />
+                <span className={STATE_SPINNER_SMALL_ALL} aria-hidden />
                 新建
               </Button>
             </div>
@@ -178,7 +179,7 @@ export function LibraryProjectManagerDialog({
                                 disabled={busy}
                               />
                               <Button disabled={busy} variant="default" size="sm" onClick={rename}>
-                                <span className="state-spinner is-small" aria-hidden />保存</Button>
+                                <span className={STATE_SPINNER_SMALL_ALL} aria-hidden />保存</Button>
                               <Button variant="ghost" size="sm" onClick={() => setEditingId(null)}>取消</Button>
                             </div>
                           ) : (
@@ -282,7 +283,7 @@ export function LibraryProjectManagerDialog({
                               disabled={project.assetCount > 0 && !moveTarget || busy}
                               onClick={remove}
                             >
-                              <span className="state-spinner is-small" aria-hidden />
+                              <span className={STATE_SPINNER_SMALL_ALL} aria-hidden />
                               确认删除
                             </Button>
                           </div>

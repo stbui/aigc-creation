@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>货觉AI · 运营后台（仙侠风概念稿）</title>
+<style>
+  :root {
+    --bg: #0f1320;
+    --bg-2: #151b2c;
+    --panel: #1b2234;
+    --panel-2: #222b40;
+    --line: #3a3350;
+    --line-gold: #6b5830;
+    --gold: #d9b45b;
+    --gold-bright: #f2d68a;
+    --gold-deep: #9a7b32;
+    --red: #b23a3a;
+    --red-bright: #d9584f;
+    --jade: #4fa98b;
+    --blue: #5b8fd6;
+    --ink: #efe4c8;
+    --ink-2: #b9ad92;
+    --ink-3: #857c69;
+    --font: "PingFang SC", "Microsoft YaHei", "Songti SC", serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 13px;
+    line-height: 1.5;
+    min-height: 100vh;
+    background-image:
+      radial-gradient(circle at 12% 8%, rgba(217,180,91,.06), transparent 28%),
+      radial-gradient(circle at 88% 92%, rgba(91,143,214,.05), transparent 30%);
+  }
+  .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+
+  /* ── 顶部状态栏 ── */
+  .topbar {
+    height: 60px; display: flex; align-items: center; gap: 24px;
+    padding: 0 22px;
+    background: linear-gradient(180deg, #1c2338, #12172a);
+    border-bottom: 2px solid var(--line-gold);
+    box-shadow: 0 2px 0 #0b0e18, inset 0 -1px 0 rgba(242,214,138,.15);
+    position: relative; z-index: 5;
+  }
+  .topbar::after {
+    content:""; position:absolute; left:0; right:0; bottom:-6px; height:4px;
+    background: repeating-linear-gradient(90deg, var(--gold-deep) 0 8px, transparent 8px 16px);
+    opacity:.35;
+  }
+  .brand { display:flex; align-items:center; gap:11px; min-width: 210px; }
+  .brand .sigil {
+    width:36px; height:36px; display:grid; place-items:center;
+    border:1.5px solid var(--gold); border-radius:50%;
+    background: radial-gradient(circle, #2b3350, #151b2c);
+    color: var(--gold-bright); font-size:18px; font-weight:700;
+    box-shadow: inset 0 0 0 3px #151b2c, inset 0 0 0 4px var(--gold-deep);
+  }
+  .brand .name { font-size:16px; font-weight:700; letter-spacing:2px; color:var(--gold-bright); }
+  .brand .sub { font-size:11px; color:var(--ink-3); letter-spacing:3px; }
+
+  .resources { display:flex; align-items:center; gap:18px; flex:1; }
+  .res { display:flex; align-items:center; gap:9px; min-width:130px; }
+  .res .orb {
+    width:26px; height:26px; border-radius:50%; display:grid; place-items:center;
+    font-size:13px; font-weight:700; border:1px solid;
+  }
+  .orb.jade { color:#8fe0c4; border-color:#3f8f74; background:#16352c; }
+  .orb.gold { color:#f2d68a; border-color:#a6832f; background:#3a2f14; }
+  .orb.red { color:#f0a39c; border-color:#9d4640; background:#3a1c1c; }
+  .res .meta { display:flex; flex-direction:column; line-height:1.25; }
+  .res .meta .k { font-size:11px; color:var(--ink-3); }
+  .res .meta .v { font-size:13px; font-weight:700; color:var(--ink); font-variant-numeric:tabular-nums; }
+  .bar { width:96px; height:7px; border:1px solid var(--line-gold); border-radius:4px; background:#0c101c; overflow:hidden; margin-top:3px; }
+  .bar > i { display:block; height:100%; border-radius:3px; }
+  .bar .fill-jade { background:linear-gradient(90deg,#2f7a63,#57c2a0); }
+  .bar .fill-gold { background:linear-gradient(90deg,#9a7b32,#efd08a); }
+  .bar .fill-red { background:linear-gradient(90deg,#8f2f2f,#e06a60); }
+  .bar .fill-blue { background:linear-gradient(90deg,#3a5f96,#7aa8e0); }
+
+  .userbox { display:flex; align-items:center; gap:10px; margin-left:auto; }
+  .lvl {
+    font-size:11px; color:var(--bg); background:linear-gradient(180deg,var(--gold-bright),var(--gold-deep));
+    padding:1px 7px; border-radius:3px; font-weight:700; border:1px solid #4a3a16;
+  }
+  .avatar {
+    width:34px; height:34px; border-radius:50%; display:grid; place-items:center;
+    border:1.5px solid var(--gold); background:radial-gradient(circle at 35% 30%,#4a5a86,#1d2438);
+    color:var(--gold-bright); font-weight:700; font-size:14px;
+  }
+  .uname { font-size:12px; color:var(--ink); }
+  .urole { font-size:11px; color:var(--ink-3); }
+
+  /* ── 骨架 ── */
+  .layout { display:flex; min-height:calc(100vh - 60px); }
+  .sidebar {
+    width:212px; flex-shrink:0; background:linear-gradient(180deg,#141a2b,#101524);
+    border-right:1px solid var(--line-gold); padding:14px 10px 24px;
+  }
+  .nav-group { margin-bottom:16px; }
+  .nav-group h4 {
+    display:flex; align-items:center; gap:8px;
+    font-size:12px; font-weight:700; letter-spacing:2px; color:var(--gold);
+    padding:0 8px 7px; margin-bottom:4px;
+    border-bottom:1px solid rgba(217,180,91,.18);
+  }
+  .nav-group h4::before, .nav-group h4::after {
+    content:""; width:5px; height:5px; border:1px solid var(--gold-deep); transform:rotate(45deg);
+  }
+  .nav-group h4::after { margin-left:auto; }
+  .nav-item {
+    display:flex; align-items:center; gap:10px;
+    padding:7px 10px; margin:2px 0; border-radius:3px;
+    color:var(--ink-2); cursor:pointer; font-size:13px;
+    border:1px solid transparent; position:relative; transition:.15s;
+  }
+  .nav-item .ic { width:16px; height:16px; flex-shrink:0; opacity:.8; }
+  .nav-item:hover { color:var(--ink); background:rgba(217,180,91,.06); }
+  .nav-item.active {
+    color:var(--gold-bright); background:linear-gradient(90deg,rgba(217,180,91,.16),transparent);
+    border-color:var(--line-gold); border-left:3px solid var(--gold);
+  }
+  .nav-item.active .ic { opacity:1; }
+  .nav-item .tag { margin-left:auto; font-size:10px; color:var(--ink-3); border:1px solid var(--line); padding:0 5px; border-radius:2px; }
+
+  .main { flex:1; min-width:0; padding:22px 26px 40px; }
+  .page { display:none; }
+  .page.show { display:block; animation:fade .25s ease; }
+  @keyframes fade { from{opacity:0;transform:translateY(4px)} to{opacity:1;transform:none} }
+
+  .page-head { display:flex; align-items:flex-end; justify-content:space-between; margin-bottom:18px; }
+  .title-wrap { display:flex; align-items:center; gap:12px; }
+  .title-mark { width:4px; height:26px; background:linear-gradient(180deg,var(--gold-bright),var(--gold-deep)); border-radius:2px; }
+  .page-title { font-size:20px; font-weight:700; letter-spacing:2px; color:var(--gold-bright); }
+  .page-sub { font-size:11px; color:var(--ink-3); letter-spacing:1px; }
+  .tabs { display:flex; gap:4px; }
+  .tab {
+    padding:6px 14px; font-size:12px; color:var(--ink-2); cursor:pointer;
+    border:1px solid var(--line-gold); background:#161d2e; border-radius:3px; transition:.15s;
+  }
+  .tab:hover { color:var(--ink); }
+  .tab.active { color:var(--bg); background:linear-gradient(180deg,var(--gold-bright),var(--gold)); font-weight:700; border-color:var(--gold-deep); }
+  .btn {
+    padding:6px 14px; font-size:12px; cursor:pointer; border-radius:3px;
+    color:var(--bg); font-weight:700; border:1px solid #7a2f22;
+    background:linear-gradient(180deg,#d1645a,#a23a32); transition:.15s;
+  }
+  .btn:hover { filter:brightness(1.1); }
+  .btn.ghost { color:var(--gold); background:transparent; border-color:var(--line-gold); font-weight:400; }
+
+  /* ── 面板：四角描金 ── */
+  .panel {
+    position:relative; background:linear-gradient(180deg,var(--panel),#171e2f);
+    border:1px solid var(--line-gold); border-radius:3px; padding:16px 18px;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,.3), 0 6px 18px rgba(0,0,0,.25);
+  }
+  .panel::before, .panel::after {
+    content:""; position:absolute; width:12px; height:12px; pointer-events:none;
+  }
+  .panel::before { top:-1px; left:-1px; border-top:2px solid var(--gold); border-left:2px solid var(--gold); }
+  .panel::after { bottom:-1px; right:-1px; border-bottom:2px solid var(--gold); border-right:2px solid var(--gold); }
+  .panel-h { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+  .panel-h h3 { font-size:14px; font-weight:700; color:var(--ink); letter-spacing:1px; display:flex; align-items:center; gap:8px; }
+  .panel-h h3::before { content:""; width:6px; height:6px; background:var(--gold); transform:rotate(45deg); }
+  .panel-h .more { font-size:11px; color:var(--gold); cursor:pointer; }
+
+  /* ── 指标卡 ── */
+  .metrics { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:16px; }
+  .metric { position:relative; padding:15px 16px; overflow:hidden; }
+  .metric .label { font-size:12px; color:var(--ink-2); display:flex; align-items:center; gap:7px; }
+  .metric .label .dot { width:7px; height:7px; border-radius:50%; }
+  .metric .value { font-size:27px; font-weight:700; margin-top:8px; font-variant-numeric:tabular-nums; letter-spacing:1px; }
+  .metric .value.gold { color:var(--gold-bright); }
+  .metric .value.jade { color:#7fd4b6; }
+  .metric .value.blue { color:#90b8ec; }
+  .metric .value.red { color:#ee8b81; }
+  .metric .delta { font-size:11px; color:var(--ink-3); margin-top:4px; }
+  .metric .delta .up { color:#7fd4b6; }
+  .metric .delta .down { color:#ee8b81; }
+  .metric .glyph { position:absolute; right:10px; bottom:6px; font-size:40px; opacity:.06; color:var(--gold-bright); font-weight:700; }
+
+  .grid-2 { display:grid; grid-template-columns:1.35fr 1fr; gap:16px; margin-bottom:16px; }
+
+  /* ── 待办 ── */
+  .todo { display:flex; flex-direction:column; gap:9px; }
+  .todo-row {
+    display:flex; align-items:center; gap:11px; padding:9px 11px;
+    background:rgba(255,255,255,.02); border:1px solid rgba(217,180,91,.12); border-radius:3px;
+  }
+  .todo-row .sev { width:22px; height:22px; border-radius:3px; display:grid; place-items:center; font-size:11px; font-weight:700; flex-shrink:0; }
+  .sev.high { color:#f0a39c; background:#3a1c1c; border:1px solid #9d4640; }
+  .sev.mid { color:#f2d68a; background:#3a2f14; border:1px solid #a6832f; }
+  .sev.low { color:#8fe0c4; background:#16352c; border:1px solid #3f8f74; }
+  .todo-row .txt { flex:1; min-width:0; }
+  .todo-row .txt b { font-size:13px; font-weight:600; color:var(--ink); }
+  .todo-row .txt span { display:block; font-size:11px; color:var(--ink-3); }
+  .todo-row .go { font-size:11px; color:var(--gold); cursor:pointer; white-space:nowrap; }
+
+  /* ── 进度/状态 ── */
+  .meter-row { display:flex; align-items:center; gap:10px; margin:10px 0; }
+  .meter-row .mk { width:88px; font-size:12px; color:var(--ink-2); flex-shrink:0; }
+  .meter-row .bar { flex:1; width:auto; height:9px; margin:0; }
+  .meter-row .mv { width:70px; text-align:right; font-size:12px; font-variant-numeric:tabular-nums; color:var(--ink); }
+
+  /* ── 表格 ── */
+  table { width:100%; border-collapse:collapse; font-size:12px; }
+  thead th {
+    text-align:left; color:var(--gold); font-weight:700; letter-spacing:1px;
+    padding:9px 10px; border-bottom:1px solid var(--line-gold); white-space:nowrap;
+  }
+  tbody td { padding:10px; border-bottom:1px solid rgba(217,180,91,.1); color:var(--ink-2); }
+  tbody tr:hover { background:rgba(217,180,91,.04); }
+  td .mono { font-variant-numeric:tabular-nums; color:var(--ink); }
+  .pill { display:inline-flex; align-items:center; gap:5px; padding:2px 8px; border-radius:10px; font-size:11px; border:1px solid; }
+  .pill::before { content:""; width:5px; height:5px; border-radius:50%; background:currentColor; }
+  .pill.run { color:#f2d68a; border-color:#a6832f; background:#3a2f14; }
+  .pill.ok { color:#8fe0c4; border-color:#3f8f74; background:#16352c; }
+  .pill.fail { color:#f0a39c; border-color:#9d4640; background:#3a1c1c; }
+  .pill.wait { color:#a9c4e8; border-color:#47628c; background:#1c2b42; }
+
+  .footnote { margin-top:16px; font-size:11px; color:var(--ink-3); text-align:center; letter-spacing:1px; }
+  .legend { display:flex; gap:16px; font-size:11px; color:var(--ink-3); }
+  .legend i { display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:5px; }
+</style>
+</head>
+<body>
+<h2 class="sr-only">货觉AI 运营后台仙侠游戏风格概念原型，含平台概览、任务监控、财务中心三个页面</h2>
+
+<div class="topbar">
+  <div class="brand">
+    <div class="sigil">貨</div>
+    <div>
+      <div class="name">货觉 AI</div>
+      <div class="sub">運 營 總 壇</div>
+    </div>
+  </div>
+  <div class="resources">
+    <div class="res">
+      <div class="orb jade">灵</div>
+      <div class="meta">
+        <span class="k">灵石余额</span>
+        <span class="v">128,460</span>
+        <div class="bar"><i class="fill-jade" style="width:72%"></i></div>
+      </div>
+    </div>
+    <div class="res">
+      <div class="orb gold">元</div>
+      <div class="meta">
+        <span class="k">今日元气</span>
+        <span class="v">6,820 / 10,000</span>
+        <div class="bar"><i class="fill-gold" style="width:68%"></i></div>
+      </div>
+    </div>
+    <div class="res">
+      <div class="orb red">劫</div>
+      <div class="meta">
+        <span class="k">异常告警</span>
+        <span class="v">3 待处理</span>
+        <div class="bar"><i class="fill-red" style="width:24%"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="userbox">
+    <span class="lvl">Lv.42</span>
+    <div style="text-align:right">
+      <div class="uname">管理员·云舟</div>
+      <div class="urole">坛主</div>
+    </div>
+    <div class="avatar">云</div>
+  </div>
+</div>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="nav-group">
+      <h4>总览</h4>
+      <div class="nav-item active" data-page="overview">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        平台概览
+      </div>
+      <div class="nav-item">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a7 7 0 0 0-7 7c0 5-2 7-2 7h18s-2-2-2-7a7 7 0 0 0-7-7z"/><path d="M10 20h4"/></svg>
+        告警中心 <span class="tag">3</span>
+      </div>
+      <div class="nav-item">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        系统信息
+      </div>
+    </div>
+    <div class="nav-group">
+      <h4>运营阁</h4>
+      <div class="nav-item">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5"/><path d="M17 11h4M19 9v4"/></svg>
+        用户管理
+      </div>
+      <div class="nav-item">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v12H8l-4 3z"/></svg>
+        工单处理
+      </div>
+      <div class="nav-item">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+        素材管理
+      </div>
+      <div class="nav-item">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.7 4.3L18 9l-4.3 1.7L12 15l-1.7-4.3L6 9l4.3-1.7z"/></svg>
+        提示词管理
+      </div>
+    </div>
+    <div class="nav-group">
+      <h4>模型堂</h4>
+      <div class="nav-item">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3"/></svg>
+        模型商品
+      </div>
+      <div class="nav-item">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l8 4v6c0 5-4 8-8 10-4-2-8-5-8-10V6z"/></svg>
+        能力与模型
+      </div>
+      <div class="nav-item">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>
+        调用记录
+      </div>
+      <div class="nav-item active" data-page="tasks">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
+        任务监控
+      </div>
+    </div>
+    <div class="nav-group">
+      <h4>交易坊</h4>
+      <div class="nav-item">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h18l-2 12H5z"/><path d="M8 7V4h8v3"/></svg>
+        订单管理
+      </div>
+      <div class="nav-item">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 10h6"/></svg>
+        积分账本
+      </div>
+      <div class="nav-item active" data-page="finance">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+        财务中心
+      </div>
+    </div>
+    <div class="nav-group">
+      <h4>系统台</h4>
+      <div class="nav-item">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2-1.5-2-3.5-2.4 1a7 7 0 0 0-1.7-1L14.5 3h-4l-.3 2.9a7 7 0 0 0-1.7 1l-2.4-1-2 3.5 2 1.5a7 7 0 0 0 0 2l-2 1.5 2 3.5 2.4-1a7 7 0 0 0 1.7 1l.3 2.9h4l.3-2.9a7 7 0 0 0 1.7-1l2.4 1 2-3.5-2-1.5c.1-.3.1-.7.1-1z"/></svg>
+        系统设置
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <!-- 平台概览 -->
+    <section class="page show" id="page-overview">
+      <div class="page-head">
+        <div class="title-wrap">
+          <div class="title-mark"></div>
+          <div>
+            <div class="page-title">平台概览</div>
+            <div class="page-sub">洞 观 全局 · 近 7 日</div>
+          </div>
+        </div>
+        <div class="tabs">
+          <div class="tab active">近 7 日</div>
+          <div class="tab">近 30 日</div>
+          <div class="tab">近 90 日</div>
+          <button class="btn ghost">刷新</button>
+        </div>
+      </div>
+
+      <div class="metrics">
+        <div class="panel metric">
+          <div class="label"><span class="dot" style="background:var(--gold)"></span>今日流水</div>
+          <div class="value gold">¥ 48,260</div>
+          <div class="delta">较昨日 <span class="up">▲ 12.4%</span></div>
+          <div class="glyph">财</div>
+        </div>
+        <div class="panel metric">
+          <div class="label"><span class="dot" style="background:var(--jade)"></span>生成任务</div>
+          <div class="value jade">1,284</div>
+          <div class="delta">成功率 <span class="up">97.2%</span></div>
+          <div class="glyph">务</div>
+        </div>
+        <div class="panel metric">
+          <div class="label"><span class="dot" style="background:var(--blue)"></span>活跃道友</div>
+          <div class="value blue">3,917</div>
+          <div class="delta">新增 <span class="up">+ 208</span></div>
+          <div class="glyph">友</div>
+        </div>
+        <div class="panel metric">
+          <div class="label"><span class="dot" style="background:var(--red)"></span>异常告警</div>
+          <div class="value red">3</div>
+          <div class="delta"><span class="down">2 项待处理</span></div>
+          <div class="glyph">劫</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-h"><h3>坛内待办</h3><span class="more">查看全部 →</span></div>
+          <div class="todo">
+            <div class="todo-row">
+              <div class="sev high">急</div>
+              <div class="txt"><b>支付渠道回调验签异常</b><span>财务 · 10 分钟前 · 影响 2 笔订单</span></div>
+              <span class="go">前往处理</span>
+            </div>
+            <div class="todo-row">
+              <div class="sev high">急</div>
+              <div class="txt"><b>模型渠道 A 连续超时</b><span>模型堂 · 32 分钟前 · 已自动切换备用</span></div>
+              <span class="go">前往处理</span>
+            </div>
+            <div class="todo-row">
+              <div class="sev mid">常</div>
+              <div class="txt"><b>8 笔发票待审核</b><span>财务 · 1 小时前</span></div>
+              <span class="go">前往处理</span>
+            </div>
+            <div class="todo-row">
+              <div class="sev low">缓</div>
+              <div class="txt"><b>素材库容量达 82%</b><span>系统台 · 今日</span></div>
+              <span class="go">前往处理</span>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-h"><h3>灵脉负载</h3><span class="more">系统信息</span></div>
+          <div class="meter-row"><span class="mk">生成队列</span><div class="bar"><i class="fill-gold" style="width:68%"></i></div><span class="mv">68%</span></div>
+          <div class="meter-row"><span class="mk">GPU 算力</span><div class="bar"><i class="fill-jade" style="width:54%"></i></div><span class="mv">54%</span></div>
+          <div class="meter-row"><span class="mk">存储占用</span><div class="bar"><i class="fill-red" style="width:82%"></i></div><span class="mv">82%</span></div>
+          <div class="meter-row"><span class="mk">API 成功率</span><div class="bar"><i class="fill-jade" style="width:97%"></i></div><span class="mv">97%</span></div>
+          <div style="margin-top:16px;display:flex;gap:16px" class="legend">
+            <span><i style="background:var(--gold)"></i>正常</span>
+            <span><i style="background:var(--red)"></i>偏高</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 任务监控 -->
+    <section class="page" id="page-tasks">
+      <div class="page-head">
+        <div class="title-wrap">
+          <div class="title-mark"></div>
+          <div>
+            <div class="page-title">任务监控</div>
+            <div class="page-sub">任 务 追 踪 · 实 时</div>
+          </div>
+        </div>
+        <div class="tabs">
+          <div class="tab active">全部</div>
+          <div class="tab">进行中</div>
+          <div class="tab">异常</div>
+          <button class="btn ghost">刷新</button>
+        </div>
+      </div>
+      <div class="metrics">
+        <div class="panel metric"><div class="label"><span class="dot" style="background:var(--gold)"></span>运行中</div><div class="value gold">46</div><div class="delta">并发上限 60</div><div class="glyph">行</div></div>
+        <div class="panel metric"><div class="label"><span class="dot" style="background:var(--jade)"></span>今日完成</div><div class="value jade">1,238</div><div class="delta">平均耗时 18s</div><div class="glyph">成</div></div>
+        <div class="panel metric"><div class="label"><span class="dot" style="background:var(--red)"></span>失败</div><div class="value red">9</div><div class="delta">已自动退款 9</div><div class="glyph">败</div></div>
+        <div class="panel metric"><div class="label"><span class="dot" style="background:var(--blue)"></span>排队中</div><div class="value blue">27</div><div class="delta">预计等待 42s</div><div class="glyph">候</div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-h"><h3>近期任务</h3><span class="more">调用记录 →</span></div>
+        <table>
+          <thead><tr><th>任务编号</th><th>能力</th><th>模型</th><th>状态</th><th>消耗</th><th>耗时</th><th>创建时间</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">T-9F21A7</td><td>图生视频</td><td class="mono">kling-v2</td><td><span class="pill run">运行中</span></td><td class="mono">18 灵石</td><td class="mono">12s</td><td class="mono">23:41:08</td></tr>
+            <tr><td class="mono">T-9F21A6</td><td>创意成片</td><td class="mono">seedance</td><td><span class="pill ok">已完成</span></td><td class="mono">32 灵石</td><td class="mono">21s</td><td class="mono">23:40:52</td></tr>
+            <tr><td class="mono">T-9F21A5</td><td>商品主图</td><td class="mono">flux-pro</td><td><span class="pill fail">失败</span></td><td class="mono">已退回</td><td class="mono">6s</td><td class="mono">23:40:31</td></tr>
+            <tr><td class="mono">T-9F21A4</td><td>背景移除</td><td class="mono">rmbg-2</td><td><span class="pill wait">排队中</span></td><td class="mono">4 灵石</td><td class="mono">—</td><td class="mono">23:40:20</td></tr>
+            <tr><td class="mono">T-9F21A3</td><td>图生视频</td><td class="mono">kling-v2</td><td><span class="pill ok">已完成</span></td><td class="mono">18 灵石</td><td class="mono">17s</td><td class="mono">23:39:58</td></tr>
+            <tr><td class="mono">T-9F21A2</td><td>写真模板</td><td class="mono">sd-xl</td><td><span class="pill ok">已完成</span></td><td class="mono">9 灵石</td><td class="mono">11s</td><td class="mono">23:39:41</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 财务中心 -->
+    <section class="page" id="page-finance">
+      <div class="page-head">
+        <div class="title-wrap">
+          <div class="title-mark"></div>
+          <div>
+            <div class="page-title">财务中心</div>
+            <div class="page-sub">财 库 核 算 · 近 7 日</div>
+          </div>
+        </div>
+        <div class="tabs">
+          <div class="tab active">收款</div>
+          <div class="tab">核对</div>
+          <div class="tab">异常</div>
+          <button class="btn ghost">导出账目</button>
+        </div>
+      </div>
+      <div class="metrics">
+        <div class="panel metric"><div class="label"><span class="dot" style="background:var(--gold)"></span>今日收入</div><div class="value gold">¥ 48,260</div><div class="delta">较昨日 <span class="up">▲ 12.4%</span></div><div class="glyph">入</div></div>
+        <div class="panel metric"><div class="label"><span class="dot" style="background:var(--red)"></span>退款支出</div><div class="value red">¥ 1,840</div><div class="delta">9 笔 · 失败自动退</div><div class="glyph">退</div></div>
+        <div class="panel metric"><div class="label"><span class="dot" style="background:var(--jade)"></span>净收入</div><div class="value jade">¥ 46,420</div><div class="delta">毛利率 96.2%</div><div class="glyph">净</div></div>
+        <div class="panel metric"><div class="label"><span class="dot" style="background:var(--blue)"></span>待核对</div><div class="value blue">12</div><div class="delta">跨渠道对账</div><div class="glyph">核</div></div>
+      </div>
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-h"><h3>账目流水</h3><span class="more">全部订单 →</span></div>
+          <table>
+            <thead><tr><th>单号</th><th>渠道</th><th>金额</th><th>状态</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">O-88231</td><td>微信支付</td><td class="mono">¥ 128.00</td><td><span class="pill ok">已入账</span></td></tr>
+              <tr><td class="mono">O-88230</td><td>Stripe</td><td class="mono">¥ 396.00</td><td><span class="pill run">核对中</span></td></tr>
+              <tr><td class="mono">O-88229</td><td>支付宝</td><td class="mono">¥ 68.00</td><td><span class="pill ok">已入账</span></td></tr>
+              <tr><td class="mono">O-88228</td><td>微信支付</td><td class="mono">¥ 58.00</td><td><span class="pill fail">已退款</span></td></tr>
+              <tr><td class="mono">O-88227</td><td>Stripe</td><td class="mono">¥ 210.00</td><td><span class="pill ok">已入账</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="panel">
+          <div class="panel-h"><h3>渠道分布</h3><span class="more">支付设置</span></div>
+          <div class="meter-row"><span class="mk">微信支付</span><div class="bar"><i class="fill-jade" style="width:52%"></i></div><span class="mv">52%</span></div>
+          <div class="meter-row"><span class="mk">支付宝</span><div class="bar"><i class="fill-blue" style="width:28%"></i></div><span class="mv">28%</span></div>
+          <div class="meter-row"><span class="mk">Stripe</span><div class="bar"><i class="fill-gold" style="width:16%"></i></div><span class="mv">16%</span></div>
+          <div class="meter-row"><span class="mk">其他</span><div class="bar"><i class="fill-red" style="width:4%"></i></div><span class="mv">4%</span></div>
+          <div style="margin-top:20px;padding:12px;background:#161d2e;border:1px solid var(--line-gold);border-radius:3px;font-size:11px;color:var(--ink-2);line-height:1.7">
+            <b style="color:var(--gold)">注：</b>仙侠皮肤仅改变视觉呈现；金额单位、状态语义与权限判定与现网一致。财务域按业务语义着色：绿=正常入账、红=退款/异常。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="footnote">货觉AI 运营总坛 · 仙侠风概念稿 · 数据为示意，非真实接口</div>
+  </main>
+</div>
+
+<script>
+  var pages = ['overview', 'tasks', 'finance'];
+  document.querySelectorAll('.nav-item[data-page]').forEach(function (item) {
+    item.addEventListener('click', function () {
+      var target = item.getAttribute('data-page');
+      pages.forEach(function (p) {
+        document.getElementById('page-' + p).classList.toggle('show', p === target);
+      });
+      document.querySelectorAll('.nav-item').forEach(function (n) { n.classList.remove('active'); });
+      item.classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  });
+</script>
+</body>
+</html>

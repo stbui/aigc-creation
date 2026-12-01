@@ -1,5 +1,5 @@
 /**
- * 商品换色 —— 参考站 product-recolor。保持结构光影, 只换主体颜色。
+ * 商品换色 —— 线上实拍 product-recolor。保持结构光影, 只换主体颜色。
  *
  * 2026-10-20 从 capability.registry.ts 抽离为独立文件。
  * 抽离的意义: 能力定义此前散在 registry / gateway-prompt / mock provider /
@@ -31,7 +31,7 @@ export const Recolor: CapabilityPlugin = {
     },
     { key: 'ratio', label: '画面比例', type: 'enum', default: 'original', options: RATIOS_WITH_ORIGINAL },
     { key: 'size', label: '画质（输出边长）', type: 'enum', default: '1k', options: QUALITY_OPTIONS },
-    /** 参考站 createTemplateImageTool 直接提交解析后的 HEX；旧 color/customColor 继续兼容。 */
+    /** 线上实拍 createTemplateImageTool 直接提交解析后的 HEX；旧 color/customColor 继续兼容。 */
     {
       key: 'targetColor',
       label: '目标颜色（HEX）',

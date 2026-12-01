@@ -7,6 +7,14 @@ import { WorkbenchToolGrid } from './WorkbenchToolGrid';
 import { WorkbenchAccountPanel } from './WorkbenchAccountPanel';
 import { WorkbenchRecentPanel } from './WorkbenchRecentPanel';
 import { WorkbenchDashboard } from './WorkbenchDashboard';
+import {
+  WB_BANNER,
+  WB_CONTENT,
+  WB_DATA_LAYOUT,
+  WB_HERO_SUB,
+  WB_HERO_TEXT,
+  WB_HERO_TITLE,
+} from './workbenchClasses';
 
 /**
  * 工作台: 视觉与信息结构对齐线上实拍 (线上实拍/workbench)。
@@ -93,11 +101,11 @@ export function WorkbenchPage({
   );
 
   return (
-    <div className="workbench-content">
-      <section className="wb-workflow-banner" aria-label="工作台引导">
-        <div>
-          <h1>把电商运营，组织成一条工作流</h1>
-          <p>继续你的商品内容创作，查看账号状态、任务进度和创作数据。</p>
+    <div className={WB_CONTENT} data-testid="workbench-content">
+      <section className={WB_BANNER} aria-label="工作台引导">
+        <div className={WB_HERO_TEXT}>
+          <h1 className={WB_HERO_TITLE}>把电商运营，组织成一条工作流</h1>
+          <p className={WB_HERO_SUB}>继续你的商品内容创作，查看账号状态、任务进度和创作数据。</p>
         </div>
       </section>
 
@@ -120,7 +128,7 @@ export function WorkbenchPage({
           wb-dashboard-head   flex space-between center gap12; 首列 span = chip border #E5E7EF radius14 padding 7 12
           wb-chart-title      margin 24 0 12 font13
           wb-trend-chart      width 100% height 210 */}
-      <section className="wb-data-layout" aria-label="账号和作品数据">
+      <section className={WB_DATA_LAYOUT} aria-label="账号和作品数据">
         <WorkbenchAccountPanel
           token={token}
           email={email}

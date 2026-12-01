@@ -42,7 +42,7 @@ describe('AdminStorageController', () => {
       activeBackend: 'local',
       status: vi.fn(async () => [
         { backend: 'local', available: true, configured: true, active: true, config: localView },
-        { backend: 'oss', available: false, configured: false, active: false, config: fakeView },
+        { backend: 's3', available: false, configured: false, active: false, config: fakeView },
       ]),
     };
     const controller = makeController(storage);
@@ -63,17 +63,17 @@ describe('AdminStorageController', () => {
     const controller = makeController(storage);
 
     const res = await controller.saveConfig(
-      'oss',
+      's3',
       { values: { region: 'cn-hangzhou' } },
       { id: 'admin-42', email: 'a@b.c', role: 'admin' },
     );
 
     expect(storage.saveConfig).toHaveBeenCalledWith(
-      'oss',
+      's3',
       { region: 'cn-hangzhou' },
       'admin-42',
     );
-    expect(res.backend).toBe('oss');
+    expect(res.backend).toBe('s3');
     expect(res.config).toEqual(fakeView);
   });
 
@@ -122,24 +122,24 @@ describe('AdminStorageController', () => {
     };
     const controller = makeController(storage);
 
-    const res = await controller.probe('oss', { values: { bucket: 'b' } });
+    const res = await controller.probe('s3', { values: { bucket: 'b' } });
 
-    expect(storage.testDraft).toHaveBeenCalledWith('oss', { bucket: 'b' });
-    expect(res).toMatchObject({ backend: 'oss', ok: true });
+    expect(storage.testDraft).toHaveBeenCalledWith('s3', { bucket: 'b' });
+    expect(res).toMatchObject({ backend: 's3', ok: true });
     expect(storage.get).not.toHaveBeenCalled();
   });
 
   it('probe 不带 values 时探测已保存的 provider', async () => {
     const probe = vi.fn(async () => ({ ok: false, message: '连通失败' }));
     const storage = {
-      get: vi.fn(() => ({ backend: 'oss', probe })),
+      get: vi.fn(() => ({ backend: 's3', probe })),
     };
     const controller = makeController(storage);
 
-    const res = await controller.probe('oss');
+    const res = await controller.probe('s3');
 
-    expect(storage.get).toHaveBeenCalledWith('oss');
+    expect(storage.get).toHaveBeenCalledWith('s3');
     expect(probe).toHaveBeenCalledWith({ verifyWrite: true });
-    expect(res).toMatchObject({ backend: 'oss', ok: false });
+    expect(res).toMatchObject({ backend: 's3', ok: false });
   });
 });

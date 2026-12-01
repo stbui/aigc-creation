@@ -1,6 +1,16 @@
 import { RefreshCw } from 'lucide-react';
 
 import type { WorksTab } from './useWorksFilters';
+import {
+  WS_HEAD,
+  WS_HEADING,
+  WS_HEADING_H1,
+  WS_HEADING_SUB,
+  WS_REFRESH,
+  WS_REFRESH_SPINNER,
+  WS_TAB,
+  WS_TABS,
+} from './worksClasses';
 
 /** 页头：标题 / 说明 + 刷新；页签紧跟在页头下方 */
 export interface WorksHeaderProps {
@@ -26,29 +36,29 @@ export function WorksHeader({
 }: WorksHeaderProps) {
   return (
     <>
-      <header className="my-works-head">
-        <div className="my-works-heading">
-          <h1>我的作品</h1>
-          <p>所有生成产出都汇总在这里，可查看大图、批量下载或再次创作。</p>
+      <header className={WS_HEAD} data-testid="works-head">
+        <div className={WS_HEADING} data-testid="works-heading">
+          <h1 className={WS_HEADING_H1}>我的作品</h1>
+          <p className={WS_HEADING_SUB}>所有生成产出都汇总在这里，可查看大图、批量下载或再次创作。</p>
         </div>
         <button
           type="button"
-          className="my-works-refresh"
+          className={WS_REFRESH}
           disabled={loading || !canRefresh}
           onClick={onRefresh}
         >
-          <RefreshCw size={14} className={loading ? 'my-work-generating-spinner' : undefined} />
+          <RefreshCw size={14} className={loading ? WS_REFRESH_SPINNER : undefined} />
           刷新
         </button>
       </header>
-      <div className="my-works-tabs" role="tablist">
+      <div className={WS_TABS} role="tablist">
         {TABS.map((item) => (
           <button
             key={item.value}
             type="button"
             role="tab"
             aria-selected={tab === item.value}
-            className={tab === item.value ? 'active' : ''}
+            className={WS_TAB}
             onClick={() => onSwitchTab(item.value)}
           >
             {item.label}

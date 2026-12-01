@@ -1,4 +1,3 @@
-import './history-pane.css';
 import { useContext, useRef, useState } from 'react';
 import { ChevronUp, Download, History, ImageOff, RefreshCw } from 'lucide-react';
 import { assetSrc, assetThumbSrc } from '../lib/api';
@@ -7,6 +6,30 @@ import { ImageLightbox } from './ImageLightbox';
 import { ToolTrailingContext } from './ToolShell';
 import { StateError } from './StateViews';
 import { useApp, Sheet, SheetContent, SheetHeader, SheetTitle, Spinner } from '../ui';
+import {
+  HP_FLOAT_TOGGLE,
+  HP_FLOAT_TOGGLE_BASE,
+  HP_HISTORY_CARD,
+  HP_HISTORY_CARD_IMG,
+  HP_HISTORY_CARD_SPAN,
+  HP_HISTORY_COLLAPSE,
+  HP_HISTORY_DOWNLOAD,
+  HP_HISTORY_EMPTY,
+  HP_HISTORY_GRID,
+  HP_HISTORY_HEAD,
+  HP_HISTORY_HEAD_ACTIONS,
+  HP_HISTORY_HEAD_H2,
+  HP_HISTORY_LOADING,
+  HP_HISTORY_MISSING,
+  HP_HISTORY_PANE,
+  HP_HISTORY_SCROLL,
+  HP_META_ACTIONS,
+  HP_META_ACTIONS_BTN,
+  HP_META_ACTION_DISABLED,
+  HP_PREVIEW,
+  HP_PREVIEW_IMG,
+  HP_PREVIEW_WRAP,
+} from './historyPaneClasses';
 
 /**
  * 修图工具的通用历史侧栏。
@@ -76,9 +99,9 @@ export function ToolHistoryGrid({
 
   return (
     <>
-      <div className="redraw-history-scroll">
+      <div className={HP_HISTORY_SCROLL}>
         {loading ? (
-          <div className="redraw-history-loading" aria-live="polite">
+          <div className={HP_HISTORY_LOADING} aria-live="polite">
             <Spinner className="size-4" />
             <span>加载中…</span>
           </div>
@@ -90,9 +113,9 @@ export function ToolHistoryGrid({
             onRetry={onRetry}
           />
         ) : tasks.length === 0 ? (
-          <div className="redraw-history-empty">{emptyText}</div>
+          <div className={HP_HISTORY_EMPTY}>{emptyText}</div>
         ) : (
-          <div className="redraw-history-grid">
+          <div className={HP_HISTORY_GRID}>
             {tasks.map((task) => {
               const fullSrc = assetSrc(task.outputAsset) ?? '';
               // 卡片只显示缩略图; 预览器 / 复用下载仍用完整地址
@@ -105,29 +128,29 @@ export function ToolHistoryGrid({
                   ?.replace('jpeg', 'jpg')
                   .replace(/\+.*$/, '') || 'png';
               return (
-                <article key={task.id} className="redraw-history-card tool-history-card">
-                  <div className="tool-history-preview-wrap">
+                <article key={task.id} className={HP_HISTORY_CARD}>
+                  <div className={HP_PREVIEW_WRAP}>
                     {fullSrc ? (
                       <button
                         type="button"
-                        className="tool-history-preview"
+                        className={HP_PREVIEW}
                         aria-label="预览历史结果"
                         title="查看大图"
                         onClick={() => setPreviewUrl(fullSrc)}
                       >
-                        <img src={src} alt="历史生成结果" loading="lazy" />
+                        <img src={src} alt="历史生成结果" loading="lazy" className={HP_PREVIEW_IMG} />
                       </button>
                     ) : (
-                      <div className="tool-history-missing">
+                      <div className={HP_HISTORY_MISSING}>
                         <ImageOff size={18} />
                       </div>
                     )}
                     {fullSrc && (
-                      <div className="tool-history-meta-actions">
+                      <div className={HP_META_ACTIONS}>
                         {trailing?.reuseTask && (
                           <button
                             type="button"
-                            className={`tool-history-action${busy ? ' is-busy' : ''}`}
+                            className={`${HP_META_ACTIONS_BTN} ${busy ? HP_META_ACTION_DISABLED : ''} ${busy ? 'is-busy' : ''}`}
                             disabled={Boolean(reusingId)}
                             aria-label="使用历史结果继续创作"
                             title="使用此图继续"
@@ -137,7 +160,7 @@ export function ToolHistoryGrid({
                           </button>
                         )}
                         <a
-                          className="tool-history-download"
+                          className={HP_HISTORY_DOWNLOAD}
                           href={fullSrc}
                           download={`history-${task.id.slice(-6)}.${extension}`}
                           target="_blank"
@@ -196,17 +219,17 @@ export function ToolHistoryPane({
   return (
     <>
       {!trailing?.collapsed && (
-        <aside className="redraw-history-pane" aria-label={title}>
-          <div className="redraw-history-head">
-            <h2>
+        <aside className={HP_HISTORY_PANE} aria-label={title}>
+          <div className={HP_HISTORY_HEAD}>
+            <h2 className={HP_HISTORY_HEAD_H2}>
               <History size={15} />
               {title}
             </h2>
-            <div className="tool-history-head-actions">
+            <div className={HP_HISTORY_HEAD_ACTIONS}>
               {trailing && (
                 <button
                   type="button"
-                  className="redraw-history-collapse"
+                  className={HP_HISTORY_COLLAPSE}
                   aria-label="收起历史记录"
                   title="收起历史记录"
                   onClick={trailing.toggle}
@@ -222,7 +245,7 @@ export function ToolHistoryPane({
 
       <button
         type="button"
-        className="tool-history-float-toggle"
+        className={`${HP_FLOAT_TOGGLE_BASE} ${HP_FLOAT_TOGGLE}`}
         aria-label="展开历史记录"
         title="展开历史记录"
         onClick={() => {

@@ -1,4 +1,8 @@
 
+
+
+file:///Users/bright/WorkBuddy/2026-11-14-09-24-11/ijihua-images/
+
 https://fsx.quantv.com/dashboard
 
 https://www.xiaohongshu.com/explore/6a1ff3840000000038022eeb?xsec_token=AB43BejByT5HKVOUZWHeHSeTgFGiSPKJFGBKLPecjRmt8=&xsec_source=pc_search&source=web_explore_feed
@@ -38,8 +42,6 @@ todo：
 支持：android
 tailwind-merge
 
-描述语：见 [`docs/design/standards/copywriting.md`](docs/design/standards/copywriting.md)
-
 
 API 定价目录
 https://www.seeany.com/developer/pricing
@@ -50,41 +52,6 @@ https://www.seeany.com/vip
 
 
 
-
-
-
-
-
-
-
-帮我以下古诗制作成一个视频
-《秋晚的江上》（刘大白）
-归巢的鸟儿，
-尽管是倦了，
-还驮着斜阳回去。
-双翅一翻，
-把斜阳掉在江上；
-头白的芦苇，
-也妆成一瞬的红颜了。
-
-帮我制作古诗视频：
-《花牛歌》（徐志摩）
-花牛在草地里坐，
-压扁了一穗剪秋罗。
-花牛在草地里眠，
-白云霸占了半个天。
-花牛在草地里走，
-小尾巴甩得滴溜溜。
-花牛在草地里做梦，
-太阳偷渡了西山的青峰。
-
-
-
-
-
-
-
-以下是按复核意见修正后的最终版四镜头提示词：
 
 ---
 

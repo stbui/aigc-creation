@@ -41,7 +41,7 @@ import { AppError } from '../common/app.exception';
  *   real    —— 已接入真实模型通道, 界面标「已接入」。
  *              具体走哪条线路以任务快照的 `routeId` / `channelModelId` 为准。
  *   mock    —— (2026-10-22 已移除) 过去表示「本地只画占位图」; 占位实现已全部删除
- *   planned —— 参考站有、本项目暂未实现, 界面标「规划中」且不可提交
+ *   planned —— 线上实拍有、本项目暂未实现, 界面标「规划中」且不可提交
  *
  * modality (2026-10-20) 与 mode **正交**: mode 回答「实现到什么程度」,
  * modality 回答「产出是什么」。当前 16 项能力中 15 项产出图片、1 项产出视频。
@@ -56,7 +56,7 @@ export type {
   ParamType,
 };
 
-/** 能力清单 (顺序即侧栏与工作台展示顺序, 与参考站一致) */
+/** 能力清单 (顺序即侧栏与工作台展示顺序, 与线上实拍一致) */
 export const CAPABILITIES: CapabilityPlugin[] = CAPABILITY_PLUGINS;
 
 const BY_ID = new Map(CAPABILITIES.map((c) => [c.id, c]));
@@ -105,7 +105,7 @@ export const SUBMITTABLE_CAPABILITY_IDS: string[] = CAPABILITIES.filter(
   (c) => c.mode !== 'planned',
 ).map((c) => c.id);
 
-/** 工作台卡片区展示顺序与参考站一致 */
+/** 工作台卡片区展示顺序与线上实拍一致 */
 export const WORKBENCH_CAPABILITIES: CapabilityPlugin[] = CAPABILITIES.filter((c) => c.inWorkbench);
 
 /** 能力默认值, 供前端初始化表单 */
@@ -133,7 +133,7 @@ export function sanitizeParams(id: string, params: Record<string, any> | undefin
     const raw = input[p.key];
     if (raw === undefined || raw === null || raw === '') {
       /*
-       * hidden 参数是页面/接口显式代填的技术字段（参考站别名、遮罩 id、
+       * hidden 参数是页面/接口显式代填的技术字段（线上实拍别名、遮罩 id、
        * 精确定位等），不是用户表单项。未提交时必须保持“未提供”，不能补
        * 默认值 —— 否则新别名的默认值会覆盖旧字段，例如旧调用方只传
        * bgColor 时，下游会误以为用户选了 selectedColor=transparent。

@@ -31,6 +31,8 @@
 @import 'tailwindcss/preflight.css' layer(base);
 @import 'tailwindcss/utilities.css' layer(utilities) source(none);
 @import 'tw-animate-css';
+/* 主题映射与 C 端共用一份，见 styles/tailwind-theme.css */
+@import './tailwind-theme.css';
 
 @source '../admin-ui';
 @source '../pages/admin';

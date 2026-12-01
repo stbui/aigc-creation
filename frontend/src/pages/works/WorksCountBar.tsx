@@ -1,3 +1,5 @@
+import { WS_COUNT_EXTRA, WS_COUNT_ROW, WS_SORT_LABEL } from './worksClasses';
+
 /**
  * 计数行：作品数在左，排序说明在右。
  *
@@ -15,18 +17,18 @@ export interface WorksCountBarProps {
 
 export function WorksCountBar({ worksCount, pendingCount, video }: WorksCountBarProps) {
   return (
-    <div className="my-works-count-row">
+    <div className={WS_COUNT_ROW} data-testid="works-count-row">
       <span>
         {worksCount} {video ? '个视频' : '张作品'}
         {pendingCount > 0 && (
-          <em className="my-works-count-extra">
+          <em className={WS_COUNT_EXTRA}>
             {' · 另有 '}
             {pendingCount}
             {' 个未出图任务'}
           </em>
         )}
       </span>
-      <span className="my-works-sort-label">按创作日期倒序</span>
+      <span className={WS_SORT_LABEL}>按创作日期倒序</span>
     </div>
   );
 }

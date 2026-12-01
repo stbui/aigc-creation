@@ -1,25 +1,25 @@
 /**
- * AI 带货图文 —— 参考站 shoppable-carousel。上传商品图, 选模板 + 卖点文案, 批量出图文套图。
+ * AI 带货图文 —— 线上实拍 shoppable-carousel。上传商品图, 选模板 + 卖点文案, 批量出图文套图。
  *
- * 2026-11-03 新增。参考站实拍见 `docs/design/web/shoppable-carousel-design.md`,
+ * 2026-11-03 新增。线上实拍实拍见 `docs/design/web/shoppable-carousel-design.md`,
  * 模板数据与来源见 `docs/shoppable-carousel-template-sources.md`。
  *
  * ## 与其它能力的差别：一次提交出 N 张「图文」
  *
- * 参考站的产出不是单张图, 而是**一组带文案的图文**（参考站一次 6–10 张）。
+ * 线上实拍的产出不是单张图, 而是**一组带文案的图文**（线上实拍一次 6–10 张）。
  * 本能力的展开方式与 `ProductKitPage` / `DetailImage` 保持同一套做法 ——
  * **不另起一套**: 能力声明 `outputPlan`, 由准入层 (`task-admission.service.ts`)
  * 把一次提交拆成 N 个独立任务, 每张各建一张账单、各扣一份 `creditCost`,
  * 失败/取消按自己的账单退款, 共享同一个 `batchId` 供前端聚合成「一次生成」。
  *
- * ## 张数与模板拍数的关系（严格对齐参考站）
+ * ## 张数与模板拍数的关系（严格对齐线上实拍）
  *
- * 参考站的模板是**固定三拍**（如「开箱静物 → 多场景上身 → 细节收尾」）,
- * 但一次生成 6–10 张 —— 两者并不矛盾: 参考站是**按拍循环**出图。
+ * 线上实拍的模板是**固定三拍**（如「开箱静物 → 多场景上身 → 细节收尾」）,
+ * 但一次生成 6–10 张 —— 两者并不矛盾: 线上实拍是**按拍循环**出图。
  * 本能力照搬该口径: 第 k 张用第 `((k-1) % 3) + 1` 拍, 并在提示词里注明
  * 「本张为该模板第 N 拍」, 让同一模板的多个循环仍能看出层次差异。
  *
- * 参考站的步进器范围是 **6–10**（减号在 6 时禁用, 加号在 10 时禁用）, 本能力同口径。
+ * 线上实拍的步进器范围是 **6–10**（减号在 6 时禁用, 加号在 10 时禁用）, 本能力同口径。
  */
 
 import type { CapabilityPlugin } from '../capability-plugin.type';
@@ -31,7 +31,7 @@ import {
 } from './shoppable-carousel.templates';
 import { QUALITY_OPTIONS, RATIOS, ratioText, sizeText } from './param-options';
 
-/** 一次生成的张数区间（参考站步进器实测: 6–10） */
+/** 一次生成的张数区间（线上实拍步进器实测: 6–10） */
 export const SHOPPABLE_CAROUSEL_MIN_COUNT = 6;
 export const SHOPPABLE_CAROUSEL_MAX_COUNT = 10;
 
@@ -41,11 +41,11 @@ const TEMPLATE_BY_ID = new Map<string, ShoppableCarouselTemplate>(
 );
 
 /**
- * 平台选项（参考站实拍: TikTok / 抖音 / 小红书 / Instagram, 默认 TikTok）。
+ * 平台选项（线上实拍实拍: TikTok / 抖音 / 小红书 / Instagram, 默认 TikTok）。
  *
  * 与 `param-options.ts` 的 `PLATFORMS`（9 项电商投放平台）**不是同一组** ——
- * 参考站带货图文页的「平台」指的是**内容平台**（社媒发布去向）,
- * 不是商品上架的平台。两组不可合并, 否则下拉项会多出参考站没有的选项。
+ * 线上实拍带货图文页的「平台」指的是**内容平台**（社媒发布去向）,
+ * 不是商品上架的平台。两组不可合并, 否则下拉项会多出线上实拍没有的选项。
  */
 const SOCIAL_PLATFORMS = [
   { value: 'tiktok', label: 'TikTok' },
@@ -54,7 +54,7 @@ const SOCIAL_PLATFORMS = [
   { value: 'instagram', label: 'Instagram' },
 ];
 
-/** 目标市场（参考站实拍 8 项, 默认美国） */
+/** 目标市场（线上实拍实拍 8 项, 默认美国） */
 const TARGET_MARKETS = [
   { value: 'us', label: '美国' },
   { value: 'eu', label: '欧洲' },
@@ -66,7 +66,7 @@ const TARGET_MARKETS = [
   { value: 'jp', label: '日本' },
 ];
 
-/** 输出语言（参考站实拍 8 项, 默认英文） */
+/** 输出语言（线上实拍实拍 8 项, 默认英文） */
 const OUTPUT_LANGUAGES = [
   { value: 'en', label: '英文' },
   { value: 'zh', label: '中文' },
@@ -79,10 +79,10 @@ const OUTPUT_LANGUAGES = [
 ];
 
 /**
- * 画面比例（参考站实拍 4 项: 1:1 / 4:5 / 9:16 / 3:4, 默认 3:4）。
+ * 画面比例（线上实拍实拍 4 项: 1:1 / 4:5 / 9:16 / 3:4, 默认 3:4）。
  *
- * 不复用 `param-options.ts` 的 `RATIOS`（8 项）—— 参考站带货图文页只有这 4 档,
- * 且默认是 3:4 竖版（社媒图文惯例）。混用会让下拉多出 4 个参考站没有的档位。
+ * 不复用 `param-options.ts` 的 `RATIOS`（8 项）—— 线上实拍带货图文页只有这 4 档,
+ * 且默认是 3:4 竖版（社媒图文惯例）。混用会让下拉多出 4 个线上实拍没有的档位。
  */
 const CAROUSEL_RATIOS = [
   { value: '1:1', label: '1:1' },
@@ -106,7 +106,7 @@ export function shoppableCarouselTemplate(id: unknown): ShoppableCarouselTemplat
 }
 
 /**
- * 张数 → 收敛到参考站的 6–10。
+ * 张数 → 收敛到线上实拍的 6–10。
  *
  * 服务端也要收敛: 前端步进器是软约束, 直接调接口能传 999 张
  * (每张一份账单), 不收敛就是资损入口。
@@ -120,7 +120,7 @@ export function shoppableCarouselCount(raw: unknown): number {
 /**
  * 第 k 张（1 基）用的拍序号（1–3）。
  *
- * 按拍循环是参考站的口径: 6 张 = 三拍各出 2 遍。
+ * 按拍循环是线上实拍的口径: 6 张 = 三拍各出 2 遍。
  */
 export function shoppableCarouselBeatIndex(index1: number): number {
   return ((index1 - 1) % 3) + 1;
@@ -213,7 +213,7 @@ export const ShoppableCarousel: CapabilityPlugin = {
       parts.push('画面可包含简短卖点文案，文案不超过 12 字，不出现品牌 logo、价格标签与平台水印');
       if (withCaption) {
         /*
-         * 「社媒帖子发布文案」(参考站附加功能, 默认开)。
+         * 「社媒帖子发布文案」(线上实拍附加功能, 默认开)。
          *
          * 本能力是**单张图片**产出 (modality=image), 不能返回独立的一段文字,
          * 故把发布文案落进画面: 由模型在版式里留出一条可直接复制发布的短文案。
@@ -259,7 +259,7 @@ export const ShoppableCarousel: CapabilityPlugin = {
   modality: 'image',
   model: { capability: 'image', operation: 'text_to_image', intent: generateImageIntent },
   inputs: 1,
-  /** 参考站实拍「同一产品，最多 5 张」—— 服务端同样拒绝超额提交 */
+  /** 线上实拍实拍「同一产品，最多 5 张」—— 服务端同样拒绝超额提交 */
   maxInputs: 5,
   inWorkbench: true,
 };

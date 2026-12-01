@@ -1,5 +1,6 @@
 import { PRIORITY_LABELS, PRIORITY_VALUES, TYPE_OPTIONS, type TicketFormState } from './constants';
 import type { TicketPriority, TicketType } from '../../types/api';
+import { STATE_SPINNER_SMALL_ALL } from '../../components/stateViewsClasses';
 import {
   Button,
   CharacterCountTextarea,
@@ -117,7 +118,7 @@ export function TicketComposeForm({
       <div className="col-span-full flex items-center justify-end gap-2 max-[900px]:col-auto max-[900px]:flex-wrap max-[900px]:[&_[data-slot=button]]:flex-[1_1_auto]">
         <Button onClick={onCancel}>取消</Button>
         <Button disabled={submitting} variant="default" onClick={onSubmit}>
-          {submitting && <span className="state-spinner is-small" aria-hidden />}
+          {submitting && <span className={STATE_SPINNER_SMALL_ALL} aria-hidden />}
           提交工单
         </Button>
       </div>

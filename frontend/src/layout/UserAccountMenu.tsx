@@ -1,4 +1,3 @@
-import './UserAccountMenu.css';
 import { useState, type ReactNode } from 'react';
 import {
   ArrowUpRight,
@@ -19,6 +18,31 @@ import { useAdmin } from '../context/AdminContext';
 import { useAuth } from '../context/AuthContext';
 import { useCredits } from '../context/CreditsContext';
 import { useAccountMembership } from './hooks';
+import { AH_HEADER_ACTION } from './appHeaderClasses';
+import {
+  UA_BALANCE,
+  UA_CHEVRON,
+  UA_DROPDOWN,
+  UA_EMAIL,
+  UA_IDENTITY,
+  UA_LINK_COPY,
+  UA_LINK_ICON,
+  UA_MENU_AVATAR,
+  UA_MENU_HEAD,
+  UA_PACKAGE,
+  UA_PACKAGE_ACTION,
+  UA_PACKAGE_COPY,
+  UA_PACKAGE_ICON,
+  UA_PACKAGE_MAIN,
+  UA_PACKAGE_META,
+  UA_PACKAGE_NOTE,
+  UA_PLAN_STATE,
+  UA_PLAN_STATE_ACTIVE,
+  UA_TRIGGER,
+  UA_TRIGGER_AVATAR,
+  UA_TRIGGER_OPEN,
+  UA_USER_COPY,
+} from './userAccountMenuClasses';
 import { formatLongDate, formatNumber } from '../lib/format';
 import {
   Avatar,
@@ -38,7 +62,7 @@ function formatExpiry(iso: string | null | undefined): string {
 
 function menuLabel(title: string, hint: string): ReactNode {
   return (
-    <span className="app-user-menu-link-copy">
+    <span className={UA_LINK_COPY}>
       <strong>{title}</strong>
       <small>{hint}</small>
     </span>
@@ -46,7 +70,7 @@ function menuLabel(title: string, hint: string): ReactNode {
 }
 
 function linkIcon(children: ReactNode): ReactNode {
-  return <span className="app-user-menu-link-icon">{children}</span>;
+  return <span className={UA_LINK_ICON}>{children}</span>;
 }
 
 export function UserAccountMenu() {
@@ -107,57 +131,58 @@ export function UserAccountMenu() {
     >
       <DropdownMenuTrigger asChild>
         <button
-          className={`app-header-action app-user${open ? ' is-open' : ''}`}
+          className={`${AH_HEADER_ACTION} group ${UA_TRIGGER}${open ? ` ${UA_TRIGGER_OPEN}` : ''}`}
           type="button"
+          data-testid="account-menu-trigger"
           aria-label="打开账户菜单"
           aria-haspopup="menu"
           aria-expanded={open}
         >
-          <Avatar className="app-user-avatar size-7">
-            <AvatarFallback className="app-user-avatar">
+          <Avatar className={`${UA_TRIGGER_AVATAR} size-7`}>
+            <AvatarFallback className={UA_TRIGGER_AVATAR}>
               {(email ?? 'U').charAt(0).toUpperCase()}
             </AvatarFallback>
           </Avatar>
-          <span className="app-user-email" title={email ?? ''}>
+          <span className={UA_EMAIL} title={email ?? ''}>
             {email}
           </span>
-          <ChevronDown size={14} className="app-user-chevron" aria-hidden="true" />
+          <ChevronDown size={14} className={UA_CHEVRON} aria-hidden="true" />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="app-user-dropdown">
+      <DropdownMenuContent align="end" className={UA_DROPDOWN} data-testid="account-menu-dropdown">
         <DropdownMenuGroup>
-          <div className="app-user-menu-head">
-            <div className="app-user-menu-identity">
-              <Avatar className="app-user-menu-avatar size-[42px]">
-                <AvatarFallback className="app-user-menu-avatar">
+          <div className={UA_MENU_HEAD}>
+            <div className={UA_IDENTITY}>
+              <Avatar className={`${UA_MENU_AVATAR} size-[42px]`}>
+                <AvatarFallback className={UA_MENU_AVATAR}>
                   {(email ?? 'U').charAt(0).toUpperCase()}
                 </AvatarFallback>
               </Avatar>
-              <div className="app-user-menu-user-copy">
+              <div className={UA_USER_COPY}>
                 <strong>你好，{accountName}</strong>
                 <span title={email ?? ''}>{email}</span>
               </div>
-              <div className="app-user-menu-balance">
+              <div className={UA_BALANCE}>
                 <span>积分余额</span>
                 <strong>{formatNumber(balance?.balance)}</strong>
               </div>
             </div>
 
-            <div className="app-user-menu-package">
-              <div className="app-user-menu-package-main">
-                <span className="app-user-menu-package-icon">
+            <div className={UA_PACKAGE}>
+              <div className={UA_PACKAGE_MAIN}>
+                <span className={UA_PACKAGE_ICON}>
                   <Gem size={17} aria-hidden="true" />
                 </span>
-                <div className="app-user-menu-package-copy">
+                <div className={UA_PACKAGE_COPY}>
                   <span>当前套餐</span>
                   <strong>{planName}</strong>
                 </div>
-                <span className={`app-user-menu-plan-state${isMember ? ' is-active' : ''}`}>
+                <span className={`${UA_PLAN_STATE}${isMember ? ` ${UA_PLAN_STATE_ACTIVE}` : ''}`}>
                   {planState}
                 </span>
               </div>
 
-              <div className="app-user-menu-package-meta">
+              <div className={UA_PACKAGE_META}>
                 <span>
                   <CalendarDays size={14} aria-hidden="true" />
                   到期日期
@@ -171,10 +196,10 @@ export function UserAccountMenu() {
               </div>
 
               {isMember && membership?.cancelAtPeriodEnd && (
-                <p className="app-user-menu-package-note">已取消自动续费，当前权益可使用至到期日</p>
+                <p className={UA_PACKAGE_NOTE}>已取消自动续费，当前权益可使用至到期日</p>
               )}
 
-              <Link className="app-user-menu-package-action" to="/packages">
+              <Link className={UA_PACKAGE_ACTION} to="/packages">
                 {isMember ? '续费或升级套餐' : '选购套餐'}
                 <ArrowUpRight size={14} aria-hidden="true" />
               </Link>

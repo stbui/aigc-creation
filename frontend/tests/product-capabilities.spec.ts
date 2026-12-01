@@ -304,8 +304,10 @@ test.describe('能力可见性与运行态', () => {
     expect(posted.inputAssetIds).toEqual(['asset-1']);
     expect(posted.params.prompt).toBe('清晨窗边的木质桌面');
 
-    const result = page.locator('.fc-result-item.is-loaded').first();
-    await expect(result.locator('.fc-result-item-prompt')).toBeVisible({
+    const result = page
+      .locator('[data-testid="fc-result-item"][data-state="loaded"]')
+      .first();
+    await expect(result.locator('[data-testid="fc-result-item-prompt"]')).toBeVisible({
       timeout: 15000,
     });
 
@@ -330,8 +332,8 @@ test.describe('能力可见性与运行态', () => {
     await page.keyboard.press('Escape');
     await expect(viewer).toBeHidden();
     await page.setViewportSize({ width: 390, height: 844 });
-    const mobileBadge = result.locator('.fc-result-item-prompt');
-    await expect(mobileBadge.locator('.fc-result-item-prompt-text')).toBeHidden();
+    const mobileBadge = result.locator('[data-testid="fc-result-item-prompt"]');
+    await expect(mobileBadge.locator('[data-testid="fc-result-item-prompt-text"]')).toBeHidden();
     const [thumbBox, badgeBox] = await Promise.all([
       result.boundingBox(),
       mobileBadge.boundingBox(),
@@ -482,15 +484,15 @@ test.describe('局部重绘画布', () => {
         return {
           documentHeight: document.documentElement.scrollHeight,
           viewportHeight: window.innerHeight,
-          intro: box('.redraw-intro'),
-          demo: box('.redraw-intro-video'),
+          intro: box('[data-testid=redraw-intro]'),
+          demo: box('[data-testid=redraw-intro-video]'),
           upload: box('.pk-dropzone'),
         };
       });
 
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`${UI}/local-redraw`);
-    await expect(page.locator('.redraw-intro-video')).toBeVisible();
+    await expect(page.getByTestId('redraw-intro-video')).toBeVisible();
     const desktop = await boxes();
     expect(desktop.intro).toEqual({ width: 634, height: 608 });
     expect(desktop.demo).toEqual({ width: 480, height: 480 });
@@ -498,7 +500,7 @@ test.describe('局部重绘画布', () => {
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.reload();
-    await expect(page.locator('.redraw-intro-video')).toBeVisible();
+    await expect(page.getByTestId('redraw-intro-video')).toBeVisible();
     await expect(page.locator('.pk-mobile-upload-link')).toBeHidden();
     const mobile = await boxes();
     expect(mobile.documentHeight).toBe(mobile.viewportHeight);
@@ -632,18 +634,18 @@ test.describe('局部重绘画布', () => {
       buffer: REDRAW_PNG,
     });
 
-    const canvas = page.locator('.redraw-mask-overlay');
+    const canvas = page.getByTestId('redraw-mask-overlay');
     await expect(canvas).toBeVisible();
     await page.waitForFunction(() => {
       /*
        * 遮罩画布由 SDK 在内部持有（不进 DOM），尺寸锚点改看原图：
        * 图片按原始像素加载完成后才能开始坐标换算。
        */
-      const img = document.querySelector('.redraw-image-frame img') as HTMLImageElement | null;
+      const img = document.querySelector('[data-testid=redraw-image-frame] img') as HTMLImageElement | null;
       return Boolean(img && img.complete && img.naturalWidth === 240 && img.naturalHeight === 160);
     });
 
-    await page.locator('.redraw-tool-btn', { hasText: '框选' }).click();
+    await page.getByTestId('redraw-toolbar').getByRole('button', { name: '框选' }).click();
     const canvasBox = await canvas.boundingBox();
     expect(canvasBox).not.toBeNull();
     await page.mouse.move(
@@ -658,10 +660,10 @@ test.describe('局部重绘画布', () => {
     );
     await page.mouse.up();
     await expect(page.locator('.resize-handle')).toHaveCount(8);
-    await page.locator('.redraw-footer-btn', { hasText: '清空' }).click();
+    await page.getByTestId('redraw-canvas-footer').getByRole('button', { name: '清空' }).click();
     await expect(page.locator('.resize-handle')).toHaveCount(0);
 
-    await page.locator('.redraw-tool-btn', { hasText: '涂抹' }).click();
+    await page.getByTestId('redraw-toolbar').getByRole('button', { name: '涂抹' }).click();
 
     const draw = async (y: number) => {
       const box = await canvas.boundingBox();
@@ -674,17 +676,17 @@ test.describe('局部重绘画布', () => {
 
     for (const y of [0.25, 0.4, 0.55, 0.7]) await draw(y);
     // 第 4 笔必须被拒绝，否则遮罩里会出现一条没有描述的区域。
-    await expect(page.locator('.redraw-prompt')).toHaveCount(3);
+    await expect(page.getByTestId('redraw-prompt')).toHaveCount(3);
 
     const submit = page.locator('button.pk-primary-btn').first();
-    const promptFields = page.locator('.redraw-prompt textarea');
+    const promptFields = page.getByTestId('redraw-prompt').locator('textarea');
     await promptFields.nth(0).fill('把这里改成哑光材质');
     await expect(submit).toBeDisabled();
     await promptFields.nth(1).fill('把这里改成金属材质');
     await promptFields.nth(2).fill('把这里改成磨砂玻璃');
     await expect(submit).toBeEnabled();
 
-    await page.locator('.redraw-prompt-tools input[type=file]').first().setInputFiles({
+    await page.getByTestId('redraw-prompt-tools').locator('input[type=file]').first().setInputFiles({
       name: 'reference.png',
       mimeType: 'image/png',
       buffer: REDRAW_PNG,
@@ -831,15 +833,15 @@ test.describe('局部重绘画布', () => {
       mimeType: 'image/png',
       buffer: REDRAW_PNG,
     });
-    const canvas = page.locator('.redraw-mask-overlay');
+    const canvas = page.getByTestId('redraw-mask-overlay');
     await expect(canvas).toBeVisible();
     await page.waitForFunction(() => {
       /* 遮罩画布由 SDK 在内部持有，尺寸锚点看原图是否按原始像素加载完成。 */
-      const img = document.querySelector('.redraw-image-frame img') as HTMLImageElement | null;
+      const img = document.querySelector('[data-testid=redraw-image-frame] img') as HTMLImageElement | null;
       return Boolean(img && img.complete && img.naturalWidth === 240 && img.naturalHeight === 160);
     });
 
-    await page.locator('.redraw-tool-btn', { hasText: '涂抹' }).click();
+    await page.getByTestId('redraw-toolbar').getByRole('button', { name: '涂抹' }).click();
     const box = await canvas.boundingBox();
     expect(box).not.toBeNull();
     await page.mouse.move(box!.x + box!.width * 0.2, box!.y + box!.height * 0.4);

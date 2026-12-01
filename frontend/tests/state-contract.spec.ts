@@ -134,7 +134,7 @@ test.describe('状态契约 · 加载失败必须呈现失败态', () => {
     await expect(err.locator('button.state-btn.is-primary')).toContainText('重试');
 
     // 核心回归点: 不得出现「还没有作品」这类谎报空态
-    await expect(page.locator('.my-works-empty'), '失败态不得渲染空态文案').toHaveCount(0);
+    await expect(page.getByTestId('works-empty'), '失败态不得渲染空态文案').toHaveCount(0);
     await expect(page.getByText('还没有作品')).toHaveCount(0);
   });
 
@@ -175,7 +175,7 @@ test.describe('状态契约 · 加载失败必须呈现失败态', () => {
     });
     await gotoAsAuthed(page, '/local-redraw', token, email);
 
-    const pane = page.locator('.redraw-history-pane');
+    const pane = page.getByTestId('redraw-history-pane');
     await expect(pane.locator('.state-error')).toBeVisible({ timeout: 10000 });
     await expect(pane.getByText('暂无局部重绘记录')).toHaveCount(0);
     await pane.locator('button.state-btn.is-primary').click();
@@ -199,7 +199,7 @@ test.describe('状态契约 · 加载中必须有指示', () => {
       timeout: 8000,
     });
     // 不得出现旧的转圈容器
-    await expect(page.locator('.my-works-loading')).toHaveCount(0);
+    await expect(page.getByTestId('works-loading')).toHaveCount(0);
   });
 });
 

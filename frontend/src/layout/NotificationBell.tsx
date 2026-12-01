@@ -1,4 +1,3 @@
-import './NotificationBell.css';
 import { useState } from 'react';
 import { Badge, Button, Popover, PopoverContent, PopoverTrigger, Spinner } from '../ui';
 import { Bell, CheckCheck } from 'lucide-react';
@@ -7,6 +6,19 @@ import { formatRelativeTime } from '../lib/format';
 import { safeInternalPath } from '../lib/safePath';
 import type { NotificationItem } from '../types/api';
 import { useNotificationInbox } from './hooks';
+import { AH_HEADER_ACTION } from './appHeaderClasses';
+import {
+  NB_BODY,
+  NB_DOT,
+  NB_EMPTY,
+  NB_HEAD,
+  NB_ITEM,
+  NB_PANEL,
+  NB_TEXT,
+  NB_TIME,
+  NB_TITLE,
+  NB_TRIGGER,
+} from './notificationBellClasses';
 
 /**
  * 顶导消息铃铛。
@@ -32,32 +44,36 @@ export function NotificationBell() {
   };
 
   const content = (
-    <div className="app-notif-panel">
-      <div className="app-notif-head">
+    <div className={NB_PANEL}>
+      <div className={NB_HEAD}>
         <span>消息通知</span>
         <Button variant="link" size="sm" disabled={unread === 0} onClick={markAllRead} >
           {<CheckCheck size={13} />}
           全部已读
         </Button>
       </div>
-      <div className="app-notif-body">
+      <div className={NB_BODY}>
         {loading ? (
-          <div className="app-notif-empty">
+          <div className={NB_EMPTY}>
             <Spinner className="size-4" />
           </div>
         ) : items.length === 0 ? (
-          <p className="app-notif-empty">暂无消息</p>
+          <p className={NB_EMPTY}>暂无消息</p>
         ) : (
           items.map((n) => (
             <button
               key={n.id}
               type="button"
-              className={`app-notif-item${n.readAt ? '' : ' is-unread'}`}
+              className={NB_ITEM}
+              data-testid="notification-item"
               onClick={() => void openItem(n)}
             >
-              <span className="app-notif-title">{n.title}</span>
-              {n.body && <span className="app-notif-text">{n.body}</span>}
-              <span className="app-notif-time">{formatRelativeTime(n.createdAt)}</span>
+              <span className={NB_TITLE}>
+                {!n.readAt && <i className={NB_DOT} aria-hidden />}
+                {n.title}
+              </span>
+              {n.body && <span className={NB_TEXT}>{n.body}</span>}
+              <span className={NB_TIME}>{formatRelativeTime(n.createdAt)}</span>
             </button>
           ))
         )}
@@ -76,7 +92,7 @@ export function NotificationBell() {
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="app-header-action app-notif-trigger"
+          className={`${AH_HEADER_ACTION} ${NB_TRIGGER}`}
           aria-label={unread ? `消息通知，${unread} 条未读` : '消息通知'}
         >
           <span className="relative inline-flex">
@@ -85,7 +101,7 @@ export function NotificationBell() {
               <Badge
                 variant="destructive"
                 aria-hidden
-                className="absolute -top-1.5 -right-2 h-4 min-w-4 justify-center rounded-full px-1 text-xs leading-4 shadow-[0_0_0_2px_var(--color-card)]"
+                className="absolute -top-1.5 -right-2 h-4 min-w-4 justify-center rounded-full px-1 text-xs leading-4 shadow-[0_0_0_2px_var(--card-bg)]"
               >
                 {unread > 99 ? '99+' : unread}
               </Badge>
@@ -93,7 +109,7 @@ export function NotificationBell() {
           </span>
         </button>
       </PopoverTrigger>
-      <PopoverContent align="end" sideOffset={8} className="app-notif-popover w-auto p-0">
+      <PopoverContent align="end" sideOffset={8} className="w-auto p-0">
         {content}
       </PopoverContent>
     </Popover>

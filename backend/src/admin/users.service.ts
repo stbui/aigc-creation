@@ -6,7 +6,6 @@ import { AccountLifecycleService } from "../account/account-lifecycle.service";
 import { lockAndAssertActiveAdminMutable } from "../account/last-admin.guard";
 import { AppError } from "../common/app.exception";
 import { runBatch } from "../common/batch";
-import { CSV_EXPORT_MAX_ROWS, toCsv } from "../common/csv";
 import { SignedUrlService } from "../common/signed-url.service";
 import { StorageService } from "../storage/storage.service";
 import type { StorageBackend } from "../storage/storage.contract";
@@ -173,68 +172,6 @@ export class AdminUsersService {
       total,
       page,
     );
-  }
-
-  /**
-   * 导出用户 (CSV)。
-   *
-   * 与列表共用同一个 where 构造器：导出通常就是为了核对列表上看到的数字，
-   * 两处各写一份筛选条件，迟早会变成「筛出来 32 个、导出 400 个」。
-   *
-   * 不导出密码哈希、tokenVersion 这类内部字段 —— 导出文件会被转存、
-   * 用邮件发走，只放运营真正需要的列。
-   */
-  async exportCsv(query: UserListQueryInput): Promise<{
-    csv: string;
-    total: number;
-    limit: number;
-    truncated: boolean;
-  }> {
-    const page = buildPage(query, [...SORTABLE], "createdAt:desc");
-    const where = this.listWhere(query);
-    const [rows, total] = await Promise.all([
-      this.prisma.user.findMany({
-        where,
-        // 导出必须跟随屏幕上的排序；固定 createdAt 会与列表口径对不上。
-        orderBy: page.orderBy,
-        take: CSV_EXPORT_MAX_ROWS,
-        select: {
-          id: true,
-          email: true,
-          name: true,
-          role: true,
-          status: true,
-          createdAt: true,
-          lastLoginAt: true,
-        },
-      }),
-      this.prisma.user.count({ where }),
-    ]);
-    const counts = await this.usageCounts(rows.map((user) => user.id));
-    const csv = toCsv(
-      [
-        { label: "用户 ID", value: (u) => u.id },
-        { label: "邮箱", value: (u) => u.email },
-        { label: "昵称", value: (u) => u.name },
-        { label: "角色", value: (u) => ROLE_LABELS[u.role] ?? u.role },
-        {
-          label: "状态",
-          value: (u) => USER_STATUS_LABELS[u.status] ?? u.status,
-        },
-        { label: "项目数", value: (u) => counts.get(u.id)?.projects ?? 0 },
-        { label: "任务数", value: (u) => counts.get(u.id)?.tasks ?? 0 },
-        { label: "素材数", value: (u) => counts.get(u.id)?.assets ?? 0 },
-        { label: "注册时间", value: (u) => u.createdAt },
-        { label: "最后登录", value: (u) => u.lastLoginAt ?? "" },
-      ],
-      rows,
-    );
-    return {
-      csv,
-      total,
-      limit: CSV_EXPORT_MAX_ROWS,
-      truncated: total > CSV_EXPORT_MAX_ROWS,
-    };
   }
 
   /**

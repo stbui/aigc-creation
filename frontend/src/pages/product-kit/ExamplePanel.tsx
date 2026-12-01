@@ -55,13 +55,14 @@ function ExamplePanelImpl() {
       </ToolExampleCard>
 
       <ToolExampleCard step={2} title="整套商品主图示例" tag="批量套图">
-        <div className="pd-demo-slices pd-demo-slices--suite">
+        <div className="grid grid-cols-[repeat(4,minmax(0,1fr))] gap-[var(--space-8)] max-[640px]:grid-cols-[repeat(3,minmax(0,1fr))]">
           {SUITE_IMAGES.map((image) => (
             <img
               key={image.file}
               src={`${FEATURES}/${image.file}`}
               alt={`示例产出：${image.alt}`}
               loading="lazy"
+              className="block aspect-square w-full rounded-[var(--radius-control)] bg-[var(--surface)] object-cover"
             />
           ))}
         </div>

@@ -1,6 +1,7 @@
 import { ShieldCheck } from 'lucide-react';
 import { Button, FormControl, FormField, FormItem, FormLabel, FormMessage, IconInput } from '../ui';
 import type { SmsPurpose } from '../types/api';
+import { STATE_SPINNER_SMALL_ALL } from '../components/stateViewsClasses';
 
 /**
  * 短信验证码输入框 + 获取按钮。
@@ -43,7 +44,7 @@ export function SmsCodeField({
               onClick={() => onSend(purpose)}
               disabled={countdown > 0 || sending}
             >
-              <span className="state-spinner is-small" aria-hidden />
+              <span className={STATE_SPINNER_SMALL_ALL} aria-hidden />
               {countdown > 0 ? `${countdown}s` : '获取验证码'}
             </Button>
           </div>
@@ -95,7 +96,7 @@ export function EmailCodeField({
               onClick={onSend}
               disabled={countdown > 0 || disabled || sending}
             >
-              <span className="state-spinner is-small" aria-hidden />
+              <span className={STATE_SPINNER_SMALL_ALL} aria-hidden />
               {countdown > 0 ? `${countdown}s` : '获取验证码'}
             </Button>
           </div>

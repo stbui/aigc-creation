@@ -1,4 +1,3 @@
-import './MobileUploadModal.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshCw, X } from 'lucide-react';
 import QRCode from 'qrcode';
@@ -15,6 +14,19 @@ import {
   DialogTitle,
   Spinner,
 } from '../ui';
+import {
+  MUM_CLOSE,
+  MUM_DESC,
+  MUM_EXPIRY,
+  MUM_MODAL,
+  MUM_QR_BOX,
+  MUM_QR_STATE,
+  MUM_QR_STATE_ERROR,
+  MUM_REFRESH,
+  MUM_ROOT,
+  MUM_TITLE,
+  MUM_WAITING,
+} from './mobileUploadModalClasses';
 
 /**
  * 手机上传二维码弹窗
@@ -186,48 +198,49 @@ export function MobileUploadModal({ open, projectId, onReceived, onCancel }: Mob
     <Dialog open={open} onOpenChange={(next) => !next && close()}>
       {/* 宽度写成 min() 而不是 440: 窄屏下容器要按 `100vw - 40px` 收窄。 */}
       <DialogContent
-        className="mum-modal gap-0 p-0 sm:max-w-[min(440px,calc(100vw-40px))]"
+        className={MUM_MODAL}
+        data-testid="mobile-upload-modal"
         showCloseButton={false}
       >
         <DialogTitle className="sr-only">手机上传</DialogTitle>
         <DialogDescription className="sr-only">
           使用手机扫描二维码，选择或拍摄图片上传到电脑
         </DialogDescription>
-        <div className="mum">
-          <Button variant="ghost" className="mum-close" aria-label="取消手机上传" onClick={close}>
+        <div className={MUM_ROOT} data-testid="mobile-upload-body">
+          <Button variant="ghost" className={MUM_CLOSE} aria-label="取消手机上传" onClick={close}>
             <X size={16} />
           </Button>
 
-          <h2 className="mum-title">手机上传</h2>
-          <p className="mum-desc">使用手机扫描二维码，选择或拍摄图片上传到电脑</p>
+          <h2 className={MUM_TITLE}>手机上传</h2>
+          <p className={MUM_DESC}>使用手机扫描二维码，选择或拍摄图片上传到电脑</p>
 
           {loading && !qrDataUrl ? (
-            <div className="mum-qr-box">
-              <div className="mum-qr-state">
+            <div className={MUM_QR_BOX}>
+              <div className={MUM_QR_STATE}>
                 <Spinner className="size-4" />
                 <span>正在生成二维码…</span>
               </div>
             </div>
           ) : expired ? (
             <>
-              <div className="mum-qr-box">
-                <div className="mum-qr-state is-error">二维码已失效，请重新生成二维码</div>
+              <div className={MUM_QR_BOX}>
+                <div className={`${MUM_QR_STATE} ${MUM_QR_STATE_ERROR}`}>二维码已失效，请重新生成二维码</div>
               </div>
-              <Button variant="ghost" className="mum-refresh" onClick={() => void start()}>
+              <Button variant="ghost" className={MUM_REFRESH} onClick={() => void start()}>
                 <RefreshCw size={13} className="size-[13px]" />
                 刷新二维码
               </Button>
             </>
           ) : (
             <>
-              <div className="mum-qr-box">
+              <div className={MUM_QR_BOX}>
                 {qrDataUrl && <img src={qrDataUrl} alt="手机上传二维码" />}
               </div>
-              <div className="mum-waiting">
+              <div className={MUM_WAITING}>
                 <Spinner className="size-4" />
                 <span>手机扫码上传 · 等待扫码完成</span>
               </div>
-              {remainSec > 0 && <small className="mum-expiry">{remainSec} 秒后失效</small>}
+              {remainSec > 0 && <small className={MUM_EXPIRY}>{remainSec} 秒后失效</small>}
             </>
           )}
         </div>

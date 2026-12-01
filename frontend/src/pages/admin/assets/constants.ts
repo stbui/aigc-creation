@@ -11,7 +11,7 @@ export type AssetRow = AdminAssetListResult['items'][number];
 
 export const BACKEND_LABEL: Record<string, string> = {
   local: '本地',
-  oss: '阿里云 OSS',
+  s3: 'S3 对象存储',
   minio: 'MinIO',
 };
 

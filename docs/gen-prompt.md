@@ -290,7 +290,7 @@ worker 每轮从 `queued` 中按创建时间先进先出领取，领取前同时
 
 - **渠道并发上限按渠道计**：同一模型分组挂在多条渠道时，总容量是各渠道 `concurrencyLimit` 之和，不是整个模型分组的统一上限。
 - **用户/渠道计数走数据库**：单实例部署下准确；多实例部署时各进程执行位独立，同一用户的 `running` 计数仍共享数据库，但瞬时判定可能略超上限。
-- **免费档并发为 `0`（不限）**：与 `packages-design.md` 中参考站的「免费 2 个并发」口径不一致；收紧会改变全体未订阅用户的行为，需先定产品口径。
+- **免费档并发为 `0`（不限）**：与 `packages-design.md` 中线上实拍的「免费 2 个并发」口径不一致；收紧会改变全体未订阅用户的行为，需先定产品口径。
 - **执行侧没有用户级公平**：全局先进先出，一个用户的大量排队任务可能排在其它用户之后（但不会超过其自身并发上限）。
 
 ## 5. 提示词可见性与效果评估
@@ -309,15 +309,15 @@ worker 每轮从 `queued` 中按创建时间先进先出领取，领取前同时
 | --- | --- |
 | 主图 / 详情图的类型与模块、画面要求、文字规则、拆分规则、默认积分价 | `backend/src/capabilities/definitions/main_image.ts` / `detail_image.ts` |
 | 旋转角度的观察视角、缩放语义、商品一致性硬约束与零变更分支 | `backend/src/capabilities/definitions/rotate.ts`（回归见 `rotate.spec.ts`） |
-| 旋转角度的模式 / 角度 → 参考站字段换算 | `frontend/src/pages/rotate-angle/utils.ts` |
+| 旋转角度的模式 / 角度 → 线上实拍字段换算 | `frontend/src/pages/rotate-angle/utils.ts` |
 | 商品换色的换色范围、光影过渡、文字 / 品牌硬约束与画幅例外 | `backend/src/capabilities/definitions/recolor.ts`（回归见 `recolor.spec.ts`） |
 | 商品换色的颜色归一化与任务参数拼装 | `frontend/src/pages/product-recolor/utils.ts` |
 | 去水印的清除范围、区域边界、商品一致性与文字 / 品牌护栏 | `backend/src/capabilities/definitions/remove_watermark.ts`（回归见 `remove_watermark.spec.ts`） |
 | 去水印的遮罩准备与任务参数拼装 | `frontend/src/pages/watermark-remove/page.tsx` |
-| 智能扩图的补全口径、商品一致性 / 文字品牌硬约束与参考站字段白名单 | `backend/src/capabilities/definitions/expand.ts`（回归见 `expand.spec.ts`） |
+| 智能扩图的补全口径、商品一致性 / 文字品牌硬约束与线上实拍字段白名单 | `backend/src/capabilities/definitions/expand.ts`（回归见 `expand.spec.ts`） |
 | 智能扩图的 placement 几何与任务参数拼装 | `frontend/src/lib/expandGeometry.ts` / `frontend/src/pages/image-expand/utils.ts` |
 | 产品精修的模式目标、模式化一致性边界、补充要求区块与文字 / 品牌护栏 | `backend/src/capabilities/definitions/enhance.ts`（回归见 `enhance.spec.ts`） |
-| 产品精修的模式 → 参考站模板码、补充要求与比例参数拼装 | `frontend/src/pages/product-retouch/utils.ts` / `constants.ts` |
+| 产品精修的模式 → 线上实拍模板码、补充要求与比例参数拼装 | `frontend/src/pages/product-retouch/utils.ts` / `constants.ts` |
 | 一键抠图的透明主体输出、边缘 / 文字品牌硬约束，以及背景色仅由前端合成的边界 | `backend/src/capabilities/definitions/matting.ts`（回归见 `matting.spec.ts`） |
 | 一键抠图的背景色 / 不透明度本地合成与结果导出 | `frontend/src/components/MattingResultEditor.tsx`（色板见 `frontend/src/lib/colorPalette.ts`） |
 | 平台 / 语言 / 比例 / 画质选项与公用文案 | `backend/src/capabilities/definitions/param-options.ts` |
@@ -333,17 +333,17 @@ worker 每轮从 `queued` 中按创建时间先进先出领取，领取前同时
 - **「描述只作画面理解」不可自动验证**：模型是否确实没有把描述渲染成文字，只能人工抽查。
 - **同能力同价**：主图四类、详情各模块共用单价；按版式差异定价需要新增定价维度。
 - **张数上限两处维护**：页面单类上限与服务端总量上限、页面模块上限与服务端截断值分别声明，改动必须同步。
-- **旋转角度的正负朝向未与参考站实拍对齐**：`utils.ts` 按参考站相机坐标系把主体模式的方位角取反，提示词只声明正负代表观察方向相反、不代表镜像；左右 / 俯仰的具体朝向仍需实拍确认后才能写进画面要求。
-- **商品换色默认目标色为白色**：色板首项 `#FFFFFF` 对齐参考站实拍，服务端拿不到输入图主色，无法判定「换成与当前相同的颜色」；白底图 / 白色商品直接提交仍会重绘并扣 5 积分，需产品决定是前端提示还是引入主色识别，本轮未改。
+- **旋转角度的正负朝向未与线上实拍实拍对齐**：`utils.ts` 按线上实拍相机坐标系把主体模式的方位角取反，提示词只声明正负代表观察方向相反、不代表镜像；左右 / 俯仰的具体朝向仍需实拍确认后才能写进画面要求。
+- **商品换色默认目标色为白色**：色板首项 `#FFFFFF` 对齐线上实拍实拍，服务端拿不到输入图主色，无法判定「换成与当前相同的颜色」；白底图 / 白色商品直接提交仍会重绘并扣 5 积分，需产品决定是前端提示还是引入主色识别，本轮未改。
 - **商品换色任务参数快照三色并存**：页面只提交 `targetColor` / `customColor` / `ratio` / `size`，`sanitizeParams` 仍给未提交的 `color` 补默认 `#FFFFFF`，`customColor` 在预设档也恒带 `DEFAULT_CUSTOM_COLOR`（`#5546D8`）。后台任务详情的 params JSON 会同时出现三个色值，只有 `targetColor` 生效；清理涉及兼容契约，待裁定后单独处理。
 
 - **去水印的 `ratio` / `size` 静默失效**：专用页 `page.tsx` 仍提交比例与画质，但能力 params 未声明这两个 key，`sanitizeParams` 会丢弃，`model-mapping.ts` 读不到值 → 输出规格走模型默认、后台溯源显示 null。补声明会改变请求意图与画幅语义（编辑类是否允许改画幅未裁定），需产品 / 契约拍板后单独处理，本轮未改。
-- **去水印参考站字段无本地实证**：`reference/ijihua/tools-dom.json` 只抓到 `billing-config?toolType=WATERMARK_REMOVAL` 与 DOM，未捕获 `createWatermarkRemoval` 请求体；`detectionMode` 在后端无消费点、`outputFormat` 在默认线路标 `supported:false`，两者仅落参数快照。专用页强制遮罩，`mode=auto` / `region` 两条分支只在通用工具页可达。涉上游语义不自造。
+- **去水印上游字段无本地实证**：上游 tools-dom 抓包只捕获 `billing-config?toolType=WATERMARK_REMOVAL` 与 DOM，未捕获 `createWatermarkRemoval` 请求体；`detectionMode` 在后端无消费点、`outputFormat` 在默认线路标 `supported:false`，两者仅落参数快照。专用页强制遮罩，`mode=auto` / `region` 两条分支只在通用工具页可达。涉上游语义不自造。
 - **去水印版权提示未落到专用页**：`RemoveWatermark.help` 的「请仅处理你拥有版权或已获授权的图片」只在通用工具页 `ToolPageHeader.tsx` 渲染，`ToolShell.tsx` 不渲染；help 中「压在商品主体上的水印建议走云端通道」在当前能力定义里也没有对应实现。授权确认属产品层，本轮只补了「商品本体商标 / 合规标签不得一并清除」的画面护栏。
 - **智能扩图的 placement 仅为任务参数快照**：页面按 `occupy + position + 源图尺寸` 算出 `placementX/Y/Width/Height` 并下发，`sanitizeParams` 也会保留，但 `buildPrompt` 与模型请求都不消费；构图只由提示词里的「占比 + 中文位置」定性表达，右侧预览盒与模型产出不保证像素级一致。要按几何精确落点，需先裁定：提示词描述几何 / 引入像素级合成 / 明确接受现状；不得在提示词里自造坐标语义。
 - **智能扩图 `occupy=100` 无延展区域**：快捷档含 100%，`expandGeometry.ts` 下 `share=1` 时没有可补全的边缘，但提示词仍要求补全背景、仍按 5 积分计费；`verify-tool-contracts.ts` 已固化「占比 100 通过」，改计费或校验属产品决策，本轮未改。
-- **产品精修 6 个模式的细粒度语义未与产品拍板**：`enhance.ts` 的 6 条动作句只复述参考站 pill 的中文名，并用中性措辞收敛（色彩校正写「整体色彩观感与明暗归一」而不写死白平衡 / 色偏口径，材质强化不裁定是否允许改变材质观感）。参考站抓取只覆盖 DOM 与 `billing-config?toolType=PRODUCT_REFINEMENT`，未捕获模板展开后的真实提示词；细粒度口径需产品 / 实拍确认后调整，本轮未自造。
-- **产品精修 `imageRatio` 与 `ratio` 仍是两个字段**：专用页同时下发且值相同，`imageRatio` 已补 `^[0-9]+:[0-9]+$` 白名单、不再进提示词；别名归一到单一字段涉及参考站兼容契约，需偏差清单后单独处理，本轮未改。
+- **产品精修 6 个模式的细粒度语义未与产品拍板**：`enhance.ts` 的 6 条动作句只复述线上实拍 pill 的中文名，并用中性措辞收敛（色彩校正写「整体色彩观感与明暗归一」而不写死白平衡 / 色偏口径，材质强化不裁定是否允许改变材质观感）。线上实拍抓取只覆盖 DOM 与 `billing-config?toolType=PRODUCT_REFINEMENT`，未捕获模板展开后的真实提示词；细粒度口径需产品 / 实拍确认后调整，本轮未自造。
+- **产品精修 `imageRatio` 与 `ratio` 仍是两个字段**：专用页同时下发且值相同，`imageRatio` 已补 `^[0-9]+:[0-9]+$` 白名单、不再进提示词；别名归一到单一字段涉及线上实拍兼容契约，需偏差清单后单独处理，本轮未改。
 - **编辑类能力未统一使用 `refCount`**：产品精修只按 `refCount > 0` 声明「以输入图为底图」，未写「参考上传的 N 张图」；recolor / rotate / expand 同型（matting 已按 §12 补齐）。`prompt-engineering.md` §2 要求显式声明参考图张数，跨能力统一口径需单独裁定，本轮未改。
 - **一键抠图任务参数快照双色并存**：页面只提交 `selectedColor` / `customColor` / `customAlpha` / `ratio` / `resolution`，`sanitizeParams` 仍给未提交的 `bgColor` 补默认 `transparent`。后台任务详情的 params JSON 会同时出现 `selectedColor:white` 与 `bgColor:transparent`；两者都不再进入提示词，因此只影响溯源展示、不影响出图。清理涉及旧调用方兼容契约，需偏差清单后单独处理，本轮未改。
 
@@ -361,7 +361,7 @@ worker 每轮从 `queued` 中按创建时间先进先出领取，领取前同时
 
 三条硬规则：
 
-- **提示词不重复协议参数**：比例 / 画质由请求字段下发，写进提示词是元指令，可能被模型当成画面内容。`imageRatio` 仅为对齐参考站字段而保留，并带数字比例白名单。
+- **提示词不重复协议参数**：比例 / 画质由请求字段下发，写进提示词是元指令，可能被模型当成画面内容。`imageRatio` 仅为对齐线上实拍字段而保留，并带数字比例白名单。
 - **三轴全为默认值（0° / 0° / 1）时不重建**：提示词改为保持原视角、占比与场景，避免花 5 积分换一张有轻微形变的重绘图；比例变化仍由协议字段生效。
 - **商品一致性与视角重建同时成立**：从新观察角度呈现同一件商品，背景延续原场景与光调、阴影随视角调整，不写「背景保持不变」（改视角 / 改画幅时做不到）；参考图未覆盖的角度只做结构一致的合理推演，不编造背面文字、图案或配件，成图不出现错字、乱码、重复主体、拼接痕迹或装饰性假文案。
 
@@ -409,7 +409,7 @@ worker 每轮从 `queued` 中按创建时间先进先出领取，领取前同时
 
 准入契约：能力 `mode` 只声明 `auto` / `region`，专用页**不提交 `mode`**（`page.tsx` 曾误传 `manual`，会被 `validateCapabilityParams` 在扣费前判 40001）。`remove_watermark.spec.ts` 固化了页面参数通过准入、误传 `manual` 被拒；前端 `product-parameters.spec.ts` 断言 `/generate` 的 payload 不含 `mode`（该用例 mock 了生成接口，只能靠 payload 守契约）。
 
-后台「查看提示词」用同一 `buildPrompt` 按任务参数重建，与实发文本同源；历史任务仍受 §5「无提示词快照」限制。未裁定项见 §6（比例 / 画质静默失效、参考站字段语义、版权提示与「云端通道」）。
+后台「查看提示词」用同一 `buildPrompt` 按任务参数重建，与实发文本同源；历史任务仍受 §5「无提示词快照」限制。未裁定项见 §6（比例 / 画质静默失效、线上实拍字段语义、版权提示与「云端通道」）。
 
 ## 10. 智能扩图（/image-expand）
 
@@ -421,7 +421,7 @@ worker 每轮从 `queued` 中按创建时间先进先出领取，领取前同时
 | 原图位置 `position` | 中文展示名（左上 / 中 / 右下 …），未知值原样保留 | — |
 | 画面比例 `ratio` | 不写 | `ratio` → 意图 `size` → `aspectRatio` |
 | 画质 `size` | 不写 | `size` → 意图 `imageResolution` |
-| `targetImageRatio` | 不写，仅参考站字段快照 | — |
+| `targetImageRatio` | 不写，仅线上实拍字段快照 | — |
 | `placementX/Y/Width/Height` | 不写，仅任务参数快照（见 §6 已知缺口） | — |
 
 四条硬规则：
@@ -442,19 +442,19 @@ worker 每轮从 `queued` 中按创建时间先进先出领取，领取前同时
 | 用户操作 / 参数 | 进入提示词 | 进入协议字段 |
 | --- | --- | --- |
 | 精修模式 `mode` | 中文模式名 + 该模式专属的动作句与一致性边界 | — |
-| `templateCode`（参考站模板码） | 不写，仅任务参数快照 / 溯源元数据 | — |
+| `templateCode`（线上实拍模板码） | 不写，仅任务参数快照 / 溯源元数据 | — |
 | 补充要求 `note` / `additionalRequirement` | 独立「补充要求」区块，显式声明冲突优先级，不渲染成文字 | — |
 | 画面比例 `ratio` / `imageRatio` | 不写；只声明改画幅时最小补边 / 裁切、不拉伸 | `ratio` → 意图 `size` → `aspectRatio` |
 | 画质 `size` | 不写 | `size` → 意图 `imageResolution` |
 
 四条硬规则：
 
-- **模式必须互斥**：上游 `createTemplateImageTool('PRODUCT_REFINEMENT')` 的 `templateCode` 是服务端模板 ID（见 `reference/ijihua/index.js` 的 `Lg` 映射），本地没有模板系统。旧实现把模板码当自然语言写进一句通用提示词，6 个模式除代号外逐字相同 —— 等于选了模板却没实现模板内容。现按 `mode` 生成 6 条差异化动作句，模板码只留在参数快照里；`buildPrompt` 不读 `templateCode`，传错模板码也不会「选 A 得到 B」，未知 mode 回落综合精修。
+- **模式必须互斥**：上游 `createTemplateImageTool('PRODUCT_REFINEMENT')` 的 `templateCode` 是服务端模板 ID（模板码由上游目录定义），本地没有模板系统。旧实现把模板码当自然语言写进一句通用提示词，6 个模式除代号外逐字相同 —— 等于选了模板却没实现模板内容。现按 `mode` 生成 6 条差异化动作句，模板码只留在参数快照里；`buildPrompt` 不读 `templateCode`，传错模板码也不会「选 A 得到 B」，未知 mode 回落综合精修。
 - **一致性边界随模式收敛**：不再对所有模式一律写「保持结构与颜色真实」——那会与色彩校正、材质强化互相矛盾。`color` 允许整体色彩观感与明暗归一但固有色与配色分区不变，`material` 允许调整材质表面光泽但材质种类与纹理走向不变，其余模式锁死材质、纹理与固有色。
 - **补充要求是事实块，不是结构性指令**：用户输入放进独立的 `<<<…>>>` 区块，声明「不得渲染成文字」「与一致性约束冲突时以约束为准」「不得据此替换商品、重绘背景或新增画面元素」；`note` 与 `additionalRequirement` 同源（后者优先），两者均限 200 字，与页面 `NOTE_MAX_LENGTH` 一致。`imageRatio` 带 `^[0-9]+:[0-9]+$` 白名单，比例 / 画质只走协议字段（同 §7 / §8 / §10）。
 - **文字 / 品牌护栏与输出唯一**：复用 `recolor.ts` / `sku_image.ts` 同款措辞；只输出一张与输入图同一商品、同一画面的精修成图，不输出拼图、前后对照图或多版本合集。
 
-回归：`enhance.spec.ts` 覆盖 6 模式互斥、模板码与比例不进提示词、补充要求隔离与优先级、文字 / 品牌硬约束、输出唯一性、未知 mode 回落、文本长度与比例白名单。`verify-tool-contracts.ts` 固化参数级断言（模板码与参考站补充要求字段 hidden、旧调用方只传 `mode` 不注入 `templateCode`）。
+回归：`enhance.spec.ts` 覆盖 6 模式互斥、模板码与比例不进提示词、补充要求隔离与优先级、文字 / 品牌硬约束、输出唯一性、未知 mode 回落、文本长度与比例白名单。`verify-tool-contracts.ts` 固化参数级断言（模板码与线上实拍补充要求字段 hidden、旧调用方只传 `mode` 不注入 `templateCode`）。
 
 后台「查看提示词」用同一 `buildPrompt` 按任务参数重建，与实发文本同源；历史任务仍受 §5「无提示词快照」限制。未裁定项见 §6（模式细粒度语义、`imageRatio` 别名归一、`refCount` 统一口径）。
 

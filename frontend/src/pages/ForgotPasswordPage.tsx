@@ -1,5 +1,6 @@
 import '../styles/auth.css';
 import { useState } from 'react';
+import { STATE_SPINNER_SMALL_ALL } from '../components/stateViewsClasses';
 import {
   Button,
   Form,
@@ -113,7 +114,7 @@ export function ForgotPasswordPage() {
                   type="submit"
                   className="w-full login-submit"
                 >
-                  <span className="state-spinner is-small" aria-hidden />
+                  <span className={STATE_SPINNER_SMALL_ALL} aria-hidden />
                   发送重置链接
                 </Button>
               </form>

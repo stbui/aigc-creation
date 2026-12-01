@@ -1,5 +1,5 @@
 /**
- * 图片翻译 —— 参考站 image-translate。翻译图内文字并保持版式。
+ * 图片翻译 —— 线上实拍 image-translate。翻译图内文字并保持版式。
  * 必须由真实多模态 / 图像模型完成。
  *
  * 2026-10-20 从 capability.registry.ts 抽离为独立文件。
@@ -24,8 +24,8 @@ export const ImageTranslate: CapabilityPlugin = {
     { key: 'targetLang', label: '目标语言', type: 'enum', default: 'zh-CN', options: LANGUAGES },
     { key: 'protectSubject', label: '保护商品主体', type: 'boolean', default: true },
     { key: 'size', label: '画质（输出边长）', type: 'enum', default: '1k', options: QUALITY_OPTIONS },
-    /* 参考站 createTemplateImageTool('IMAGE_TRANSLATION') 使用 targetLanguage。 */
-    { key: 'targetLanguage', label: '目标语言（参考站字段）', type: 'enum', default: 'zh-CN', options: LANGUAGES, hidden: true },
+    /* 线上实拍 createTemplateImageTool('IMAGE_TRANSLATION') 使用 targetLanguage。 */
+    { key: 'targetLanguage', label: '目标语言（线上实拍字段）', type: 'enum', default: 'zh-CN', options: LANGUAGES, hidden: true },
   ],
   buildPrompt: (p) =>
     `图片内文字翻译为 ${optionLabel(LANGUAGES, p.targetLanguage || p.targetLang) || '简体中文'}：保持原版式、字号与颜色不变，` +

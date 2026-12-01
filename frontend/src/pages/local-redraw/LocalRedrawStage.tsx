@@ -1,4 +1,4 @@
-import type { CSSProperties, RefObject } from 'react';
+import { memo, type CSSProperties, type RefObject } from 'react';
 
 import {
   MAX_ANNOTATIONS,
@@ -7,6 +7,12 @@ import {
   type PaintTool,
 } from './constants';
 import type { ToolAsset } from './components';
+import {
+  RD_LOCAL_CANVAS_WRAP,
+  RD_LOCAL_STAGE,
+  RD_LOCAL_TOPBAR,
+  RD_STAGE_MAIN,
+} from '../../components/redrawClasses';
 import { MaskPainter } from './MaskPainter';
 import { LocalRedrawCanvasFooter } from './LocalRedrawCanvasFooter';
 import { LocalRedrawToolbar } from './LocalRedrawToolbar';
@@ -41,7 +47,7 @@ interface LocalRedrawStageProps {
  * 撤回 / 恢复 / 清空直接调用画布句柄，不经过页面；页面只持有角度无关的
  * 工具、画笔、缩放与平移状态。生成态由 `submitting` 控制禁用。
  */
-export function LocalRedrawStage({
+export const LocalRedrawStage = memo(function LocalRedrawStage({
   image,
   tool,
   brush,
@@ -67,13 +73,8 @@ export function LocalRedrawStage({
   const dimmed = submitting ? ' pointer-events-none opacity-[0.72]' : '';
 
   return (
-    <div
-      className={`pk-source-pane redraw-stage relative flex items-center justify-center gap-0! overflow-hidden! rounded-[var(--radius-panel)] p-0! max-[900px]:min-h-[720px]`}
-      aria-busy={submitting}
-    >
-      <div
-        className={`redraw-stage-topbar absolute top-0 left-0 z-5 flex min-h-10 w-full items-center justify-center max-[1200px]:left-1/2 max-[1200px]:w-[calc(100%_-_32px)] max-[1200px]:-translate-x-1/2 max-[900px]:w-[calc(100%_-_24px)]${dimmed}`}
-      >
+    <div className={RD_LOCAL_STAGE} aria-busy={submitting} data-testid="local-redraw-stage">
+      <div className={`${RD_LOCAL_TOPBAR}${dimmed}`}>
         <LocalRedrawToolbar
           tool={tool}
           brush={brush}
@@ -81,15 +82,16 @@ export function LocalRedrawStage({
           onBrushChange={onBrushChange}
         />
       </div>
-      <div className="redraw-stage-main absolute inset-0 flex items-center justify-center">
+      <div className={RD_STAGE_MAIN}>
         <div
-          className={`redraw-canvas-wrap relative flex-none! w-[var(--redraw-canvas-w)]! max-w-full max-h-full aspect-[var(--redraw-image-aspect)] flex items-center justify-center overflow-hidden max-[900px]:w-[600px] max-[900px]:max-w-[calc(100%_-_24px)]${dimmed}`}
+          className={`${RD_LOCAL_CANVAS_WRAP}${dimmed}`}
           style={
             {
               '--redraw-image-aspect': aspect,
               '--redraw-canvas-w': canvasWidth,
             } as CSSProperties
           }
+          data-testid="redraw-canvas-wrap"
         >
           <MaskPainter
             url={image.url}
@@ -120,4 +122,4 @@ export function LocalRedrawStage({
       />
     </div>
   );
-}
+});

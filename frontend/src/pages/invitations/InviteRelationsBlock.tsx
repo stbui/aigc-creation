@@ -3,6 +3,7 @@ import { UserCheck } from 'lucide-react';
 import { REWARD_STATUS, type MyInvites } from './constants';
 import { Button } from './components';
 import { formatBoundDay } from './utils';
+import { STATE_SPINNER_SMALL_ALL } from '../../components/stateViewsClasses';
 
 interface InviteRelationsBlockProps {
   relations: MyInvites['relations'];
@@ -55,7 +56,7 @@ export function InviteRelationsBlock({
       {relations.length < totalInvited && (
         <div className="my-4 mb-2 flex justify-center">
           <Button disabled={loadingMore} onClick={onLoadMore}>
-            {loadingMore && <span className="state-spinner is-small" aria-hidden />}
+            {loadingMore && <span className={STATE_SPINNER_SMALL_ALL} aria-hidden />}
             加载更多记录（已显示 {relations.length} / {totalInvited}）
           </Button>
         </div>

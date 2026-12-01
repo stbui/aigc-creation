@@ -109,7 +109,7 @@
 | GET | `/api/v1/admin/{me,overview,permissions}` | 后台身份 / 概览 / 权限点 |
 | GET | `/api/v1/admin/alerts` | 告警中心：按当前角色权限聚合待处理工单 / 失败任务 / 对账差异 / 退款卡单 / 备份 / 发票（只要求后台身份） |
 | GET | `/api/v1/admin/workbench` | 角色工作台：按当前角色权限返回可动作实体行；仅 `admin` 可用 `?view=operator\|finance` 预览，视图不放大范围 |
-| GET/PATCH/POST/DELETE | `/api/v1/admin/users*`、`assets*`、`tasks*` | 用户 / 素材 / 任务管理。用户列表支持 `keyword`（邮箱/昵称/手机号/用户 ID）、`role`、`status`、`from`/`to`、`segment`（`never_login`/`inactive_30d`/`no_tasks`）、`membership`（`member`/`non_member`）；素材列表支持 `email`（用户邮箱）、`capability` 与 `from`/`to`，任务列表/导出同支持；`GET /admin/users/stats` 返回同口径全站统计；`GET /admin/users/:id` 返回账号、会员、积分（含累计获得/消耗）、消费（实付/退款/净消费/最近订单）与生成（状态分布/按能力/近 30 天趋势）聚合；导出响应带 `X-Export-Total`/`X-Export-Limit`/`X-Export-Truncated`；`POST /admin/users/:id/logout-all` 强制下线（`user.disable`）；重置密码返回 `mustChangePassword` 与 24 小时 `expiresAt` |
+| GET/PATCH/POST/DELETE | `/api/v1/admin/users*`、`assets*`、`tasks*` | 用户 / 素材 / 任务管理。用户列表支持 `keyword`（邮箱/昵称/手机号/用户 ID）、`role`、`status`、`from`/`to`、`segment`（`never_login`/`inactive_30d`/`no_tasks`）、`membership`（`member`/`non_member`）；素材列表支持 `email`（用户邮箱）、`capability` 与 `from`/`to`，任务列表/导出同支持；`GET /admin/users/stats` 返回同口径全站统计；`GET /admin/users/:id` 返回账号、会员、积分（含累计获得/消耗）、消费（实付/退款/净消费/最近订单）与生成（状态分布/按能力/近 30 天趋势）聚合；`POST /admin/users/:id/logout-all` 强制下线（`user.disable`）；重置密码返回 `mustChangePassword` 与 24 小时 `expiresAt` |
 | GET/PUT/POST/DELETE | `/api/v1/admin/{credit-prices,products,orders,payments,credits}*` | 交易与积分管理。商品删除（`DELETE /admin/products/:id`，`product.delete`）只允许没有历史订单的 SKU；已有订单返回 **409** 并提示改为下架（退款与积分回收要回查 SKU 原价与发放积分）。列表每项带 `orderCount` 供前端预检。订单列表 / 导出支持 `productId` 筛选（只回买过该商品的订单，商品卡「N 单」深链用），与 `status` / `orderNo` / `email` / `channel` / `refundState` / 时间范围同口径。订单列表每项另带 `refundState`（`processing` / `failed` / `succeeded` / `null`）：退款状态挂在 `Refund` 上而非订单上，渠道异步退款时订单仍是 `paid`，此字段与 `refundState` 筛选**同源**（命中任意一笔退款单即显示最需要人管的那一个：处理中 > 失败 > 成功） |
 | GET/POST/PATCH/DELETE | `/api/v1/admin/membership-plans*` | 会员套餐列表 / 新建 / 改价改权益 / 上下架 / 删除（`product.read` / `product.write`）。删除只允许非 `free` 且没有会员、没有订单的套餐；否则返回 **409** 并提示改为下架，下架不影响存量会员 |
 | POST | `/api/v1/admin/orders/:id/refund` | 渠道退款（**先调渠道再改本地账**；渠道失败 `50302` 且订单/积分不变，在途退款 `40908`，`order.refund` 权限 + 必填原因） |
@@ -122,10 +122,10 @@
 | PATCH | `/api/v1/admin/payments/providers/:providerId/instances/order` | 按 `{ instanceIds }` 调整实例排序，`payment.write` |
 | GET | `/api/v1/admin/system-performance` | 系统信息只读快照：宿主机（主机名 / 平台 / 内核 / 架构 / CPU 型号与核数 / 总内存 / 负载均值）、运行时（进程内存 / CPU 累计时间 / 事件循环延迟）、数据库元信息（引擎 / 版本 / 脱敏位置 / 库体积 / 表数量 / 迁移进度，不含凭据）、存储探活（30 秒缓存）、近 24 小时任务与上游调用 P95、线路冷却；`setting.read` |
 | POST | `/api/v1/admin/settings/upload` | 上传设置图片（multipart 字段 `file`），返回 `{ value, previewUrl, width, height, sizeBytes }`；`setting.write` |
-| GET | `/api/v1/admin/storage/status` | 存储后端状态：各后端 `available`/`configured`/`active`/`config`（可编辑字段定义 + 非密钥明文 + 密钥是否配置与脱敏，明文密钥不出服务端）+ `editable=true`；`setting.read` |
-| PUT | `/api/v1/admin/storage/config/:backend` | 保存 OSS / MinIO 配置（`{ values: Record<string,string> }`），凭据加密落库并即时生效免重启；密钥留空沿用旧值，`updatedBy` 记管理员 id；`setting.write`。契约反转见 `docs/non-upstream-extensions.md` EXT-2026-11-20-01 |
+| GET | `/api/v1/admin/storage/status` | 存储后端状态：各后端 `available`/`configured`/`active`/`config`（可编辑字段定义 + 非密钥明文 + 密钥是否配置与脱敏，明文密钥不出服务端）+ `editable=true`；`setting.read`。后端白名单 `local` / `s3` / `minio` |
+| PUT | `/api/v1/admin/storage/config/:backend` | 保存 S3 / MinIO 配置（`{ values: Record<string,string> }`），凭据加密落库并即时生效免重启；密钥留空沿用旧值，`updatedBy` 记管理员 id；`setting.write`。契约反转见 `docs/non-upstream-extensions.md` EXT-2026-11-20-01 |
 | POST | `/api/v1/admin/storage/probe` | 连通性测试（`?backend=` 可选），写 1 字节探针读回校验后删除；`channel.test` |
-| POST | `/api/v1/admin/storage/active` | 切换默认后端（`?backend=local\|oss\|minio`），仅影响新上传；`setting.write` |
+| POST | `/api/v1/admin/storage/active` | 切换默认后端（`?backend=local\|s3\|minio`），仅影响新上传；`setting.write` |
 | GET/PUT | `/api/v1/admin/payments/settings` | 支付设置：`defaultCurrency` / `alipaySource` / `wechatSource`，字段均可选，PUT 只更新实际提交项；读 `payment.read` / 写 `payment.write` |
 | GET | `/api/v1/admin/payments/orders` | 支付订单列表（服务端分页，默认 30）：筛选 `status` / `providerId` / `keyword` / `timeField` / `from` / `to` / `sort`，`payment.read` |
 | GET | `/api/v1/admin/payments/orders/:id` | 订单详情（含最近 50 次支付尝试），`payment.read` |
@@ -161,7 +161,7 @@
 | GET/PATCH/POST/DELETE | `/api/v1/admin/plugins*`、`/plugins/:id/verify`、`/plugins/install` | 插件清单 / 启停（立即重注册协议）/ 契约校验 / 上传安装（multipart `file`，`origin='installed'`）/ 卸载（内置包 40001，仍被渠道模型引用 40909）；`plugin.read` / `plugin.write`。清单每项带 `availability: { available, reason }`：本环境不可用时 `reason` 是**人话**说明（停用 / 声明了本仓未内置的 `host:<engine>` 引擎 / 只贡献支付短信等非模型能力而本仓独立实现），不允许「插件列在那里但就是不工作」这种静默缺失 |
 | GET/POST | `/api/v1/admin/provider-catalog`、`/refresh`、`/:id/{verify,install}` | 服务商目录（插件包上游清单）：未配置 `MODEL_PROVIDER_CATALOG_URL` 时返回空态与原因；安装走与上传安装同一套校验；`plugin.read` / `plugin.write` |
 | GET | `/api/v1/admin/analytics/finance?from&to` | 财务汇总：实收 = 已结算 `actualAmountMicrocredits`，已退 = `refundedAmountMicrocredits`，净收入 = 实收 − 已退；预留 / 运行 / 待核对单列挂账**不计入实收**；区间默认 30 天、上限 366 天，`model.analytics_read`。**单位是积分**，与概览页的「订单收入（元）」（订单实付）不是同一笔账 |
-| GET/POST | `/api/v1/admin/billing-orders*`、`/billing-orders/:id/resolve`、`/billing-orders/batch-resolve` | 生成账单列表 / 详情 / 人工核对（`settle` \| `refund`）。单条与批量请求均必须带 `reason`（≤ 500 字），批量同一次操作共享 `reviewBatchId`；`billing_order.read` / `billing_order.resolve`；列表支持 `?status=review`「待核对」队列口径；批量核对逐条独立处置并回显失败原因 |
+| GET/POST | `/api/v1/admin/billing-orders*`、`/billing-orders/:id/resolve`、`/billing-orders/batch-resolve` | 生成账单列表 / 详情 / 人工核对（`settle` \| `refund`）。单条与批量请求均必须带 `reason`（≤ 500 字），批量同一次操作共享 `reviewBatchId`；`billing_order.read` / `billing_order.resolve`；列表支持 `?status=review`「待核对」队列口径与 `?userEmail=` 按用户邮箱筛（邮箱与 `userId` 同传时邮箱优先，查无此邮箱返回空集）；批量核对逐条独立处置并回显失败原因 |
 | GET | `/api/v1/admin/api-logs` | 上游调用记录（`ApiCallLog`）：含 `billable=false` 的连通性测试；筛选状态 / 类型 / 来源 / 操作 / 渠道 / 模型 / 时间，附汇总统计，`model.call_read`（**不含**请求体 / 响应体） |
 | GET | `/api/v1/admin/api-logs/:id` | 单条调用详情：列表字段 + `upstreamUrl` / `requestContentType` / `requestBody` / `responseBody`（明文报文，仅折叠内嵌媒体并截断超长内容），`model.call_read`；路由声明在 `export` 之后 |
 | GET | `/api/v1/admin/api-logs/export` | 调用记录 CSV（与列表同筛选口径，上限 5000 行；**不含请求体 / 响应体**），`model.call_read + data.export` |
@@ -173,7 +173,7 @@
 | POST | `/api/v1/admin/tickets/:id/transfer` | 转交：内部备注 + 指派 + `processing`，不改订单 / 积分 / 退款（`ticket.handle`） |
 | GET | `/api/v1/admin/search?q=` | 全局搜索五组各前 5 条（`data.search`，`q` < 2 返回空） |
 | POST | `/api/v1/admin/{users,assets,tasks,orders}/batch` | 批量动作，逐条结果（≤ 100 条，使用各领域动作权限）。用户域 `action` 取 `disable` \| `enable` \| `delete`：`delete` 固定走软注销（清空作品与积分 + 匿名化，资金记录保留），**必须带 `confirm: "删除"`**，单次上限收紧到 20 条，权限点 `user.delete`；`disable` / `enable` 走 `user.disable` |
-| GET | `/api/v1/admin/{users,assets,orders,payments,credits,tasks,invoices,coupons,campaigns}/export` | CSV 导出（BOM，领域读权限 + `data.export`；上限 5000 行，筛选口径与列表一致）。调用记录是 `/admin/api-logs/export`；工单不提供导出，沟通记录按需用列表与详情查阅 |
+| GET | `/api/v1/admin/{assets,orders,payments,credits,tasks,invoices,coupons,campaigns}/export` | CSV 导出（BOM，领域读权限 + `data.export`；上限 5000 行，筛选口径与列表一致）。调用记录是 `/admin/api-logs/export`；工单不提供导出，沟通记录按需用列表与详情查阅 |
 | POST | `/api/v1/admin/credits/import` | 积分 CSV 导入（multipart，按邮箱匹配，`credit.adjust`） |
 | GET/POST | `/api/v1/admin/notifications/{broadcast,templates}` | 全站广播 / 消息模板（`message.write`）。广播请求可带 `sendEmail: true`，返回 `sent/users/emailSent/emailFailed/emailSkipped`；模板按 `code + channel` 独立维护 |
 | POST | `/api/v1/admin/notifications/email/test` | 用当前运行时邮件配置发送测试邮件（`{ to }`，`message.write`），返回 `ok/provider/delivered/messageId/error`；`delivered=false` 表示仅落 console outbox 或配置失败 |

@@ -1,5 +1,13 @@
-import './ImageCompare.css';
 import { useState } from 'react';
+import {
+  ICMP_AFTER,
+  ICMP_AFTER_LABEL,
+  ICMP_BEFORE,
+  ICMP_BEFORE_LABEL,
+  ICMP_FRAME,
+  ICMP_LINE,
+  ICMP_RANGE,
+} from './imageCompareClasses';
 
 /**
  * 原图 / 结果图分割对比。
@@ -25,19 +33,19 @@ export function ImageCompare({
   const [position, setPosition] = useState(50);
 
   return (
-    <figure className={`image-compare-frame${className ? ` ${className}` : ''}`}>
-      <img className="image-compare-after" src={afterUrl} alt={afterLabel} draggable={false} />
+    <figure className={`${ICMP_FRAME}${className ? ` ${className}` : ''}`}>
+      <img className={ICMP_AFTER} src={afterUrl} alt={afterLabel} draggable={false} />
       <div
-        className="image-compare-before"
+        className={ICMP_BEFORE}
         style={{ clipPath: `inset(0 ${100 - position}% 0 0)` }}
       >
         <img src={beforeUrl} alt={beforeLabel} draggable={false} />
       </div>
-      <span className="image-compare-before-label">{beforeLabel}</span>
-      <span className="image-compare-after-label">{afterLabel}</span>
-      <i className="image-compare-line" style={{ left: `${position}%` }} aria-hidden="true" />
+      <span className={ICMP_BEFORE_LABEL}>{beforeLabel}</span>
+      <span className={ICMP_AFTER_LABEL}>{afterLabel}</span>
+      <i className={ICMP_LINE} style={{ left: `${position}%` }} aria-hidden="true" />
       <input
-        className="image-compare-range"
+        className={ICMP_RANGE}
         type="range"
         min={0}
         max={100}

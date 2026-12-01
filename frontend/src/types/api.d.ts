@@ -350,7 +350,7 @@ export interface Asset {
   height?: number | null;
   format: string;
   sizeBytes: number;
-  /** 写入时的存储后端: 'local' | 'oss' | 'minio' (决定能否走本地缩略图管线) */
+  /** 写入时的存储后端: 'local' | 's3' | 'minio' (决定能否走本地缩略图管线) */
   storageBackend?: string | null;
   createdAt: string;
   /**

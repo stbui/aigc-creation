@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { AssetLibraryModal, ExpandTextModal, MobileUploadModal } from './components';
+import { VC_WORKSPACE } from './viralCloneClasses';
 import {
   MAX_REQUIREMENT_LEN,
   REQUIREMENT_PLACEHOLDER,
@@ -322,7 +323,7 @@ export function ViralClonePage() {
   );
 
   return (
-    <main className="pk-workspace">
+    <main data-tool-workspace className={VC_WORKSPACE}>
       <h1 className="sr-only">爆款复刻</h1>
       {/* ── 左: 输入栏 ── */}
       <LeftInputPane

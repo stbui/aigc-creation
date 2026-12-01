@@ -1,5 +1,5 @@
 /**
- * 8 个修图工具的参考站契约回归（2026-10-25）。
+ * 8 个修图工具的线上实拍契约回归（2026-10-25）。
  *
  * 这些页面此前各自演进，最容易出现「界面能点，但隐藏字段在落库前被默认值
  * 覆盖」「前后端枚举不一致」「上传只看扩展名」三类问题。本脚本不依赖服务，
@@ -81,7 +81,7 @@ for (const id of TOOL_IDS) {
   );
 }
 
-console.log('\n【参考站关键字段与默认值】');
+console.log('\n【线上实拍关键字段与默认值】');
 const matting = getCapability('matting');
 const mattingSelected = matting?.params.find((p) => p.key === 'selectedColor');
 const mattingAlpha = matting?.params.find((p) => p.key === 'customAlpha');
@@ -126,7 +126,7 @@ check(
     rotate?.params.find((p) => p.key === 'zoom')?.default === 1,
 );
 check(
-  '旋转参考站字段全部 hidden',
+  '旋转线上实拍字段全部 hidden',
   ['azimuthDeg', 'elevationDeg', 'zoomFactor', 'imageRatio'].every(
     (key) => rotate?.params.find((p) => p.key === key)?.hidden === true,
   ),
@@ -165,7 +165,7 @@ check(
 
 const enhance = getCapability('enhance');
 check(
-  '精修模板码与参考站补充要求字段已声明',
+  '精修模板码与线上实拍补充要求字段已声明',
   enhance?.params.find((p) => p.key === 'templateCode')?.hidden === true &&
     enhance?.params.find((p) => p.key === 'additionalRequirement')?.hidden === true,
 );
@@ -238,7 +238,7 @@ console.log('\n【hidden 字段兼容：未提交不得注入默认值】');
 const oldMatting = sanitizeParams('matting', { bgColor: '#3988E9' });
 check('旧抠图调用不注入 selectedColor', !('selectedColor' in oldMatting), oldMatting);
 const oldRotate = sanitizeParams('rotate', { yaw: 20, pitch: 5, zoom: 1 });
-check('旧旋转调用不注入参考站字段', !('azimuthDeg' in oldRotate) && !('zoomFactor' in oldRotate), oldRotate);
+check('旧旋转调用不注入线上实拍字段', !('azimuthDeg' in oldRotate) && !('zoomFactor' in oldRotate), oldRotate);
 const oldExpand = sanitizeParams('expand', { occupy: 80, position: 'center' });
 check('旧扩图调用不注入精确定位', !('placementX' in oldExpand) && !('placementWidth' in oldExpand), oldExpand);
 const oldEnhance = sanitizeParams('enhance', { mode: 'color' });

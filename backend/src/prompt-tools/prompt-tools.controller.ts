@@ -11,7 +11,7 @@ import { ImageToPromptDto } from './dto/image-to-prompt.dto';
  *
  * ## 鉴权
  *
- * 挂 JwtAuthGuard: 参考站这两个入口未登录时弹登录框, 不放匿名调用。
+ * 挂 JwtAuthGuard: 线上实拍这两个入口未登录时弹登录框, 不放匿名调用。
  * (「从素材库导入」同理。)
  *
  * ## 错误语义

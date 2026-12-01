@@ -4,8 +4,8 @@
  * 后台的 `styles/admin.css` 只扫描 `admin-ui` / `pages/admin` / `components/admin`，
  * C 端组件不在它的 source 白名单里，因此这里单独生成 utilities。扫描范围 =
  * C 端目录 + `admin-ui/components/ui` + `admin-ui/providers`（ui 取用层组合了它们）。
- * Tailwind 语义映射（bg-background / text-primary / border-border 等）已不再由本仓注册，
- * 这些类回退到 Tailwind v4 默认行为；本文件不单独声明 `@theme`。
+ * Tailwind 语义映射（bg-background / text-primary / border-border 等）由
+ * `styles/tailwind-theme.css` 统一注册，两端共用同一份；本文件只声明 `@source`。
  */
 @layer theme, base, components, utilities;
 
@@ -16,6 +16,8 @@
 @import 'tailwindcss/preflight.css' layer(base);
 @import 'tailwindcss/utilities.css' layer(utilities) source(none);
 @import 'tw-animate-css';
+/* 语义桥接与后台共用一份 */
+@import '../styles/tailwind-theme.css';
 
 @source '../ui';
 @source '../components';
@@ -82,5 +84,114 @@
   }
   to {
     background-position: 0 50%;
+  }
+}
+
+/* 我的作品卡片图区的流光（原 `pages/works/style.css`）。与上面同一条用法的
+   不同幅度：背景 200% 宽，从右向左扫过。名字带页面前缀，避免与结果栏
+   同名的 `fc-result-shimmer` 混用。 */
+@keyframes works-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+/* 图片右键菜单的进场（原 `components/ImageContextMenu.css`）：
+   淡入 + 轻微下移归位。 */
+@keyframes img-context-in {
+  from {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 游客新人福利弹层的进场（原 `layout/GuestPromoDialog.css`）：
+   遮罩淡入、面板上移归位。 */
+@keyframes guest-promo-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes guest-promo-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* 结果画廊缩略图/生成中占位的流光（原 `components/result-list.css` 的
+   `fc-result-shimmer`）。与 works-shimmer 同幅度；viral-clone 的
+   `animations.css` 自带同名副本，互不影响。 */
+@keyframes fc-result-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+/* 骨架屏的呼吸（原 `components/StateViews.css`）：透明度脉动，不用位移 ——
+   位移在网格里会带动周围元素抖动。 */
+@keyframes state-skeleton-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* 行内加载转圈（原 `components/StateViews.css`）。 */
+@keyframes state-spinner-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 素材库卡片占位的缓慢扫光（原 `components/AssetLibraryModal.css` 的
+   `alp-cover-shimmer`）。只动 background-position，不触发重排；
+   `prefers-reduced-motion` 下由 `motion-reduce:animate-none` 停用动画，
+   但保留渐变底色（仍与破图区分）。 */
+@keyframes alp-cover-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+/* 大图查看器进场淡入与加载转圈（原 `components/ImageLightbox.css` 的
+   `img-viewer-fade` / `img-viewer-spin`）。Tailwind 只能引用动画名，
+   关键帧必须落在 CSS 里。 */
+@keyframes img-viewer-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes img-viewer-spin {
+  to {
+    transform: rotate(360deg);
   }
 }

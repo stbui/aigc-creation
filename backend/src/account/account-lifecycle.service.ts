@@ -124,7 +124,7 @@ export class AccountLifecycleService {
 
     /*
      * 文件在事务之后删：按**写入时的后端**逐个删，失败不阻塞注销。
-     * 库记录已不存在，注销不能被一个删不掉的 OSS 对象卡住。
+     * 库记录已不存在，注销不能被一个删不掉的云对象卡住。
      */
     for (const a of result.assets) {
       if (!a.storageKey) continue;

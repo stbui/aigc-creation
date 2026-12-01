@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { MessageSquarePlus, X } from 'lucide-react';
 import type { Ticket, TicketStatus, TicketType } from '../../types/api';
+import { STATE_SPINNER_SMALL_ALL } from '../../components/stateViewsClasses';
 import {
   EMPTY_TICKET_FORM,
   PRIORITY_LABELS,
@@ -345,7 +346,7 @@ export function TicketsPage() {
           {!loading && items.length > 0 && items.length < total && (
             <div className="my-4 mb-2 flex justify-center">
               <Button disabled={loadingMore} onClick={() => void load({ append: true })}>
-                {loadingMore && <span className="state-spinner is-small" aria-hidden />}
+                {loadingMore && <span className={STATE_SPINNER_SMALL_ALL} aria-hidden />}
                 加载更多工单（已加载 {items.length} / {total}）
               </Button>
             </div>

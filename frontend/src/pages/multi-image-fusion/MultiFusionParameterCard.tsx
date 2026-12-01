@@ -27,7 +27,7 @@ export function MultiFusionParameterCard({
   return (
     <SectionCard title="输出参数">
       <FieldSet className="gap-2">
-        <FieldLegend variant="label" className="mb-0 text-xs font-bold text-foreground">
+        <FieldLegend variant="label" className="mb-0 text-xs font-bold text-[color:var(--wb-text)]">
           变体张数
         </FieldLegend>
         <ToggleGroup
@@ -44,7 +44,7 @@ export function MultiFusionParameterCard({
             <ToggleGroupItem
               key={value}
               value={value}
-              className="h-8.5 min-w-0 rounded-md border-border bg-card text-xs font-medium text-muted-foreground data-[state=on]:border-transparent data-[state=on]:bg-brand-bg data-[state=on]:text-brand"
+              className="h-8.5 min-w-0 rounded-md border-[var(--border)] bg-[var(--card-bg)] text-xs font-medium text-[color:var(--text-desc)] data-[state=on]:border-transparent data-[state=on]:bg-[var(--brand-bg)] data-[state=on]:text-[color:var(--brand)]"
             >
               {value} 张
             </ToggleGroupItem>

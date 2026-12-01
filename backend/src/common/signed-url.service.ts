@@ -51,7 +51,7 @@ function hmac(secret: string, payload: string): string {
 /**
  * 从 `/uploads/a/b.png` 或 `https://host/uploads/a/b.png` 里剥出 key。
  *
- * 绝对 URL 只在**它确实指向 /uploads** 时才剥 —— 云存储（OSS/MinIO）的地址
+ * 绝对 URL 只在**它确实指向 /uploads** 时才剥 —— 云存储（S3/MinIO）的地址
  * 自带签名且路径形态不同，原样返回，由调用方判定不可签。
  */
 export function assetKeyOf(urlOrKey: string): string {
@@ -76,7 +76,7 @@ export function signAssetUrl(
   const sig = hmac(secret, payload);
   const query = new URLSearchParams({ exp: String(exp), sig });
   if (options.userId) query.set('uid', options.userId);
-  // 云端 URL（OSS/MinIO）自带签名，原样返回；本函数的返回只针对站内 /uploads
+  // 云端 URL（S3/MinIO）自带签名，原样返回；本函数的返回只针对站内 /uploads
   const base = `/uploads/${key}`;
   return `${base}?${query.toString()}`;
 }

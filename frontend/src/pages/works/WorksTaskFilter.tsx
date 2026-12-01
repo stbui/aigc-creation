@@ -2,6 +2,14 @@ import { Search } from 'lucide-react';
 
 import { WorksFilterMenu } from './WorksFilterMenu';
 import { capabilityName } from './utils';
+import {
+  WS_TASK_EMPTY,
+  WS_TASK_ITEM,
+  WS_TASK_ITEM_SELECTED,
+  WS_TASK_LIST,
+  WS_TASK_POPOVER,
+  WS_TASK_SEARCH,
+} from './worksClasses';
 import type { Task } from '../../types/api';
 
 /** 所属任务筛选：支持任务 ID / 能力名称检索，可多选 */
@@ -34,9 +42,10 @@ export function WorksTaskFilter({
       onToggle={onToggleOpen}
       title="所属任务"
       hint="支持任务 ID 或能力名称搜索"
-      popoverClassName="my-works-task-popover"
+      popoverClassName={WS_TASK_POPOVER}
+      popoverTestId="works-task-popover"
     >
-      <label className="my-works-task-search">
+      <label className={WS_TASK_SEARCH}>
         <Search size={13} />
         <input
           value={query}
@@ -44,10 +53,10 @@ export function WorksTaskFilter({
           onChange={(event) => onQueryChange(event.target.value)}
         />
       </label>
-      <div className="my-works-task-list">
+      <div className={WS_TASK_LIST}>
         <button
           type="button"
-          className={selected.length === 0 ? 'selected' : ''}
+          className={selected.length === 0 ? WS_TASK_ITEM_SELECTED : WS_TASK_ITEM}
           onClick={onClear}
         >
           全部任务
@@ -56,14 +65,14 @@ export function WorksTaskFilter({
           <button
             key={task.id}
             type="button"
-            className={selected.includes(task.id) ? 'selected' : ''}
+            className={selected.includes(task.id) ? WS_TASK_ITEM_SELECTED : WS_TASK_ITEM}
             onClick={() => onToggle(task.id)}
           >
             <span>{capabilityName(task.capability)}</span>
             <small>{task.id.slice(-8)}</small>
           </button>
         ))}
-        {matched.length === 0 && <span className="my-works-task-empty">无匹配任务</span>}
+        {matched.length === 0 && <span className={WS_TASK_EMPTY}>无匹配任务</span>}
       </div>
     </WorksFilterMenu>
   );

@@ -102,10 +102,17 @@ export function LeftInputPane({
   onSubmit,
 }: LeftInputPaneProps) {
   return (
-    <aside className="pk-input-pane gap-0!">
+    <aside
+      className={[
+        // 原 .pk-input-pane：432 定宽 / 撑满轨道 / 纵向 flex；页面覆盖 gap 为 0
+        'flex h-full w-[432px] min-h-0 min-w-0 flex-col gap-0',
+        // ≤900px 单列文档流：宽度跟随轨道、高度按内容自然增高
+        'max-[900px]:h-auto max-[900px]:w-full max-[900px]:min-h-[auto]',
+      ].join(' ')}
+    >
       <ToolTypeTabs active="product-kit" />
 
-      <div className="pk-form-scroll">
+      <div className="grid min-h-0 flex-1 content-start gap-[var(--space-10)] overflow-y-auto max-[900px]:overflow-visible">
         <ProductFormSection
           images={images}
           max={maxImages}

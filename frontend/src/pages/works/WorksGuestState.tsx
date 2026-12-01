@@ -1,5 +1,7 @@
 import { Images } from 'lucide-react';
 
+import { WS_EMPTY, WS_EMPTY_ACTION } from './worksClasses';
+
 /**
  * 访客态：作品与账号绑定，直接给登录入口。
  *
@@ -11,11 +13,11 @@ export interface WorksGuestStateProps {
 
 export function WorksGuestState({ onLogin }: WorksGuestStateProps) {
   return (
-    <div className="my-works-empty">
+    <div className={WS_EMPTY} data-testid="works-empty">
       <Images size={72} strokeWidth={1.35} aria-hidden="true" />
       <h2>登录后查看你的作品</h2>
       <p>作品与账号绑定，登录后即可查看、下载并继续创作。</p>
-      <button type="button" className="my-works-empty-action" onClick={onLogin}>
+      <button type="button" className={WS_EMPTY_ACTION} onClick={onLogin}>
         登录/注册
       </button>
     </div>

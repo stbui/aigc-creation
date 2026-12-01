@@ -3,6 +3,18 @@ import { ChevronRight, ChevronUp, History } from 'lucide-react';
 
 import type { ToolHistoryTask } from './hooks';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, ToolHistoryGrid } from './components';
+import { cn } from '../../ui';
+import {
+  HP_FLOAT_TOGGLE_ALWAYS,
+  HP_FLOAT_TOGGLE_EXPANDED_HIDDEN,
+  HP_HEAD_COLLAPSED,
+  HP_HISTORY_COLLAPSE,
+  HP_HISTORY_HEAD,
+  HP_HISTORY_HEAD_H2,
+  HP_HISTORY_PANE,
+  HP_HISTORY_SCROLL,
+  HP_PANE_COLLAPSED,
+} from '../../components/historyPaneClasses';
 
 interface LocalRedrawHistoryPaneProps {
   tasks: ToolHistoryTask[];
@@ -41,15 +53,19 @@ export const LocalRedrawHistoryPane = memo(function LocalRedrawHistoryPane({
 
   return (
     <>
-      <aside className="redraw-history-pane" aria-label="局部重绘历史记录">
-        <div className="redraw-history-head">
-          <h2>
+      <aside
+        className={`${HP_HISTORY_PANE}${collapsed ? ` ${HP_PANE_COLLAPSED}` : ''}`}
+        aria-label="局部重绘历史记录"
+        data-testid="redraw-history-pane"
+      >
+        <div className={`${HP_HISTORY_HEAD}${collapsed ? ` ${HP_HEAD_COLLAPSED}` : ''}`}>
+          <h2 className={HP_HISTORY_HEAD_H2}>
             <History size={15} />
             历史记录
           </h2>
           <button
             type="button"
-            className="redraw-history-collapse"
+            className={HP_HISTORY_COLLAPSE}
             aria-label={toggleLabel}
             aria-expanded={!collapsed}
             title={toggleLabel}
@@ -58,20 +74,23 @@ export const LocalRedrawHistoryPane = memo(function LocalRedrawHistoryPane({
             {collapsed ? <ChevronRight size={16} /> : <ChevronUp size={16} />}
           </button>
         </div>
-        <div className="redraw-history-scroll">
-          <ToolHistoryGrid
-            tasks={tasks}
-            loading={loading}
-            error={error}
-            emptyText=""
-            onRetry={onRetry}
-          />
-        </div>
+        {collapsed ? null : (
+          <div className={HP_HISTORY_SCROLL}>
+            <ToolHistoryGrid
+              tasks={tasks}
+              loading={loading}
+              error={error}
+              emptyText=""
+              onRetry={onRetry}
+            />
+          </div>
+        )}
       </aside>
 
       <button
         type="button"
-        className="redraw-history-float-toggle"
+        className={cn(HP_FLOAT_TOGGLE_ALWAYS, !collapsed && HP_FLOAT_TOGGLE_EXPANDED_HIDDEN)}
+        data-testid="redraw-history-float-toggle"
         aria-label="历史记录"
         title="历史记录"
         onClick={() => {

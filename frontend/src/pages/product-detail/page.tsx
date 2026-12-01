@@ -360,7 +360,18 @@ export function ProductDetailPage() {
   const guestLabel = capabilityBlocked ? undefined : '登录后生成商品详情图';
 
   return (
-    <div className="pk-workspace">
+    <div
+      data-tool-workspace
+      className={[
+        // 抵消 app-content 的 24/24/32 内边距，还原线上实拍 16 24 16 16
+        '-mx-[24px] -mt-[24px] -mb-[32px] py-[var(--space-16)] pr-[var(--space-24)] pl-[var(--space-16)]',
+        // 视口减顶栏的定高骨架；≤900px 转单列文档流（原 .pk-workspace 的 @media 分支）
+        'box-border grid h-[calc(100vh_-_var(--workspace-topbar-height))] min-h-[620px]',
+        'grid-cols-[432px_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] items-start gap-[var(--space-16)]',
+        'max-[900px]:mx-0 max-[900px]:mt-0 max-[900px]:mb-0 max-[900px]:h-auto max-[900px]:min-h-0',
+        'max-[900px]:grid-cols-1 max-[900px]:grid-rows-[auto]',
+      ].join(' ')}
+    >
       <h1 className="sr-only">商品详情图</h1>
       <div className="h-full min-h-0 min-w-0">
         <LeftInputPane

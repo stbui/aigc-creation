@@ -1,6 +1,21 @@
 import type { StatsOverview } from '../../types/api';
 import { DASH_TILES } from './constants';
 import { StateError, StateSkeleton } from './components';
+import {
+  WB_CHART_TITLE,
+  WB_DASHBOARD_CHIP,
+  WB_DASHBOARD_HEAD,
+  WB_DASHBOARD_HEAD_INNER,
+  WB_DASHBOARD_STATS,
+  WB_LOGIN_PROMPT,
+  WB_PANEL,
+  WB_TREND_BAR,
+  WB_TREND_BAR_WRAP,
+  WB_TREND_CHART,
+  WB_TREND_COL,
+  WB_TREND_COUNT,
+  WB_TREND_DATE,
+} from './workbenchClasses';
 
 /**
  * 数据看板：6 格指标 + 近 7 天产出柱图。
@@ -28,18 +43,18 @@ export function WorkbenchDashboard({
   const max7d = Math.max(1, ...(stats?.last7Days ?? []).map((d) => d.count));
 
   return (
-    <section className="wb-panel wb-dashboard" aria-labelledby="wb-dashboard-title">
+    <section className={`${WB_PANEL} wb-dashboard`} data-testid="workbench-panel-dashboard" aria-labelledby="wb-dashboard-title">
       {!token ? (
-        <div className="wb-login-prompt">
+        <div className={WB_LOGIN_PROMPT} data-testid="workbench-login-prompt">
           <p>登录后查看创作数据</p>
           <button type="button" onClick={onOpenLogin}>登录查看</button>
         </div>
       ) : (
         <>
-          <div className="wb-dashboard-head">
-            <div>
+          <div className={WB_DASHBOARD_HEAD}>
+            <div className={WB_DASHBOARD_HEAD_INNER}>
               <strong id="wb-dashboard-title">数据看板</strong>
-              <span>统计区间：近 7 天</span>
+              <span className={WB_DASHBOARD_CHIP}>统计区间：近 7 天</span>
             </div>
           </div>
           {loading ? (
@@ -48,7 +63,7 @@ export function WorkbenchDashboard({
             <StateError title="数据加载失败" desc="没能取回创作数据。可能是后端未启动或网络异常，重试一次即可。" onRetry={onRetry} compact />
           ) : stats ? (
             <>
-              <div className="wb-dashboard-stats">
+              <div className={WB_DASHBOARD_STATS} data-testid="workbench-dashboard-stats">
                 {DASH_TILES.map((t) => (
                   <div key={t.label}>
                     <span>{t.label}</span>
@@ -56,15 +71,15 @@ export function WorkbenchDashboard({
                   </div>
                 ))}
               </div>
-              <div className="wb-chart-title">每日产出（近 7 天）</div>
-              <div className="wb-trend-chart">
+              <div className={WB_CHART_TITLE}>每日产出（近 7 天）</div>
+              <div className={WB_TREND_CHART}>
                 {stats.last7Days.map((d) => (
-                  <div key={d.date} className="wb-trend-col">
-                    <span className="wb-trend-count">{d.count > 0 ? d.count : ''}</span>
-                    <span className="wb-trend-bar-wrap">
-                      <span className="wb-trend-bar" style={{ height: `${Math.round((d.count / max7d) * 100)}%` }} />
+                  <div key={d.date} className={WB_TREND_COL}>
+                    <span className={WB_TREND_COUNT}>{d.count > 0 ? d.count : ''}</span>
+                    <span className={WB_TREND_BAR_WRAP}>
+                      <span className={WB_TREND_BAR} style={{ height: `${Math.round((d.count / max7d) * 100)}%` }} />
                     </span>
-                    <span className="wb-trend-date">{d.date.slice(5)}</span>
+                    <span className={WB_TREND_DATE}>{d.date.slice(5)}</span>
                   </div>
                 ))}
               </div>

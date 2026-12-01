@@ -1,4 +1,3 @@
-import './PromptPolishModal.css';
 import { useUploadLimits } from '../context/UploadLimitsContext';
 import { useEffect, useRef, useState } from 'react';
 import { assetsApi, promptToolsApi } from '../lib/api';
@@ -15,6 +14,22 @@ import {
   ImageUploadThumb,
   Spinner,
 } from '../ui';
+import {
+  PT_BTN,
+  PT_BTN_DISABLED,
+  PT_BTN_GHOST,
+  PT_BTN_PRIMARY,
+  PT_MODAL_EYEBROW,
+  PT_MODAL_HEAD,
+  PT_MODAL_TITLE,
+  PT_POLISH_ACTIONS,
+  PT_POLISH_COUNT,
+  PT_POLISH_FOOT,
+  PT_POLISH_LOADING,
+  PT_POLISH_OUTPUT,
+  PT_POLISH_SOURCE_NOTE,
+  PT_POLISH_TEXTAREA,
+} from './promptPolishClasses';
 
 /**
  * 图片转提示词弹窗 —— 1:1 复刻线上实拍 (线上实拍) 的同名弹窗。
@@ -138,9 +153,9 @@ export function ImageToPromptModal({ open, onApply, onCancel }: ImageToPromptMod
         <DialogDescription className="sr-only">
           上传一张图片，由视觉模型解析出可直接使用的提示词。
         </DialogDescription>
-        <div className="pt-modal-head">
-          <span className="pt-modal-eyebrow">创意生图</span>
-          <h2 className="pt-modal-title">图片转提示词</h2>
+        <div className={PT_MODAL_HEAD}>
+          <span className={PT_MODAL_EYEBROW}>创意生图</span>
+          <h2 className={PT_MODAL_TITLE}>图片转提示词</h2>
         </div>
         {/* 上传区 */}
         <ImageUploadArea
@@ -186,26 +201,26 @@ export function ImageToPromptModal({ open, onApply, onCancel }: ImageToPromptMod
         />
 
         {/* 输出区 */}
-        <div className="pt-polish-output">
+        <div className={PT_POLISH_OUTPUT}>
           <textarea
-            className="pt-polish-textarea"
+            className={PT_POLISH_TEXTAREA}
             value={output}
             placeholder="上传图片解析提示词"
             onChange={(e) => setOutput(e.target.value)}
           />
           {loading && (
-            <div className="pt-polish-loading">
+            <div className={PT_POLISH_LOADING}>
               <Spinner className="size-4" />
             </div>
           )}
         </div>
 
-        <div className="pt-polish-foot">
-          <span className="pt-polish-count">{output.length} 字</span>
-          <div className="pt-polish-actions">
+        <div className={PT_POLISH_FOOT}>
+          <span className={PT_POLISH_COUNT}>{output.length} 字</span>
+          <div className={PT_POLISH_ACTIONS}>
             <button
               type="button"
-              className="pt-btn pt-btn-ghost"
+              className={`${PT_BTN} ${PT_BTN_GHOST} ${(loading || !file) ? PT_BTN_DISABLED : ''}`}
               onClick={() => void submit()}
               disabled={loading || !file}
             >
@@ -213,7 +228,7 @@ export function ImageToPromptModal({ open, onApply, onCancel }: ImageToPromptMod
             </button>
             <button
               type="button"
-              className="pt-btn pt-btn-primary"
+              className={`${PT_BTN} ${PT_BTN_PRIMARY} ${!output.trim() ? PT_BTN_DISABLED : ''}`}
               disabled={!output.trim()}
               onClick={() => onApply(output.trim())}
             >
@@ -222,7 +237,7 @@ export function ImageToPromptModal({ open, onApply, onCancel }: ImageToPromptMod
           </div>
         </div>
 
-        {result && <p className="pt-polish-source-note">内容由智能助手生成</p>}
+        {result && <p className={PT_POLISH_SOURCE_NOTE}>内容由智能助手生成</p>}
       </DialogContent>
     </Dialog>
   );

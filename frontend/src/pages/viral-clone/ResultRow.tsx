@@ -7,7 +7,6 @@ import {
   Card,
   CardContent,
   CardHeader,
-  cn,
   formatBatchDate,
   resultMetaOf,
   resultStatusOf,
@@ -16,6 +15,40 @@ import {
   type ResultStatusTone,
 } from './components';
 import type { GalleryItem } from './hooks';
+import {
+  VC_COMPARE_CAPTION,
+  VC_COMPARE_CAPTION_STRONG,
+  VC_COMPARE_CAPTION_TEXT,
+  VC_COMPARE_CARD,
+  VC_COMPARE_GRID,
+  VC_COMPARE_MEDIA,
+  VC_COMPARE_OPEN,
+  VC_COMPARE_OPEN_MASK,
+  VC_COMPARE_PLACEHOLDER,
+  VC_COMPARE_PLACEHOLDER_STATE,
+  VC_COMPARE_STEP,
+  VC_COMPARE_STEP_STATE,
+  VC_FLOAT_ACTIONS,
+  VC_FLOAT_ACTION_BTN,
+  VC_PRODUCT_GALLERY,
+  VC_PRODUCT_GALLERY_OPEN,
+  VC_PRODUCT_RAIL,
+  VC_PRODUCT_RAIL_OPEN,
+  VC_RESULT_ACTIONS,
+  VC_RESULT_DELETE,
+  VC_RESULT_META_CHIP,
+  VC_RESULT_META_CHIPS,
+  VC_RESULT_REGENERATE,
+  VC_RESULT_ROW,
+  VC_RESULT_ROW_CONTENT,
+  VC_RESULT_ROW_HEAD,
+  VC_RESULT_ROW_MAIN,
+  VC_RESULT_ROW_META,
+  VC_RESULT_ROW_TITLE,
+  VC_RESULT_STATUS,
+  VC_SOURCE_COUNT,
+  VC_SPIN,
+} from './viralCloneClasses';
 
 /**
  * 爆款复刻结果列表的「单行对照」。
@@ -128,30 +161,34 @@ export function ResultRow({
   const readyCount = [row.productUrls[0], row.referenceUrl, row.outputUrl].filter(Boolean).length;
 
   return (
-    <Card className={cn('vc-result-row', isCurrent && 'is-current')}>
-      <CardHeader className="vc-result-row-head">
-        <div className="vc-result-row-main">
-          <div className="vc-result-row-meta">
+    <Card data-current={isCurrent || undefined} className={VC_RESULT_ROW}>
+      <CardHeader className={VC_RESULT_ROW_HEAD}>
+        <div className={VC_RESULT_ROW_MAIN}>
+          <div className={VC_RESULT_ROW_META}>
             {isCurrent ? (
               <strong className="text-sm font-semibold">本次复刻</strong>
             ) : (
-              <strong className="vc-result-row-title" title={`商品：${productNameOf(row.item)}`}>
+              <strong className={VC_RESULT_ROW_TITLE} title={`商品：${productNameOf(row.item)}`}>
                 商品：{productNameOf(row.item)}
               </strong>
             )}
             {row.caption && (
-              <Badge className="vc-degree-badge" variant="secondary">
+              <Badge variant="secondary">
                 {row.caption}
               </Badge>
             )}
-            {status && <span className={`vc-result-status is-${status.tone} u-font-12`}>{status.label}</span>}
+            {status && (
+              <span data-slot="result-status" data-tone={status.tone} className={`${VC_RESULT_STATUS} u-font-12`}>
+                {status.label}
+              </span>
+            )}
             {row.createdAt && <time dateTime={row.createdAt}>{formatBatchDate(row.createdAt)}</time>}
           </div>
           {meta && (
-            <div className="vc-result-meta-chips">
+            <div className={VC_RESULT_META_CHIPS}>
               {META_KEYS.map((key) =>
                 meta[key] ? (
-                  <span className="vc-result-meta-chip u-font-12" key={key}>
+                  <span className={`${VC_RESULT_META_CHIP} u-font-12`} key={key}>
                     {meta[key]}
                   </span>
                 ) : null,
@@ -159,14 +196,14 @@ export function ResultRow({
             </div>
           )}
         </div>
-        <div className="vc-result-actions">
+        <div className={VC_RESULT_ACTIONS}>
           {row.item && (
             <>
               {onRegenerateRow && (
                 <Button
                   variant="ghost"
                   size="icon-xs"
-                  className="vc-result-regenerate"
+                  className={VC_RESULT_REGENERATE}
                   aria-label="重新生成这次复刻"
                   title="把这次生成的参数带回左侧"
                   onClick={() => onRegenerateRow(row.item!)}
@@ -177,7 +214,7 @@ export function ResultRow({
               <Button
                 variant="ghost"
                 size="icon-xs"
-                className="vc-result-download-all"
+                className={VC_RESULT_REGENERATE}
                 aria-label="一键下载这次复刻的全部图片"
                 title="打包下载商品图、参考图与生成图"
                 aria-busy={downloadingRow === row.key}
@@ -192,7 +229,7 @@ export function ResultRow({
             <Button
               variant="ghost"
               size="icon-xs"
-              className="vc-result-delete-action"
+              className={VC_RESULT_DELETE}
               aria-label="删除这次复刻结果"
               title="删除这次复刻结果"
               onClick={() => onDelete(row.item!)}
@@ -203,15 +240,15 @@ export function ResultRow({
         </div>
       </CardHeader>
 
-      <CardContent className="vc-result-row-content">
-        <div className="vc-compare-grid">
-          <figure className="vc-compare-card is-product">
-            <div className="vc-compare-media">
+      <CardContent className={VC_RESULT_ROW_CONTENT}>
+        <div className={VC_COMPARE_GRID}>
+          <figure data-variant="product" className={VC_COMPARE_CARD}>
+            <div className={VC_COMPARE_MEDIA}>
               {row.productUrls[0] ? (
-                <div className="vc-product-gallery">
+                <div className={VC_PRODUCT_GALLERY}>
                   <Button
                     variant="ghost"
-                    className="vc-compare-open"
+                    className={`${VC_COMPARE_OPEN} ${VC_PRODUCT_GALLERY_OPEN}`}
                     aria-label="查看商品上传图 1 大图"
                     title="查看商品上传图 1 大图"
                     onClick={() => onPreview(row, `${row.key}:product:0`)}
@@ -221,16 +258,16 @@ export function ResultRow({
                       alt="商品上传图 1"
                       loading={isCurrent ? 'eager' : 'lazy'}
                     />
-                    <span className="vc-compare-open-mask">
+                    <span className={VC_COMPARE_OPEN_MASK}>
                       <Maximize2 size={16} />
                     </span>
                   </Button>
                   {row.productUrls.length > 1 && (
-                    <div className="vc-product-rail" role="group" aria-label="其余商品上传图">
+                    <div className={VC_PRODUCT_RAIL} role="group" aria-label="其余商品上传图">
                       {row.productUrls.slice(1, 5).map((url, index) => (
                         <Button
                           variant="ghost"
-                          className="vc-compare-open"
+                          className={`${VC_COMPARE_OPEN} ${VC_PRODUCT_RAIL_OPEN}`}
                           aria-label={`查看商品上传图 ${index + 2} 大图`}
                           title={`查看商品上传图 ${index + 2} 大图`}
                           key={`${row.key}:product:${index + 1}`}
@@ -241,7 +278,7 @@ export function ResultRow({
                             alt={`商品上传图 ${index + 2}`}
                             loading={isCurrent ? 'eager' : 'lazy'}
                           />
-                          <span className="vc-compare-open-mask">
+                          <span className={VC_COMPARE_OPEN_MASK}>
                             <Maximize2 size={12} />
                           </span>
                         </Button>
@@ -250,17 +287,18 @@ export function ResultRow({
                   )}
                 </div>
               ) : (
-                <div className="vc-compare-placeholder">
+                <div className={VC_COMPARE_PLACEHOLDER}>
                   <ImagePlus size={22} />
                   <span>在上传区添加商品图</span>
                 </div>
               )}
-              {row.productUrls.length > 1 && <span className="vc-source-count">共 {row.productUrls.length} 张</span>}
+              {row.productUrls.length > 1 && <span className={VC_SOURCE_COUNT}>共 {row.productUrls.length} 张</span>}
               {row.productUrls.length > 0 && (
-                <div className="vc-source-actions">
+                <div className={VC_FLOAT_ACTIONS}>
                   <Button
                     variant="ghost"
                     size="icon-xs"
+                    className={VC_FLOAT_ACTION_BTN}
                     aria-label="下载商品上传图"
                     title="下载商品上传图"
                     onClick={() =>
@@ -274,20 +312,20 @@ export function ResultRow({
                 </div>
               )}
             </div>
-            <figcaption className="vc-compare-caption">
-              <span className="vc-compare-step">1</span>
-              <span>
-                <strong>商品上传图</strong>
+            <figcaption className={VC_COMPARE_CAPTION}>
+              <span className={`${VC_COMPARE_STEP} ${VC_COMPARE_STEP_STATE}`}>1</span>
+              <span className={VC_COMPARE_CAPTION_TEXT}>
+                <strong className={VC_COMPARE_CAPTION_STRONG}>商品上传图</strong>
               </span>
             </figcaption>
           </figure>
 
-          <figure className="vc-compare-card is-reference">
-            <div className="vc-compare-media">
+          <figure data-variant="reference" className={VC_COMPARE_CARD}>
+            <div className={VC_COMPARE_MEDIA}>
               {row.referenceUrl ? (
                 <Button
                   variant="ghost"
-                  className="vc-compare-open"
+                  className={VC_COMPARE_OPEN}
                   aria-label="查看参考图大图"
                   title="查看参考图大图"
                   onClick={() => onPreview(row, `${row.key}:reference`)}
@@ -297,21 +335,22 @@ export function ResultRow({
                     alt="参考图"
                     loading={isCurrent ? 'eager' : 'lazy'}
                   />
-                  <span className="vc-compare-open-mask">
+                  <span className={VC_COMPARE_OPEN_MASK}>
                     <Maximize2 size={16} />
                   </span>
                 </Button>
               ) : (
-                <div className="vc-compare-placeholder">
+                <div className={VC_COMPARE_PLACEHOLDER}>
                   <ImagePlus size={22} />
                   <span>在上传区添加参考图</span>
                 </div>
               )}
               {row.referenceUrl && (
-                <div className="vc-source-actions">
+                <div className={VC_FLOAT_ACTIONS}>
                   <Button
                     variant="ghost"
                     size="icon-xs"
+                    className={VC_FLOAT_ACTION_BTN}
                     aria-label="下载参考图"
                     title="下载参考图"
                     onClick={() =>
@@ -323,21 +362,21 @@ export function ResultRow({
                 </div>
               )}
             </div>
-            <figcaption className="vc-compare-caption">
-              <span className="vc-compare-step">2</span>
-              <span>
-                <strong>参考图</strong>
+            <figcaption className={VC_COMPARE_CAPTION}>
+              <span className={`${VC_COMPARE_STEP} ${VC_COMPARE_STEP_STATE}`}>2</span>
+              <span className={VC_COMPARE_CAPTION_TEXT}>
+                <strong className={VC_COMPARE_CAPTION_STRONG}>参考图</strong>
               </span>
             </figcaption>
           </figure>
 
-          <figure className="vc-compare-card is-output">
-            <div className="vc-compare-media">
+          <figure data-variant="output" className={VC_COMPARE_CARD}>
+            <div className={VC_COMPARE_MEDIA}>
               {row.outputUrl ? (
                 <>
                   <Button
                     variant="ghost"
-                    className="vc-compare-open"
+                    className={VC_COMPARE_OPEN}
                     aria-label="查看生成图大图"
                     title="查看生成图大图"
                     onClick={() => onPreview(row, `${row.key}:output`)}
@@ -347,15 +386,16 @@ export function ResultRow({
                       alt={row.caption ? `${row.caption}生成图` : '生成图'}
                       loading={isCurrent ? 'eager' : 'lazy'}
                     />
-                    <span className="vc-compare-open-mask">
+                    <span className={VC_COMPARE_OPEN_MASK}>
                       <Maximize2 size={16} />
                     </span>
                   </Button>
                   {row.item && (
-                    <div className="vc-output-actions">
+                    <div className={VC_FLOAT_ACTIONS}>
                       <Button
                         variant="ghost"
                         size="icon-xs"
+                        className={VC_FLOAT_ACTION_BTN}
                         aria-label="下载生成图"
                         title="下载原图"
                         onClick={() => onDownload(row)}
@@ -365,6 +405,7 @@ export function ResultRow({
                       <Button
                         variant="ghost"
                         size="icon-xs"
+                        className={VC_FLOAT_ACTION_BTN}
                         aria-label="用作参考图"
                         title="用作下一轮参考图"
                         onClick={() => onUseAsReference(row.item!)}
@@ -374,6 +415,7 @@ export function ResultRow({
                       <Button
                         variant="ghost"
                         size="icon-xs"
+                        className={VC_FLOAT_ACTION_BTN}
                         aria-label="删除生成图"
                         title="删除生成图"
                         onClick={() => onDelete(row.item!)}
@@ -384,26 +426,26 @@ export function ResultRow({
                   )}
                 </>
               ) : row.state === 'failed' ? (
-                <div className="vc-compare-placeholder is-failed">
+                <div data-state="failed" className={`${VC_COMPARE_PLACEHOLDER} ${VC_COMPARE_PLACEHOLDER_STATE}`}>
                   <X size={22} />
                   <span>生成失败</span>
                 </div>
               ) : row.state === 'generating' ? (
-                <div className="vc-compare-placeholder is-generating" role="status">
-                  <LoaderCircle size={24} className="vc-spin" />
+                <div data-state="generating" className={`${VC_COMPARE_PLACEHOLDER} ${VC_COMPARE_PLACEHOLDER_STATE}`} role="status">
+                  <LoaderCircle size={24} className={VC_SPIN} />
                   <span>正在复刻，请稍候…</span>
                 </div>
               ) : (
-                <div className="vc-compare-placeholder">
+                <div className={VC_COMPARE_PLACEHOLDER}>
                   <ImagePlus size={22} />
                   <span>生成后在此显示</span>
                 </div>
               )}
             </div>
-            <figcaption className="vc-compare-caption">
-              <span className="vc-compare-step">3</span>
-              <span>
-                <strong>生成图</strong>
+            <figcaption className={VC_COMPARE_CAPTION}>
+              <span className={`${VC_COMPARE_STEP} ${VC_COMPARE_STEP_STATE}`}>3</span>
+              <span className={VC_COMPARE_CAPTION_TEXT}>
+                <strong className={VC_COMPARE_CAPTION_STRONG}>生成图</strong>
               </span>
             </figcaption>
           </figure>

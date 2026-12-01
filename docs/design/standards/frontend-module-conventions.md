@@ -76,7 +76,7 @@ pages/admin/channels/
 ├── utils.ts          # 外部工具入口（唯一）+ 本目录纯函数
 ├── constants.ts      # 常量、类型、默认值
 ├── types.ts          # 外部类型入口（可选；目录内有跨模块类型时才有）
-├── style.css         # 页面专属样式（仅本页加载）
+├── style.css         # 页面专属样式（可选，仅本页加载；见下方「页面 CSS 归属」）
 ├── <业务组件>.tsx     # 本目录自己的板块组件
 └── __tests__/        # 与实现同目录的 Vitest 用例
 ```
@@ -85,6 +85,51 @@ pages/admin/channels/
 `hooks.ts` / `utils.ts` / `constants.ts` / `style.css`。另有一个**可选**入口
 `types.ts`：目录里有跨模块类型（`src/types/*`）引用时建它，作为本目录的唯一类型来源，
 见 §2、§3。业务组件用 `PascalCase.tsx`，文件名即组件名。
+
+### 板块视图与数据 hook 命名
+
+一个路由下的页面按「视图 + 数据 hook」拆。视图名固定这五个，文件名即组件名：
+
+| 文件 | 承载 | 对应数据 hook |
+| --- | --- | --- |
+| `ListView.tsx` | 列表展示（表格、批量条、分页） | `useList.ts` → `useList()` |
+| `FiltersView.tsx` | 筛选条件（草稿输入 + 已生效条件回显） | 由 `useList` 一并提供 |
+| `ShowView.tsx` | 详情（单条记录的全部字段与动作入口） | `useOne.ts` → `useOne()` |
+| `CreateView.tsx` | 新增表单 | `useCreate.ts` → `useCreate()` |
+| `EditView.tsx` | 编辑表单 | `useUpdate.ts` → `useUpdate()` |
+
+删除按条数分两个 hook：`useDelete.ts`（单条）与 `useDeleteMany.ts`（批量勾选）。
+
+**scheme 名是页面级别名，底层复用 `admin-ui/hooks` 的共享实现**，不重写取数、
+竞态与失败语义：
+
+| scheme hook | 共享实现 | 共享实现负责什么 |
+| --- | --- | --- |
+| `useList` | `useAdminList` | 请求序号防竞态、失败不清空上一次数据、筛选变更重置页码 |
+| `useOne` | `useAdminResource` | 同上，外加 `silent` 轮询不闪加载态 |
+| 详情浮层内的单条取数 | `useDetailData`（经 `AdminDrawer` / `AdminModal`） | 关闭即清空、加载骨架、失败重试 |
+| URL 同步 | `useAdminUrlFilterSync` / `useAdminDetailParam` | 只写已生效条件、`replace` 不压历史、保留他人写入的键 |
+| 批量勾选裁剪 | `useSelectionPrune` | 选中集裁剪到当前可见行 |
+
+页面 hook 只做「本域的字段形状 + 写操作编排」，把上面这些机制转出去。
+
+三条落地约束：
+
+- **只建页面实际有的**。账单页没有增删改（账单由系统生成，后台只做人工核对），
+  就只落 `FiltersView` / `ListView` / `ShowView` + `useList`，不为凑齐五个文件
+  造空壳。
+- **`FiltersView` 不自己取数**：筛选草稿、已生效查询、URL 同步与 chips 全部由
+  `useList` 提供，视图只受控输入并转发 `onApply` / `onReset`。拆成两个 hook 会
+  让「草稿」与「已生效」分家，查询条件迟早对不上。
+- **资金与状态机动作不套 CRUD 名**。结算 / 退款 / 审批 / 启停这类「改的是状态而非
+  字段」的写操作，保留领域名 hook（如 `useBillingActions.ts`），因为把它们叫
+  `useUpdate` 会误导后来者以为可以改金额字段。CRUD 语义的表单写作用上表的 scheme 名。
+
+存量目录（`tasks/` 的 `Filters` / `List` / `Detail` + `useFilters`，及各页自定义
+hook 名）**在轮到它迁移前保持原样**，不批量改名 —— 目录内文件被 `__tests__` 与
+兄弟模块按名引用，一次性改名会把回归面铺满整个后台。迁移随单次任务发生：改哪个
+目录，就把那个目录收敛到本表，并同步其测试的 import 路径。
+
 
 ### 页面 CSS 归属
 
@@ -110,6 +155,14 @@ pages/admin/channels/
 - 多文件目录用 `style.css`，由 `index.ts` 以 `import './style.css';` 引入；
   单文件页面用同名 `<PageName>.css`（如 `CreditsPage.tsx` + `CreditsPage.css`），
   在页面文件顶部引入。两者都随路由 chunk 懒加载，不要在组件里另行引入。
+- **整页骨架没有手写 CSS 时不再建 `style.css`**。菜单注册名 → 场景网关 → 工作区
+  这类两步流页面（`pages/multi-image-fusion/`）把几何类串放在 `page.tsx` 的文件级
+  常量里；共用 `ToolShell` 骨架的页面（`pages/background-remove/`）把覆盖
+  `.pk-*` 的差异类串收进 `<pageName>Classes.ts`，作为 `pageClass` 传入
+  （先例：`pages/product-sku/skuPageClasses.ts`、`pages/viral-clone/viralCloneClasses.ts`）。
+  这类类串必须显式带 `!` 才能压过未分层的 `tool-workspace.css`；断点写
+  `max-[901px]:`（= ≤900 闭区间），理由同 §1.2。页面内若仍有 e2e 依赖的
+  `.background-source-row` 之类选择符，类名锚点原样保留，只换皮肤实现。
 - 页面 CSS 在全局 CSS **之后**加载，同优先级规则会覆盖全局规则；迁移时不要
   把需要被全局规则兜底的选择器搬进来。
 - `styles/global.css` 只是分层入口（`@layer` 顺序 + `@import`），不写具体规则：
@@ -139,7 +192,7 @@ pages/admin/channels/
 | `utils.ts` | 从 `src/lib/*` 转出的工具；本目录纯函数（不依赖 React） | 组件、hook、状态 |
 | `constants.ts` | 选项表、默认值、草稿类型、健康汇总等结构类型 | 函数、请求、组件 |
 | `types.ts`（可选） | 从 `src/types/*` 转出的跨模块类型；引用方在 3 个以上时才建 | 本目录自有的草稿 / 结构类型（留 `constants.ts`）；运行期值 |
-| `<业务组件>.tsx` | 本目录独占的展示与交互 | 外部依赖直连（走入口） |
+| `<业务组件>.tsx` | 本目录独占的展示与交互；页面级板块按 §1「板块视图与数据 hook 命名」取 `ListView` / `FiltersView` / `ShowView` / `CreateView` / `EditView` | 外部依赖直连（走入口） |
 
 各入口文件顶部写清职责与「新增引用时在这里补一行 re-export」。
 
@@ -200,24 +253,24 @@ import type { AdminChannelView } from './types';           // 跨模块类型（
     （`src/admin-ui` / `src/components/admin` / `src/pages/admin`）；
   - `frontend/src/pages/product-detail/__tests__/product-detail-modules.test.ts` ——
     C 端详情图目录（`src/pages/product-detail` / `src/components` / `src/hooks` / `src/lib` /
-    `src/context`；左栏 `DetailInputPane` 复用共享 `ProductFormSection` /
+    `src/context`；左栏 `LeftInputPane` 复用共享 `ProductFormSection` /
     `ToolGenerationSubmitBar` / `ToolTypeTabs`，右栏复用共享 `ToolBatchOutputPane`；
-    包含模块多选保留 `DetailSectionPicker`，AI 分析 / 生成设置 / 价签 / 幂等键走共享 hook）；
+    包含模块多选保留 `SectionPicker`，AI 分析 / 生成设置 / 价签 / 幂等键走共享 hook）；
   - `frontend/src/pages/product-kit/__tests__/product-kit-modules.test.ts` ——
     C 端主图目录（`src/pages/product-kit` / `src/components` / `src/hooks` / `src/lib` /
-    `src/context`；左栏 `ProductKitInputPane` 复用共享 `ProductFormSection` /
-    `ToolGenerationSubmitBar` / `ToolTypeTabs`，自定义配置保留 `ProductKitVariantConfig`，
+    `src/context`；左栏 `LeftInputPane` 复用共享 `ProductFormSection` /
+    `ToolGenerationSubmitBar` / `ToolTypeTabs`，自定义配置保留 `VariantConfig`，
     右栏复用共享 `ToolBatchOutputPane`；批量提交保留 `useProductKitSubmit`）；
   - `frontend/src/pages/viral-clone/__tests__/viral-clone-modules.test.ts` ——
     C 端爆款复刻目录（`src/pages/viral-clone` / `src/components` / `src/hooks` / `src/lib` /
-    `src/context`；左栏 `ViralCloneInputPane` 复用共享 `ToolGenerationSubmitBar` /
+    `src/context`；左栏 `LeftInputPane` 复用共享 `ToolGenerationSubmitBar` /
     `ToolTypeTabs` / `ProductFieldsGrid`，右栏保留本页「商品图 → 参考图 → 生成图」对照
-    `ViralCloneResultList`；双图片位上传与素材库 / 手机定向回填落 `useViralCloneAssets`）；
+    `ResultList`；双图片位上传与素材库 / 手机定向回填落 `useViralCloneAssets`）；
   - `frontend/src/pages/creative-image/__tests__/creative-image-modules.test.ts` ——
     C 端自由创作工作台目录（`src/pages/creative-image` / `src/components` /
-    `src/hooks` / `src/lib` / `src/context`；页面按板块拆成 `CreativeImageInputPane` /
-    `CreativeImageOutputPane` 两栏，左栏再拆 `CreativeImageUploadSection`（原子缩略图
-    `CreativeImageReferenceThumb`）/ `CreativeImagePromptField`；提交区复用共享
+    `src/hooks` / `src/lib` / `src/context`；页面按板块拆成 `LeftInputPane` /
+    `RightOutputPane` 两栏，左栏再拆 `UploadSection`（原子缩略图
+    `ReferenceThumb`）/ `PromptField`；提交区复用共享
     `ToolGenerationSubmitBar`，提示词放大复用共享 `ExpandTextModal`，上传 / 素材库 /
     手机回填 / 排序复用共享 `useImageUpload`；状态与提交 / 删除等写操作仍留在 `page.tsx`）；
   - `frontend/src/pages/product-sku/__tests__/product-sku-modules.test.ts` ——

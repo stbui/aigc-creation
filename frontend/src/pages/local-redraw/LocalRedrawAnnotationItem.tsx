@@ -9,6 +9,12 @@ import {
   ANNOTATION_REFERENCE_REMOVE,
   ANNOTATION_TEXTAREA,
 } from './constants';
+import {
+  RD_PROMPT,
+  RD_PROMPT_LABEL,
+  RD_PROMPT_TOOLS,
+  RD_REMOVE_ANNOTATION,
+} from '../../components/redrawClasses';
 import { useUploadLimits } from '../../context/UploadLimitsContext';
 import { assetThumbUrl } from './api';
 import { ImageUploadArea } from './components';
@@ -44,10 +50,10 @@ export function LocalRedrawAnnotationItem({
   const reference = draft?.reference ?? null;
 
   return (
-    <div className={`redraw-prompt ${ANNOTATION_CARD}`}>
+    <div className={`${RD_PROMPT} ${ANNOTATION_CARD} group`} data-testid="redraw-prompt">
       <button
         type="button"
-        className="remove-annotation"
+        className={RD_REMOVE_ANNOTATION}
         aria-label={`删除${label}`}
         title={`删除${label}`}
         disabled={removeDisabled}
@@ -55,7 +61,7 @@ export function LocalRedrawAnnotationItem({
       >
         <X size={13} />
       </button>
-      <label className={`redraw-prompt-label is-marked ${ANNOTATION_LABEL}`}>
+      <label className={`${RD_PROMPT_LABEL} ${ANNOTATION_LABEL}`}>
         <i />
         {label}
       </label>
@@ -75,7 +81,8 @@ export function LocalRedrawAnnotationItem({
         disabled={uploading}
         accept={accept}
         replaceOnClick
-        className={`redraw-prompt-tools ${ANNOTATION_REFERENCE}${
+        data-testid="redraw-prompt-tools"
+        className={`${RD_PROMPT_TOOLS} ${ANNOTATION_REFERENCE}${
           reference ? ` ${ANNOTATION_REFERENCE_FILLED}` : ''
         }`}
         ariaLabel={reference ? `替换${label}参考图` : `上传${label}参考图`}

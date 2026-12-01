@@ -7,6 +7,8 @@ import {
 } from '@stripe/react-stripe-js';
 import { loadStripe, type Stripe } from '@stripe/stripe-js';
 
+import { CO_HINT, CO_HINT_ERROR, CO_PAY_BTN, CO_STRIPE, CO_STRIPE_FORM } from './checkoutClasses';
+
 const stripeCache = new Map<string, Promise<Stripe | null>>();
 
 function stripeFor(publishableKey: string): Promise<Stripe | null> {
@@ -41,7 +43,7 @@ export function CheckoutStripePaymentElement({
     returnUrl || stripeReturnUrl(orderId, window.location.href);
 
   return (
-    <div className="co-stripe">
+    <div className={CO_STRIPE}>
       <Elements
         key={clientSecret}
         stripe={stripePromise}
@@ -86,23 +88,23 @@ function StripePaymentForm({ returnUrl }: { returnUrl: string }) {
   };
 
   return (
-    <form className="co-stripe-form" onSubmit={(event) => void handleSubmit(event)}>
+    <form className={CO_STRIPE_FORM} onSubmit={(event) => void handleSubmit(event)}>
       <PaymentElement options={{ layout: 'tabs' }} />
       <button
         type="submit"
-        className="co-pay-btn"
+        className={CO_PAY_BTN}
         disabled={!stripe || !elements || submitting}
       >
         {submitting ? '正在确认支付…' : '确认支付'}
       </button>
-      <p className="co-hint">支付信息由 Stripe 安全处理，本页不会保存卡号。</p>
+      <p className={CO_HINT}>支付信息由 Stripe 安全处理，本页不会保存卡号。</p>
       {submitted && (
-        <p className="co-hint" role="status">
+        <p className={CO_HINT} role="status">
           支付已提交，正在确认到账结果。
         </p>
       )}
       {error && (
-        <p className="co-hint is-error" role="alert">
+        <p className={CO_HINT_ERROR} role="alert">
           {error}
         </p>
       )}

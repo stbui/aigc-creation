@@ -33,6 +33,7 @@ import { WorksGrid } from './WorksGrid';
 import { WorksLoadMore } from './WorksLoadMore';
 import { WorksGuestState } from './WorksGuestState';
 import { WorksEmptyState } from './WorksEmptyState';
+import { WS_PAGE } from './worksClasses';
 import type { Task } from '../../types/api';
 
 /**
@@ -300,7 +301,7 @@ export function WorksPage() {
   ]);
 
   return (
-    <div className="my-works-page">
+    <div className={WS_PAGE} data-testid="works-page">
       <WorksHeader
         loading={loading}
         canRefresh={Boolean(token)}

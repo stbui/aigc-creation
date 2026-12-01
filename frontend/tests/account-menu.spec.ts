@@ -34,7 +34,7 @@ async function signIn(page: Page, request: APIRequestContext) {
  */
 test('账户面板展开时保持位置和尺寸稳定', async ({ page, request }) => {
   await signIn(page, request);
-  await expect(page.locator('.app-user')).toBeVisible();
+  await expect(page.getByTestId('account-menu-trigger')).toBeVisible();
 
   await page.evaluate(() => {
     const target = window as unknown as {
@@ -43,7 +43,7 @@ test('账户面板展开时保持位置和尺寸稳定', async ({ page, request 
     target.__accountMenuRects = [];
     const startedAt = performance.now();
     const sample = () => {
-      const menu = document.querySelector('.app-user-dropdown');
+      const menu = document.querySelector('[data-testid=account-menu-dropdown]');
       if (menu) {
         const rect = menu.getBoundingClientRect();
         target.__accountMenuRects.push({
@@ -58,8 +58,8 @@ test('账户面板展开时保持位置和尺寸稳定', async ({ page, request 
     requestAnimationFrame(sample);
   });
 
-  await page.locator('.app-user').click();
-  await expect(page.locator('.app-user-dropdown')).toBeVisible();
+  await page.getByTestId('account-menu-trigger').click();
+  await expect(page.getByTestId('account-menu-dropdown')).toBeVisible();
   await page.waitForTimeout(450);
 
   const rects = await page.evaluate(

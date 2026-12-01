@@ -54,8 +54,8 @@ describe('AssetLibraryModal', () => {
       </UiProvider>,
     );
 
-    expect(screen.getByText('用户上传')).toHaveClass('alp-origin-badge', 'is-original');
-    expect(screen.getByText('AI 生成')).toHaveClass('alp-origin-badge', 'is-generated');
+    expect(screen.getByText('用户上传')).toHaveClass('bg-[color-mix(in_srgb,var(--brand)_88%,transparent)]');
+    expect(screen.getByText('AI 生成')).toHaveClass('bg-[color-mix(in_srgb,var(--text-strong)_72%,transparent)]');
     expect(screen.queryByText('我的素材库')).not.toBeInTheDocument();
     expect(screen.queryByText('1024×1024')).not.toBeInTheDocument();
 

@@ -1,4 +1,3 @@
-import '../styles/redraw.css';
 import { useMemo, useState } from 'react';
 import { Maximize2 } from 'lucide-react';
 import { useCapabilityRuntime, useCreditLabel } from '../hooks';

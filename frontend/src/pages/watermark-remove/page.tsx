@@ -54,7 +54,10 @@ const DROPZONE =
 export function WatermarkRemovePage() {
   const { message } = useApp();
   const { ensureProject } = useProject();
-  const { submitting, result, setResult, run } = useToolTask({ capability: 'remove_watermark', successMessage: '处理结果已生成' });
+  const { submitting, result, setResult, run } = useToolTask({
+    capability: 'remove_watermark',
+    successMessage: '处理结果已生成',
+  });
   const creditCost = useCreditCost('remove_watermark');
   const painter = useRef<WatermarkMaskHandle | null>(null);
   const maskBlobRef = useRef<Blob | null>(null);
@@ -103,7 +106,11 @@ export function WatermarkRemovePage() {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+      if (
+        target &&
+        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+      )
+        return;
 
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
         event.preventDefault();
@@ -127,7 +134,12 @@ export function WatermarkRemovePage() {
   }, []);
 
   const handleMaskState = useCallback(
-    (hasPaint: boolean, undoable: boolean, redoable: boolean, nextRegions: WatermarkMaskRegion[]) => {
+    (
+      hasPaint: boolean,
+      undoable: boolean,
+      redoable: boolean,
+      nextRegions: WatermarkMaskRegion[],
+    ) => {
       setPainted(hasPaint);
       setCanUndo(undoable);
       setCanRedo(redoable);
@@ -207,91 +219,95 @@ export function WatermarkRemovePage() {
     <>
       <h1 className="sr-only">去除水印</h1>
       <ToolShell
-      capability="remove_watermark"
-      pageClass={`watermark-removal-page local-redraw-page ${PAGE_BASE} ${PAGE_COLUMNS} ${PAGE_MOBILE}`}
-      title="去除水印"
-      desc="框选、圈选或涂抹水印区域，即可去除图片中的水印"
-      upload={{
-        title: '上传图片',
-        required: true,
-        max: 1,
-        hint: '点击、拖拽或粘贴图片上传，最多 1 张',
-        promptIcon: <Plus size={22} />,
-        dropzoneClassName: DROPZONE,
-      }}
-      requiredInputs={['mask']}
-      replaceUpload
-      onImagesChange={handleImagesChange}
-      renderUploadPreview={(uploads, controls) => {
-        const image = uploads[0];
-        if (!image) return null;
-        return (
-          <WatermarkRemoveUploadPreview
-            image={image}
-            uploading={controls.uploading}
-            onPreview={() => controls.preview(image)}
-            onRemove={() => controls.remove(image.id)}
-            onOpen={controls.open}
+        capability="remove_watermark"
+        pageClass={`watermark-removal-page local-redraw-page ${PAGE_BASE} ${PAGE_COLUMNS} ${PAGE_MOBILE}`}
+        title="去除水印"
+        desc="框选、圈选或涂抹水印区域，即可去除图片中的水印"
+        upload={{
+          title: '上传图片',
+          required: true,
+          max: 1,
+          hint: '点击、拖拽或粘贴图片上传，最多 1 张',
+          promptIcon: <Plus size={22} />,
+          dropzoneClassName: DROPZONE,
+        }}
+        requiredInputs={['mask']}
+        replaceUpload
+        onImagesChange={handleImagesChange}
+        renderUploadPreview={(uploads, controls) => {
+          const image = uploads[0];
+          if (!image) return null;
+          return (
+            <WatermarkRemoveUploadPreview
+              image={image}
+              uploading={controls.uploading}
+              onPreview={() => controls.preview(image)}
+              onRemove={() => controls.remove(image.id)}
+              onOpen={controls.open}
+            />
+          );
+        }}
+        submitLabel="开始去除"
+        creditLabel={creditCost === 0 ? '限时免费' : undefined}
+        emptyDesc="上传图片并标注水印区域后，处理结果将在此处展示"
+        formValid={painted && !preparing}
+        submitting={submitting}
+        keepSourceWhileSubmitting
+        result={result}
+        resultTag="手动遮罩"
+        resultCompare={
+          result?.status === 'succeeded' && result.url && sourceUrl
+            ? { beforeUrl: sourceUrl, beforeLabel: '原图', afterLabel: '去水印后' }
+            : undefined
+        }
+        onSubmit={submit}
+        onHistoryReuse={handleHistoryReuse}
+        resultActions={
+          result ? (
+            <button type="button" className="tool-result-action" onClick={startReannotation}>
+              重新标注
+            </button>
+          ) : null
+        }
+        trailingPane={
+          <ToolHistoryPane
+            capability="remove_watermark"
+            refreshKey={result?.url}
+            emptyText="暂无去水印记录"
           />
-        );
-      }}
-      submitLabel="开始去除"
-      creditLabel={creditCost === 0 ? '限时免费' : undefined}
-      emptyDesc="上传图片并标注水印区域后，处理结果将在此处展示"
-      formValid={painted && !preparing}
-      submitting={submitting}
-      keepSourceWhileSubmitting
-      result={result}
-      resultTag="手动遮罩"
-      resultCompare={
-        result?.status === 'succeeded' && result.url && sourceUrl
-          ? { beforeUrl: sourceUrl, beforeLabel: '原图', afterLabel: '去水印后' }
-          : undefined
-      }
-      onSubmit={submit}
-      onHistoryReuse={handleHistoryReuse}
-      resultActions={
-        result ? (
-          <button type="button" className="tool-result-action" onClick={startReannotation}>
-            重新标注
-          </button>
-        ) : null
-      }
-      trailingPane={
-        <ToolHistoryPane capability="remove_watermark" refreshKey={result?.url} emptyText="暂无去水印记录" />
-      }
-      children={(images) => {
-        if (images.length === 0) return null;
-        return (
-          <WatermarkRemoveAnnotationPanel
-            regions={regions}
-            sourceImage={sourceImage}
-            onRemove={(id) => painter.current?.remove(id)}
-          />
-        );
-      }}
-      sourcePane={(images) => {
-        const image = images[0];
-        if (!image) return <WatermarkRemoveIntro />;
-        return (
-          <WatermarkRemoveStage
-            image={image}
-            tool={tool}
-            zoom={zoom}
-            pan={pan}
-            submitting={submitting}
-            painted={painted}
-            canUndo={canUndo}
-            canRedo={canRedo}
-            painter={painter}
-            onToolChange={setTool}
-            onPanChange={setPan}
-            onState={handleMaskState}
-            onZoomIn={zoomIn}
-            onZoomOut={zoomOut}
-          />
-        );
-      }}
+        }
+        children={(images) => {
+          if (images.length === 0) return null;
+          return (
+            <WatermarkRemoveAnnotationPanel
+              regions={regions}
+              sourceImage={sourceImage}
+              onRemove={(id) => painter.current?.remove(id)}
+            />
+          );
+        }}
+        sourcePane={(images) => {
+          const image = images[0];
+          if (!image) return <WatermarkRemoveIntro />;
+          return (
+            <WatermarkRemoveStage
+              image={image}
+              tool={tool}
+              zoom={zoom}
+              pan={pan}
+              submitting={submitting}
+              painted={painted}
+              canUndo={canUndo}
+              canRedo={canRedo}
+              painter={painter}
+              onToolChange={setTool}
+              onPanChange={setPan}
+              onState={handleMaskState}
+              onZoomIn={zoomIn}
+              onZoomOut={zoomOut}
+            />
+          );
+        }}
       />
     </>
   );

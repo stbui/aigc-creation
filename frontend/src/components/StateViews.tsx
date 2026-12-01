@@ -1,8 +1,34 @@
-import './StateViews.css';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { RotateCcw } from 'lucide-react';
+import { cn } from '../ui/lib/cn';
 import { StateIllustration, type StateKind } from './illustrations';
 import { Button } from '../ui';
+import {
+  STATE_ACTION,
+  STATE_BTN,
+  STATE_BTN_FOCUS,
+  STATE_BTN_GHOST,
+  STATE_BTN_PRIMARY,
+  STATE_DESC,
+  STATE_EMPTY,
+  STATE_EMPTY_COMPACT,
+  STATE_ERROR,
+  STATE_ERROR_COMPACT,
+  STATE_ERROR_DETAIL,
+  STATE_LOADING,
+  STATE_LOADING_FULL,
+  STATE_LOADING_TIP,
+  STATE_SKELETON_BLOCK,
+  STATE_SKELETON_ITEM,
+  STATE_SKELETON_LINE_BASE,
+  STATE_SKELETON_LINE_SHORT,
+  STATE_SKELETON_LINE_WIDE,
+  STATE_SKELETON_THUMB,
+  STATE_SKELETON_VARIANTS,
+  STATE_SPINNER,
+  STATE_SPINNER_SMALL,
+  STATE_TITLE,
+} from './stateViewsClasses';
 
 /**
  * 全站统一状态组件。
@@ -25,6 +51,10 @@ import { Button } from '../ui';
  *
  * 本组件收敛为一套: 骨架屏(占位防跳动) + 空态 + 失败态 + 行内加载,
  * 插画统一走 illustrations.tsx, 色值全部 var(--token)。
+ *
+ * 2026-11-30: 样式表移除，类串见 `stateViewsClasses.ts`。e2e 契约类名
+ * （`.state-skeleton` / `.is-card` / `.state-error` / `button.state-btn.is-primary`）
+ * 逐字保留；keyframes 在 `ui/styles.css`。
  */
 
 /* ────────────────────────── 骨架屏 ────────────────────────── */
@@ -45,25 +75,36 @@ export function StateSkeleton({
   variant = 'card',
   count = 6,
   columns,
+  className,
 }: {
   variant?: 'card' | 'row' | 'panel' | 'block';
   count?: number;
-  /** card 变体的列数; 不传则由 CSS 决定 */
+  /** card 变体的列数; 不传则由 CSS 变量默认值决定 */
   columns?: number;
+  /** 调用方附加/覆盖根类串（如生成中卡的 flex 撑满） */
+  className?: string;
 }) {
   return (
     <div
-      className={`state-skeleton is-${variant}`}
-      style={columns ? ({ ['--skeleton-columns' as string]: columns } as React.CSSProperties) : undefined}
+      className={cn(
+        'state-skeleton',
+        STATE_SKELETON_VARIANTS[variant],
+        className,
+      )}
+      style={columns ? ({ ['--skeleton-columns' as string]: columns } as CSSProperties) : undefined}
       aria-hidden
     >
       {Array.from({ length: count }, (_, i) => (
-        <div key={i} className="state-skeleton-item">
-          {variant === 'card' && <span className="state-skeleton-thumb" />}
-          {variant === 'panel' && <span className="state-skeleton-line is-wide" />}
-          {variant === 'block' && <span className="state-skeleton-block" />}
-          {variant !== 'block' && <span className="state-skeleton-line" />}
-          {variant !== 'block' && <span className="state-skeleton-line is-short" />}
+        <div key={i} className={cn('state-skeleton-item', STATE_SKELETON_ITEM)}>
+          {variant === 'card' && <span className={STATE_SKELETON_THUMB} />}
+          {variant === 'panel' && (
+            <span className={cn(STATE_SKELETON_LINE_BASE, STATE_SKELETON_LINE_WIDE)} />
+          )}
+          {variant === 'block' && <span className={cn('state-skeleton-block', STATE_SKELETON_BLOCK)} />}
+          {variant !== 'block' && <span className={STATE_SKELETON_LINE_BASE} />}
+          {variant !== 'block' && (
+            <span className={cn(STATE_SKELETON_LINE_BASE, STATE_SKELETON_LINE_SHORT)} />
+          )}
         </div>
       ))}
     </div>
@@ -82,16 +123,28 @@ export function StateLoading({
   tip = '加载中…',
   full = false,
   size = 'default',
+  className,
 }: {
   tip?: string;
   /** 撑满可视区, 用于整页/路由级加载 */
   full?: boolean;
   size?: 'small' | 'default';
+  /** 调用方附加/覆盖根类串 */
+  className?: string;
 }) {
   return (
-    <div className={`state-loading${full ? ' is-full' : ''}`} role="status" aria-live="polite">
-      <span className={`state-spinner${size === 'small' ? ' is-small' : ''}`} aria-hidden />
-      <span className="state-loading-tip">{tip}</span>
+    <div
+      className={cn('state-loading', STATE_LOADING, full && 'is-full', full && STATE_LOADING_FULL, className)}
+      role="status"
+      aria-live="polite"
+      data-slot="state-loading"
+    >
+      <span
+        className={cn('state-spinner', STATE_SPINNER, size === 'small' && 'is-small', size === 'small' && STATE_SPINNER_SMALL)}
+        data-slot="state-spinner"
+        aria-hidden
+      />
+      <span className={cn('state-loading-tip', STATE_LOADING_TIP)} data-slot="state-loading-tip">{tip}</span>
     </div>
   );
 }
@@ -124,11 +177,11 @@ export function StateEmpty({
   compact?: boolean;
 }) {
   return (
-    <div className={`state-empty${compact ? ' is-compact' : ''}`}>
+    <div className={cn('state-empty', STATE_EMPTY, compact && STATE_EMPTY_COMPACT)}>
       {!compact && <StateIllustration kind={kind} />}
-      <p className="state-empty-title">{title}</p>
-      {desc && <p className="state-empty-desc">{desc}</p>}
-      {action && <div className="state-empty-action">{action}</div>}
+      <p className={cn('state-empty-title', STATE_TITLE)}>{title}</p>
+      {desc && <p className={cn('state-empty-desc', STATE_DESC)}>{desc}</p>}
+      {action && <div className={cn('state-empty-action', STATE_ACTION)}>{action}</div>}
     </div>
   );
 }
@@ -163,15 +216,15 @@ export function StateError({
   compact?: boolean;
 }) {
   return (
-    <div className={`state-error${compact ? ' is-compact' : ''}`} role="alert">
+    <div className={cn('state-error', STATE_ERROR, compact && STATE_ERROR_COMPACT)} role="alert">
       {!compact && <StateIllustration kind="error" />}
-      <p className="state-error-title">{title}</p>
-      {desc && <p className="state-error-desc">{desc}</p>}
-      {detail && <p className="state-error-detail">{detail}</p>}
+      <p className={cn('state-error-title', STATE_TITLE)}>{title}</p>
+      {desc && <p className={cn('state-error-desc', STATE_DESC)}>{desc}</p>}
+      {detail && <p className={cn('state-error-detail', STATE_ERROR_DETAIL)}>{detail}</p>}
       {(onRetry || action) && (
-        <div className="state-error-action">
+        <div className={cn('state-error-action', STATE_ACTION)}>
           {onRetry && (
-            <Button variant="ghost" className="state-btn is-primary" onClick={onRetry}>
+            <Button variant="ghost" className={cn('state-btn', 'is-primary', STATE_BTN, STATE_BTN_PRIMARY, STATE_BTN_FOCUS)} onClick={onRetry}>
               <RotateCcw size={14} className="size-[14px]" />
               重试
             </Button>
@@ -202,7 +255,13 @@ export function StateButton({
     <Button
       asChild={asChild}
       variant="ghost"
-      className={`state-btn${variant === 'primary' ? ' is-primary' : ' is-ghost'}`}
+      className={cn(
+        'state-btn',
+        variant === 'primary' ? 'is-primary' : 'is-ghost',
+        STATE_BTN,
+        STATE_BTN_FOCUS,
+        variant === 'primary' ? STATE_BTN_PRIMARY : STATE_BTN_GHOST,
+      )}
       onClick={onClick}
       disabled={disabled}
     >

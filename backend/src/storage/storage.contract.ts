@@ -2,7 +2,7 @@
  * 存储后端抽象。
  *
  * 背景: 素材原先硬编码写本地磁盘 (assets.service.ts 的 toDiskPath 直接拼路径)。
- * 一旦要接 OSS / MinIO, 这个假设就崩了 —— 每个调用点都得改。
+ * 一旦要接 S3 / MinIO, 这个假设就崩了 —— 每个调用点都得改。
  * 这里把「存/取/删/探测」四个动作收敛到统一接口, 调用方只认接口不认实现。
  *
  * 设计要点:
@@ -13,8 +13,14 @@
  *      切换域名/CDN 后只需改配置, 不必刷库。
  */
 
-/** 全部候选后端。顺序即后台展示顺序：本地优先，云端在后。 */
-export const STORAGE_BACKENDS = ['local', 'oss', 'minio'] as const;
+/**
+ * 全部候选后端。顺序即后台展示顺序：本地优先，云端在后。
+ *
+ * `s3` 是 S3 兼容协议（minio SDK），覆盖市面主流对象存储（阿里云 OSS /
+ * 腾讯云 COS / 华为云 OBS / 七牛 Kodo / 火山 TOS / AWS S3 / R2 / 自建 Ceph 等），
+ * `minio` 专供自建 S3 服务（非 443 端口、path-style）。
+ */
+export const STORAGE_BACKENDS = ['local', 's3', 'minio'] as const;
 
 export type StorageBackend = (typeof STORAGE_BACKENDS)[number];
 

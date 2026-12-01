@@ -1,16 +1,16 @@
 /**
  * 会员套餐种子。
  *
- * 档位、月配额与价格对齐参考站 SeeAny `/vip`（见 docs/design/web/packages-design.md）：
+ * 档位、月配额与价格对齐线上实拍 线上实拍 `/vip`（见 docs/design/web/packages-design.md）：
  * 免费 + 标准 / 进阶 / 专业 / 尊享 / 旗舰 / 至尊六档付费，月配额 2,000–100,000。
  *
  * 代码位（code）沿用既有值：basic / pro / studio 是历史档位，改名而非改码，
  * 避免已购会员与存量订单失去套餐关联。新增 advanced / flagship / supreme。
  *
- * 加油包折扣参考站未给出具体数值，沿用「越高档折扣越低」的既有口径：
+ * 加油包折扣线上实拍未给出具体数值，沿用「越高档折扣越低」的既有口径：
  * 标准与进阶无折扣，专业 95 折，尊享及以上 9 折。
  *
- * 参考站另有签到双倍、积分滚存、子账号等权益，当前数据模型（perks 仅
+ * 线上实拍另有签到双倍、积分滚存、子账号等权益，当前数据模型（perks 仅
  * fastChannel / maxConcurrent / addonDiscountBps）无法表达，未在此落地。
  */
 import { createPrismaClient } from '../src/prisma/create-prisma-client';

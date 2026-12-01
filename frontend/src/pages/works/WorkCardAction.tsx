@@ -1,6 +1,8 @@
 import type { KeyboardEvent, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
+import { WK_ACTION, WK_ACTION_DANGER } from './worksClasses';
+
 /**
  * 作品卡浮层里的一个操作原子。
  *
@@ -20,9 +22,11 @@ export interface WorkCardActionProps {
 }
 
 export function WorkCardAction({ onActivate, to, danger, children }: WorkCardActionProps) {
+  const className = danger ? `${WK_ACTION} ${WK_ACTION_DANGER}` : WK_ACTION;
+
   if (to) {
     return (
-      <Link className={`my-work-action${danger ? ' is-danger' : ''}`} to={to}>
+      <Link className={className} to={to}>
         {children}
       </Link>
     );
@@ -39,7 +43,7 @@ export function WorkCardAction({ onActivate, to, danger, children }: WorkCardAct
     <span
       role="button"
       tabIndex={0}
-      className={`my-work-action${danger ? ' is-danger' : ''}`}
+      className={className}
       onClick={onActivate}
       onKeyDown={handleKeyDown}
     >

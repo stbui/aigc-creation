@@ -1,4 +1,5 @@
 import { NumberStepper } from '../../ui';
+import { SC_COUNT_ROW, SC_COUNT_LABEL, SC_COUNT_LABEL_SMALL } from './shoppableCarouselClasses';
 
 /**
  * 生成张数步进器。
@@ -23,12 +24,12 @@ export function ShoppableCarouselStepper({
   onCountChange: (value: number) => void;
 }) {
   return (
-    <div className="sc-count-row">
-      <span className="sc-count-label">
+    <div className={SC_COUNT_ROW}>
+      <span className={SC_COUNT_LABEL}>
         张数
         {/* 线上实拍原文「热门图文多为 6 张」; 本站底栏同一行还放了高级设置入口,
             全量文案会被挤成省略号, 故收成同义的短版。 */}
-        <small>多为 6 张</small>
+        <small className={SC_COUNT_LABEL_SMALL}>多为 6 张</small>
       </span>
       <NumberStepper
         label="张数"

@@ -42,7 +42,7 @@ describe('SettingImageService', () => {
 
   it('云存储引用使用 provider 重新生成访问地址', async () => {
     const provider = {
-      backend: 'oss',
+      backend: 's3',
       url: vi.fn().mockResolvedValue('https://oss.example.com/settings/help.png?sign=1'),
     };
     const storage = { get: vi.fn().mockReturnValue(provider) };
@@ -50,7 +50,7 @@ describe('SettingImageService', () => {
     const service = new SettingImageService(storage as never, signedUrl as never);
 
     await expect(
-      service.displayUrl('storage://oss/settings/help.png'),
+      service.displayUrl('storage://s3/settings/help.png'),
     ).resolves.toBe('https://oss.example.com/settings/help.png?sign=1');
     expect(signedUrl.displayUrl).not.toHaveBeenCalled();
   });

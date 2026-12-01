@@ -1,5 +1,5 @@
 /**
- * 旋转角度 —— 参考站 rotate-angle。三滑块(旋转/倾斜/缩放)改变展示视角。
+ * 旋转角度 —— 线上实拍 rotate-angle。三滑块(旋转/倾斜/缩放)改变展示视角。
  *
  * 2026-10-20 从 capability.registry.ts 抽离为独立文件。
  * 抽离的意义: 能力定义此前散在 registry / gateway-prompt / mock provider /
@@ -67,10 +67,10 @@ export const Rotate: CapabilityPlugin = {
       default: '1k',
       options: QUALITY_OPTIONS,
     },
-    /* 参考站 VIEW_ROTATION 的字段名；页面按主体/摄像头方向换算后同时提交，旧 yaw/pitch/zoom 兼容。 */
+    /* 线上实拍 VIEW_ROTATION 的字段名；页面按主体/摄像头方向换算后同时提交，旧 yaw/pitch/zoom 兼容。 */
     {
       key: 'azimuthDeg',
-      label: '方位角（参考站字段）',
+      label: '方位角（线上实拍字段）',
       type: 'number',
       min: -90,
       max: 90,
@@ -79,7 +79,7 @@ export const Rotate: CapabilityPlugin = {
     },
     {
       key: 'elevationDeg',
-      label: '俯仰角（参考站字段）',
+      label: '俯仰角（线上实拍字段）',
       type: 'number',
       min: -30,
       max: 60,
@@ -88,7 +88,7 @@ export const Rotate: CapabilityPlugin = {
     },
     {
       key: 'zoomFactor',
-      label: '缩放系数（参考站字段）',
+      label: '缩放系数（线上实拍字段）',
       type: 'number',
       min: 0.8,
       max: 1.2,
@@ -96,13 +96,13 @@ export const Rotate: CapabilityPlugin = {
       hidden: true,
     },
     /*
-     * 参考站 VIEW_ROTATION 仅在非原比例时提交 imageRatio。比例由 `ratio` 经
+     * 线上实拍 VIEW_ROTATION 仅在非原比例时提交 imageRatio。比例由 `ratio` 经
      * 意图 size → aspectRatio 下发，不进提示词（写进去是元指令，可能被当成
-     * 画面内容）；这里保留字段只为对齐参考站契约，并挡住任意文本注入。
+     * 画面内容）；这里保留字段只为对齐线上实拍契约，并挡住任意文本注入。
      */
     {
       key: 'imageRatio',
-      label: '画面比例（参考站字段）',
+      label: '画面比例（线上实拍字段）',
       type: 'text',
       hidden: true,
       pattern: '^[0-9]+:[0-9]+$',
@@ -125,7 +125,7 @@ export const Rotate: CapabilityPlugin = {
     }
 
     /*
-     * 方位角的正负沿用 `utils.ts` 的参考站换算（主体模式与 UI 滑杆相反），
+     * 方位角的正负沿用 `utils.ts` 的线上实拍换算（主体模式与 UI 滑杆相反），
      * 这里只说明它是观察方向、不是镜像，不擅自定义左右 / 俯仰的具体朝向。
      * 商品一致性措辞复用 main_image.ts / sku_image.ts，避免各写一份硬约束。
      */

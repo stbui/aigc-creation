@@ -43,7 +43,7 @@
  * 这些类只加显式高度，其余尺寸仍由各自皮肤决定。 */
 
 .pk-ai-btn[data-slot="button"],
-  .pd-result-thumb[data-slot="button"],
-  .pd-result-source-thumb[data-slot="button"] {
+  [data-slot="button"][class*="aspect-\[3\/4\]"],
+  [data-slot="button"][class*="aspect-square"] {
   height: auto;
 }

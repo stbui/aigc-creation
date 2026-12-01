@@ -17,3 +17,5 @@ export { ToolCard } from '../../components/ToolWidgets';
 export { ColorStudio } from '../../components/ColorStudio';
 /** 抠图结果编辑器: 换底色 / 对比原图 / 下载 */
 export { MattingResultEditor } from '../../components/MattingResultEditor';
+/** shadcn 组合件：上传位与空态统一从 C 端取用层来 */
+export { Button, Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '../../ui';

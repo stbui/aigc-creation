@@ -13,7 +13,29 @@ import { ToolImageDropzone } from './components';
 import type { UploadedImage } from './hooks';
 import type { ShoppableCarouselTemplate } from './api';
 import { templateBeatsText } from './utils';
-import { Input, Select, SelectTrigger, SelectValue, SelectContent, SelectGroup, SelectItem, Switch } from '../../ui';
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectGroup, SelectItem, Switch } from '../../ui';
+import {
+  SC_COPY_EDITOR,
+  SC_ECHO_CHANGE,
+  SC_ECHO_DESC,
+  SC_ECHO_DETAILS,
+  SC_ECHO_THUMB,
+  SC_ECHO_TITLE,
+  SC_TEMPLATE_ECHO,
+  SC_MODE_GRID,
+  SC_MODE_OPTION,
+  SC_MODE_OPTION_ACTIVE,
+  SC_MODE_OPTION_SMALL,
+  SC_MODE_OPTION_STRONG,
+  SC_SECTIONS,
+  SC_SELECT_TRIGGER,
+  SC_TOGGLE_COPY,
+  SC_TOGGLE_COPY_SMALL,
+  SC_TOGGLE_COPY_STRONG,
+  SC_TOGGLE_LABEL,
+  SC_TOGGLE_ROW,
+  SC_TOGGLE_ROW_PLAIN,
+} from './shoppableCarouselClasses';
 
 /**
  * 左栏配置区。
@@ -26,11 +48,8 @@ import { Input, Select, SelectTrigger, SelectValue, SelectContent, SelectGroup, 
  */
 
 /** 线上实拍上传框 364×104、2px 虚线、圆角 12；提示收成 14px 并去掉空态最小高。 */
-const UPLOAD_ZONE = [
-  'min-h-[104px]! border-2 border-dashed border-[var(--border-2)]! rounded-lg! bg-card! p-2!',
-  '[&>[data-slot=image-upload-prompt]]:min-h-0! [&>[data-slot=image-upload-prompt]]:gap-1.5!',
-  '[&>[data-slot=image-upload-prompt]>span:last-child]:text-sm!',
-].join(' ');
+const UPLOAD_ZONE =
+  'min-h-[104px]! rounded-lg! border-2 border-dashed border-[var(--border-2)]! bg-[var(--card-bg)]! p-2! [&>[data-slot=image-upload-prompt]]:min-h-0! [&>[data-slot=image-upload-prompt]]:gap-1.5! [&>[data-slot=image-upload-prompt]>span:last-child]:text-sm!';
 
 export interface ShoppableCarouselConfigProps {
   images: UploadedImage[];
@@ -102,7 +121,7 @@ export function ShoppableCarouselConfig({
         的 5 个 section 直接排在白底上, 彼此无卡片边框）, 不是「每区块一张白卡」。
         本站在同一块白底上排 5 个区块, 区块间距 24px（线上实拍实测值）。
       */}
-      <div className="sc-sections">
+      <div className={SC_SECTIONS}>
         <ToolImageDropzone
           title="上传图片"
           images={images}
@@ -124,7 +143,7 @@ export function ShoppableCarouselConfig({
                 已知会让下拉「打开即关闭」; 无障碍名走 aria-label */}
             <div className="pk-field">
               <Select value={platform} onValueChange={onPlatformChange}>
-                <SelectTrigger aria-label="投放平台" className="w-full">
+                <SelectTrigger aria-label="投放平台" className={`w-full ${SC_SELECT_TRIGGER}`}>
                   <SelectValue placeholder="请选择" />
                 </SelectTrigger>
                 <SelectContent>
@@ -140,7 +159,7 @@ export function ShoppableCarouselConfig({
             </div>
             <div className="pk-field">
               <Select value={market} onValueChange={onMarketChange}>
-                <SelectTrigger aria-label="目标市场" className="w-full">
+                <SelectTrigger aria-label="目标市场" className={`w-full ${SC_SELECT_TRIGGER}`}>
                   <SelectValue placeholder="请选择" />
                 </SelectTrigger>
                 <SelectContent>
@@ -156,7 +175,7 @@ export function ShoppableCarouselConfig({
             </div>
             <div className="pk-field">
               <Select value={language} onValueChange={onLanguageChange}>
-                <SelectTrigger aria-label="输出语言" className="w-full">
+                <SelectTrigger aria-label="输出语言" className={`w-full ${SC_SELECT_TRIGGER}`}>
                   <SelectValue placeholder="请选择" />
                 </SelectTrigger>
                 <SelectContent>
@@ -172,7 +191,7 @@ export function ShoppableCarouselConfig({
             </div>
             <div className="pk-field">
               <Select value={ratio} onValueChange={onRatioChange}>
-                <SelectTrigger aria-label="画面比例" className="w-full">
+                <SelectTrigger aria-label="画面比例" className={`w-full ${SC_SELECT_TRIGGER}`}>
                   <SelectValue placeholder="请选择" />
                 </SelectTrigger>
                 <SelectContent>
@@ -189,10 +208,10 @@ export function ShoppableCarouselConfig({
           </div>
 
           {/* 「图片不加文字」开关 (线上实拍第五块, 默认关) */}
-          <div className="sc-toggle-row">
-            <div className="sc-toggle-copy">
-              <strong>图片不加文字</strong>
-              <small>图片突出产品使用场景，不添加文字。</small>
+          <div className={SC_TOGGLE_ROW}>
+            <div className={SC_TOGGLE_COPY}>
+              <strong className={SC_TOGGLE_COPY_STRONG}>图片不加文字</strong>
+              <small className={SC_TOGGLE_COPY_SMALL}>图片突出产品使用场景，不添加文字。</small>
             </div>
             <Switch checked={noText} onCheckedChange={onNoTextChange} aria-label="图片不加文字" />
           </div>
@@ -214,7 +233,7 @@ export function ShoppableCarouselConfig({
             </button>
           </div>
         </div>
-        <div className="pk-desc-editor sc-copy-editor">
+        <div className={`pk-desc-editor ${SC_COPY_EDITOR}`}>
           <textarea
             rows={5}
             maxLength={MAX_SELLING_POINTS_LEN}
@@ -228,24 +247,24 @@ export function ShoppableCarouselConfig({
         {/* ── 4. 生成模式（两选一卡片） ── */}
         <div className="pk-section">
           <strong className="pk-section-title u-font-14">生成模式</strong>
-          <div className="sc-mode-grid">
+          <div className={SC_MODE_GRID}>
             <button
               type="button"
               aria-pressed={mode === 'ai'}
-              className={`sc-mode-option${mode === 'ai' ? ' is-active' : ''}`}
+              className={mode === 'ai' ? SC_MODE_OPTION_ACTIVE : SC_MODE_OPTION}
               onClick={() => onModeChange('ai')}
             >
-              <strong>AI 智能生成</strong>
-              <small>根据商品特点和卖点，自动设计图文内容和排版。</small>
+              <strong className={SC_MODE_OPTION_STRONG}>AI 智能生成</strong>
+              <small className={SC_MODE_OPTION_SMALL}>根据商品特点和卖点，自动设计图文内容和排版。</small>
             </button>
             <button
               type="button"
               aria-pressed={mode === 'template'}
-              className={`sc-mode-option${mode === 'template' ? ' is-active' : ''}`}
+              className={mode === 'template' ? SC_MODE_OPTION_ACTIVE : SC_MODE_OPTION}
               onClick={() => onModeChange('template')}
             >
-              <strong>模板生成</strong>
-              <small>参考模板生成，从右侧选择一个模板。</small>
+              <strong className={SC_MODE_OPTION_STRONG}>模板生成</strong>
+              <small className={SC_MODE_OPTION_SMALL}>参考模板生成，从右侧选择一个模板。</small>
             </button>
           </div>
 
@@ -258,28 +277,28 @@ export function ShoppableCarouselConfig({
             也不知道该去哪里选 —— 线上实拍正是用它在左栏闭环。
           */}
           {mode === 'template' && (
-            <div className="sc-template-echo">
+            <div className={SC_TEMPLATE_ECHO}>
               {selectedTemplate ? (
                 <>
-                  <span className="sc-echo-thumb">
+                  <span className={SC_ECHO_THUMB}>
                     <img src={selectedTemplate.thumbFile} alt={selectedTemplate.name} loading="lazy" />
                   </span>
-                  <div className="sc-echo-details" aria-live="polite">
-                    <strong className="sc-echo-title" title={selectedTemplate.name}>
+                  <div className={SC_ECHO_DETAILS} aria-live="polite">
+                    <strong className={SC_ECHO_TITLE} title={selectedTemplate.name}>
                       {selectedTemplate.name}
                     </strong>
-                    <small className="sc-echo-desc" title={templateBeatsText(selectedTemplate)}>
+                    <small className={SC_ECHO_DESC} title={templateBeatsText(selectedTemplate)}>
                       {templateBeatsText(selectedTemplate)}
                     </small>
                   </div>
-                  <button type="button" className="sc-echo-change" onClick={onShuffleTemplate}>
+                  <button type="button" className={SC_ECHO_CHANGE} onClick={onShuffleTemplate}>
                     换一个
                   </button>
                 </>
               ) : (
-                <div className="sc-echo-details" aria-live="polite">
-                  <strong className="sc-echo-title">暂未选择模板</strong>
-                  <small className="sc-echo-desc">请从右侧选择合适的模板</small>
+                <div className={SC_ECHO_DETAILS} aria-live="polite">
+                  <strong className={SC_ECHO_TITLE}>暂未选择模板</strong>
+                  <small className={SC_ECHO_DESC}>请从右侧选择合适的模板</small>
                 </div>
               )}
             </div>
@@ -290,8 +309,8 @@ export function ShoppableCarouselConfig({
         <div className="pk-section">
           <strong className="pk-section-title u-font-14">附加功能</strong>
           {/* 线上实拍「附加功能」是**普通行**（无灰底块），只有「图片不加文字」带灰底 */}
-          <div className="sc-toggle-row sc-toggle-row-plain">
-            <span className="sc-toggle-label">社媒帖子发布文案</span>
+          <div className={`${SC_TOGGLE_ROW} ${SC_TOGGLE_ROW_PLAIN}`}>
+            <span className={SC_TOGGLE_LABEL}>社媒帖子发布文案</span>
             <Switch checked={socialCaption} onCheckedChange={onSocialCaptionChange} aria-label="社媒帖子发布文案" />
           </div>
         </div>

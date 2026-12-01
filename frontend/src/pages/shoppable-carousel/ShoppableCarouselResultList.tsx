@@ -1,6 +1,10 @@
 import { memo, useMemo } from 'react';
 
 import { BatchResultList } from './components';
+import {
+  PD_RESULT_PROMPT,
+  PD_RESULT_TEMPLATE,
+} from '../../components/batchResultListClasses';
 import { buildRows, labelOf } from './utils';
 import type { GalleryItem } from './hooks';
 
@@ -49,9 +53,9 @@ function ShoppableCarouselResultListImpl({
       labelOf={labelOf}
       renderRowMeta={(row) => (
         <>
-          {row.templateName && <span className="pd-result-template u-font-12">模板：{row.templateName}</span>}
+          {row.templateName && <span className={`${PD_RESULT_TEMPLATE} u-font-12`}>模板：{row.templateName}</span>}
           {row.sellingPoints && (
-            <span className="pd-result-prompt u-font-12" title={row.sellingPoints}>
+            <span className={`${PD_RESULT_PROMPT} u-font-12`} title={row.sellingPoints}>
               卖点：{row.sellingPoints}
             </span>
           )}

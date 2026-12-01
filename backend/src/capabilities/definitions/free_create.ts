@@ -1,5 +1,5 @@
 /**
- * 自由创作 —— 参考站 free-creation。参考图(选填) + 提示词驱动, 已接优云智算 qwen-image-3.0。
+ * 自由创作 —— 线上实拍 free-creation。参考图(选填) + 提示词驱动, 已接优云智算 qwen-image-3.0。
  *
  * 2026-11-14: 原「创意生图」(creative_image / /creative-image) 与本页面合并，
  * 全站只保留 free_create 一个能力、/free-creation 一个入口。

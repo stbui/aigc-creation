@@ -21,6 +21,24 @@ import {
 } from 'lucide-react';
 import type { CapabilityDef, CapabilityGroup } from '../types/api';
 import { isCapabilityVisible, toolPath } from '../lib/capabilities';
+import {
+  SB_FOOTER,
+  SB_FOOTER_ITEM,
+  SB_ICON,
+  SB_ICON_ACTIVE,
+  SB_ITEM,
+  SB_ITEM_ACTIVE,
+  SB_ITEM_DISABLED,
+  SB_LABEL,
+  SB_LIST,
+  SB_NAV,
+  SB_SECTION,
+  SB_SECTION_LABEL,
+  SB_SECTION_TOGGLE,
+  SB_SECTION_TOGGLE_CLOSED,
+  SB_SECTIONS,
+  SB_SECTIONS_HAS_MORE,
+} from './appSidebarClasses';
 
 /**
  * 侧边菜单。
@@ -182,14 +200,14 @@ export function SideRail({ groups, items, activePath, onNavigate }: Props) {
   const dataCenterOpen = !closedSections.data_center;
 
   return (
-    <nav className="app-sidebar" aria-label="侧边导航">
+    <nav className={SB_NAV} aria-label="侧边导航" data-testid="app-sidebar">
       <div
         ref={sectionsRef}
-        className={`app-sidebar-sections${hasMoreBelow ? ' has-more' : ''}`}
+        className={`${SB_SECTIONS}${hasMoreBelow ? ` ${SB_SECTIONS_HAS_MORE}` : ''}`}
         onScroll={syncSectionsOverflow}
       >
-        <section className="app-sidebar-section is-open">
-          <div className="app-sidebar-list">
+        <section className={SB_SECTION} data-open="true">
+          <div className={SB_LIST} data-testid="app-sidebar-list">
             <SideMenuItem
               to="/workbench"
               label="工作台"
@@ -211,19 +229,20 @@ export function SideRail({ groups, items, activePath, onNavigate }: Props) {
           const open = !closedSections[group.id];
           const panelId = `${uid}-app-sidebar-section-${group.id}`;
           return (
-            <section key={group.id} className={`app-sidebar-section${open ? ' is-open' : ''}`}>
+            <section key={group.id} className={SB_SECTION} data-open={open ? 'true' : 'false'}>
               <button
                 type="button"
-                className="app-sidebar-section-toggle"
+                className={`${SB_SECTION_TOGGLE}${open ? '' : ` ${SB_SECTION_TOGGLE_CLOSED}`}`}
                 aria-expanded={open}
+                data-testid="app-sidebar-section-toggle"
                 aria-controls={panelId}
                 onClick={() => toggleSection(group.id)}
               >
-                <span className="app-sidebar-section-label">{group.name}</span>
+                <span className={SB_SECTION_LABEL}>{group.name}</span>
                 <ChevronUp size={14} aria-hidden="true" />
               </button>
               {open && (
-                <div id={panelId} className="app-sidebar-list">
+                <div id={panelId} className={SB_LIST} data-testid="app-sidebar-list">
                   {group.items.map(renderCapability)}
                 </div>
               )}
@@ -231,22 +250,24 @@ export function SideRail({ groups, items, activePath, onNavigate }: Props) {
           );
         })}
 
-        <section className={`app-sidebar-section${dataCenterOpen ? ' is-open' : ''}`}>
+        <section className={SB_SECTION} data-open={dataCenterOpen ? 'true' : 'false'}>
           {/* 数据看板是本地真实 IA 增强；素材库保持线上实拍命名与顺序。 */}
           <button
             type="button"
-            className="app-sidebar-section-toggle"
+            className={`${SB_SECTION_TOGGLE}${dataCenterOpen ? '' : ` ${SB_SECTION_TOGGLE_CLOSED}`}`}
             aria-expanded={dataCenterOpen}
+            data-testid="app-sidebar-section-toggle"
             aria-controls={`${uid}-app-sidebar-section-data-center`}
             onClick={() => toggleSection('data_center')}
           >
-            <span className="app-sidebar-section-label">数据中心</span>
+            <span className={SB_SECTION_LABEL}>数据中心</span>
             <ChevronUp size={14} aria-hidden="true" />
           </button>
           {dataCenterOpen && (
             <div
               id={`${uid}-app-sidebar-section-data-center`}
-              className="app-sidebar-list"
+              className={SB_LIST}
+              data-testid="app-sidebar-list"
             >
               <SideMenuItem
                 to="/stats"
@@ -269,24 +290,24 @@ export function SideRail({ groups, items, activePath, onNavigate }: Props) {
         </section>
       </div>
 
-      <div className="app-sidebar-footer">
+      <div className={SB_FOOTER}>
         <Link
           to="/tickets?type=other&compose=1&subject=%E4%BA%A7%E5%93%81%E5%BB%BA%E8%AE%AE"
-          className="app-sidebar-footer-item app-sidebar-suggestion"
+          className={`${SB_FOOTER_ITEM}`} data-testid="app-sidebar-suggestion"
           onClick={() =>
             onNavigate?.(
               '/tickets?type=other&compose=1&subject=%E4%BA%A7%E5%93%81%E5%BB%BA%E8%AE%AE',
             )
           }
         >
-          <span className="app-sidebar-footer-icon" aria-hidden="true">
+          <span className={SB_ICON} aria-hidden="true">
             <MessageSquarePlus size={19} />
           </span>
           <span>产品建议</span>
         </Link>
         <Link
           to="/tickets?type=consultation&compose=1"
-          className="app-sidebar-footer-item app-sidebar-service"
+          className={`${SB_FOOTER_ITEM}`} data-testid="app-sidebar-service"
           onClick={() => onNavigate?.('/tickets?type=consultation&compose=1')}
         >
           <span className="app-sidebar-icon" aria-hidden="true">
@@ -327,19 +348,21 @@ function SideMenuItem({
   const body = (
     <>
       <span
-        className={`app-sidebar-icon${active ? ' is-active' : ''}`}
+        className={`${SB_ICON}${active ? ` ${SB_ICON_ACTIVE}` : ''}`}
         aria-hidden="true"
+        data-testid="app-sidebar-icon"
       >
         {glyph}
       </span>
-      <span className="app-sidebar-label">{label}</span>
+      <span className={SB_LABEL} data-testid="app-sidebar-label">{label}</span>
     </>
   );
 
   return planned ? (
     <span
-      className={`app-sidebar-item is-disabled${active ? ' is-active' : ''}`}
+      className={`${SB_ITEM} ${SB_ITEM_DISABLED}${active ? ` ${SB_ITEM_ACTIVE}` : ''}`}
       aria-disabled
+      data-testid="app-sidebar-item"
     >
       {body}
     </span>
@@ -347,8 +370,9 @@ function SideMenuItem({
     <Link
       to={path}
       onClick={() => onNavigate?.(path)}
-      className={`app-sidebar-item${active ? ' is-active' : ''}`}
+      className={`${SB_ITEM}${active ? ` ${SB_ITEM_ACTIVE}` : ''}`}
       aria-current={active ? 'page' : undefined}
+      data-testid="app-sidebar-item"
     >
       {body}
     </Link>

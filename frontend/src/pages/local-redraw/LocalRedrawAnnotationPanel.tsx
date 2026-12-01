@@ -1,5 +1,6 @@
 import type { AnnotationDraft, RegionBounds } from './constants';
 import { ANNOTATION_CARD, ANNOTATION_LABEL, ANNOTATION_TEXTAREA } from './constants';
+import { RD_PROMPT, RD_PROMPT_DOT_PENDING, RD_PROMPT_LABEL } from '../../components/redrawClasses';
 import { ToolCard } from './components';
 import { LocalRedrawAnnotationItem } from './LocalRedrawAnnotationItem';
 
@@ -46,9 +47,9 @@ export function LocalRedrawAnnotationPanel({
       }
     >
       {regions.length === 0 ? (
-        <div className={`redraw-prompt is-pending ${ANNOTATION_CARD}`}>
-          <label className={`redraw-prompt-label is-pending ${ANNOTATION_LABEL}`}>
-            <i />
+        <div className={`${RD_PROMPT} ${ANNOTATION_CARD} group`} data-testid="redraw-prompt">
+          <label className={RD_PROMPT_LABEL}>
+            <i className={RD_PROMPT_DOT_PENDING} />
             标注1
           </label>
           <textarea

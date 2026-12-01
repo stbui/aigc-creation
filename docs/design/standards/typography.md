@@ -1,6 +1,6 @@
 # 字体 · 组件 · 细节规格
 
-全站跨页共享的微规格：字体加载与字体栈、前台 UI 层主题桥接、字号字重、圆角、阴影、过渡与边框。这是"每个页面都要遵守"的那一层，页面级规格文档只写与该页有关的偏离。
+全站跨页共享的微规格：字体加载与字体栈、前台 UI 层主题（语义桥接已移除）、字号字重、圆角、阴影、过渡与边框。这是"每个页面都要遵守"的那一层，页面级规格文档只写与该页有关的偏离。
 
 | 项 | 值 |
 | --- | --- |
@@ -55,11 +55,15 @@ Noto Sans SC 优先：Windows 没有 PingFang，把 webfont 放在首位才能�
 
 基准字号维持 14px。改成 16px 会连锁改变 Button / Input / Select 等全部控件高度，收益与风险不成比例。
 
-## 3. 前台 UI 层主题桥接
+## 3. 前台 UI 层主题（语义桥接已移除）
 
-前台页面只从 `frontend/src/ui` 取件，底层与后台共用 shadcn/radix 原子件；**颜色与圆角不另定义**，在 `ui/styles.css` 的 `@theme inline` 里引用 `tokens.css` 的令牌：
+> 2026-11-30 起，两端共用的 `styles/tailwind-theme.css` 中 `@theme inline` 语义桥接块已删除。
+> shadcn 语义工具类（`bg-background` / `text-primary` / `border-border` / `rounded-*` / `bg-brand` 等）
+> 不再由本仓注册，回退 Tailwind v4 默认行为。下面记录移除前的映射口径，供后续重建桥接或迁移类名时参照。
 
-| Tailwind 语义变量 | 来源令牌 |
+前台页面只从 `frontend/src/ui` 取件，底层与后台共用 shadcn/radix 原子件。移除前，颜色与圆角不另定义，靠 `@theme inline` 把 `tokens.css` 的令牌登记成工具类；原映射关系：
+
+| Tailwind 语义变量 | 原来源令牌 |
 | --- | --- |
 | `--color-primary` / `--color-ring` | `--brand` |
 | `--color-background` / `--color-card` | `--card-bg` |
@@ -68,7 +72,7 @@ Noto Sans SC 优先：Windows 没有 PingFang，把 webfont 放在首位才能�
 | `--color-border` / `--color-input` | `--border` |
 | `--radius-sm … --radius-2xl` | `--radius-tag … --radius-hero` |
 
-**令牌按视觉层取源**：前台与后台外壳的品牌色由 `tokens.css` 的 `:root` 驱动，改 `--brand` 同时影响前台与后台外壳；后台业务内容的中性色与语义色由 `radar-admin.css` 驱动。页面不写裸 hex，也不新增同义色簇；`ui/styles.css` 缺映射时补映射，不要在组件里写颜色。
+**令牌按视觉层取源**：前台与后台外壳的品牌色由 `tokens.css` 的 `:root` 驱动；后台业务内容的中性色与语义色由 `.admin-root` 作用域与 `radar-admin.css` 驱动。页面不写裸 hex，也不新增同义色簇。桥接移除后如出现语义类失效，应恢复 `@theme inline` 映射或把页面类名迁到已注册令牌，不要在组件里写死颜色。
 
 ## 4. 圆角
 

@@ -1,5 +1,6 @@
 import { WORK_STATUS_OPTIONS, type WorkStatus } from './constants';
 import { WorksFilterMenu } from './WorksFilterMenu';
+import { WS_OPTION_CHIP, WS_OPTION_CHIP_SELECTED, WS_OPTION_CHIPS, WS_STATUS_POPOVER } from './worksClasses';
 
 /** 状态筛选：成功 / 生成中多选；失败任务不进入作品列表，故不提供该档 */
 export interface WorksStatusFilterProps {
@@ -23,14 +24,15 @@ export function WorksStatusFilter({
       onToggle={onToggleOpen}
       title="状态"
       hint="按作品状态筛选"
-      popoverClassName="my-works-status-popover"
+      popoverClassName={WS_STATUS_POPOVER}
+      popoverTestId="works-status-popover"
     >
-      <div className="my-works-status-pills">
+      <div className={WS_OPTION_CHIPS}>
         {WORK_STATUS_OPTIONS.map(({ value, label }) => (
           <button
             key={value}
             type="button"
-            className={selected.includes(value) ? 'selected' : ''}
+            className={selected.includes(value) ? WS_OPTION_CHIP_SELECTED : WS_OPTION_CHIP}
             onClick={() => onToggle(value)}
           >
             {label}

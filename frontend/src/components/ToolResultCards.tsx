@@ -36,7 +36,7 @@ export function ProductCardGenerating({ aspect }: { aspect?: number }) {
         style={{ '--result-card-aspect': ratio } as CSSProperties}
       >
         <div
-          className={`flex items-center justify-center overflow-hidden bg-[var(--color-border-soft)] ${RESULT_CARD} ${RESULT_CARD_NARROW} [&_.state-loading]:box-border [&_.state-loading]:size-full [&_.state-loading]:min-h-0 [&_.state-loading]:p-6 [&_.state-loading]:text-xs [&_.state-loading]:leading-[22px] [&_.state-loading]:text-[color:var(--text-desc)] [&_.state-loading-tip]:text-xs [&_.state-loading-tip]:leading-[22px] [&_.state-loading-tip]:text-[color:var(--text-desc)] [&_.state-spinner]:size-8 [&_.state-spinner]:border-[var(--tool-border-6)] [&_.state-spinner]:border-t-[var(--tool-border-brand-3)]`}
+          className={`flex items-center justify-center overflow-hidden bg-[var(--border-soft)] ${RESULT_CARD} ${RESULT_CARD_NARROW} [[data-slot=state-loading]]:box-border [[data-slot=state-loading]]:size-full [[data-slot=state-loading]]:min-h-0 [[data-slot=state-loading]]:p-6 [[data-slot=state-loading]]:text-xs [[data-slot=state-loading]]:leading-[22px] [[data-slot=state-loading]]:text-[color:var(--text-desc)] [[data-slot=state-loading-tip]]:text-xs [[data-slot=state-loading-tip]]:leading-[22px] [[data-slot=state-loading-tip]]:text-[color:var(--text-desc)] [[data-slot=state-spinner]]:size-8 [[data-slot=state-spinner]]:border-[var(--tool-border-6)] [[data-slot=state-spinner]]:border-t-[var(--tool-border-brand-3)]`}
         >
           <StateLoading tip="正在生成换色结果…" />
         </div>

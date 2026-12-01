@@ -57,7 +57,7 @@ describe('ResultList 本次复刻展示时机', () => {
     expect(screen.getByAltText('商品上传图 1')).toBeInTheDocument();
     // 失败态在行头状态标签与生成图占位格各出现一次（与批次卡同口径）
     expect(screen.getAllByText('生成失败').length).toBeGreaterThan(0);
-    expect(document.querySelector('.vc-result-status.is-failed')).not.toBeNull();
+    expect(document.querySelector('[data-slot="result-status"][data-tone="failed"]')).not.toBeNull();
   });
 
   it('历史行展示商品名 / 状态 / 行级操作，重新生成回调透传该任务', () => {

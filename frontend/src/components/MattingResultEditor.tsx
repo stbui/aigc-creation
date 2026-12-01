@@ -380,7 +380,10 @@ export function MattingResultEditor({
   const previewBackground = backdrop ?? undefined;
 
   return (
-    <div className="matting-result-editor" aria-label="一键抠图结果编辑">
+    <div
+      className="matting-result-editor relative flex h-full min-h-0 min-w-0 flex-1 bg-[var(--card-bg)]"
+      aria-label="一键抠图结果编辑"
+    >
       {!loading && !loadError && (
         <MattingResultToolbar
           tool={tool}
@@ -394,10 +397,20 @@ export function MattingResultEditor({
         />
       )}
 
-      <div ref={stageRef} className="background-remove-stage has-result" aria-busy={loading}>
+      <div
+        ref={stageRef}
+        className="relative flex min-h-0 min-w-0 flex-1 items-center justify-center overflow-hidden"
+        aria-busy={loading}
+      >
         {/* 画布必须常驻：加载 effect 的首轮就要拿 canvasRef 写入像素，不能用加载态把它卸载。 */}
         <div
-          className={`background-remove-preview result-tool-${compare ? 'hand' : tool}${compare ? ' is-comparing' : ''}${loading || loadError ? ' is-state-hidden' : ''}`}
+          className={`relative flex items-center justify-center overflow-hidden bg-[var(--card-bg)] bg-[linear-gradient(45deg,rgba(200,205,214,0.35)_25%,transparent_25%),linear-gradient(-45deg,rgba(200,205,214,0.35)_25%,transparent_25%),linear-gradient(45deg,transparent_75%,rgba(200,205,214,0.35)_75%),linear-gradient(-45deg,transparent_75%,rgba(200,205,214,0.35)_75%)] bg-[length:24px_24px] bg-[position:0_0,0_12px,12px_-12px,-12px_0] transition-transform duration-160 [transform-origin:50%] overscroll-contain w-[min(680px,calc(100%-80px))] h-[min(520px,calc(100%-150px))] max-[640px]:h-[calc(100%-190px)] max-[640px]:w-[calc(100%-24px)] ${
+            compare || tool === 'hand'
+              ? 'cursor-grab touch-none select-none active:cursor-grabbing'
+              : tool === 'eraser' || tool === 'repair'
+                ? 'cursor-none touch-none'
+                : ''
+          }${loading || loadError ? ' invisible' : ''}`}
           style={{
             backgroundColor: previewBackground,
             transform: `translate(${canvasPan.x}px, ${canvasPan.y}px) scale(${canvasZoom / 100})`,
@@ -407,56 +420,62 @@ export function MattingResultEditor({
           onPointerUp={endPan}
           onPointerCancel={endPan}
         >
+          <div
+            className="relative size-full [transform-origin:50%]"
+            style={{ transform: `translate(${subjectPan.x}px, ${subjectPan.y}px) scale(${subjectZoom / 100})` }}
+          >
             <div
-              className="background-result-content"
-              style={{ transform: `translate(${subjectPan.x}px, ${subjectPan.y}px) scale(${subjectZoom / 100})` }}
+              ref={frameRef}
+              className="absolute touch-none overflow-visible"
+              style={{
+                width: frameSize.width || undefined,
+                height: frameSize.height || undefined,
+                left: '50%',
+                top: '50%',
+                transform: 'translate(-50%, -50%)',
+              }}
+              onPointerDown={startPaint}
+              onPointerMove={movePaint}
+              onPointerUp={endPaint}
+              onPointerCancel={endPaint}
+              onPointerLeave={() => setCursor(null)}
             >
-              <div
-                ref={frameRef}
-                className="background-result-image-frame"
-                style={{
-                  width: frameSize.width || undefined,
-                  height: frameSize.height || undefined,
-                  left: '50%',
-                  top: '50%',
-                  transform: 'translate(-50%, -50%)',
-                }}
-                onPointerDown={startPaint}
-                onPointerMove={movePaint}
-                onPointerUp={endPaint}
-                onPointerCancel={endPaint}
-                onPointerLeave={() => setCursor(null)}
-              >
-                <canvas
-                  ref={canvasRef}
-                  className="background-result-canvas"
-                  aria-label="一键抠图结果"
-                />
+              <canvas
+                ref={canvasRef}
+                className="pointer-events-none absolute inset-0 z-0 size-full object-fill select-none [-webkit-user-drag:none]"
+                aria-label="一键抠图结果"
+              />
 
-                <MattingResultOverlay
-                  compare={compare}
-                  compareSplit={compareSplit}
-                  originalUrl={originalUrl}
-                  cursor={cursor}
-                  tool={tool}
-                  brushSize={brushSize}
-                  onCompareSplitChange={setCompareSplit}
-                />
-              </div>
+              <MattingResultOverlay
+                compare={compare}
+                compareSplit={compareSplit}
+                originalUrl={originalUrl}
+                cursor={cursor}
+                tool={tool}
+                brushSize={brushSize}
+                onCompareSplitChange={setCompareSplit}
+              />
             </div>
+          </div>
         </div>
 
         {loading && (
-          <div className="matting-editor-loading" role="status">
+          <div
+            className="absolute inset-0 z-7 flex flex-col items-center justify-center gap-2.5 bg-[rgba(255,255,255,0.92)] text-center text-xs text-[color:var(--text-desc)]"
+            role="status"
+          >
             <Spinner />
             <span>正在载入抠图结果…</span>
           </div>
         )}
         {!loading && loadError && (
-          <div className="matting-editor-loading" role="alert">
-            <strong>结果载入失败</strong>
+          <div
+            className="absolute inset-0 z-7 flex flex-col items-center justify-center gap-2.5 bg-[rgba(255,255,255,0.92)] text-center text-xs text-[color:var(--text-desc)]"
+            role="alert"
+          >
+            <strong className="text-sm text-[color:var(--wb-text)]">结果载入失败</strong>
             <span>{loadError}</span>
-            <a href={resultUrl} download target="_blank" rel="noreferrer">
+            <a className="text-[color:var(--brand)]" href={resultUrl} download target="_blank" rel="noreferrer">
               直接下载原始结果
             </a>
           </div>
@@ -477,7 +496,7 @@ export function MattingResultEditor({
         )}
 
         {!loading && !loadError && (
-          <div className="background-result-shortcuts">
+          <div className="pointer-events-none absolute bottom-16 left-1/2 z-6 -translate-x-1/2 text-xs leading-4 whitespace-nowrap text-[color:var(--tool-text-7)] max-[640px]:hidden">
             快捷键：H 抓手 · E 擦除 · R 修补 · Ctrl+Z 撤回 · Ctrl+Shift+Z 恢复 · +/- 缩放
           </div>
         )}

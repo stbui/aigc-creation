@@ -10,7 +10,7 @@
  *   3. 手机上传      POST /mobile-upload/sessions → 手机端上传 → 电脑端轮询取回
  *   4. 未登录访问    三个接口均应 401
  *
- * ⚠️ 断言要独立于实现: 期望值来自"接口契约 + 参考站实拍文案", 不是从代码反推。
+ * ⚠️ 断言要独立于实现: 期望值来自"接口契约 + 线上实拍实拍文案", 不是从代码反推。
  */
 const BASE = process.env.VERIFY_BASE || 'http://localhost:4100/api/v1';
 // 素材地址要打回**同一个实例**：硬写端口会让脚本在换端口跑时一律 404，
@@ -202,7 +202,7 @@ async function main() {
   });
   check('错误令牌 → 403', badTok.status === 403, `实际 ${badTok.status}`);
 
-  // 手机端上传 (免登录, 不带 Authorization) —— **一次多张** (2026-10-20 对齐参考站)
+  // 手机端上传 (免登录, 不带 Authorization) —— **一次多张** (2026-10-20 对齐线上实拍)
   const fd2 = new FormData();
   fd2.append('file', new Blob([png], { type: 'image/png' }), 'phone.png');
   fd2.append('file', new Blob([png], { type: 'image/png' }), 'phone2.png');

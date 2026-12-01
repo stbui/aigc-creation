@@ -53,30 +53,22 @@ export const TOOLS: { value: PaintTool; label: string; shortcut: string; icon: t
   { value: 'brush', label: '涂抹', shortcut: 'B', icon: Paintbrush },
 ];
 
-export const RESIZE_HANDLES: ResizeHandle[] = [
-  'nw',
-  'n',
-  'ne',
-  'e',
-  'se',
-  's',
-  'sw',
-  'w',
-];
+export const RESIZE_HANDLES: ResizeHandle[] = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
 
 /**
  * 单条标注卡：标题行 + 描述，右侧 64px 参考图上传位。
  *
- * 共享 `.redraw-prompt` 是 flex 列布局，这里按线上实拍改成两行两列网格；
- * 基础皮肤（底色 / 圆角 / 内边距）仍来自共享 class。
+ * 基础皮肤来自 `redrawClasses.RD_PROMPT`；这里按线上实拍改成两行两列网格。
  */
 export const ANNOTATION_CARD =
-  'relative grid! grid-cols-[minmax(0,1fr)_64px] grid-rows-[20px_minmax(44px,auto)] gap-x-2! gap-y-0 mt-0! p-4 rounded-[var(--radius-control)] bg-[var(--tool-surface-12)]';
+  'relative mt-0! p-4 rounded-[var(--radius-control)] bg-[var(--tool-surface-12)] grid! grid-cols-[minmax(0,1fr)_64px] grid-rows-[20px_minmax(44px,auto)] gap-x-2! gap-y-0';
 
 export const ANNOTATION_LABEL =
   '[grid-area:1/1] flex min-h-5 items-center gap-2 text-sm leading-5 text-[color:var(--wb-text)]';
 
-export const ANNOTATION_TEXTAREA = '[grid-area:2/1]';
+/** 标注描述输入框：透明无边框，继承标注卡底色（原 `.redraw-prompt textarea`） */
+export const ANNOTATION_TEXTAREA =
+  '[grid-area:2/1] w-full min-h-[44px] resize-none overflow-hidden border-0 bg-transparent p-[2px_0] font-[inherit] text-sm leading-[22px] text-[color:var(--wb-text)] outline-none placeholder:text-[color:var(--text-desc)]';
 
 /** 参考图上传位：空态虚线框，有图时实线并铺满缩略图 */
 export const ANNOTATION_REFERENCE =
@@ -86,7 +78,6 @@ export const ANNOTATION_REFERENCE_FILLED = 'relative border-solid';
 
 export const ANNOTATION_REFERENCE_REMOVE =
   'absolute top-0.5 right-0.5 z-2 grid size-4 cursor-pointer place-items-center rounded-full border-0 bg-[rgba(51,51,51,0.78)] p-0 text-card';
-
 
 /** 画布对外的动作 */
 export interface MaskPainterHandle {

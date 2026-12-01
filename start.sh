@@ -8,6 +8,7 @@
 #   3. 不能用 `nest start`（会触发安全守卫拒绝清空 dist）→ 只跑 node dist/main.js
 #   4. 首次运行自动应用 Prisma 迁移 (prisma migrate deploy) 并 provision 演示账号 (seed，幂等)
 #   5. Node 需 >= 22.12（node:sqlite + @nestjs/config 的 require(esm)）
+#   6. 开发档 Redis 为可选：不可达时仍启动（仅警告），测试/生产档为硬前置条件
 #
 # 三环境（2026-10-20 起）
 # ---------------------
@@ -226,45 +227,42 @@ read_redis_url() {
   printf '%s' "${val:-redis://127.0.0.1:6379}"
 }
 
-# BullMQ 的唯一外部依赖是 Redis。开发/测试档若本机 Docker 可用，缺 Redis 时
-# 自动拉起 compose 里的 redis 服务；生产档只检查，不擅自启动基础设施。
-ensure_redis() {
-  local url="$1"
-  if node -e '
+# 探测 Redis 是否可达（仅做 TCP connect，不依赖 redis-cli）。
+redis_reachable() {
+  local url="$1" timeout="${2:-1000}"
+  node -e '
     const net = require("node:net");
     const u = new URL(process.argv[1]);
     const socket = net.connect({ host: u.hostname, port: Number(u.port || 6379) });
     const done = (ok) => { socket.destroy(); process.exit(ok ? 0 : 1); };
-    socket.setTimeout(1000, () => done(false));
+    socket.setTimeout(Number(process.argv[2]), () => done(false));
     socket.on("connect", () => done(true));
     socket.on("error", () => done(false));
-  ' "$url" 2>/dev/null; then
+  ' "$url" "$timeout" 2>/dev/null
+}
+
+# BullMQ 的唯一外部依赖是 Redis。
+#
+# 开发档：Redis 是**可选**依赖。后端在 Redis 不可达时仍能完成 bootstrap 并服务
+#   非队列接口（BullMQ 连接异步重试、队列命令有 5s 截止），只是生成任务无法入队。
+#   所以这里不拉容器、不中断启动 —— 只警告。开发环境不应被 Redis 卡住。
+# 测试 / 生产档：Redis 是硬前置条件（自动化任务链路与生产编排都依赖它），
+#   不可达即失败；生产不擅自启动基础设施，仅报错。
+ensure_redis() {
+  local url="$1"
+  if redis_reachable "$url" 1000; then
     c_ok "Redis $url ✓"
     return 0
   fi
 
-  if [ "$APP_ENV" != production ] && command -v docker >/dev/null 2>&1; then
-    c_info "Redis 不可达，尝试启动 compose redis…"
-    ( cd "$ROOT" && docker compose up -d redis ) >/dev/null 2>&1 || true
-    for _ in $(seq 1 20); do
-      if node -e '
-        const net = require("node:net");
-        const u = new URL(process.argv[1]);
-        const socket = net.connect({ host: u.hostname, port: Number(u.port || 6379) });
-        const done = (ok) => { socket.destroy(); process.exit(ok ? 0 : 1); };
-        socket.setTimeout(500, () => done(false));
-        socket.on("connect", () => done(true));
-        socket.on("error", () => done(false));
-      ' "$url" 2>/dev/null; then
-        c_ok "Redis $url ✓"
-        return 0
-      fi
-      sleep 0.5
-    done
+  if [ "$APP_ENV" = development ]; then
+    c_warn "Redis 不可达：$url"
+    c_warn "开发档继续启动：非队列接口可用，生成任务暂不能入队（需要时再起 redis-server）。"
+    return 0
   fi
 
   c_err "Redis 不可达：$url"
-  c_err "任务队列使用 @nestjs/bullmq，启动前必须先启动 Redis。"
+  c_err "任务队列使用 @nestjs/bullmq，$APP_ENV 档启动前必须先启动 Redis。"
   c_err "  本机：docker compose up -d redis   （或安装 redis-server 后 redis-server --daemonize yes）"
   c_err "  生产：确保 REDIS_URL 指向可用的 Redis，且 backend 与 Redis 网络互通。"
   return 1

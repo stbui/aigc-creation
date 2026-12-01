@@ -1,6 +1,14 @@
 import type { ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 
+import {
+  WS_FILTER_BADGE,
+  WS_FILTER_TRIGGER,
+  WS_FILTER_TRIGGER_ACTIVE,
+  WS_FILTER_WRAP,
+  WS_POPOVER_HEAD,
+} from './worksClasses';
+
 /**
  * 筛选浮层的统一外壳：触发按钮 + 计数徽标 + 标题说明。
  *
@@ -22,6 +30,8 @@ export interface WorksFilterMenuProps {
   hint: string;
   /** 浮层形态类名（business / date / status / task） */
   popoverClassName: string;
+  /** 浮层 test id（business / date / status / task），e2e 按它定位 */
+  popoverTestId: string;
   /** 触发按钮上的计数徽标；0 或缺省时不渲染 */
   badge?: number;
   children: ReactNode;
@@ -35,24 +45,26 @@ export function WorksFilterMenu({
   title,
   hint,
   popoverClassName,
+  popoverTestId,
   badge,
   children,
 }: WorksFilterMenuProps) {
   return (
-    <div className="my-works-filter-wrap">
+    <div className={WS_FILTER_WRAP}>
       <button
         type="button"
-        className={`my-works-filter-trigger${active ? ' active' : ''}${open ? ' is-open' : ''}`}
+        className={active || open ? WS_FILTER_TRIGGER_ACTIVE : WS_FILTER_TRIGGER}
         aria-expanded={open}
+        data-testid="works-filter-trigger"
         onClick={onToggle}
       >
         {label}
-        {badge ? <span className="my-works-filter-badge">{badge}</span> : null}
+        {badge ? <span className={WS_FILTER_BADGE}>{badge}</span> : null}
         <ChevronDown size={13} />
       </button>
       {open && (
-        <div className={`my-works-filter-popover ${popoverClassName}`}>
-          <div className="my-works-popover-head">
+        <div className={popoverClassName} data-testid={popoverTestId}>
+          <div className={WS_POPOVER_HEAD}>
             <strong>{title}</strong>
             <span>{hint}</span>
           </div>

@@ -3,7 +3,7 @@
  *
  * 1. 基础层（Primitive）—— 原子值与几何：圆角档、阴影。只允许通用层引用。
  * 2. 通用层（Semantic）—— 跨页面语义：品牌、文字、边框、表面、状态、效果。
- *    页面与组件只引用这一层；历史 `--color-*` 等兼容名集中在 2.1，新代码不要再新增。
+ *    页面与组件只引用这一层；历史兼容别名已于 2026-11-30 全部迁移为语义名并删除。
  * 3. 组件层（Component）—— 页面/组件专属的精确值：外壳、工具页、工作台、
  *    多图融合、商品 SKU、素材库、手机上传、认证、首页、网站地图。
  *    只能由同名组件引用；跨组件复用即提升为通用层。
@@ -15,8 +15,6 @@
 
 :root {
   /* ═════════ 1.1 几何与阴影（Primitive） ═════════ */
-  /* --radius 为历史名，与新 --radius-card 同值；新代码用五档语义名。 */
-  --radius: 12px;
   --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.05);
   --radius-tag: 4px; /* 小标签 */
   --radius-control: 8px; /* 输入框 / chip / 小按钮 */
@@ -45,28 +43,6 @@
   --space-32: 32px;
   --space-40: 40px;
   --space-48: 48px;
-
-  /* ═════════ 2.1 兼容别名（历史名，新代码不要新增） ═════════ */
-  /* 下列名称保留给存量引用；新代码使用 2.2–2.6 的语义名，清理后再删除。 */
-  /* 橙 / 绿各分「填充」与「文字」两版 (2026-11-03)
-       原 --color-cta 同时当背景与文字用。作背景没问题,
-       作文字在同色 12% 淡底上只有 3.07:1 —— 浅底上还要再压深才读得出。
-       现在: --color-cta 保持原值, 只用于填充;
-             --color-cta-text / --color-success-text 是压深后的文字版 (≥4.6:1)。 */
-  --color-cta: #ea580c;
-  --color-cta-text: #b94509;
-  --color-bg: #f6f7fb;
-  --color-card: #ffffff;
-  --color-border: #e2e8f0;
-  /* 线上实拍外壳描边实测 #f2f3f5, 比全局边框色更浅 —— 仅用于顶栏/侧栏等外壳分隔线 */
-  --color-border-soft: #f2f3f5;
-  --color-text: #0f172a;
-  /* 线上实拍实测文本色: hero 副标题 #667085 / 卡片描述 #86909C */
-  --color-success-text: #117c39;
-  /* 兼容旧名: 全部指向收拢后的三态, 保证语义不丢 */
-  --brand-active: var(--brand-hover);
-  --brand-accent: var(--brand);
-  --brand-grad-end: var(--brand);
 
   /* ═════════ 2.2 品牌 ═════════ */
   /* ────────────────────────────────────────────────────────────────
@@ -105,7 +81,6 @@
   --text-desc: var(--text-muted);
   --placeholder-text: var(--text-muted);
   --text-brand-1: #493bc4;
-  --text-brand-2: #5b4df5;
   --text-1: #1d2129;
   --text-2: #292839;
   --text-3: #475467;
@@ -205,20 +180,8 @@
        请勿继续扩散成同义簇，后续页面优先复用这里的语义名。 */
   --mask-opaque: #000000;
   --overlay-mask-strong: #1c1e2d75;
-  --overlay-mask-soft: #14122180;
 
-  /* ═════════ 3.1 外壳与 chrome 高度（shell） ═════════ */
-  /* 外壳 / 顶栏 / 侧栏 */
-  --shell-surface-brand-1: #8a63ff;
-  --shell-surface-brand-2: #7b8bff;
-  --shell-surface-info: #66c6ff;
-  --shell-surface-1: #e8ecf3;
-  --shell-surface-2: #f9fafc;
-  --shell-text-danger: #ffe4e6;
-  --shell-text-1: #24212e;
-  --shell-text-2: #676d79;
-
-  /* ═════════ 3.1 外壳与 chrome 高度（续：chrome 高度） ═════════ */
+  /* ═════════ 3.1 外壳与 chrome 高度 ═════════ */
   /* 外壳 chrome 高度 = 顶栏 64px（≤900px 54px，见 base.css）。
      侧栏 top/height、工具页与 pk 工作区的 calc 都读这个变量。 */
   --workspace-topbar-height: 64px;
@@ -258,27 +221,18 @@
   --wb-text-strong: #171a2b;
   --wb-text-body: #4e5564;
   --wb-text-muted: #636d82;
-  --wb-text-desc: var(--text-desc);
-  --wb-border: #e5e7ef;
-  --wb-border-row: #eff0f4;
-  --wb-surface: #f2f4f7;
   --wb-thumb-bg: #f2f3f7;
   --wb-thumb-fg: #696d74;
   --wb-visual-bg: #c9c9c9;
   --wb-visual-empty: #c7c7c7;
   --wb-brand: #5546d8;
-  --wb-brand-bg: #f1efff;
   --wb-flow-income-fg: #6254ed;
   --wb-flow-income-bg: #f0edff;
   --wb-flow-expense-fg: #686c79;
-  --wb-flow-expense-bg: #f2f3f5;
   --wb-badge-bg: #f00024;
   --wb-status-completed: #1b7b53;
-  --wb-status-processing: #6254ed;
   --wb-status-failed: #c93434;
   --wb-empty: #686d77;
-  --wb-hover-shadow: 0 7px 20px rgba(33, 35, 65, 0.08);
-  --wb-icon-shadow: 0 2px 6px rgba(107, 114, 128, 0.3);
   /* 工作台 */
   --wb-surface-brand: #fafaff;
   --wb-surface-warning: #f0b969;

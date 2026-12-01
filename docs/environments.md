@@ -165,11 +165,18 @@ PayPal / ZPay 没有规范回调地址，当前不会被选路到；接入前必
 2. **冷却 / 并发槽 / 目录版本都是进程内存**，多实例部署时各台独立判定，上游配额按实例数放大。
 3. 中转限流（`MODEL_PROXY_SYSTEM_RATE_LIMIT` / `MODEL_PROXY_CUSTOM_RATE_LIMIT`）由限流守卫在请求期读取，**不经过配置树**。
 
-任务队列使用官方 `@nestjs/bullmq`，`REDIS_URL` 是启动前置条件（队列不可达的行为见
-[`model-architecture.md`](model-architecture.md) §12）。Redis 里只有可重建的
+任务队列使用官方 `@nestjs/bullmq`。Redis 里只有可重建的
 队列作业；任务状态、账单与 `nextPollAt` 仍以数据库为准。Redis 丢数据或进程在
 “数据库提交后、入队前”崩溃时，启动对账会把仍为 `queued/running` 且队列中没有作业的
-任务补投一次。生产编排已内置 `redis` 服务；本机直跑 `./start.sh` 前需先启动 Redis。
+任务补投一次（队列不可达时对账本轮跳过，行为见
+[`model-architecture.md`](model-architecture.md) §12）。
+
+Redis 是否为启动前置条件随档位不同（`start.sh` 的 `ensure_redis`）：
+
+- **development**：可选。不可达时后端仍能 bootstrap 并服务非队列接口（BullMQ 连接异步重试、队列命令有 5 秒截止），只是生成任务无法入队；`./start.sh` 只警告不中断。
+- **test / production**：硬前置条件。不可达即启动失败；生产编排已内置 `redis` 服务，本机测试档需先 `docker compose up -d redis`（或 `redis-server --daemonize yes`）。
+
+需要在本机生成图片/视频时，无论哪档都必须先启动 Redis。
 
 ## 邮件 / 短信通道（`EMAIL_PROVIDER` / `SMS_PROVIDER`）
 

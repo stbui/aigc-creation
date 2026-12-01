@@ -16,8 +16,7 @@ import { Input } from '../ui/input';
  *
  * 与 `forms.tsx` 分开是因为这些控制器的**交互成本不同**：文本/下拉是每页都
  * 用，取色与建议输入只在「AI 标识」这类配置页出现。它们共享的样式约束
- * （`border-input` 描边、焦点环）由组件层统一。圆角在 2026-11-30 移除
- * `tailwind-theme.css` 语义桥接后回退 Tailwind 默认阶梯。
+ * （`border-input` 描边、焦点环）由组件层统一。
  */
 
 /** 复选：`indeterminate` 是三态表的「部分选中」，不能退化成布尔值。 */

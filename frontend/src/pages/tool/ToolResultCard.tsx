@@ -3,6 +3,7 @@ import { RefreshCw, Trash2 } from 'lucide-react';
 import type { Task } from '../../types/api';
 import { Button, ResultMedia, StateEmpty, StateSkeleton, Card, CardContent, CardHeader, CardTitle, formatDuration } from './components';
 import { useApp } from './hooks';
+import { STATE_SPINNER_SMALL_ALL } from '../../components/stateViewsClasses';
 
 interface ToolResultCardProps {
   name: string;
@@ -33,7 +34,7 @@ export function ToolResultCard({
       {generating && !resultUrl ? (
         /* 生成中 → 骨架占位 (与工具页结果栏同构), 不退回空态。
            骨架块最小高度 220px，避免出图瞬间卡片高度跳变。 */
-        <div className="flex flex-col gap-3 [&_.state-skeleton.is-block]:min-h-[220px]">
+        <div className="flex flex-col gap-3 [&_[data-slot=state-skeleton]]:min-h-[220px]!">
           <StateSkeleton variant="block" count={1} />
           <p className="m-0 text-center text-xs leading-5 text-muted-foreground">正在生成，请稍候…</p>
         </div>
@@ -59,7 +60,7 @@ export function ToolResultCard({
             </div>
             <div className="tool-result-actions">
               <Button disabled={generating} size="sm" onClick={onRegenerate} >
-                {generating && <span className="state-spinner is-small" aria-hidden />}
+                {generating && <span className={STATE_SPINNER_SMALL_ALL} data-slot="state-spinner" aria-hidden />}
                 重新生成
               </Button>
               <Button

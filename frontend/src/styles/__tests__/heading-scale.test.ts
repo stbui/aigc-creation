@@ -10,8 +10,8 @@ import { describe, expect, it } from 'vitest';
  * L3 工作台标题：桌面 18 / ≤640 16。
  *
  * 两处失败点各自落在不同文件：
- *   - `/works` 的 L2 页头在 `pages/works/style.css`，≤900 档把字号固定成 28，
- *     缺 ≤640 档，390 下仍是 28。
+ *   - `/works` 的 L2 页头已从 `pages/works/style.css` 迁到 `worksClasses.ts`
+ *     的 Tailwind 类串，桌面 28/40、≤900 28/35、≤640 24/32 三档写在同一常量里。
  *   - `/free-creation` 的 L3 标题在 TSX 里带 Tailwind `text-base`（16/22），
  *     样式层用 `.pk-input-pane h1` 覆盖为 18/26，≤640 再降到 16/24。
  *
@@ -24,7 +24,7 @@ import { describe, expect, it } from 'vitest';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SRC = join(HERE, '..', '..');
 const TOOL_WORKSPACE = readFileSync(join(SRC, 'styles', 'tool-workspace.css'), 'utf8');
-const WORKS = readFileSync(join(SRC, 'pages', 'works', 'style.css'), 'utf8');
+const WORKS_CLASSES = readFileSync(join(SRC, 'pages', 'works', 'worksClasses.ts'), 'utf8');
 
 function stripComments(source: string): string {
   return source.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -83,20 +83,30 @@ describe('页头字号分级 · L3 工具页（/free-creation）', () => {
 });
 
 describe('页头字号分级 · L2 作品页（/works）', () => {
-  const css = stripComments(WORKS);
-  const blocks = findMediaBlocks(css);
-  const mid = blocks.find(
-    (block) => block.params === '(max-width: 900px)' && /\.my-works-heading h1/.test(block.body),
-  );
-  const narrow = blocks.find(
-    (block) => block.params === '(max-width: 640px)' && /\.my-works-heading h1/.test(block.body),
-  );
+  /*
+   * 页面已无样式表：标题三档写在 `worksClasses.ts` 的 `WS_HEADING_H1` 里，
+   * 断点用 Tailwind 的 `max-[900px]:` / `max-[640px]:` 变体。断言直接在类串
+   * 上取字号，等价于原来在 `@media` 块里取 —— 少一层解析，但守住同一组值。
+   */
+  const heading = /export const WS_HEADING_H1\s*=\s*\n?\s*'([^']*)'/.exec(WORKS_CLASSES);
 
-  it('桌面 28、≤640 24，且 640 档排在此前各档之后', () => {
-    expect(fontSizeIn(css, '.my-works-heading h1')).toBe(28);
-    expect(narrow).toBeDefined();
-    expect(fontSizeIn(narrow?.body ?? '', '.my-works-heading h1')).toBe(24);
-    expect(mid).toBeDefined();
-    expect(narrow?.start).toBeGreaterThan(mid?.start ?? 0);
+  it('常量存在，桌面 28/40、≤900 28/35、≤640 24/32', () => {
+    expect(heading, 'WS_HEADING_H1 常量缺失').toBeTruthy();
+    const classes = heading![1];
+
+    // 基础档 28/40
+    expect(classes).toContain('text-[28px]');
+    expect(classes).toContain('leading-10');
+    // ≤900 档 28/35
+    expect(classes).toContain('max-[900px]:text-[28px]');
+    expect(classes).toContain('max-[900px]:leading-[35px]');
+    // ≤640 档 24/32
+    expect(classes).toContain('max-[640px]:text-[24px]');
+    expect(classes).toContain('max-[640px]:leading-8');
+
+    // 断点变体必须按 900 → 640 的源码顺序出现，后置者才能在窄屏生效
+    expect(classes.indexOf('max-[900px]:text-[28px]')).toBeLessThan(
+      classes.indexOf('max-[640px]:text-[24px]'),
+    );
   });
 });

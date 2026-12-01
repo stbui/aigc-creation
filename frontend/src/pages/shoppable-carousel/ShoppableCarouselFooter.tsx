@@ -1,6 +1,7 @@
 import { CAPABILITY_ID } from './constants';
 import { ModelPicker, ToolSettingsPopover, ToolSubmitBar } from './components';
 import { ShoppableCarouselStepper } from './ShoppableCarouselStepper';
+import { SC_FORM_FOOTER, SC_FOOTER_ROW } from './shoppableCarouselClasses';
 
 interface ShoppableCarouselFooterProps {
   count: number;
@@ -50,8 +51,8 @@ export function ShoppableCarouselFooter({
   onSubmit,
 }: ShoppableCarouselFooterProps) {
   return (
-    <div className="sc-form-footer">
-      <div className="sc-footer-row">
+    <div className={SC_FORM_FOOTER}>
+      <div className={SC_FOOTER_ROW}>
         <ShoppableCarouselStepper
           count={count}
           min={min}

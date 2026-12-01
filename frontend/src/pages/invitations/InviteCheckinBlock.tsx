@@ -3,6 +3,7 @@ import { CalendarCheck, Flame, Gift } from 'lucide-react';
 import type { CheckinStatus } from './constants';
 import { Button } from './components';
 import { formatForecastDay } from './utils';
+import { STATE_SPINNER_SMALL_ALL } from '../../components/stateViewsClasses';
 
 interface InviteCheckinBlockProps {
   checkin: CheckinStatus;
@@ -60,7 +61,7 @@ export function InviteCheckinBlock({ checkin, submitting, onCheckin }: InviteChe
           onClick={onCheckin}
           disabled={checkin.checkedIn || !rule.enabled || submitting}
         >
-          {submitting && <span className="state-spinner is-small" aria-hidden />}
+          {submitting && <span className={STATE_SPINNER_SMALL_ALL} aria-hidden />}
           {checkin.checkedIn
             ? `今日已签到 +${checkin.todayCredits}`
             : rule.enabled

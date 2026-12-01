@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import type { CSSProperties } from 'react';
 
 import { AssetLibraryModal, MobileUploadModal } from './components';
 import {
@@ -29,7 +28,9 @@ import { MultiFusionUploadCard } from './MultiFusionUploadCard';
  *
  * 2026-11-21 组件层重构: 原 `multi-image-fusion-*` 控件皮肤（1902 行页面 CSS）
  * 全部换成 shadcn 组合件与 C 端语义组件（`TextAction` / `ImageDropzone`）。
- * 页面 CSS 只剩外壳几何（视口高度、两列骨架、控制列滚动、舞台棋盘格）。
+ * 2026-11-30 页面样式表删除: 剩下的一百多行外壳几何（视口高度、两列骨架、
+ * 控制列滚动）改为下方 Tailwind 类串；舞台棋盘格随组件走到
+ * `MultiFusionResultStage`。页面不在任何地方再引入 `.css`。
  *
  * 命名隔离: 本页只使用 `multi-image-fusion-*` 命名空间, 不复用也不改名 `pk-*`
  * (pk-* 同时服务 ProductKit 等页面, 改动会外溢)。
@@ -45,6 +46,48 @@ import { MultiFusionUploadCard } from './MultiFusionUploadCard';
  * hook（图位 / 描述 / 任务）接给展示组件。图位、描述与任务状态分别见
  * `useMultiFusionAssets` / `useMultiFusionPrompt` / `useMultiFusionTask`。
  */
+
+/**
+ * 页面根：抵消 `.app-content` 的 24/24/32 内边距，按「视口减顶栏」定高。
+ *
+ * 断点用 `max-[901px]:`（= `width < 901px`，即 ≤900 的闭区间写法）：
+ * 内联 `max-[900px]:` 编译成 `width < 900px`，与外壳 900 断点差 1px
+ * （见 docs/design/standards/responsive-layout.md §1.2）。
+ */
+const PAGE_ROOT = [
+  '-mx-[24px] -mt-[24px] -mb-[32px]',
+  'box-border h-[calc(100vh_-_var(--workspace-topbar-height))] w-auto min-h-0',
+  'm-0 p-[var(--space-16)] text-[color:var(--text-body)]',
+  'max-[901px]:mx-0 max-[901px]:mt-0 max-[901px]:mb-0 max-[901px]:h-auto max-[901px]:w-full',
+  'max-[901px]:min-h-[calc(100vh_-_var(--workspace-topbar-height))]',
+].join(' ');
+
+/**
+ * 两步流的滚动归属不同：
+ *   场景网关（无标题行）滚动交给页面自身，滚动条槽位固定，避免进入工作区时抖动；
+ *   工作区固定视口，滚动只在控制列内。
+ * 滚动轴逐条写全：`overflow-hidden` 与 `overflow-y-auto` 混用时工具类顺序不保证。
+ */
+const GATEWAY_ROOT = `${PAGE_ROOT} overflow-x-hidden overflow-y-auto [scrollbar-gutter:stable] max-[901px]:overflow-x-hidden max-[901px]:overflow-y-visible max-[901px]:px-[var(--space-12)] max-[901px]:pb-[var(--space-24)]`;
+const WORKSPACE_ROOT = `${PAGE_ROOT} overflow-x-hidden overflow-y-hidden max-[901px]:overflow-visible max-[901px]:px-[var(--space-10)] max-[901px]:pt-[var(--space-12)] max-[901px]:pb-[var(--space-24)]`;
+
+/**
+ * 工作区两列：控制列 360-432px + 结果列；高度扣掉标题行（38px + 12px 外边距）。
+ * 901-1200px（小笔记本档）控制列压到 216px；≤900 退回单列文档流。
+ */
+const LAYOUT = [
+  'grid h-[calc(100%-50px)] min-h-0 grid-cols-[minmax(360px,432px)_minmax(0,1fr)]',
+  'items-stretch gap-[var(--space-16)]',
+  'min-[901px]:max-[1201px]:grid-cols-[216px_minmax(0,1fr)]',
+  'max-[901px]:h-auto max-[901px]:min-h-0 max-[901px]:grid-cols-1 max-[901px]:gap-2.5',
+].join(' ');
+
+const CONTROL_COLUMN = [
+  'flex h-full min-h-0 flex-col gap-2.5 overflow-y-auto [scrollbar-gutter:stable]',
+  'min-[901px]:max-[1201px]:w-[216px] min-[901px]:max-[1201px]:max-w-[216px]',
+  'max-[901px]:h-auto max-[901px]:max-h-none max-[901px]:w-full max-[901px]:max-w-none',
+  'max-[901px]:overflow-visible',
+].join(' ');
 export function MultiFusionPage() {
   // 基础价读后端下发的 creditCost，再按画质倍率计算本次真实扣费。
   const baseCreditCost = useCreditCost('multi_fusion');
@@ -117,7 +160,7 @@ export function MultiFusionPage() {
   // ── 状态 1: 场景网关 (无 header / 无返回键, 见 §2) ──
   if (step === 'gateway') {
     return (
-      <div className="multi-image-fusion-page is-scene-selection">
+      <div className={GATEWAY_ROOT}>
         <h1 className="sr-only">多图融合</h1>
         <MultiFusionSceneGateway
           onSelect={(value) => {
@@ -133,19 +176,16 @@ export function MultiFusionPage() {
   const [ratioW, ratioH] = ratio.split(':').map(Number);
   const resultRatio = task.requestedRatio ?? ratio;
   const [resultRatioW, resultRatioH] = resultRatio.split(':').map(Number);
-  // §1.3: --fusion-ratio-width/height 线上实拍 CSS 产物中无定义, 由 JS 按所选比例内联注入。
-  // 注入在页面根 (而非仅舞台), 因为空态与舞台都要按比例取值。
-  const fusionRatioVars = {
-    '--fusion-ratio-width': ratioW,
-    '--fusion-ratio-height': ratioH,
-  } as CSSProperties;
+  // 舞台宽度按所选比例反推（视口高度扣掉顶栏与结果面板上下留白），
+  // 空态与成功态都用它；原先由 CSS 变量 `--fusion-ratio-*` 参与 calc()，现在直接在 JS 里算。
+  const stageWidth = `min(100%, calc((100vh - var(--workspace-topbar-height) - 280px) * ${ratioW} / ${ratioH}))`;
 
   return (
-    <div className="multi-image-fusion-page" style={fusionRatioVars}>
+    <div className={WORKSPACE_ROOT}>
       <MultiFusionEditorHeader scene={scene} onBack={() => setStep('gateway')} />
 
-      <div className="multi-image-fusion-layout">
-        <section className="multi-image-fusion-control-column">
+      <div className={LAYOUT}>
+        <section className={CONTROL_COLUMN}>
           {/* ── 卡片 1/4: 上传图片 ── */}
           <MultiFusionUploadCard
             subject={subject}
@@ -209,6 +249,7 @@ export function MultiFusionPage() {
           onRegenerate={() => void task.submit()}
           onDownload={task.download}
           onSelectResult={task.selectResult}
+          stageWidth={stageWidth}
         />
       </div>
 

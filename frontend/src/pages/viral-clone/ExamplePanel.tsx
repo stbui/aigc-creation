@@ -1,6 +1,7 @@
 import { memo } from 'react';
 
 import { ToolExampleCard, ToolExampleFactList, ToolExamplePanel } from './components';
+import { VC_DEMO_CASES, VC_DEMO_CASE_IMG } from './viralCloneClasses';
 
 const CASES = '/landing/case';
 
@@ -52,9 +53,15 @@ function ExamplePanelBase() {
       note="示例均为真实复刻产出，实际出图以模型输出为准。"
     >
       <ToolExampleCard step={1} title="复刻案例" tag="真实产出">
-        <div className="vc-demo-cases">
+        <div className={VC_DEMO_CASES}>
           {CASE_SHOTS.map((shot) => (
-            <img key={shot.file} src={`${CASES}/${shot.file}`} alt={shot.alt} loading="lazy" />
+            <img
+              key={shot.file}
+              src={`${CASES}/${shot.file}`}
+              alt={shot.alt}
+              loading="lazy"
+              className={VC_DEMO_CASE_IMG}
+            />
           ))}
         </div>
       </ToolExampleCard>

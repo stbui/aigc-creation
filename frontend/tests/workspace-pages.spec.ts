@@ -108,12 +108,12 @@ test.describe('工作台复原', () => {
     const statsRequests = trackApi(page, '/api/v1/stats/overview');
     await page.goto(`${UI}/workbench`);
 
-    const cards = page.locator('.wb-tool-card');
+    const cards = page.getByTestId('workbench-tool-card');
     await expect(cards).toHaveCount(13);
-    const titles = await page.locator('.wb-tool-title strong').allTextContents();
+    const titles = await page.getByTestId('workbench-tool-title').allTextContents();
     expect(titles).toEqual(WORKBENCH_TITLES);
-    await expect(page.locator('.wb-login-prompt')).toHaveCount(3);
-    await expect(page.locator('.wb-login-prompt button').first()).toContainText('登录查看');
+    await expect(page.getByTestId('workbench-login-prompt')).toHaveCount(3);
+    await expect(page.getByTestId('workbench-login-prompt').getByRole('button').first()).toContainText('登录查看');
 
     await page.waitForTimeout(500);
     expect(statsRequests(), '游客不得请求私有统计接口').toBe(0);
@@ -126,11 +126,11 @@ test.describe('工作台复原', () => {
     const { token, email } = await registerUser(request);
     await gotoAsAuthed(page, '/workbench', token, email);
 
-    await expect(page.locator('.wb-login-prompt')).toHaveCount(0);
-    await expect(page.locator('.wb-account-metrics')).toBeVisible({
+    await expect(page.getByTestId('workbench-login-prompt')).toHaveCount(0);
+    await expect(page.getByTestId('workbench-account-metrics')).toBeVisible({
       timeout: 10000,
     });
-    await expect(page.locator('.wb-dashboard-stats > div')).toHaveCount(6);
+    await expect(page.getByTestId('workbench-dashboard-stats').locator(':scope > div')).toHaveCount(6);
   });
 });
 
@@ -142,30 +142,30 @@ test.describe('我的作品复原', () => {
     const taskRequests = trackApi(page, ['/api/v1/tasks', '/api/v1/tasks/page']);
     await page.goto(`${UI}/works`);
 
-    await expect(page.locator('.my-works-heading h1')).toHaveText('我的作品');
-    await expect(page.locator('.my-works-toolbar')).toBeVisible();
-    await expect(page.locator('.my-works-filter-trigger')).toHaveCount(4);
-    await expect(page.locator('.my-works-empty')).toBeVisible();
-    await expect(page.locator('.my-works-empty svg')).toHaveCount(1);
-    await expect(page.locator('.my-works-empty h2')).toHaveText('登录后查看你的作品');
-    await expect(page.locator('.my-works-empty-action')).toHaveText('登录/注册');
+    await expect(page.getByTestId('works-heading').locator('h1')).toHaveText('我的作品');
+    await expect(page.getByTestId('works-toolbar')).toBeVisible();
+    await expect(page.getByTestId('works-filter-trigger')).toHaveCount(4);
+    await expect(page.getByTestId('works-empty')).toBeVisible();
+    await expect(page.getByTestId('works-empty').locator('svg')).toHaveCount(1);
+    await expect(page.getByTestId('works-empty').locator('h2')).toHaveText('登录后查看你的作品');
+    await expect(page.getByTestId('works-empty').getByRole('button')).toHaveText('登录/注册');
 
     await page.waitForTimeout(500);
     expect(taskRequests(), '游客不得请求私有作品接口').toBe(0);
 
     await page.getByRole('tab', { name: '视频作品' }).click();
-    await expect(page.locator('.my-works-empty h2')).toHaveText('登录后查看你的作品');
-    await expect(page.locator('.my-works-empty-action')).toHaveText('登录/注册');
+    await expect(page.getByTestId('works-empty').locator('h2')).toHaveText('登录后查看你的作品');
+    await expect(page.getByTestId('works-empty').getByRole('button')).toHaveText('登录/注册');
 
-    await page.locator('.my-works-filter-trigger').first().click();
-    await expect(page.locator('.my-works-business-popover')).toBeVisible();
+    await page.getByTestId('works-filter-trigger').first().click();
+    await expect(page.getByTestId('works-business-popover')).toBeVisible();
   });
 
   test('登录态空账号显示真实空态，不出现 401 文案', async ({ page, request }) => {
     const { token, email } = await registerUser(request);
     await gotoAsAuthed(page, '/works', token, email);
 
-    await expect(page.locator('.my-works-empty')).toBeVisible({
+    await expect(page.getByTestId('works-empty')).toBeVisible({
       timeout: 10000,
     });
     await expect(page.getByText('作品列表加载失败')).toHaveCount(0);
@@ -188,7 +188,10 @@ test.describe('素材库复原', () => {
       await expect(page.locator('.asset-library-header-actions')).toHaveCount(0);
       await expect(page.locator('.asset-library-groups-panel')).toHaveCount(0);
       await expect(
-        page.locator('.app-sidebar-item.is-active').filter({ hasText: '素材库' }),
+        page
+          .getByTestId('app-sidebar-item')
+          .filter({ has: page.locator('[aria-current="page"]') })
+          .filter({ hasText: '素材库' }),
       ).toHaveCount(1);
 
       await page.waitForTimeout(500);
@@ -202,8 +205,8 @@ test.describe('三页移动端复原', () => {
     await skipGuestPromo(page);
     await page.setViewportSize({ width: 390, height: 844 });
     const routes = [
-      ['/workbench', '.workbench-content'],
-      ['/works', '.my-works-page'],
+      ['/workbench', '[data-testid="workbench-content"]'],
+      ['/works', '[data-testid="works-page"]'],
       ['/library', '.asset-library-page'],
     ] as const;
 
@@ -217,20 +220,22 @@ test.describe('三页移动端复原', () => {
     }
 
     await page.goto(`${UI}/workbench`);
-    await expect(page.locator('.wb-tool-card')).toHaveCount(13);
+    await expect(page.getByTestId('workbench-tool-card')).toHaveCount(13);
     const columns = await page
-      .locator('.wb-tool-grid')
+      .getByTestId('workbench-tool-grid')
       .evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(' ').length);
     expect(columns).toBe(2);
 
     // 线上实拍 390：数据面板 252 高（220 登录引导 + 上下各 16 padding），不再沿用桌面 min-height 268。
     const panelHeights = await page
-      .locator('.wb-panel.wb-account, .wb-panel.wb-recent, .wb-panel.wb-dashboard')
+      .locator(
+        '[data-testid="workbench-panel-account"], [data-testid="workbench-panel-recent"], [data-testid="workbench-panel-dashboard"]',
+      )
       .evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().height));
     expect(panelHeights).toEqual([252, 252, 252]);
 
     await page.goto(`${UI}/works`);
-    await expect(page.locator('.my-works-page')).toBeVisible({
+    await expect(page.getByTestId('works-page')).toBeVisible({
       timeout: 10000,
     });
     const worksLayout = await page.evaluate(() => {
@@ -241,11 +246,11 @@ test.describe('三页移动端复原', () => {
         return { x: box.x, width: box.width, height: box.height };
       };
       return {
-        page: rect('.my-works-page'),
-        title: rect('.my-works-heading h1'),
-        toolbar: rect('.my-works-toolbar'),
-        trigger: rect('.my-works-filter-trigger'),
-        download: rect('.my-works-download'),
+        page: rect('[data-testid="works-page"]'),
+        title: rect('[data-testid="works-heading"] h1'),
+        toolbar: rect('[data-testid="works-toolbar"]'),
+        trigger: rect('[data-testid="works-filter-trigger"]'),
+        download: rect('[data-testid="works-download"]'),
       };
     });
     expect(worksLayout.page?.height).toBe(780);
@@ -269,26 +274,26 @@ test.describe('游客新人福利弹层', () => {
     });
     await page.goto(`${UI}/workbench`);
 
-    const overlay = page.locator('.guest-promo-overlay');
+    const overlay = page.getByTestId('guest-promo-overlay');
     await expect(overlay).toBeVisible({ timeout: 9000 });
-    await expect(page.locator('.guest-promo-title')).toHaveText('新人首单立减');
-    await expect(page.locator('.guest-promo-countdown')).toContainText('后活动结束');
-    await expect(page.locator('.guest-promo-countdown span')).toHaveCount(3);
-    await expect(page.locator('.guest-promo-benefits li')).toHaveText([
+    await expect(page.getByTestId('guest-promo-title')).toHaveText('新人首单立减');
+    await expect(page.getByTestId('guest-promo-countdown')).toContainText('后活动结束');
+    await expect(page.getByTestId('guest-promo-countdown').locator('span')).toHaveCount(3);
+    await expect(page.getByTestId('guest-promo-benefits').locator('li')).toHaveText([
       '一键抠图免费',
       '一键去水印免费',
       '作品云端保存',
       '素材统一管理',
     ]);
-    await expect(page.locator('.guest-promo-claim')).toHaveText('去使用');
+    await expect(page.getByTestId('guest-promo-claim')).toHaveText('去使用');
 
-    const bodyText = await page.locator('.guest-promo-dialog').innerText();
+    const bodyText = await page.getByTestId('guest-promo-dialog').innerText();
     expect(bodyText).not.toContain('100积分');
     expect(bodyText).not.toContain('送50次');
     expect(bodyText).not.toContain('立即领取');
 
     await page.waitForTimeout(300);
-    const box = await page.locator('.guest-promo-dialog').boundingBox();
+    const box = await page.getByTestId('guest-promo-dialog').boundingBox();
     expect(box?.width).toBeCloseTo(500, 0);
     expect(box?.height).toBeCloseTo(427, 0);
   });
@@ -298,7 +303,7 @@ test.describe('游客新人福利弹层', () => {
     await mockPopup(page, null);
     await page.goto(`${UI}/workbench`);
 
-    const overlay = page.locator('.guest-promo-overlay');
+    const overlay = page.getByTestId('guest-promo-overlay');
     await expect(overlay).toBeVisible({ timeout: 9000 });
     await page.getByRole('button', { name: '关闭新人福利' }).click();
     await expect(overlay).toHaveCount(0);
@@ -308,14 +313,14 @@ test.describe('游客新人福利弹层', () => {
 
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForTimeout(1600);
-    await expect(page.locator('.guest-promo-overlay')).toHaveCount(0);
+    await expect(page.getByTestId('guest-promo-overlay')).toHaveCount(0);
   });
 
   test('登录用户不出现游客福利', async ({ page, request }) => {
     const { token, email } = await registerUser(request);
     await gotoAsAuthed(page, '/workbench', token, email);
     await page.waitForTimeout(1600);
-    await expect(page.locator('.guest-promo-overlay')).toHaveCount(0);
+    await expect(page.getByTestId('guest-promo-overlay')).toHaveCount(0);
   });
 
   test('无 DB 活动时使用真实免费能力入口，390 不溢出', async ({ page }) => {
@@ -324,16 +329,16 @@ test.describe('游客新人福利弹层', () => {
     await mockPopup(page, null);
     await page.goto(`${UI}/workbench`);
 
-    const overlay = page.locator('.guest-promo-overlay');
+    const overlay = page.getByTestId('guest-promo-overlay');
     await expect(overlay).toBeVisible({ timeout: 9000 });
-    await expect(page.locator('.guest-promo-title')).toHaveText('新用户创作礼');
-    await expect(page.locator('.guest-promo-countdown')).toHaveCount(0);
-    await expect(page.locator('.guest-promo-note')).toHaveText('真实权益 · 登录即用');
-    await expect(page.locator('.guest-promo-claim')).toHaveText('免费体验');
+    await expect(page.getByTestId('guest-promo-title')).toHaveText('新用户创作礼');
+    await expect(page.getByTestId('guest-promo-countdown')).toHaveCount(0);
+    await expect(page.getByTestId('guest-promo-note')).toHaveText('真实权益 · 登录即用');
+    await expect(page.getByTestId('guest-promo-claim')).toHaveText('免费体验');
 
     const layout = await page.evaluate(() => {
-      const close = document.querySelector('.guest-promo-close')?.getBoundingClientRect();
-      const dialog = document.querySelector('.guest-promo-dialog')?.getBoundingClientRect();
+      const close = document.querySelector('[data-testid=guest-promo-close]')?.getBoundingClientRect();
+      const dialog = document.querySelector('[data-testid=guest-promo-dialog]')?.getBoundingClientRect();
       return {
         overflow: document.documentElement.scrollWidth > window.innerWidth,
         dialogLeft: dialog?.left,
@@ -348,9 +353,9 @@ test.describe('游客新人福利弹层', () => {
     expect(layout.closeTop).toBeGreaterThanOrEqual(0);
     expect(layout.closeRight).toBeLessThanOrEqual(390);
 
-    await page.locator('.guest-promo-claim').click();
+    await page.getByTestId('guest-promo-claim').click();
     await expect(page).toHaveURL(/\/background-remove$/);
-    await expect(page.locator('.guest-promo-overlay')).toHaveCount(0);
+    await expect(page.getByTestId('guest-promo-overlay')).toHaveCount(0);
   });
 
   test('用户开始操作后不自动打断当前任务', async ({ page }) => {
@@ -363,11 +368,11 @@ test.describe('游客新人福利弹层', () => {
       durationMs: 60 * 60 * 1000,
     });
     await page.goto(`${UI}/workbench`);
-    await page.locator('.wb-tool-card').first().waitFor();
+    await page.getByTestId('workbench-tool-card').first().waitFor();
 
     // 键盘/指针/滚轮任一真实操作都应取消本次自动弹出，促销条仍保留入口。
     await page.keyboard.press('Tab');
     await page.waitForTimeout(6500);
-    await expect(page.locator('.guest-promo-overlay')).toHaveCount(0);
+    await expect(page.getByTestId('guest-promo-overlay')).toHaveCount(0);
   });
 });

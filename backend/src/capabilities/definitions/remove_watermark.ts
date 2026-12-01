@@ -1,5 +1,5 @@
 /**
- * 去除水印 —— 参考站 watermark-remove。
+ * 去除水印 —— 线上实拍 watermark-remove。
  *
  * 必须由真实图像编辑模型完成。压在商品主体上的水印需要生成式重绘，
  * 不再提供本地近似修补。
@@ -63,7 +63,7 @@ export const RemoveWatermark: CapabilityPlugin = {
       { value: 'center', label: '画面中央' },
     ] },
     /*
-     * 2026-10-25 对齐参考站 createWatermarkRemoval：
+     * 2026-10-25 对齐线上实拍 createWatermarkRemoval：
      * 手动涂抹/框选生成的 PNG 以素材 id 提交。遮罩语义与局部重绘一致：
      * 透明像素 = 要去除的区域。声明为 hidden，避免通用工具页要求用户手填 UUID。
      */
@@ -74,7 +74,7 @@ export const RemoveWatermark: CapabilityPlugin = {
     ], hidden: true },
     {
       key: 'outputFormat',
-      label: '输出格式（参考站字段）',
+      label: '输出格式（线上实拍字段）',
       type: 'enum',
       default: 'PNG',
       options: [
@@ -90,7 +90,7 @@ export const RemoveWatermark: CapabilityPlugin = {
    * matting.ts，文字与品牌硬约束复用 main_image.ts / sku_image.ts /
    * recolor.ts，避免去水印单独维护一套口径。
    *
-   * 比例 / 画质只走协议字段，不写进提示词。参考站抓取未捕获
+   * 比例 / 画质只走协议字段，不写进提示词。线上实拍抓取未捕获
    * createWatermarkRemoval 的请求体，以下是按本仓既有硬约束补齐的画面约束，
    * 不是与上游提示词的 1:1 文案对照。
    */

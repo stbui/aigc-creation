@@ -531,7 +531,7 @@ export function assetSrc(
  *
  * 列表卡片只有 200 多像素，原图常见 1–3.5MB —— 首屏 20 张就是几十 MB。
  * 本地存储的 `/uploads/*` 由后端按 `w` / `h` 生成方形 JPEG 并缓存；
- * 云端存储（OSS / MinIO）的 URL 自带签名，追加参数会破坏签名，故原样返回。
+ * 云端存储（S3 / MinIO）的 URL 自带签名，追加参数会破坏签名，故原样返回。
  *
  * ⚠ 只用于预览。下载 / 查看原图 / 提交给生成链路仍必须用 `assetSrc()`。
  */
@@ -559,7 +559,7 @@ export function assetThumbSrc(
  *
  * 与 `assetThumbSrc()` 同一套语义，但无法得知 `storageBackend`，因此按
  * URL 自身判断：只有落在**本地存储 `/uploads/`** 下才追加 `w` / `h`。
- * 云端（OSS / MinIO）签名地址、`data:` / `blob:` 一律原样返回 ——
+ * 云端（S3 / MinIO）签名地址、`data:` / `blob:` 一律原样返回 ——
  * 追加参数会破坏云端签名。
  *
  * ⚠ 只用于 `<img>` 预览。下载 / 查看原图仍必须用 `toAbsoluteUrl()`。

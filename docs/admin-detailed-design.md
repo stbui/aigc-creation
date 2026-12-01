@@ -175,7 +175,6 @@ const { data, total, loading, error, reload, setPage, setFilters } = useAdminLis
 | POST | `/admin/users/:id/password` | `user.reset_password` |
 | POST | `/admin/users/:id/logout-all` | `user.disable` |
 | DELETE | `/admin/users/:id` | `user.delete` |
-| GET | `/admin/users/export` | `user.read + data.export` |
 | POST | `/admin/users/batch` | `user.disable`（仅启停） |
 
 ### 2.2 规则
@@ -394,15 +393,18 @@ C 端读取接口在 `marketing.controller.ts`（公开的 `/marketing/campaigns
 
 ## 14. 系统设置 `/admin/settings`
 
-`GET|PATCH /admin/settings`（`setting.read` / `setting.write`）。默认值与键名只在 `backend/src/common/setting-defs.ts` 的 `SETTING_DEFS` 定义。页面按独立路由分为五个页签：
+`GET|PATCH /admin/settings`（`setting.read` / `setting.write`）。默认值与键名只在 `backend/src/common/setting-defs.ts` 的 `SETTING_DEFS` 定义。页面单页平铺，不分页签：全部运行时配置只有 5 项，分页签让运营每改一项都要切一次。四个分区自上而下排列：
 
-| 页签 | 路由 | 运行时配置 |
-| --- | --- | --- |
-| 运行与生成 | `/admin/settings/generate` | `generate.billingAutoRefund`：账单清扫任务每 5 分钟读取一次；关闭时任务账单保留在待核对队列 |
-| 上传限制 | `/admin/settings/upload` | `upload.maxSizeMb` / `upload.maxPixels` / `upload.allowedTypes`：下一次上传请求起生效，后端与网页端使用同一份快照 |
-| 备份 | `/admin/settings/backup` | `backup.frequencyDays`：调度器每 10 分钟检查一次，按最近一次成功备份判断是否到期 |
-| 系统信息 | `/admin/performance`（总览组独立页；旧地址 `/admin/settings/performance` 重定向） | 只读系统快照（`GET /admin/system-performance`，`setting.read`），全部平铺不分页签，每条「标签：值」独占一行：宿主机（主机名 / 操作系统 / 内核版本 / 架构 / CPU 型号与核数 / 内存总量 / 负载均值）、运行时（运行环境 / 版本 / 已运行 / 常驻内存 RSS / 堆内存与堆使用率 / 堆外内存 / 事件循环延迟 / CPU 累计）、数据库（引擎 / 版本 / 库位置 / 库体积 / 表数量 / 迁移进度 / 查询延迟）、存储（后端 / 连通 / 检查结果 / 结果来源）、近 24 小时任务与调用（成功率 / P95 / 状态与类型分布 / 线路冷却与解封时间）；枚举取值（环境、平台、架构、存储后端、任务状态、调用类型、冷却键）在页面统一映射为中文，缺项回退原值；阈值类读数（事件循环延迟、堆使用率、任务成功率）同时给文字结论，不单靠颜色；没有样本时显示「—」并说明原因（如「窗口内没有任务」），不写 0；打开时采集一次、不轮询，新数据靠「刷新」；定时任务改由 `/admin/scheduler` 承载；无写接口 |
-| 安全 | `/admin/settings/security` | 只读策略说明：令牌有效期由 `JWT_TTL` 控制，密码最小长度由发布版本中的后端 DTO 校验；本页不提供运行时编辑 |
+| 分区 | 运行时配置 |
+| --- | --- |
+| 冻结积分退回 | `generate.billingAutoRefund`：系统每 5 分钟读取一次；关闭时待核对队列的账单不自动退回 |
+| 图片上传限制 | `upload.maxSizeMb` / `upload.maxPixels` / `upload.allowedTypes`：下一次上传请求起生效，后端与网页端使用同一份快照 |
+| 自动备份周期 | `backup.frequencyDays`：系统每 10 分钟检查一次，按最近一次成功备份判断是否到期 |
+| 安全策略 | 只读说明：令牌有效期由 `JWT_TTL` 控制，密码最小长度由发布版本中的后端校验；不提供运行时编辑 |
+
+系统信息不在本页：它是总览组下的独立只读页 `/admin/performance`（旧地址 `/admin/settings/performance` 重定向），内容为只读系统快照（`GET /admin/system-performance`，`setting.read`），全部平铺不分页签，每条「标签：值」独占一行：宿主机（主机名 / 操作系统 / 内核版本 / 架构 / CPU 型号与核数 / 内存总量 / 负载均值）、运行时（运行环境 / 版本 / 已运行 / 常驻内存 RSS / 堆内存与堆使用率 / 堆外内存 / 事件循环延迟 / CPU 累计）、数据库（引擎 / 版本 / 库位置 / 库体积 / 表数量 / 迁移进度 / 查询延迟）、存储（后端 / 连通 / 检查结果 / 结果来源）、近 24 小时任务与调用（成功率 / P95 / 状态与类型分布 / 线路冷却与解封时间）；枚举取值（环境、平台、架构、存储后端、任务状态、调用类型、冷却键）在页面统一映射为中文，缺项回退原值；阈值类读数（事件循环延迟、堆使用率、任务成功率）同时给文字结论，不单靠颜色；没有样本时显示「—」并说明原因（如「窗口内没有任务」），不写 0；打开时采集一次、不轮询，新数据靠「刷新」；定时任务改由 `/admin/scheduler` 承载；无写接口。
+
+分区标题与一句说明在前端 `pages/admin/settings/constants.ts` 的 `SETTING_SECTIONS` 维护；生效时机不占页面右侧栏，改由保存确认逐项给出（`settings/utils.ts` 的 `effectForSetting`）。
 
 上传限制的部署硬上限为 100 MB、200,000,000 像素，后台配置只能在此范围内收紧；大小与像素总量必须填写整数。格式白名单只接受 JPG / PNG / WebP，`jpeg` 归一为 `jpg`，不允许保存空白名单或后端无法识别的格式。
 
@@ -414,10 +416,10 @@ C 端读取接口在 `marketing.controller.ts`（公开的 `/marketing/campaigns
 
 - 写入载荷为 `{ settings: Record<key, value>, clears?: string[] }`；`settings` 用点号键，`clears` 删除运行时覆盖并回落代码默认值。
 - 写入前按 `SETTING_DEFS` 做类型与范围校验，非法值整体拒绝；同一键不能同时出现在 `settings` 与 `clears`。
-- 只读项（`readOnly`）不渲染可编辑控件，只展示当前值并给出 `linkTo` 入口；安全页签没有运行时配置项，不伪造保存入口。
+- 只读项（`readOnly`）不渲染可编辑控件，只展示当前值并给出 `linkTo` 入口；安全策略分区没有运行时配置项，不伪造保存入口。
 - 退款规则的读取方是 `order.service.refund`，规则对象由后台控制器取好后传入，订单域不依赖 admin 层。
 - 保存不要求填写变更原因。
-- **固定页签路由**：仅 `/admin/settings` 与 `/admin/settings/generate|upload|backup|performance|security` 有效；访问 `/admin/settings` 时以 `replace` 进入 `/admin/settings/generate`。切换页签同样使用 `replace` 更新地址，不堆叠历史。页面不读取 `?group=`，旧设置路径与未知分组均不兼容，由后台路由显示 404。
+- **单页路由**：内容只挂在 `/admin/settings`。旧页签深链 `/admin/settings/generate|upload|backup|security` 保留为 `replace` 重定向到本页，书签不落 404；`/admin/settings/performance` 仍重定向到 `/admin/performance`。其余 `/admin/settings/*` 路径（如 `/admin/settings/email`、`/admin/settings/refund`）不兼容，由后台路由显示 404。页面不读取 `?group=`。路由表条数不变，`adminRouteAccess` 仍按「系统设置」菜单项的 `setting.read` 判定。
 
 ### 14.1 角色权限 `/admin/roles`
 
@@ -440,7 +442,7 @@ C 端读取接口在 `marketing.controller.ts`（公开的 `/marketing/campaigns
 
 容量统计复用 `GET /admin/assets/stats`（`asset.read`）：`totalBytes` / `total` / `byStatus` / `byBackend` / `byKind`。后台只在这一处做容量聚合，存储域不另写一套 `groupBy` —— 两处统计必然与素材管理页漂移。页面用 4 张指标卡（已占用容量、素材总数、当前默认后端、已下架仍占用）加分布面板（按后端 / 按来源，占比按条数）呈现；无 `asset.read` 时只隐藏容量区，后端状态与连通性测试照常可用。口径按 `Asset` 记录算，不含未入库的孤儿文件；下架不删文件，所以「已下架仍占用」单列。
 
-- 后端：`local`（默认）/ `oss` / `minio`；OSS / MinIO 的连接参数和凭据只在后台存储配置页维护。
+- 后端：`local`（默认）/ `oss` / `s3` / `minio`；连接参数和凭据只在后台存储配置页维护。
 - 切换**只影响新上传**：`Asset.storageBackend` 记录写入时的后端，老素材仍从原后端读。
 - 后端未就绪（SDK 未安装或凭据缺失）时，上传直接失败并给出明确文案，不静默写本地盘。
 - 云端 SDK 是可选依赖，切之前必须先装包。
@@ -621,7 +623,7 @@ C 端读取接口在 `marketing.controller.ts`（公开的 `/marketing/campaigns
 
 ### 20.2 导出
 
-`/admin/{users,orders,payments,credits}/export`（领域读权限 + `data.export`）。CSV 走 `common/csv.ts`，前端独立下载不走信封。工单不提供 CSV 导出。
+`/admin/{orders,payments,credits}/export`（领域读权限 + `data.export`）。CSV 走 `common/csv.ts`，前端独立下载不走信封。工单不提供 CSV 导出。
 
 ### 20.3 导入
 

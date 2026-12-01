@@ -1,5 +1,5 @@
 /**
- * 多图融合 —— 参考站 multi-image-fusion。主体图 + 搭配图合成一张主视觉。
+ * 多图融合 —— 线上实拍 multi-image-fusion。主体图 + 搭配图合成一张主视觉。
  *
  * 2026-10-20 从 capability.registry.ts 抽离为独立文件。
  * 抽离的意义: 能力定义此前散在 registry / gateway-prompt / mock provider /
@@ -12,7 +12,7 @@ import { fusionImageIntent } from '../model-mapping';
 import { FUSION_SCENARIOS, FUSION_VARIANT_COUNTS, QUALITY_OPTIONS, RATIOS, ratioText, sizeText } from './param-options';
 
 /**
- * 多图融合画质倍率，与参考站 billing-config 对齐：
+ * 多图融合画质倍率，与线上实拍 billing-config 对齐：
  * `1K=1x / 2K=2x / 4K=3x`。倍率乘的是后台配置的基础单价，而不是写死价格。
  */
 export const MULTI_FUSION_RESOLUTION_MULTIPLIERS: Record<string, number> = {
@@ -28,7 +28,7 @@ export function multiFusionCreditMultiplier(size: unknown): number {
 /**
  * 多图融合单次提交总价。
  *
- * 能力基础价对应默认的 4 张变体，参考站按「每张单价 × 张数 × 画质倍率」计费。
+ * 能力基础价对应默认的 4 张变体，线上实拍按「每张单价 × 张数 × 画质倍率」计费。
  * 张数在这里再次收敛到 1-4，避免绕过参数校验的调用方按离谱数量扣费。
  */
 export function multiFusionCreditCost(

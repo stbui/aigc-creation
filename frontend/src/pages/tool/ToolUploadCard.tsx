@@ -1,6 +1,7 @@
 import { Upload as UploadIcon } from 'lucide-react';
 
 import type { Asset, CapabilityDef } from '../../types/api';
+import { STATE_SPINNER_SMALL_ALL } from '../../components/stateViewsClasses';
 import {
   Button,
   Form,
@@ -94,7 +95,7 @@ export function ToolUploadCard({
         disabled={busy || assets.length < inputs || generating}
         onClick={onSubmit}
       >
-        {busy && <span className="state-spinner is-small" aria-hidden />}
+        {busy && <span className={STATE_SPINNER_SMALL_ALL} aria-hidden />}
         {generating ? '生成中…' : uploadingCount > 0 ? '上传中…' : '立即生成'}
       </Button>
       {creditLabel && (

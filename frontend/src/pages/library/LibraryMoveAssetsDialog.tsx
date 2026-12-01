@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { FolderInput } from 'lucide-react';
+import { STATE_SPINNER_SMALL_ALL } from '../../components/stateViewsClasses';
 import {
   Button,
   Dialog,
@@ -108,7 +109,7 @@ export function LibraryMoveAssetsDialog({ open, count, projects, onCancel, onCon
             disabled={!projectId || busy}
             onClick={() => void confirm()}
           >
-            <span className="state-spinner is-small" aria-hidden />
+            <span className={STATE_SPINNER_SMALL_ALL} aria-hidden />
             移动
           </Button>
         </DialogFooter>

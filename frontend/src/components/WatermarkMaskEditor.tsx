@@ -1,4 +1,12 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 
 import {
   MaskSession,
@@ -8,6 +16,7 @@ import {
   type Mark,
   type RegionBounds,
 } from '../mask-sdk';
+import { cn } from '../ui';
 import {
   MASK_LAYER,
   MASK_MARK_BASE,
@@ -72,7 +81,12 @@ export const WatermarkMaskEditor = memo(function WatermarkMaskEditor({
   zoom: number;
   pan: { x: number; y: number };
   onPanChange: (pan: { x: number; y: number }) => void;
-  onState: (painted: boolean, canUndo: boolean, canRedo: boolean, regions: WatermarkMaskRegion[]) => void;
+  onState: (
+    painted: boolean,
+    canUndo: boolean,
+    canRedo: boolean,
+    regions: WatermarkMaskRegion[],
+  ) => void;
   handleRef: { current: WatermarkMaskHandle | null };
 }) {
   const frameRef = useRef<HTMLDivElement | null>(null);
@@ -223,13 +237,17 @@ export const WatermarkMaskEditor = memo(function WatermarkMaskEditor({
 
   return (
     <div
-      className="redraw-canvas-wrap"
+      className="relative size-full overflow-hidden"
       style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom / 100})` }}
+      data-testid="redraw-canvas-wrap"
     >
       <div
-        className={`redraw-canvas relative size-full touch-none overflow-hidden overscroll-contain bg-[var(--surface-2)] select-none tool-${tool}${panning ? ' is-panning' : ''}${
-          tool === 'rect' ? ' cursor-crosshair' : ' cursor-grab active:cursor-grabbing'
-        }`}
+        className={cn(
+          'relative size-full touch-none overflow-hidden overscroll-contain select-none bg-[var(--surface-2)]',
+          tool === 'hand' ? 'cursor-grab active:cursor-grabbing' : 'cursor-crosshair',
+          panning && 'cursor-grabbing',
+        )}
+        data-testid="redraw-canvas"
         onPointerDown={onCanvasPointerDown}
         onPointerMove={onCanvasPointerMove}
         onPointerUp={onCanvasPointerUp}
@@ -237,8 +255,9 @@ export const WatermarkMaskEditor = memo(function WatermarkMaskEditor({
       >
         <div
           ref={frameRef}
-          className="redraw-image-frame absolute touch-none overflow-hidden bg-card"
+          className="absolute touch-none overflow-hidden bg-card"
           style={frame}
+          data-testid="redraw-image-frame"
         >
           <img
             className="canvas-original absolute inset-0 block size-full! object-contain pointer-events-none select-none"
@@ -281,7 +300,9 @@ export const WatermarkMaskEditor = memo(function WatermarkMaskEditor({
                         <span
                           key={handle}
                           className={resizeHandleClass(handle)}
-                          onPointerDown={(event) => beginMarkInteraction(event, mark, 'resize', handle)}
+                          onPointerDown={(event) =>
+                            beginMarkInteraction(event, mark, 'resize', handle)
+                          }
                           onPointerMove={onMarkPointerMove}
                           onPointerUp={endMarkInteraction}
                           onPointerCancel={endMarkInteraction}

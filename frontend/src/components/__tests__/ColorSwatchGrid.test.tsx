@@ -22,13 +22,15 @@ describe('ColorSwatchGrid', () => {
       <ColorSwatchGrid options={OPTIONS} value="transparent" onChange={() => {}} ariaLabel="背景颜色" />,
     );
 
-    expect(screen.getByRole('button', { name: '透明底' })).toHaveClass('checker', 'active');
-    expect(screen.getByRole('button', { name: '白色' })).toHaveClass('white');
+    const transparentBtn = screen.getByRole('button', { name: '透明底' });
+    expect(transparentBtn.className).toContain('bg-[linear-gradient(45deg');
+    expect(transparentBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: '白色' }).className).toContain('bg-[var(--card-bg)]!');
     expect((screen.getByRole('button', { name: '蓝色' }) as HTMLElement).style.background).toBe(
       'rgb(57, 136, 233)',
     );
 
-    const checks = container.querySelectorAll('.background-color-option > svg');
+    const checks = container.querySelectorAll('[data-testid=color-swatch-grid] button > svg');
     expect(checks).toHaveLength(1);
     expect(screen.getByRole('button', { name: '透明底' })).toContainElement(checks[0] as SVGElement);
   });
@@ -48,10 +50,10 @@ describe('ColorSwatchGrid', () => {
     );
 
     const trigger = screen.getByRole('button', { name: '自定义颜色' });
-    expect(trigger).not.toHaveClass('custom-selected');
+    expect(trigger.className).not.toContain('[&_img]:hidden');
     expect(trigger).not.toHaveAttribute('style');
     expect(trigger.querySelector('img')).toHaveAttribute('src', '/static/color.svg');
-    expect(container.querySelector('.custom-check')).toBeNull();
+    expect(container.querySelector('.custom-check')).toBeNull(); // custom-check 保留类名作为 DOM 钩子
   });
 
   it('自定义色选中后显示当前颜色与白底紫勾', async () => {
@@ -69,7 +71,8 @@ describe('ColorSwatchGrid', () => {
     );
 
     const trigger = screen.getByRole('button', { name: '自定义颜色' });
-    expect(trigger).toHaveClass('active', 'custom-selected');
+    expect(trigger).toHaveAttribute('aria-pressed', 'true');
+    expect(trigger.className).toContain('[&_img]:hidden');
     expect(trigger.style.background).toBe('rgb(34, 197, 94)');
     expect(trigger).toHaveAttribute('aria-pressed', 'true');
     expect(trigger.querySelector('img')).toBeInTheDocument();

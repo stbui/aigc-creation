@@ -91,6 +91,8 @@ const API_LOG_DETAIL_SELECT = {
 export interface BillingOrderQuery {
   status?: string;
   userId?: string;
+  /** 用户邮箱：`BillingOrder` 只存 userId，先换 id 再筛 */
+  userEmail?: string;
   taskId?: string;
   model?: string;
   channelId?: string;
@@ -195,7 +197,7 @@ export class BillingAdminService {
 
   async listOrders(query: BillingOrderQuery): Promise<BillingOrderListResult> {
     const { page, pageSize, skip, take } = paging(query);
-    const where = await orderWhere(this.prisma, query);
+    const where = await orderWhere(this.prisma, query, await this.userIdByEmail(query.userEmail));
     const [rows, total, counts] = await Promise.all([
       this.prisma.billingOrder.findMany({
         where,
@@ -747,6 +749,7 @@ const MAX_BATCH_RESOLVE = 100;
 async function orderWhere(
   prisma: PrismaService,
   query: BillingOrderQuery,
+  matchedUserId?: string | null,
 ): Promise<Prisma.BillingOrderWhereInput> {
   const where: Prisma.BillingOrderWhereInput = {};
   const statuses = splitCsv(query.status);
@@ -809,6 +812,10 @@ async function orderWhere(
     where.status = { in: statuses };
   }
   if (query.userId?.trim()) where.userId = query.userId.trim();
+  // 按用户筛：先由调用方把邮箱换成 userId（邮箱优先于 userId）。空串是
+  // 「系统调用」的 userId，不能拿来表示「没这个人」，否则会筛出一批不属于
+  // 任何用户的账单；查无此邮箱时落 NO_MATCH_USER_ID 恒假条件，返回空集。
+  if (query.userEmail?.trim()) where.userId = matchedUserId ?? NO_MATCH_USER_ID;
   if (query.taskId?.trim()) where.taskId = query.taskId.trim();
   if (query.model?.trim()) where.model = query.model.trim();
   if (query.channelId?.trim()) where.channelId = query.channelId.trim();

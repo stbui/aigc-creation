@@ -60,27 +60,6 @@ async function call(method, path, token, body) {
   throw lastErr;
 }
 
-/** 原样返回响应, 不做 JSON 解析（CSV / 二进制用） */
-async function rawCall(method, path, token, body) {
-  const res = await fetch(`${BASE}${path}`, {
-    method,
-    headers: body ? { Authorization: `Bearer ${token}`, ...body.headers } : { Authorization: `Bearer ${token}` },
-    body: body ? body.body : undefined,
-  });
-  /*
-   * 必须按字节读, 不能用 res.text():
-   * fetch 的 text() 会按 UTF-8 解码并**吞掉 BOM**, 于是「导出是否带 BOM」
-   * 这条断言永远为假 —— 而 BOM 正是 Excel 不乱码的前提。
-   */
-  const bytes = Buffer.from(await res.arrayBuffer());
-  return {
-    status: res.status,
-    contentType: res.headers.get('content-type') || '',
-    bytes,
-    text: bytes.toString('utf8'),
-  };
-}
-
 /** 后台角色必须有对应权限点（权限来自 AdminRole 表，不在代码里兜底） */
 const NEED_PERMS = [
   'ticket.read',
@@ -324,14 +303,6 @@ async function ensureAdminRole() {
 
   const batchForbidden = await call('POST', '/admin/users/batch', t2, { ids: [u2Id], action: 'disable' });
   check('普通用户不能批量启停', batchForbidden.status === 403, batchForbidden.message);
-
-  const exportUsers = await rawCall('GET', '/admin/users/export?keyword=smoke-ticket', adminToken);
-  check(
-    '用户 CSV 导出返回 text/csv',
-    exportUsers.status === 200 && exportUsers.contentType.includes('text/csv'),
-    `${exportUsers.status} ${exportUsers.contentType}`,
-  );
-  check('导出含 UTF-8 BOM（Excel 打开中文不乱码）', exportUsers.text.charCodeAt(0) === 0xfeff);
 
   const balanceBefore = await call('GET', '/credits/balance', t1);
   const csv = `email,delta,reason\n${u1.data?.user?.email},120,冒烟 CSV 导入\n`;

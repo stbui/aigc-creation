@@ -1,9 +1,24 @@
-import './ToolWidgets.css';
 import type { ReactNode } from 'react';
 import { Check } from 'lucide-react';
 
 import { DEFAULT_CUSTOM_COLOR, type ColorOption } from '../lib/colorPalette';
 import { cn, SectionCard, Slider } from '../ui';
+import {
+  TW_CARD_DENSE,
+  TW_CARD_TITLE_GAP,
+  TW_CUSTOM_INPUT,
+  TW_CUSTOM_LABEL,
+  TW_CUSTOM_PICKER,
+  TW_CUSTOM_TRIGGER,
+  TW_CUSTOM_TRIGGER_SELECTED,
+  TW_PILL,
+  TW_PILL_ACTIVE,
+  TW_PILL_OPTIONS,
+  TW_SWATCH,
+  TW_SWATCH_CHECKER,
+  TW_SWATCH_OPTIONS,
+  TW_SWATCH_WHITE,
+} from './toolWidgetsClasses';
 
 /**
  * 修图系工具页共享控件 —— 数值均来自线上实拍 computed styles 实拍:
@@ -35,7 +50,7 @@ export function ColorSwatchGrid({
   ariaLabel: string;
 }) {
   return (
-    <div className="background-color-options" aria-label={ariaLabel}>
+    <div className={TW_SWATCH_OPTIONS} aria-label={ariaLabel} data-testid="color-swatch-grid">
       {options.map((o) => {
         const active = o.value === value;
         const transparent = o.css === 'transparent';
@@ -47,7 +62,13 @@ export function ColorSwatchGrid({
             aria-pressed={active}
             aria-label={o.label}
             title={o.label}
-            className={`background-color-option${transparent ? ' checker' : ''}${white ? ' white' : ''}${active ? ' active' : ''}`}
+            className={[
+              TW_SWATCH,
+              transparent ? TW_SWATCH_CHECKER : '',
+              white ? TW_SWATCH_WHITE : '',
+            ]
+              .filter(Boolean)
+              .join(' ')}
             style={transparent || white ? undefined : { background: o.css }}
             onClick={() => onChange(o.value)}
           >
@@ -56,10 +77,11 @@ export function ColorSwatchGrid({
         );
       })}
       {onCustom && (
-        <div className="background-custom-picker">
+        <div className={TW_CUSTOM_PICKER}>
           <button
             type="button"
-            className={`background-color-option custom-trigger${customActive ? ' active custom-selected' : ''}`}
+            data-testid="color-custom-trigger"
+            className={`${TW_CUSTOM_TRIGGER}${customActive ? ` ${TW_CUSTOM_TRIGGER_SELECTED}` : ''}`}
             style={customActive ? { background: customColor ?? DEFAULT_CUSTOM_COLOR } : undefined}
             aria-label="自定义颜色"
             title="自定义颜色"
@@ -67,7 +89,9 @@ export function ColorSwatchGrid({
             onClick={onCustom}
           >
             <img src="/static/color.svg" alt="" aria-hidden />
-            {customActive && <Check size={15} strokeWidth={3} className="custom-check" aria-hidden />}
+            {customActive && (
+              <Check size={15} strokeWidth={3} className="custom-check" aria-hidden />
+            )}
           </button>
         </div>
       )}
@@ -86,9 +110,15 @@ export function CustomColorInput({
   label: string;
 }) {
   return (
-    <label className="tool-custom-color">
+    <label className={TW_CUSTOM_LABEL}>
       <span>{label}</span>
-      <input value={value} maxLength={7} placeholder="#RRGGBB" onChange={(e) => onChange(e.target.value)} />
+      <input
+        value={value}
+        maxLength={7}
+        placeholder="#RRGGBB"
+        className={TW_CUSTOM_INPUT}
+        onChange={(e) => onChange(e.target.value)}
+      />
     </label>
   );
 }
@@ -106,9 +136,19 @@ const POSITION_CELLS: Array<{ value: string; glyph: string; label: string }> = [
 ];
 
 /** 原图位置九宫格 (线上实拍 smart-expand-position-grid; center 默认) */
-export function PositionGrid({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+export function PositionGrid({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+}) {
   return (
-    <div className="grid w-24 grid-cols-[repeat(3,28px)] gap-1" role="radiogroup" aria-label="原图位置">
+    <div
+      className="grid w-24 grid-cols-[repeat(3,28px)] gap-1"
+      role="radiogroup"
+      aria-label="原图位置"
+    >
       {POSITION_CELLS.map((c) => {
         const active = c.value === value;
         return (
@@ -121,7 +161,7 @@ export function PositionGrid({ value, onChange }: { value: string; onChange: (v:
             title={`原图${c.label}`}
             className={`grid size-7 cursor-pointer place-items-center rounded-[3px] border p-0 text-sm leading-none ${
               active
-                ? 'border-[var(--brand-active)] bg-brand-bg text-[color:var(--brand-active)]'
+                ? 'border-[var(--brand-hover)] bg-brand-bg text-[color:var(--brand-hover)]'
                 : 'border-[var(--border-1)] bg-card text-[color:var(--tool-text-2)] hover:border-brand-light hover:text-brand'
             }`}
             onClick={() => onChange(c.value)}
@@ -180,27 +220,21 @@ export function PillOptions({
   value,
   onChange,
   ariaLabel,
-  columns,
 }: {
   options: Array<{ value: string; label: string }>;
   value: string;
   onChange: (v: string) => void;
   ariaLabel: string;
-  columns?: number;
 }) {
   return (
-    <div
-      className={`retouch-mode-options${columns ? ` retouch-mode-options-cols-${columns}` : ''}`}
-      role="radiogroup"
-      aria-label={ariaLabel}
-    >
+    <div className={TW_PILL_OPTIONS} role="radiogroup" aria-label={ariaLabel}>
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
           role="radio"
           aria-checked={o.value === value}
-          className={o.value === value ? 'active' : ''}
+          className={o.value === value ? TW_PILL_ACTIVE : TW_PILL}
           onClick={() => onChange(o.value)}
         >
           {o.label}
@@ -234,8 +268,8 @@ export function ToolCard({
       title={title}
       extra={title ? actions : undefined}
       titleAs="h2"
-      className={cn('local-redraw-card tool-card', dense && 'is-dense', className)}
-      headerClassName={cn('card-title-row', titleGap && 'has-gap')}
+      className={cn('local-redraw-card tool-card', dense && TW_CARD_DENSE, className)}
+      headerClassName={cn('card-title-row', titleGap && TW_CARD_TITLE_GAP)}
     >
       {children}
     </SectionCard>
@@ -260,7 +294,7 @@ export function ToolSwitch({
         role="switch"
         aria-checked={checked}
         className={`flex h-5 w-9 cursor-pointer items-center rounded-full border-0 p-0 transition-colors ${
-          checked ? 'justify-end bg-[color:var(--brand-accent)]' : 'justify-start bg-border'
+          checked ? 'justify-end bg-[color:var(--brand)]' : 'justify-start bg-border'
         }`}
         onClick={() => onChange(!checked)}
       >

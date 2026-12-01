@@ -33,7 +33,7 @@ import { Template } from './template';
  * ⚠️ 本文件是**唯一**需要手工维护的地方, 故刻意保持极短且一眼可数 ——
  * 它一长就说明有信息没被收进各自的定义文件里。
  *
- * 顺序即侧栏与工作台的展示顺序, 与参考站一致。
+ * 顺序即侧栏与工作台的展示顺序, 与线上实拍一致。
  */
 export const CAPABILITY_PLUGINS: CapabilityPlugin[] = [
   MainImage,

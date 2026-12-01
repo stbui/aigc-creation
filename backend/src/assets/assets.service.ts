@@ -39,7 +39,7 @@ export interface AssetSourceInput {
  * 用户端素材服务。
  *
  * 改造要点 (对应 admin-prd.md §3.4/ §3.17):
- *   1. **走存储抽象层**, 不再硬编码 join(cwd,'uploads',...) —— 接 OSS/MinIO
+ *   1. **走存储抽象层**, 不再硬编码 join(cwd,'uploads',...) —— 接 S3/MinIO
  *      只需在后台切换默认后端, 本文件零改动。
  *   2. **写入时记录 storageBackend**: 切换默认后端后老素材仍从原后端读。
  *      不加这个字段, 切换后端会让全部历史素材404。

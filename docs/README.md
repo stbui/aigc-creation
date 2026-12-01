@@ -78,8 +78,8 @@
 | [`web/topnav-design.md`](design/web/topnav-design.md) | 全站顶部导航与移动端抽屉 |
 | [`web/login-design.md`](design/web/login-design.md) | `/login`、登录弹窗、扫码登录入口 |
 | [`web/library-design.md`](design/web/library-design.md) | `/library`（别名 `/asset-library`） |
-| [`web/packages-design.md`](design/web/packages-design.md) | `/packages` 积分商城：参考站 SeeAny `/vip` 的套餐与积分策略基准 + 本站现状对照（档位与积分包已对齐，充值赠送 / 子账号 / 滚存为待立项功能） |
-| [`web/shoppable-carousel-design.md`](design/web/shoppable-carousel-design.md) | `/shoppable-carousel` AI 带货图文：参考站实拍拆解、模板三拍口径、一次生成 6–10 张的拆分与计费、页面结构 |
+| [`web/packages-design.md`](design/web/packages-design.md) | `/packages` 积分商城：线上实拍 线上实拍 `/vip` 的套餐与积分策略基准 + 本站现状对照（档位与积分包已对齐，充值赠送 / 子账号 / 滚存为待立项功能） |
+| [`web/shoppable-carousel-design.md`](design/web/shoppable-carousel-design.md) | `/shoppable-carousel` AI 带货图文：线上实拍实拍拆解、模板三拍口径、一次生成 6–10 张的拆分与计费、页面结构 |
 | [`web/template-design.md`](design/web/template-design.md) | `/template` 写真模板：页面结构、模板提示词、生成规则与图片资产来源 |
 | [`web/wardrobe-design.md`](design/web/wardrobe-design.md) | 衣帽间 AI 模特试衣：市场、技术选型、产品定义与 MVP 拆分（规划中，策划草案） |
 
@@ -90,7 +90,7 @@
 | [`standards/frontend-module-conventions.md`](design/standards/frontend-module-conventions.md) | 前端多文件功能目录的分层、入口文件、导入方向与新增文件落位 |
 | [`standards/frontend-component-language.md`](design/standards/frontend-component-language.md) | 前端组件语言：跨 C 端 / 后台的组件角色、Props 契约、状态、组合方式与评审规则 |
 | [`standards/design-tokens.md`](design/standards/design-tokens.md) | 设计令牌标准：基础 / 通用 / 组件三层、命名、引用规则、新增流程与审计命令 |
-| [`standards/typography.md`](design/standards/typography.md) | 字体、主题桥接、圆角阴影与组件微规格 |
+| [`standards/typography.md`](design/standards/typography.md) | 字体、前台 UI 层主题（语义桥接已移除）、圆角阴影与组件微规格 |
 | [`standards/responsive-layout.md`](design/standards/responsive-layout.md) | 布局与响应式规范：断点四档刻度、页面容器与内边距、页头三级体系、网格降列、工具页骨架、移动端规则与迁移纪律 |
 | [`standards/copywriting.md`](design/standards/copywriting.md) | 用户可见文案规范：任务边界、写作基准、禁止项、分场景写法、语言规范、执行与自检 |
 | [`standards/feedback-states.md`](design/standards/feedback-states.md) | 状态与反馈规范：加载 / 空 / 失败 / 进行中 / 成功 / 结果不明的判定顺序、组件取用与文案 |

@@ -57,19 +57,18 @@
    线上实拍 .workspace-route-content 无内边距，页面自带 padding，内容列从 route 边缘起算；
    本地 .app-content 再包一层 padding 就会右移并变窄。修法：页面盒用负 margin 逃到
    .app-content 的 padding 之外，底部负值与外壳下内边距逐档抵消。
-   素材库 / 我的作品是同一骨架，规则只在这里声明一次，页面样式不再各写一份。
+   素材库沿用本规则；我的作品页已改为 Tailwind 类串自带逃逸
+   （`pages/works/worksClasses.ts` 的 `WS_PAGE`），不再登记在这里。
    内边距按规范 §2.1 四档：>900 24 / 24 / 32，≤900 16 / 16 / 24，
    ≤640 14 / 12 / 20，≤480 12 / 10 / 16；负值逐值跟随。 */
-  .app-content > .asset-library-page,
-  .app-content > .my-works-page {
+  .app-content > .asset-library-page {
     margin: -24px -24px -32px;
     width: auto;
   }
 }
 
 @media (max-width: 900px) {
-  .app-content > .asset-library-page,
-  .app-content > .my-works-page {
+  .app-content > .asset-library-page {
     margin: -16px -16px -24px;
     width: auto;
   }
@@ -99,8 +98,7 @@
 
 @media (max-width: 640px) {
   /* 规范 §2.1 的 640 档，tokens.css 不为 14px 新增刻度。 */
-  .app-content > .asset-library-page,
-  .app-content > .my-works-page {
+  .app-content > .asset-library-page {
     margin: -14px -12px -20px;
     width: auto;
   }
@@ -111,8 +109,7 @@
 }
 
 @media (max-width: 480px) {
-  .app-content > .asset-library-page,
-  .app-content > .my-works-page {
+  .app-content > .asset-library-page {
     margin: -12px -10px -16px;
     width: auto;
   }
@@ -122,27 +119,32 @@
   }
 }
 
-/* 固定视口工作台：`.pk-workspace` 是 ToolShell 的共享根，高度按顶栏计算。
+/* 固定视口工作台：`.pk-workspace`（ToolShell 共享根）或 `[data-tool-workspace]`
+ * （骨架已改用 Tailwind 表达的商品主图页）命中时，高度按顶栏计算。
  * 外壳的 min-height 默认只扣顶栏；命中工具页时同样跟随完整 chrome 高度收口。
- * 长文档页（素材库 / 我的作品 / 首页）没有这个根，不受影响。 */
-.app-body:has(> .app-content > .pk-workspace) {
+ * 长文档页（素材库 / 我的作品 / 首页）没有这个标记，不受影响。 */
+.app-body:has(> .app-content > .pk-workspace),
+.app-body:has(> .app-content > [data-tool-workspace]) {
   min-height: calc(100vh - var(--workspace-topbar-height));
 }
 @media (max-width: 900px) {
 
 /* 线上实拍在 ≤900px 把滚动交给 route content，文档本身不产生第二层滚动。
  * 本地对应容器是 .app-content；只有固定视口工作台需要收敛高度。 */
-  .app-layout:has(> .app-body > .app-content > .pk-workspace) {
+  .app-layout:has(> .app-body > .app-content > .pk-workspace),
+  .app-layout:has(> .app-body > .app-content > [data-tool-workspace]) {
     height: 100vh;
     min-height: 0;
     overflow: hidden;
   }
-  .app-body:has(> .app-content > .pk-workspace) {
+  .app-body:has(> .app-content > .pk-workspace),
+  .app-body:has(> .app-content > [data-tool-workspace]) {
     height: calc(100vh - var(--workspace-topbar-height));
     min-height: 0;
     overflow: hidden;
   }
-  .app-body:has(> .app-content > .pk-workspace) > .app-content {
+  .app-body:has(> .app-content > .pk-workspace) > .app-content,
+  .app-body:has(> .app-content > [data-tool-workspace]) > .app-content {
     height: 100%;
     min-height: 0;
     overflow: hidden auto;

@@ -61,9 +61,15 @@ function ExamplePanelBase() {
       </ToolExampleCard>
 
       <ToolExampleCard step={2} title="各模块成品示例" tag="按模块出图">
-        <div className="pd-demo-slices">
+        <div className="grid grid-cols-[repeat(5,minmax(0,1fr))] gap-[var(--space-8)] max-[640px]:grid-cols-[repeat(3,minmax(0,1fr))]">
           {SECTIONS.map((section) => (
-            <img key={section.file} src={`${A}/${section.file}`} alt={section.alt} loading="lazy" />
+            <img
+              key={section.file}
+              src={`${A}/${section.file}`}
+              alt={section.alt}
+              loading="lazy"
+              className="block aspect-square w-full rounded-[var(--radius-control)] bg-[var(--surface)] object-cover"
+            />
           ))}
         </div>
       </ToolExampleCard>

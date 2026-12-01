@@ -1,4 +1,3 @@
-import './PromptPolishModal.css';
 import { useEffect, useRef, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { promptToolsApi } from '../lib/api';
@@ -12,6 +11,28 @@ import {
   DialogTitle,
   Spinner,
 } from '../ui';
+import {
+  PT_BTN,
+  PT_BTN_DISABLED,
+  PT_BTN_GHOST,
+  PT_BTN_PRIMARY,
+  PT_MODAL_EYEBROW,
+  PT_MODAL_HEAD,
+  PT_MODAL_TITLE,
+  PT_POLISH_ACTIONS,
+  PT_POLISH_COUNT,
+  PT_POLISH_FOOT,
+  PT_POLISH_LOADING,
+  PT_POLISH_OUTPUT,
+  PT_POLISH_SOURCE,
+  PT_POLISH_SOURCE_BODY,
+  PT_POLISH_SOURCE_HEAD,
+  PT_POLISH_SOURCE_LABEL,
+  PT_POLISH_SOURCE_NOTE,
+  PT_POLISH_TEXTAREA,
+  PT_POLISH_TEXTONLY,
+  PT_POLISH_TEXTONLY_ON,
+} from './promptPolishClasses';
 
 /**
  * AI 润色弹窗
@@ -97,52 +118,52 @@ export function PromptPolishModal({ open, value, onApply, onCancel }: PromptPoli
       <DialogContent className="pt-polish-modal gap-4 p-6 sm:max-w-[600px]">
         <DialogTitle className="sr-only">AI润色</DialogTitle>
         <DialogDescription className="sr-only">使用 AI 润色当前提示词。</DialogDescription>
-        <div className="pt-modal-head">
-          <span className="pt-modal-eyebrow">创意生图</span>
-          <h2 className="pt-modal-title">AI润色</h2>
+        <div className={PT_MODAL_HEAD}>
+          <span className={PT_MODAL_EYEBROW}>创意生图</span>
+          <h2 className={PT_MODAL_TITLE}>AI润色</h2>
         </div>
         {/* 原始提示词 (只读, 供对照) */}
-        <div className="pt-polish-source">
-          <div className="pt-polish-source-head">
-            <span className="pt-polish-source-label">原始提示词</span>
+        <div className={PT_POLISH_SOURCE}>
+          <div className={PT_POLISH_SOURCE_HEAD}>
+            <span className={PT_POLISH_SOURCE_LABEL}>原始提示词</span>
             <button
               type="button"
-              className={`pt-polish-textonly${textOnly ? ' is-on' : ''}`}
+              className={`${PT_POLISH_TEXTONLY}${textOnly ? ` ${PT_POLISH_TEXTONLY_ON}` : ''}`}
               onClick={() => setTextOnly((v) => !v)}
               title="仅润色文字：不增删画面要素"
             >
               仅润色文字
             </button>
           </div>
-          <div className="pt-polish-source-body">{value || '（提示词为空）'}</div>
+          <div className={PT_POLISH_SOURCE_BODY}>{value || '（提示词为空）'}</div>
         </div>
 
         {/* 输出区 */}
-        <div className="pt-polish-output">
+        <div className={PT_POLISH_OUTPUT}>
           <textarea
-            className="pt-polish-textarea"
+            className={PT_POLISH_TEXTAREA}
             value={output}
             placeholder={'点击下方"开始润色"后, AI 将在这里生成优化后的提示词'}
             onChange={(e) => setOutput(e.target.value)}
           />
           {loading && (
-            <div className="pt-polish-loading">
+            <div className={PT_POLISH_LOADING}>
               <Spinner className="size-4" />
             </div>
           )}
         </div>
 
         {/* 底部: 字数 + 操作 */}
-        <div className="pt-polish-foot">
-          <span className="pt-polish-count">{output.length} 字</span>
-          <div className="pt-polish-actions">
-            <button type="button" className="pt-btn pt-btn-ghost" onClick={() => void run()} disabled={loading}>
+        <div className={PT_POLISH_FOOT}>
+          <span className={PT_POLISH_COUNT}>{output.length} 字</span>
+          <div className={PT_POLISH_ACTIONS}>
+            <button type="button" className={`${PT_BTN} ${PT_BTN_GHOST} ${loading ? PT_BTN_DISABLED : ''}`} onClick={() => void run()} disabled={loading}>
               <RefreshCw size={13} />
               开始润色
             </button>
             <button
               type="button"
-              className="pt-btn pt-btn-primary"
+              className={`${PT_BTN} ${PT_BTN_PRIMARY} ${!output.trim() ? PT_BTN_DISABLED : ''}`}
               disabled={!output.trim()}
               onClick={() => onApply(output.trim())}
             >
@@ -151,7 +172,7 @@ export function PromptPolishModal({ open, value, onApply, onCancel }: PromptPoli
           </div>
         </div>
 
-        {result && <p className="pt-polish-source-note">内容由智能助手生成</p>}
+        {result && <p className={PT_POLISH_SOURCE_NOTE}>内容由智能助手生成</p>}
       </DialogContent>
     </Dialog>
   );

@@ -3,6 +3,33 @@ import { Tag } from 'lucide-react';
 import type { MarketingQuote, MembershipPlan, Order } from '../../types/api';
 import type { PaymentIntent } from '../../types/payment';
 import { CheckoutStripePaymentElement } from './CheckoutStripePaymentElement';
+import {
+  CO_BLOCKED,
+  CO_BTN,
+  CO_BTN_PRIMARY,
+  CO_COUPON,
+  CO_COUPON_BOX,
+  CO_COUPON_ICON,
+  CO_COUPON_INPUT,
+  CO_COUPON_LABEL,
+  CO_COUPON_TIP,
+  CO_HINT,
+  CO_HINT_ERROR,
+  CO_PAY_BTN,
+  CO_PAY_SECONDARY_ACTIONS,
+  CO_QR,
+  CO_QR_HINT,
+  CO_QR_IMG,
+  CO_REFRESH_PAYMENT,
+  CO_SIDE,
+  CO_SIDE_CARD,
+  CO_SIDE_NOTE,
+  CO_SIDE_TITLE,
+  CO_SUB,
+  CO_TOTAL,
+  CO_TOTAL_LABEL,
+  CO_TOTAL_STRONG,
+} from './checkoutClasses';
 import { COUPON_MAX_LENGTH } from './constants';
 import { formatYuan } from './utils';
 
@@ -69,9 +96,9 @@ export function CheckoutAmountCard({
   onRefreshPayment: () => void;
 }) {
   return (
-    <aside className="co-side">
-      <div className="co-side-card">
-        <h2 className="co-side-title">订单金额</h2>
+    <aside className={CO_SIDE}>
+      <div className={CO_SIDE_CARD}>
+        <h2 className={CO_SIDE_TITLE}>订单金额</h2>
 
         {/*
           券码: 后端对不可用的券降级为不打折而非拒单, 原因随订单返回。
@@ -79,30 +106,31 @@ export function CheckoutAmountCard({
           会员单不参与券与折扣 (后端会忽略), 因此整块隐藏。
         */}
         {!order && !plan && (
-          <div className="co-coupon-box">
-            <label className="co-coupon" htmlFor="co-coupon-input">
-              <Tag size={14} aria-hidden />
-              <span>优惠码</span>
+          <div className={CO_COUPON_BOX}>
+            <label className={CO_COUPON} htmlFor="co-coupon-input">
+              <Tag className={CO_COUPON_ICON} size={14} aria-hidden />
+              <span className={CO_COUPON_LABEL}>优惠码</span>
               <input
                 id="co-coupon-input"
+                className={CO_COUPON_INPUT}
                 placeholder="选填，输入后自动核算"
                 value={couponCode}
                 onChange={(e) => onCouponChange(e.target.value)}
                 maxLength={COUPON_MAX_LENGTH}
               />
             </label>
-            <p className="co-coupon-tip">券与限时活动不叠加，系统自动取更优惠的一项</p>
+            <p className={CO_COUPON_TIP}>券与限时活动不叠加，系统自动取更优惠的一项</p>
           </div>
         )}
 
         {!order && !plan && quoteError && (
-          <p className="co-hint is-error" role="alert">
+          <p className={`${CO_HINT_ERROR} mt-2`} role="alert">
             {quoteError}
           </p>
         )}
 
         {order?.couponWarning && (
-          <p className="co-hint is-error">优惠码不可用：{order.couponWarning}</p>
+          <p className={`${CO_HINT_ERROR} mt-2`}>优惠码不可用：{order.couponWarning}</p>
         )}
 
         {/*
@@ -112,13 +140,13 @@ export function CheckoutAmountCard({
         {!order && !plan && quotePreview && (
           <>
             {quotePreview.appliedSource === 'coupon' && quotePreview.appliedCouponCode && (
-              <p className="co-hint">已使用优惠码 {quotePreview.appliedCouponCode}</p>
+              <p className={`${CO_HINT} mt-2`}>已使用优惠码 {quotePreview.appliedCouponCode}</p>
             )}
             {quotePreview.appliedSource === 'campaign' && (
-              <p className="co-hint">已命中限时活动，优惠金额已计入应付</p>
+              <p className={`${CO_HINT} mt-2`}>已命中限时活动，优惠金额已计入应付</p>
             )}
             {quotePreview.notStackedNotice && (
-              <p className="co-hint">{quotePreview.notStackedNotice}</p>
+              <p className={`${CO_HINT} mt-2`}>{quotePreview.notStackedNotice}</p>
             )}
             {/*
               只有「填了券码、且一分钱优惠都没拿到」才算不可用。
@@ -128,17 +156,19 @@ export function CheckoutAmountCard({
             {couponCode.trim() &&
               !quotePreview.appliedCouponCode &&
               quotePreview.discountCents === 0 && (
-                <p className="co-hint is-error">该优惠码不可用或不满足使用条件</p>
+                <p className={`${CO_HINT_ERROR} mt-2`}>该优惠码不可用或不满足使用条件</p>
               )}
           </>
         )}
 
-        <div className="co-total">
-          <span>应付金额</span>
-          <strong>{payAmount <= 0 ? '免费' : formatYuan(payAmount)}</strong>
+        <div className={CO_TOTAL}>
+          <span className={CO_TOTAL_LABEL}>应付金额</span>
+          <strong className={CO_TOTAL_STRONG}>
+            {payAmount <= 0 ? '免费' : formatYuan(payAmount)}
+          </strong>
         </div>
         {(memberDiscountCents > 0 || couponDiscountCents > 0) && (
-          <div className="co-sub">
+          <div className={CO_SUB}>
             <span>原价 {formatYuan(subtotalCents)}</span>
             {memberDiscountCents > 0 && (
               <span>会员优惠 -{formatYuan(memberDiscountCents)}</span>
@@ -154,37 +184,37 @@ export function CheckoutAmountCard({
           用户扫完码不需要再点任何按钮。
         */}
         {payBlockedReason ? (
-          <div className="co-blocked">
-            <p className="co-hint is-error" role="status">
+          <div className={CO_BLOCKED}>
+            <p className={CO_HINT_ERROR} role="status">
               {payBlockedReason}
             </p>
-            <Link className="co-btn" to="/packages">
+            <Link className={`${CO_BTN} text-center no-underline`} to="/packages">
               返回积分商城
             </Link>
           </div>
         ) : qrDataUrl ? (
-          <div className="co-qr">
-            <img src={qrDataUrl} alt="支付二维码" width={210} height={210} />
-            <p className="co-hint">
+          <div className={CO_QR}>
+            <img className={CO_QR_IMG} src={qrDataUrl} alt="支付二维码" width={210} height={210} />
+            <p className={CO_QR_HINT}>
               {onlineIntent?.schemeUrl
                 ? '若未自动打开支付宝 App，请扫描下方二维码完成支付；完成后本页会自动刷新结果'
                 : '请使用对应渠道扫码支付，完成后本页会自动刷新结果'}
             </p>
-            <div className="co-pay-secondary-actions">
+            <div className={CO_PAY_SECONDARY_ACTIONS}>
               {onlineIntent?.schemeUrl && (
-                <a className="co-btn" href={onlineIntent.schemeUrl}>
+                <a className={CO_BTN} href={onlineIntent.schemeUrl}>
                   重新打开支付宝
                 </a>
               )}
               <button
                 type="button"
-                className="co-btn is-primary"
+                className={CO_BTN_PRIMARY}
                 disabled={refreshingPayment}
                 onClick={onRefreshPayment}
               >
                 {refreshingPayment ? '查询中…' : '我已完成支付，刷新状态'}
               </button>
-              <button type="button" className="co-btn" onClick={onCancelQr}>
+              <button type="button" className={CO_BTN} onClick={onCancelQr}>
                 取消扫码
               </button>
             </div>
@@ -203,7 +233,7 @@ export function CheckoutAmountCard({
           <>
             <button
               type="button"
-              className="co-pay-btn"
+              className={CO_PAY_BTN}
               disabled={paying || Boolean(payDisabledReason)}
               onClick={onPayOnline}
             >
@@ -216,14 +246,14 @@ export function CheckoutAmountCard({
                     : `确认支付 ${formatYuan(payAmount)}`}
             </button>
             {payDisabledReason && !error && (
-              <p className="co-hint is-error" role="status">
+              <p className={CO_HINT_ERROR} role="status">
                 {payDisabledReason}
               </p>
             )}
             {order && (
               <button
                 type="button"
-                className="co-refresh-payment"
+                className={CO_REFRESH_PAYMENT}
                 disabled={refreshingPayment || paying}
                 onClick={onRefreshPayment}
               >
@@ -234,18 +264,18 @@ export function CheckoutAmountCard({
         )}
 
         {error && (
-          <p className="co-hint is-error" role="alert">
+          <p className={CO_HINT_ERROR} role="alert">
             {error}
           </p>
         )}
 
         {paymentStatusNotice && !error && (
-          <p className="co-hint" role="status">
+          <p className={`${CO_HINT} mt-2`} role="status">
             {paymentStatusNotice}
           </p>
         )}
 
-        <p className="co-side-note">
+        <p className={CO_SIDE_NOTE}>
           {plan
             ? '支付成功后系统会自动发放会员权益，发放进度可在「我的订单」查看。'
             : '积分即时到账，可在「积分明细」查看发放记录。'}

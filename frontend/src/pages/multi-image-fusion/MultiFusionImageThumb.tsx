@@ -42,7 +42,7 @@ export function MultiFusionImageThumb({
           className="size-full object-contain"
         />
         {uploading && (
-          <span className="absolute inset-0 grid place-items-center bg-background/70 text-xs font-bold text-brand">
+          <span className="absolute inset-0 grid place-items-center bg-[var(--page-bg)]/70 text-xs font-bold text-[color:var(--brand)]">
             上传中
           </span>
         )}
@@ -50,7 +50,7 @@ export function MultiFusionImageThumb({
       <AttachmentActions className="group-data-[orientation=vertical]/attachment:top-1.5 group-data-[orientation=vertical]/attachment:right-1.5">
         <AttachmentAction
           aria-label={removeLabel}
-          className="bg-foreground/65 text-primary-foreground hover:bg-danger-text hover:text-primary-foreground"
+          className="bg-[rgba(17,24,39,0.65)] text-[color:var(--on-brand)] hover:bg-danger-text hover:text-[color:var(--on-brand)]"
           onClick={(event) => {
             event.stopPropagation();
             onRemove();

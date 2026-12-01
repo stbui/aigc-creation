@@ -1,8 +1,19 @@
-import './GuestPromoDialog.css';
 import { useEffect, useId, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { useGuestPromoOffer } from './hooks';
+import {
+  GP_ART,
+  GP_ART_IMG,
+  GP_BENEFITS,
+  GP_CLAIM,
+  GP_CLOSE,
+  GP_COUNTDOWN,
+  GP_DIALOG,
+  GP_NOTE,
+  GP_OVERLAY,
+  GP_TITLE,
+} from './guestPromoDialogClasses';
 
 const FALLBACK_CTA_URL = '/background-remove';
 
@@ -62,14 +73,14 @@ export function GuestPromoDialog() {
 
   return (
     <div
-      className="guest-promo-overlay"
+      className={GP_OVERLAY} data-testid="guest-promo-overlay"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) dismiss();
       }}
     >
       <section
         ref={dialogRef}
-        className="guest-promo-dialog"
+        className={GP_DIALOG} data-testid="guest-promo-dialog"
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -77,22 +88,22 @@ export function GuestPromoDialog() {
         <button
           ref={closeRef}
           type="button"
-          className="guest-promo-close"
+          className={GP_CLOSE} data-testid="guest-promo-close"
           aria-label="关闭新人福利"
           onClick={dismiss}
         >
           <X size={15} strokeWidth={2.2} />
         </button>
 
-        <div className="guest-promo-art">
+        <div className={GP_ART}>
           <img src="/guest-promo/alertbg.webp" alt="" aria-hidden="true" />
 
-          <h2 id={titleId} className="guest-promo-title" title={campaign?.title}>
+          <h2 id={titleId} className={GP_TITLE} data-testid="guest-promo-title" title={campaign?.title}>
             {campaign?.title ?? '新用户创作礼'}
           </h2>
 
           {campaign && parts ? (
-            <div className="guest-promo-countdown" aria-label="活动剩余时间">
+            <div className={GP_COUNTDOWN} aria-label="活动剩余时间" data-testid="guest-promo-countdown">
               {parts.days > 0 && <em className="guest-promo-days">{parts.days}天</em>}
               <span>{parts.hours}</span>
               <b>:</b>
@@ -102,10 +113,10 @@ export function GuestPromoDialog() {
               <em>后活动结束</em>
             </div>
           ) : (
-            <p className="guest-promo-note">真实权益 · 登录即用</p>
+            <p className={GP_NOTE} data-testid="guest-promo-note">真实权益 · 登录即用</p>
           )}
 
-          <ul className="guest-promo-benefits" aria-label="新人权益">
+          <ul className={GP_BENEFITS} aria-label="新人权益" data-testid="guest-promo-benefits">
             <li>一键抠图免费</li>
             <li>一键去水印免费</li>
             <li>作品云端保存</li>
@@ -113,7 +124,7 @@ export function GuestPromoDialog() {
           </ul>
 
           {/* 领权益是站内跳转：用链接语义；先 dismiss 再跳，避免弹层盖住落地页 */}
-          <Link to={ctaTarget} className="guest-promo-claim" onClick={dismiss}>
+          <Link to={ctaTarget} className={GP_CLAIM} data-testid="guest-promo-claim" onClick={dismiss}>
             {campaign?.ctaText ?? '免费体验'}
           </Link>
         </div>
