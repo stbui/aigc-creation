@@ -180,6 +180,7 @@ export function BackupTable({
       onRetry={onRetry}
       minWidth={860}
       density="compact"
+      emptyText="还没有备份记录。先执行一次手动备份，再开启定时备份。"
       renderExpanded={(row) => (
         <Descriptions
           columns={2}

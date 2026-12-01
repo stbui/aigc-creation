@@ -94,6 +94,8 @@
 | [`standards/responsive-layout.md`](design/standards/responsive-layout.md) | 布局与响应式规范：断点四档刻度、页面容器与内边距、页头三级体系、网格降列、工具页骨架、移动端规则与迁移纪律 |
 | [`standards/copywriting.md`](design/standards/copywriting.md) | 用户可见文案规范：任务边界、写作基准、禁止项、分场景写法、语言规范、执行与自检 |
 | [`standards/feedback-states.md`](design/standards/feedback-states.md) | 状态与反馈规范：加载 / 空 / 失败 / 进行中 / 成功 / 结果不明的判定顺序、组件取用与文案 |
+| [`standards/button-and-dialog.md`](design/standards/button-and-dialog.md) | 按钮与弹窗交互规范：删除 / 批量删除的按钮文字与红色实底、确认弹窗统一结构、标准文案、主次与焦点规则、现状整改清单 |
+| [`standards/component-interactions.md`](design/standards/component-interactions.md) | 通用组件交互规范：表单字段与校验、搜索 / 筛选 / 分页、上传提示与行为、复制 / 加载 / 悬停反馈、浮层选型速查、脏表单守卫、下拉与选择器 |
 | [`standards/code-style.md`](design/standards/code-style.md) | 代码风格与静态检查：Biome 工具链、规则基线、CI 门禁、格式化策略与收紧流程 |
 | [`standards/accessibility.md`](design/standards/accessibility.md) | 可访问性规范：键盘与焦点、语义结构、表单、图像与媒体、动态反馈、对比度、验证清单与已知缺口 |
 

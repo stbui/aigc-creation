@@ -119,6 +119,55 @@ describe('StorageService S3 兼容后端', () => {
     restore();
   });
 
+  it('密钥留空时沿用已保存凭据，并且只把白名单字段写入密文', async () => {
+    const prisma = fakePrisma();
+    const { service, restore } = makeService(prisma);
+
+    await service.saveConfig('s3', S3_VALUES, 'admin-1');
+    await service.saveConfig(
+      's3',
+      {
+        ...S3_VALUES,
+        accessKey: '',
+        secretKey: '',
+        sessionToken: '',
+        unexpected: 'must-not-be-persisted',
+      },
+      'admin-2',
+    );
+
+    const persisted = JSON.parse(fakeCipher().decrypt(prisma.rows.get('s3')!.configCipher));
+    expect(persisted.accessKey).toBe(S3_VALUES.accessKey);
+    expect(persisted.secretKey).toBe(S3_VALUES.secretKey);
+    expect(persisted).not.toHaveProperty('unexpected');
+    expect(service.configView('s3').secretConfigured).toEqual({
+      accessKey: true,
+      secretKey: true,
+      sessionToken: false,
+    });
+    expect(service.configView('s3').updatedBy).toBe('admin-2');
+    restore();
+  });
+
+  it('保存 local 配置后即时更新公开访问地址，并保留审计信息', async () => {
+    const prisma = fakePrisma();
+    const { service, restore } = makeService(prisma);
+
+    const view = await service.saveConfig(
+      'local',
+      { publicBaseUrl: 'https://media.example.com/' },
+      'admin-local',
+    );
+
+    expect(view.source).toBe('db');
+    expect(view.values.publicBaseUrl).toBe('https://media.example.com/');
+    expect(view.updatedBy).toBe('admin-local');
+    await expect(service.get('local')!.url('original/202612/image.png')).resolves.toBe(
+      'https://media.example.com/original/202612/image.png',
+    );
+    restore();
+  });
+
   it('保存后按厂商 + Region 推导服务地址，手填 endpoint 优先并归一成纯主机名', async () => {
     const prisma = fakePrisma();
     const { service, restore } = makeService(prisma);
@@ -206,6 +255,53 @@ describe('StorageService S3 兼容后端', () => {
     restore();
   });
 
+  it('启动时从数据库恢复配置、默认后端和审计信息，并忽略未知字段', async () => {
+    const updatedAt = new Date('2026-11-20T12:34:56.000Z');
+    const persisted = {
+      vendor: 'unknown-vendor',
+      region: 'us-east-1',
+      endpoint: 'storage.example.com',
+      bucket: 'media-bucket',
+      accessKey: 'AKID-restored',
+      secretKey: 'SECRET-restored',
+      pathStyle: 'false',
+      unexpected: 'must-not-be-exposed',
+    };
+    const rows = new Map<string, FakeRow>([
+      [
+        's3',
+        {
+          backend: 's3',
+          configCipher: fakeCipher().encrypt(JSON.stringify(persisted)),
+          configDigest: 'digest',
+          updatedBy: 'admin-restored',
+          active: true,
+          updatedAt,
+        },
+      ],
+    ]);
+    const prisma = fakePrisma(rows);
+    const { service, restore } = makeService(prisma);
+
+    await service.onModuleInit();
+
+    const view = service.configView('s3');
+    expect(service.activeBackend).toBe('s3');
+    expect(view.source).toBe('db');
+    expect(view.values).toMatchObject({
+      vendor: 'unknown-vendor',
+      endpoint: 'storage.example.com',
+      bucket: 'media-bucket',
+    });
+    expect(view.values).not.toHaveProperty('unexpected');
+    expect(view.secretConfigured.accessKey).toBe(true);
+    expect(view.secretConfigured.secretKey).toBe(true);
+    expect(view.updatedBy).toBe('admin-restored');
+    expect(view.updatedAt).toBe(updatedAt.toISOString());
+    expect(service.get('s3')).toBeNull();
+    restore();
+  });
+
   it('云端新写入 key 带路径前缀，本地不带；默认前缀回落 huojue', async () => {
     const prisma = fakePrisma();
     const { service, restore } = makeService(prisma);
@@ -251,11 +347,11 @@ describe('存储纯函数', () => {
   it('validateS3Bucket 拦截空名、越界长度、非法字符与含点号桶名', () => {
     const base: StorageConfigValues = { bucket: 'my-bucket-1250000000' };
     expect(validateS3Bucket(base, 'host')).toBe('');
-    expect(validateS3Bucket({ ...base, bucket: '' })).toContain('请填写');
-    expect(validateS3Bucket({ ...base, bucket: 'ab' })).toContain('3-63');
-    expect(validateS3Bucket({ ...base, bucket: 'my_bucket' })).toContain('非法字符');
-    expect(validateS3Bucket({ ...base, bucket: 'a..b' })).toContain('非法字符');
-    expect(validateS3Bucket({ ...base, bucket: 'my.bucket' })).toContain('点号');
+    expect(validateS3Bucket({ ...base, bucket: '' }, 'host')).toContain('请填写');
+    expect(validateS3Bucket({ ...base, bucket: 'ab' }, 'host')).toContain('3-63');
+    expect(validateS3Bucket({ ...base, bucket: 'my_bucket' }, 'host')).toContain('只能包含小写字母');
+    expect(validateS3Bucket({ ...base, bucket: 'a..b' }, 'host')).toContain('只能包含小写字母');
+    expect(validateS3Bucket({ ...base, bucket: 'my.bucket' }, 'host')).toContain('点号');
     expect(
       validateS3Bucket({ ...base, bucket: 'my.bucket', pathStyle: 'true' }, 'host'),
     ).toBe('');

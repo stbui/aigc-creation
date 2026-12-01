@@ -17,11 +17,14 @@ import {
   RefundResult,
   centsToYuan,
   isAllowedPublicBase,
+  fetchBoundedDownload,
   normalizePem,
   yuanToCents,
 } from './types';
 import { decodeCsvBuffer, parseCsv } from '../../common/csv';
 import { readFirstCsvFromZip } from '../../common/archive/zip-reader';
+
+const MAX_BILL_DOWNLOAD_BYTES = 64 * 1024 * 1024;
 
 /**
  * 支付宝适配器 —— RSA2 签名，零新增依赖。
@@ -363,9 +366,7 @@ export class AlipayAdapter implements PaymentAdapter {
     const url = String(result.node.bill_download_url ?? '');
     if (!url) throw new Error('支付宝账单下载失败: 未返回下载地址');
 
-    const res = await fetch(url, { signal: AbortSignal.timeout(30000) });
-    if (!res.ok) throw new Error(`支付宝账单下载失败: HTTP ${res.status}`);
-    const data = Buffer.from(await res.arrayBuffer());
+    const data = await fetchBoundedDownload(url, MAX_BILL_DOWNLOAD_BYTES);
     return parseAlipayBill(data);
   }
 

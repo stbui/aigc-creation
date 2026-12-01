@@ -42,7 +42,7 @@ export const VC_RESULT_LIST = [
 export const VC_RESULT_ROW = [
   'min-w-0 flex-none gap-0 p-0 overflow-hidden border border-[var(--border-soft)]',
   'rounded-[var(--radius-card)] bg-[var(--card-bg)]',
-  'data-[current]:border-[var(--brand-light)] data-[current]:shadow-[0_0_0_2px_var(--brand-bg)]',
+  'data-[current]:border-[var(--brand-light)] data-[current]:shadow-[var(--ring-brand)]',
 ].join(' ');
 export const VC_RESULT_ROW_HEAD = [
   'min-w-0 flex items-start justify-between gap-[var(--space-10)]',

@@ -54,7 +54,7 @@ export function OAuthCallbackPage() {
 
   return (
     <div className="login-page">
-      <div className="mx-auto mt-[12vh] w-[480px] max-w-[calc(100vw_-_32px)] rounded-xl bg-card px-8 py-10 text-center shadow-[0_10px_30px_rgba(35,39,74,0.12)]">
+      <div className="mx-auto mt-[12vh] w-[480px] max-w-[calc(100vw_-_32px)] rounded-xl bg-card px-8 py-10 text-center shadow-[var(--shadow-3)]">
         {error ? (
           <>
             <h1 className="mx-0 mt-0 mb-3 text-xl font-semibold text-foreground">第三方登录失败</h1>

@@ -87,7 +87,7 @@ export const RD_PROMPT_TOOLS = 'flex items-center gap-2 mt-1.5';
 
 /** 删除标注按钮：悬停标注卡才显形 */
 export const RD_REMOVE_ANNOTATION =
-  'absolute -top-[9px] -right-[9px] z-[3] grid size-[18px] cursor-pointer place-items-center rounded-full border-0 bg-[var(--wb-flow-income-bg)] p-0 text-[color:var(--brand)] opacity-0 shadow-[0_2px_6px_rgba(85,70,216,0.16)] transition-[opacity,transform,background-color] duration-[0.15s] scale-[0.82] group-hover:opacity-100 group-hover:[pointer-events:auto] group-hover:scale-100 group-focus-within:opacity-100 group-focus-within:[pointer-events:auto] group-focus-within:scale-100 focus-visible:opacity-100 focus-visible:[pointer-events:auto] focus-visible:scale-100 hover:not-disabled:text-[color:var(--text-brand-1)] hover:not-disabled:bg-[var(--tool-surface-brand-1)]';
+  'absolute -top-[9px] -right-[9px] z-[3] grid size-[18px] cursor-pointer place-items-center rounded-full border-0 bg-[var(--wb-flow-income-bg)] p-0 text-[color:var(--brand)] opacity-0 shadow-[var(--shadow-brand-1)] transition-[opacity,transform,background-color] duration-[0.15s] scale-[0.82] group-hover:opacity-100 group-hover:[pointer-events:auto] group-hover:scale-100 group-focus-within:opacity-100 group-focus-within:[pointer-events:auto] group-focus-within:scale-100 focus-visible:opacity-100 focus-visible:[pointer-events:auto] focus-visible:scale-100 hover:not-disabled:text-[color:var(--text-brand-1)] hover:not-disabled:bg-[var(--tool-surface-brand-1)]';
 
 /** 结果舞台：按原图比例布局，宽度受可用宽高共同约束 */
 export const RD_RESULT_STAGE =
@@ -116,7 +116,7 @@ export const RD_RESULT_IMAGE = 'block h-full w-full object-contain';
 
 /** 下载按钮：悬浮在结果右下角，暗底白边 */
 export const RD_RESULT_DOWNLOAD =
-  'absolute right-[10px] bottom-[10px] z-[6] grid size-[34px] place-items-center rounded-full border border-[rgba(255,255,255,0.58)] bg-[rgba(22,25,33,0.76)] text-[color:var(--on-brand)] no-underline shadow-[0_3px_10px_rgba(22,25,33,0.28)] transition-[background,transform] duration-[0.16s] hover:bg-[var(--brand)] hover:translate-y-[-1px] hover:text-[color:var(--on-brand)] hover:outline-none focus-visible:bg-[var(--brand)] focus-visible:outline-none';
+  'absolute right-[10px] bottom-[10px] z-[6] grid size-[34px] place-items-center rounded-full border border-[rgba(255,255,255,0.58)] bg-[rgba(22,25,33,0.76)] text-[color:var(--on-brand)] no-underline shadow-[var(--shadow-2)] transition-[background,transform] duration-[0.16s] hover:bg-[var(--brand)] hover:translate-y-[-1px] hover:text-[color:var(--on-brand)] hover:outline-none focus-visible:bg-[var(--brand)] focus-visible:outline-none';
 
 /* ── 底部缩放读数 / 快捷键提示 ────────────────────────────────────────── */
 

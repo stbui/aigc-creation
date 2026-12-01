@@ -39,7 +39,7 @@ export function MattingResultFooter({
   onChangeZoom,
 }: Props) {
   return (
-    <div className="absolute bottom-4 left-1/2 z-6 flex h-10 -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-[var(--radius-control)] bg-[var(--card-bg)] px-4 shadow-[0_4px_16px_rgba(107,114,128,0.16)] max-[640px]:bottom-2 max-[640px]:h-9 max-[640px]:max-w-[calc(100%-16px)] max-[640px]:gap-1.25 max-[640px]:overflow-x-auto max-[640px]:px-2">
+    <div className="absolute bottom-4 left-1/2 z-6 flex h-10 -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-[var(--radius-control)] bg-[var(--card-bg)] px-4 shadow-[var(--shadow-2)] max-[640px]:bottom-2 max-[640px]:h-9 max-[640px]:max-w-[calc(100%-16px)] max-[640px]:gap-1.25 max-[640px]:overflow-x-auto max-[640px]:px-2">
       <Button type="button" variant="ghost" size="sm" className={ACTION} disabled={!canUndo} title="撤回 (Ctrl+Z)" onClick={onUndo}>
         <Undo2 size={16} aria-hidden />
         撤回
@@ -66,13 +66,13 @@ export function MattingResultFooter({
       >
         <ToggleGroupItem
           value="subject"
-          className="h-[22px] rounded-[var(--radius-tag)] px-[7px] text-xs font-normal text-[color:var(--text-5)] data-[state=on]:bg-[var(--card-bg)] data-[state=on]:text-[color:var(--brand)] data-[state=on]:shadow-[0_1px_3px_rgba(31,35,41,0.15)]"
+          className="h-[22px] rounded-[var(--radius-tag)] px-[7px] text-xs font-normal text-[color:var(--text-5)] data-[state=on]:bg-[var(--card-bg)] data-[state=on]:text-[color:var(--brand)] data-[state=on]:shadow-[var(--shadow-1)]"
         >
           主体
         </ToggleGroupItem>
         <ToggleGroupItem
           value="canvas"
-          className="h-[22px] rounded-[var(--radius-tag)] px-[7px] text-xs font-normal text-[color:var(--text-5)] data-[state=on]:bg-[var(--card-bg)] data-[state=on]:text-[color:var(--brand)] data-[state=on]:shadow-[0_1px_3px_rgba(31,35,41,0.15)]"
+          className="h-[22px] rounded-[var(--radius-tag)] px-[7px] text-xs font-normal text-[color:var(--text-5)] data-[state=on]:bg-[var(--card-bg)] data-[state=on]:text-[color:var(--brand)] data-[state=on]:shadow-[var(--shadow-1)]"
         >
           画布
         </ToggleGroupItem>

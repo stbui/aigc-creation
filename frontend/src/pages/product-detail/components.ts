@@ -14,6 +14,8 @@
 
 /** 素材库选择弹窗 */
 export { AssetLibraryModal } from '../../components/AssetLibraryModal';
+/** 左右分栏工作台骨架（与商品主图共用） */
+export { SplitPanel, type SplitPanelProps } from '../../components/SplitPanel';
 /** 批次结果卡片 (本页 / 商品主图共用) 与它的行类型 */
 export {
   BatchResultCardList,

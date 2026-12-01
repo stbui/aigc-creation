@@ -1,14 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import {
-  AdminPage,
-  ContextBanner,
-  ExportCsvButton,
-  Panel,
-  RefreshButton,
-  SavedViewBar,
-  StaleError,
-} from './components';
+import { AdminPage, ContextBanner, Panel, RefreshButton, SavedViewBar, StaleError } from './components';
 import { useAdmin, useAdminDetailParam, useSelectionPrune } from './hooks';
 import { readAdminActionContext, readAdminDone, withAdminDone } from './utils';
 import { ListView } from './ListView';
@@ -35,7 +27,7 @@ import { useList } from './useList';
  *
  * ## 模块划分
  *
- * 筛选、URL 同步与导出在 `useList`；钱的动作编排在 `useOrderActions`，
+ * 筛选与 URL 同步在 `useList`；钱的动作编排在 `useOrderActions`，
  * 配套弹窗集中在 `OrderActionDialogs`；详情、筛选条和表格各有展示组件。
  * 本文件只做页面编排：来源上下文、列表、抽屉与批量选择。
  */
@@ -62,8 +54,6 @@ export function AdminOrdersPage() {
     error,
     setPage,
     reload,
-    exporting,
-    exportCsv,
   } = useList({ onQueryChange: () => setSelected([]) });
 
   /*
@@ -173,13 +163,8 @@ export function AdminOrdersPage() {
 
       <Panel
         title="订单列表"
-        note="日期筛选含结束当天；导出口径与当前筛选一致"
-        extra={
-          <>
-            {can('data.export') && <ExportCsvButton exporting={exporting} onExport={exportCsv} />}
-            <RefreshButton loading={loading} onRefresh={reload} />
-          </>
-        }
+        note="日期筛选含结束当天"
+        extra={<RefreshButton loading={loading} onRefresh={reload} />}
       >
         {/* 刷新失败但手上还有上一次的数据: 只挂提示, 不把整个列表藏起来 */}
         {error && data && <StaleError error={error} onRetry={reload} />}

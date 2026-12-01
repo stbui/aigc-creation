@@ -9,7 +9,7 @@ const IC_ITEM_BASE =
   'flex h-[34px] w-full cursor-pointer items-center gap-[9px] rounded-[var(--radius-tag)] border-0 bg-transparent px-2.5 text-left text-[13px] whitespace-nowrap text-[color:var(--text-body)] [&_svg]:shrink-0 [&_svg]:text-[color:var(--text-desc)]';
 
 export const IC_MENU =
-  'fixed z-[1300] min-w-[196px] rounded-[var(--radius-control)] border border-[var(--border-soft)] bg-[var(--card-bg)] p-1.5 shadow-[0_12px_32px_rgba(23,26,43,0.16)] outline-none select-none animate-[img-context-in_120ms_ease-out]';
+  'fixed z-[1300] min-w-[196px] rounded-[var(--radius-control)] border border-[var(--border-soft)] bg-[var(--card-bg)] p-1.5 shadow-[var(--shadow-3)] outline-none select-none animate-[img-context-in_120ms_ease-out]';
 
 export const IC_ITEM = `${IC_ITEM_BASE} hover:bg-[var(--surface)] hover:text-[color:var(--text-strong)] focus-visible:bg-[var(--surface)] focus-visible:text-[color:var(--text-strong)]`;
 

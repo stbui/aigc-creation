@@ -11,6 +11,8 @@
 
 /** 上传区 (拖拽 / 粘贴 / 素材库 / 手机上传入口) */
 export { ToolImageDropzone } from '../../components/ToolImageDropzone';
+/** 左右分栏工作台骨架（与商品详情共用） */
+export { SplitPanel, type SplitPanelProps } from '../../components/SplitPanel';
 /** 商品信息配置卡（商品图 + 基础字段 + 商品描述） */
 export {
   ProductDescriptionField,

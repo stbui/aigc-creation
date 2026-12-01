@@ -43,6 +43,7 @@ describe("AccountLifecycleService 软注销", () => {
           role: "user",
           status: "active",
         }),
+        count: vi.fn().mockResolvedValue(2),
       },
     };
 
@@ -89,7 +90,12 @@ describe("AccountLifecycleService 软注销", () => {
   });
 
   it("拒绝注销最后一名启用管理员", async () => {
-    tx.$executeRaw.mockResolvedValue(0);
+    tx.user.findUnique.mockResolvedValue({
+      id: "user-1",
+      role: "admin",
+      status: "active",
+    });
+    tx.user.count.mockResolvedValue(1);
 
     await expect(service.softDelete("user-1")).rejects.toThrow(
       "至少保留一个启用的管理员",

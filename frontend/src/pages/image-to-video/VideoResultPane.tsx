@@ -177,7 +177,7 @@ export function VideoResultPane({
                 <img src={source.url} alt="图生视频首帧预览" className="size-full object-contain" />
               ) : (
                 <span
-                  className="relative z-1 grid size-[70px] place-items-center rounded-full bg-[var(--card-bg)] text-[color:var(--brand)] shadow-[0_12px_34px_rgba(85,70,216,0.2)]"
+                  className="relative z-1 grid size-[70px] place-items-center rounded-full bg-[var(--card-bg)] text-[color:var(--brand)] shadow-[var(--shadow-brand-3)]"
                   aria-hidden
                 >
                   <Film size={34} />

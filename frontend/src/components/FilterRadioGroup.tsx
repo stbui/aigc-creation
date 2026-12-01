@@ -46,7 +46,7 @@ export function FilterRadioGroup<T extends string = string>({
               'hover:text-[var(--brand)]',
               'has-[[data-slot=radio-group-item]:focus-visible]:outline-2 has-[[data-slot=radio-group-item]:focus-visible]:outline-[var(--brand)] has-[[data-slot=radio-group-item]:focus-visible]:outline-offset-1',
               selected &&
-                'bg-[var(--card-bg)] font-semibold text-[var(--brand)] shadow-[0_1px_4px_rgb(43_45_83_/_0.102)]',
+                'bg-[var(--card-bg)] font-semibold text-[var(--brand)] shadow-[var(--shadow-1)]',
             )}
           >
             <RadioGroupItem id={optionId} value={option.id} aria-label={option.label} className="sr-only" />

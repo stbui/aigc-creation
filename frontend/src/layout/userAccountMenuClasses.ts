@@ -23,7 +23,7 @@ export const UA_CHEVRON =
 
 /* ── 下拉面板 ─────────────────────────────────────────────────────── */
 export const UA_DROPDOWN =
-  'w-[min(352px,calc(100vw_-_24px))]! rounded-[18px]! border-[var(--border-soft)]! bg-[var(--card-bg)]! p-0! shadow-[0_22px_60px_rgba(31,41,55,0.16)]! animate-none! [[data-slot=dropdown-menu-content]_[data-slot=dropdown-menu-item]]:m-[2px_8px] [[data-slot=dropdown-menu-content]_[data-slot=dropdown-menu-item]]:min-h-[50px] [[data-slot=dropdown-menu-content]_[data-slot=dropdown-menu-item]]:h-auto [[data-slot=dropdown-menu-content]_[data-slot=dropdown-menu-item]]:rounded-[11px] [[data-slot=dropdown-menu-content]_[data-slot=dropdown-menu-item]]:gap-2.5 [[data-slot=dropdown-menu-content]_[data-slot=dropdown-menu-item]]:py-[7px] [[data-slot=dropdown-menu-content]_[data-slot=dropdown-menu-item]]:px-2 [[data-slot=dropdown-menu-content]_[data-slot=dropdown-menu-item]]:text-[color:var(--text-body)] [[data-slot=dropdown-menu-content]_[data-slot=dropdown-menu-item]]:no-underline [[data-slot=dropdown-menu-content]_[data-slot=dropdown-menu-item]:hover]:bg-[var(--surface-brand-4)] [[data-slot=dropdown-menu-content]_[data-slot=dropdown-menu-item]:focus]:bg-[var(--surface-brand-4)] [[data-slot=dropdown-menu-content]_[data-slot=dropdown-menu-separator]]:mx-3 [[data-slot=dropdown-menu-content]_[data-slot=dropdown-menu-separator]]:my-1.5 [[data-slot=dropdown-menu-content]_[data-slot=dropdown-menu-separator]]:h-px [[data-slot=dropdown-menu-content]_[data-slot=dropdown-menu-separator]]:bg-[var(--border-soft)] [[data-slot=dropdown-menu-content]_[data-slot=dropdown-menu-item][data-variant=destructive]]:text-[color:var(--danger-text)]';
+  'w-[min(352px,calc(100vw_-_24px))]! rounded-[18px]! border-[var(--border-soft)]! bg-[var(--card-bg)]! p-0! shadow-[var(--shadow-3)]! animate-none! [[data-slot=dropdown-menu-content]_[data-slot=dropdown-menu-item]]:m-[2px_8px] [[data-slot=dropdown-menu-content]_[data-slot=dropdown-menu-item]]:min-h-[50px] [[data-slot=dropdown-menu-content]_[data-slot=dropdown-menu-item]]:h-auto [[data-slot=dropdown-menu-content]_[data-slot=dropdown-menu-item]]:rounded-[11px] [[data-slot=dropdown-menu-content]_[data-slot=dropdown-menu-item]]:gap-2.5 [[data-slot=dropdown-menu-content]_[data-slot=dropdown-menu-item]]:py-[7px] [[data-slot=dropdown-menu-content]_[data-slot=dropdown-menu-item]]:px-2 [[data-slot=dropdown-menu-content]_[data-slot=dropdown-menu-item]]:text-[color:var(--text-body)] [[data-slot=dropdown-menu-content]_[data-slot=dropdown-menu-item]]:no-underline [[data-slot=dropdown-menu-content]_[data-slot=dropdown-menu-item]:hover]:bg-[var(--surface-brand-4)] [[data-slot=dropdown-menu-content]_[data-slot=dropdown-menu-item]:focus]:bg-[var(--surface-brand-4)] [[data-slot=dropdown-menu-content]_[data-slot=dropdown-menu-separator]]:mx-3 [[data-slot=dropdown-menu-content]_[data-slot=dropdown-menu-separator]]:my-1.5 [[data-slot=dropdown-menu-content]_[data-slot=dropdown-menu-separator]]:h-px [[data-slot=dropdown-menu-content]_[data-slot=dropdown-menu-separator]]:bg-[var(--border-soft)] [[data-slot=dropdown-menu-content]_[data-slot=dropdown-menu-item][data-variant=destructive]]:text-[color:var(--danger-text)]';
 
 /* ── 面板头部 ─────────────────────────────────────────────────────── */
 export const UA_MENU_HEAD =
@@ -32,7 +32,7 @@ export const UA_MENU_HEAD =
 export const UA_IDENTITY = 'flex items-center gap-[11px]';
 
 export const UA_MENU_AVATAR =
-  'flex-none bg-[linear-gradient(145deg,var(--brand)_0%,var(--brand-gradient-end)_100%)] text-[15px] font-bold text-[color:var(--on-brand)] shadow-[0_6px_16px_rgba(85,70,216,0.22)]';
+  'flex-none bg-[linear-gradient(145deg,var(--brand)_0%,var(--brand-gradient-end)_100%)] text-[15px] font-bold text-[color:var(--on-brand)] shadow-[var(--shadow-brand-2)]';
 
 export const UA_USER_COPY =
   'flex min-w-0 flex-1 flex-col gap-[3px] [&_strong]:overflow-hidden [&_strong]:text-sm [&_strong]:leading-5 [&_strong]:font-bold [&_strong]:text-ellipsis [&_strong]:whitespace-nowrap [&_strong]:text-[color:var(--text-strong)] [&_span]:overflow-hidden [&_span]:text-xs [&_span]:leading-[18px] [&_span]:text-ellipsis [&_span]:whitespace-nowrap [&_span]:text-[color:var(--text-muted)]';
@@ -42,7 +42,7 @@ export const UA_BALANCE =
 
 /* ── 套餐卡 ───────────────────────────────────────────────────────── */
 export const UA_PACKAGE =
-  'mt-[14px] rounded-[14px] border border-[rgba(85,70,216,0.15)] bg-[rgba(255,255,255,0.88)] p-3 shadow-[0_8px_22px_rgba(66,55,145,0.06)]';
+  'mt-[14px] rounded-[14px] border border-[rgba(85,70,216,0.15)] bg-[rgba(255,255,255,0.88)] p-3 shadow-[var(--shadow-brand-3)]';
 
 export const UA_PACKAGE_MAIN = 'flex items-center gap-[9px]';
 

@@ -61,11 +61,11 @@ describe('AccountService.profile 聚合计数', () => {
     await service.profile('user-1');
     const sql = prisma.$queryRaw.mock.calls[0][0];
     const raw = Array.isArray(sql) ? sql.join('') : String(sql);
-    expect(raw).toContain('FROM Project');
-    expect(raw).toContain('FROM GenerationTask');
-    expect(raw).toContain('FROM Asset');
+    expect(raw).toContain('FROM "Project"');
+    expect(raw).toContain('FROM "GenerationTask"');
+    expect(raw).toContain('FROM "Asset"');
     expect(raw).toContain('FROM "Order"');
-    expect(raw).toContain('FROM Notification');
+    expect(raw).toContain('FROM "Notification"');
     expect(raw.match(/COUNT\(\*\)/g)).toHaveLength(5);
   });
 });

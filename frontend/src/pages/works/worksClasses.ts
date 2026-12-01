@@ -55,7 +55,7 @@ export const WS_FILTER_BADGE =
   'h-[18px] min-w-[18px] rounded-[var(--radius-pill)] bg-[var(--brand)] px-[5px] text-center text-xs leading-[18px] text-[color:var(--on-brand)]';
 
 const WS_FILTER_POPOVER_BASE =
-  'absolute top-[calc(100%_+_8px)] left-0 z-30 flex flex-col gap-3 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--card-bg)] p-[14px] shadow-[0_12px_32px_rgba(15,23,42,0.12),0_2px_6px_rgba(15,23,42,0.06)] max-[640px]:fixed max-[640px]:top-auto max-[640px]:right-auto max-[640px]:bottom-[calc(16px_+_env(safe-area-inset-bottom,0px))] max-[640px]:left-1/2 max-[640px]:max-h-[min(70vh,540px)] max-[640px]:w-[min(342px,calc(100vw_-_24px))] max-[640px]:-translate-x-1/2 max-[640px]:overflow-y-auto';
+  'absolute top-[calc(100%_+_8px)] left-0 z-30 flex flex-col gap-3 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--card-bg)] p-[14px] shadow-[var(--shadow-3)] max-[640px]:fixed max-[640px]:top-auto max-[640px]:right-auto max-[640px]:bottom-[calc(16px_+_env(safe-area-inset-bottom,0px))] max-[640px]:left-1/2 max-[640px]:max-h-[min(70vh,540px)] max-[640px]:w-[min(342px,calc(100vw_-_24px))] max-[640px]:-translate-x-1/2 max-[640px]:overflow-y-auto';
 
 export const WS_BUSINESS_POPOVER = `${WS_FILTER_POPOVER_BASE} w-[330px]`;
 export const WS_DATE_POPOVER = `${WS_FILTER_POPOVER_BASE} w-[308px]`;
@@ -93,7 +93,7 @@ export const WS_CUSTOM_DATE =
 export const WS_CUSTOM_DATE_LABEL = 'text-xs text-[color:var(--text-body)]';
 
 export const WS_DATE_FIELDS =
-  'flex items-center gap-2 text-xs text-[color:var(--text-desc)] max-[640px]:flex-wrap [&_input]:h-8 [&_input]:flex-1 [&_input]:rounded-[var(--radius-control)] [&_input]:border [&_input]:border-[var(--border)] [&_input]:bg-[var(--card-bg)] [&_input]:px-2 [&_input]:font-[inherit] [&_input]:text-xs [&_input]:text-[color:var(--text-body)] [&_input:focus]:border-[var(--brand)] [&_input:focus]:shadow-[0_0_0_3px_var(--brand-bg)] [&_input:focus]:outline-none max-[640px]:[&_input]:min-w-0';
+  'flex items-center gap-2 text-xs text-[color:var(--text-desc)] max-[640px]:flex-wrap [&_input]:h-8 [&_input]:flex-1 [&_input]:rounded-[var(--radius-control)] [&_input]:border [&_input]:border-[var(--border)] [&_input]:bg-[var(--card-bg)] [&_input]:px-2 [&_input]:font-[inherit] [&_input]:text-xs [&_input]:text-[color:var(--text-body)] [&_input:focus]:border-[var(--brand)] [&_input:focus]:shadow-[var(--ring-brand-soft)] [&_input:focus]:outline-none max-[640px]:[&_input]:min-w-0';
 
 export const WS_CUSTOM_DATE_HINT = 'text-xs text-[color:var(--text-desc)]';
 
@@ -142,7 +142,7 @@ const WK_CARD_BASE =
 
 export const WK_CARD = `${WK_CARD_BASE} border-[var(--border)] hover:border-[var(--border-hover)] hover:shadow-card`;
 
-export const WK_CARD_SELECTED = `${WK_CARD_BASE} border-[var(--brand)] shadow-[0_0_0_2px_var(--brand-bg)]`;
+export const WK_CARD_SELECTED = `${WK_CARD_BASE} border-[var(--brand)] shadow-[var(--ring-brand)]`;
 
 export const WK_MEDIA =
   'relative block w-full bg-[var(--surface)] [&_.result-media-aigc]:relative [&_.result-media-aigc]:block [&_video]:block [&_video]:h-full [&_video]:max-h-[360px] [&_video]:w-full [&_video]:bg-[var(--text-strong)] [&_video]:object-contain';
@@ -190,7 +190,7 @@ export const WK_HOVER_BOTTOM = 'pointer-events-none mt-auto flex justify-end gap
 export const WK_HOVER_BOTTOM_VIDEO = 'mt-0!';
 
 const WK_ACTION_BASE =
-  'pointer-events-auto inline-flex h-[26px] cursor-pointer items-center gap-[5px] rounded-[var(--radius-pill)] bg-[rgba(255,255,255,0.94)] px-[9px] text-xs whitespace-nowrap text-[color:var(--text-body)] no-underline shadow-[0_1px_4px_rgba(15,23,42,0.16)] hover:bg-[var(--card-bg)] hover:text-[color:var(--brand)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand)]';
+  'pointer-events-auto inline-flex h-[26px] cursor-pointer items-center gap-[5px] rounded-[var(--radius-pill)] bg-[rgba(255,255,255,0.94)] px-[9px] text-xs whitespace-nowrap text-[color:var(--text-body)] no-underline shadow-[var(--shadow-1)] hover:bg-[var(--card-bg)] hover:text-[color:var(--brand)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand)]';
 
 export const WK_ACTION = WK_ACTION_BASE;
 

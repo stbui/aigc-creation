@@ -24,7 +24,7 @@ export const CS_NATIVE_Swatch =
   'absolute inset-1 rounded-[var(--radius-tag)] pointer-events-none';
 
 export const CS_HEX =
-  'flex-1 min-w-0 flex items-center gap-[var(--space-8)] h-9 px-[var(--space-10)] border border-[var(--border)] rounded-[var(--radius-control)] bg-[var(--card-bg)] [&:has(input[aria-invalid=true])]:border-[var(--tool-border-danger)] [&:has(input[aria-invalid=true])]:shadow-[0_0_0_2px_rgb(229_72_77_/_12%)]';
+  'flex-1 min-w-0 flex items-center gap-[var(--space-8)] h-9 px-[var(--space-10)] border border-[var(--border)] rounded-[var(--radius-control)] bg-[var(--card-bg)] [&:has(input[aria-invalid=true])]:border-[var(--tool-border-danger)] [&:has(input[aria-invalid=true])]:shadow-[var(--ring-danger)]';
 
 export const CS_HEX_LABEL = 'flex-none text-xs text-[color:var(--text-muted)]';
 

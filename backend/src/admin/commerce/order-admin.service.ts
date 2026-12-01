@@ -5,14 +5,7 @@ import { OrderService } from "../../orders/order.service";
 import { AppError } from "../../common/app.exception";
 import { runBatch } from "../../common/batch";
 import { buildPage, paginate } from "../dto/page-query.dto";
-import { centsToYuan, toCsv, type CsvColumn } from "../../common/csv";
-import {
-  EXPORT_LIMIT,
-  ORDER_STATUSES,
-  ORDER_STATUS_LABELS,
-  REFUND_STATES,
-  type OrderListQuery,
-} from "./commerce-admin.types";
+import { ORDER_STATUSES, REFUND_STATES, type OrderListQuery } from "./commerce-admin.types";
 import {
   dateRange,
   effectivePaidCents,
@@ -329,71 +322,6 @@ export class AdminCommerceOrderService {
     }
 
     return { id: order.id, orderNo: order.orderNo };
-  }
-
-  /**
-   * 订单导出 (CSV)。金额列同时给分与元, 财务按元核对, 技术按分回查。
-   *
-   * 超过 `EXPORT_LIMIT` 直接拒绝, **不静默截断**: 这是财务对账的交付物,
-   * 少几行的 CSV 看起来和正常文件一模一样，对账差额永远查不出来。口径与
-   * 支付域导出 (`payment-admin.service.ts` 超限报错) 保持一致。
-   */
-  async exportOrders(q: OrderListQuery): Promise<string> {
-    const where = this.orderWhere(q);
-    const total = await this.prisma.order.count({ where });
-    if (total > EXPORT_LIMIT) {
-      throw new AppError(
-        40001,
-        `筛选结果共 ${total} 单，超过单次导出上限 ${EXPORT_LIMIT} 单，请缩小时间范围后分批导出`,
-        400,
-      );
-    }
-
-    const rows = await this.prisma.order.findMany({
-      where,
-      orderBy: { createdAt: "desc" },
-      take: EXPORT_LIMIT,
-      include: {
-        user: { select: { email: true } },
-        items: { select: { nameSnapshot: true, skuSnapshot: true } },
-        membershipPlan: { select: { code: true } },
-        payments: { select: { status: true, channel: true } },
-      },
-    });
-
-    const columns: CsvColumn<(typeof rows)[number]>[] = [
-      { label: "订单号", value: (order) => order.orderNo },
-      { label: "用户邮箱", value: (order) => order.user?.email ?? "" },
-      {
-        label: "状态",
-        value: (order) => ORDER_STATUS_LABELS[order.status] ?? order.status,
-      },
-      { label: "支付渠道", value: (order) => order.channel ?? "" },
-      { label: "订单金额(分)", value: (order) => order.totalCents },
-      { label: "订单金额(元)", value: (order) => centsToYuan(order.totalCents) },
-      { label: "优惠(分)", value: (order) => order.discountCents ?? 0 },
-      { label: "实付(分)", value: (order) => effectivePaidCents(order) },
-      {
-        label: "实付(元)",
-        value: (order) => centsToYuan(effectivePaidCents(order)),
-      },
-      { label: "已退(分)", value: (order) => order.refundedCents },
-      { label: "赠送积分", value: (order) => order.grantedCredits },
-      {
-        label: "商品",
-        value: (order) =>
-          order.items
-            .map((item) => `${item.nameSnapshot}(${item.skuSnapshot})`)
-            .join(" / "),
-      },
-      {
-        label: "会员套餐",
-        value: (order) => order.membershipPlan?.code ?? "",
-      },
-      { label: "下单时间", value: (order) => order.createdAt },
-      { label: "支付时间", value: (order) => order.paidAt },
-    ];
-    return toCsv(columns, rows);
   }
 
   /**

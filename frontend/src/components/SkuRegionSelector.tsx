@@ -144,7 +144,7 @@ export function SkuRegionSelector({ url, alt = 'SKU 模板图', regions, max = 3
         {regions.map((region, index) => (
           <div
             key={`${index}-${region.x}-${region.y}-${region.width}-${region.height}`}
-            className="pointer-events-none absolute box-border rounded-[4px] border-2 border-brand bg-brand/15 leading-normal"
+            className="pointer-events-none absolute box-border rounded-sm border-2 border-brand bg-brand/15 leading-normal"
             style={{
               left: `${region.x * 100}%`,
               top: `${region.y * 100}%`,
@@ -173,7 +173,7 @@ export function SkuRegionSelector({ url, alt = 'SKU 模板图', regions, max = 3
         ))}
         {draftBox && (
           <div
-            className="pointer-events-none absolute box-border rounded-[4px] border-2 border-dashed border-brand bg-brand/10 leading-normal"
+            className="pointer-events-none absolute box-border rounded-sm border-2 border-dashed border-brand bg-brand/10 leading-normal"
             style={{
               left: `${draftBox.x * 100}%`,
               top: `${draftBox.y * 100}%`,

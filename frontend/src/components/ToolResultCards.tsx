@@ -85,7 +85,7 @@ export function ProductCardResult({
             </span>
           </button>
           <a
-            className="absolute top-4 right-4 z-3 inline-flex h-8 items-center justify-center gap-1 rounded-[var(--radius-control)] border-0 bg-brand px-3 text-xs leading-none whitespace-nowrap text-card shadow-[0_4px_10px_rgba(85,70,216,0.2)] hover:bg-[var(--surface-brand-1)]"
+            className="absolute top-4 right-4 z-3 inline-flex h-8 items-center justify-center gap-1 rounded-[var(--radius-control)] border-0 bg-brand px-3 text-xs leading-none whitespace-nowrap text-card shadow-[var(--shadow-brand-2)] hover:bg-[var(--surface-brand-1)]"
             href={result.url}
             download
             target="_blank"

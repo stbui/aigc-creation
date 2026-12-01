@@ -298,7 +298,7 @@ export function ToolSwitch({
         }`}
         onClick={() => onChange(!checked)}
       >
-        <i className="block size-[18px] rounded-full bg-card shadow-[0_1px_3px_rgba(17,24,39,0.24)] transition-transform" />
+        <i className="block size-[18px] rounded-full bg-card shadow-[var(--shadow-1)] transition-transform" />
       </button>
     </div>
   );

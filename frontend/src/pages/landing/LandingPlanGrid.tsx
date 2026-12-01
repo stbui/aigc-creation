@@ -40,7 +40,7 @@ export function LandingPlanGrid({ plans, state }: LandingPlanGridProps) {
               'relative gap-0 rounded-xl border py-0 transition-[border-color,box-shadow,transform] duration-200',
               'hover:-translate-y-0.5 hover:border-brand hover:shadow-card',
               recommended
-                ? 'border-brand shadow-[0_14px_34px_color-mix(in_srgb,var(--brand)_14%,transparent)]'
+                ? 'border-brand shadow-[var(--shadow-brand-3)]'
                 : 'border-border',
             ].join(' ')}
           >

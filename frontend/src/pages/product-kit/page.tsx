@@ -1,22 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-
-import {
-  MAX_DESC_LEN,
-  MAX_IMAGES,
-  PRODUCT_KIT_CAPABILITY,
-  VARIANT_FIELDS,
-} from './constants';
+import { useApp } from '../../ui';
+import { generateApi, resolveModel } from './api';
 import {
   AssetLibraryModal,
   ExpandTextModal,
   MobileUploadModal,
+  type PublicModelGroup,
+  SplitPanel,
   ToolBatchOutputPane,
   ToolWorkflowSteps,
-  type PublicModelGroup,
 } from './components';
+import { MAX_DESC_LEN, MAX_IMAGES, PRODUCT_KIT_CAPABILITY, VARIANT_FIELDS } from './constants';
 import { ExamplePanel } from './ExamplePanel';
-import { LeftInputPane } from './LeftInputPane';
 import {
+  type GalleryItem,
   hasActiveGalleryItems,
   useAuth,
   useGenerationSettings,
@@ -25,9 +22,9 @@ import {
   useModelQuoteCreditLabel,
   useResultGallery,
   useRightTab,
-  type GalleryItem,
 } from './hooks';
-import { generateApi, resolveModel } from './api';
+import { LeftInputPane } from './LeftInputPane';
+import { useProductKitSubmit } from './useProductKitSubmit';
 import {
   buildVariantPlan,
   countGenerations,
@@ -36,11 +33,9 @@ import {
   labelOf,
   modelImageInputLimit,
   platformSpec,
-  variantCaption,
   type ResultRow,
+  variantCaption,
 } from './utils';
-import { useProductKitSubmit } from './useProductKitSubmit';
-import { useApp } from '../../ui';
 
 /**
  * 商品主图工作台
@@ -74,7 +69,16 @@ export function ProductKitPage() {
   const modelImageMax = selectedModel ? modelImageInputLimit(selectedModel) : null;
   const maxImages = Math.min(MAX_IMAGES, modelImageMax ?? MAX_IMAGES);
   // 上传 (三重校验 / 素材库回填 / 粘贴) 统一由 useImageUpload 处理
-  const { images, uploading, uploadFiles, removeImage, replaceImage, replaceImages, library, mobile } = useImageUpload({
+  const {
+    images,
+    uploading,
+    uploadFiles,
+    removeImage,
+    replaceImage,
+    replaceImages,
+    library,
+    mobile,
+  } = useImageUpload({
     max: maxImages,
   });
   const imageLimitError = selectedModel ? imageInputCountError(selectedModel, images.length) : null;
@@ -147,7 +151,11 @@ export function ProductKitPage() {
     [token],
   );
   // 首访落在「功能示例」, 有历史产出时自动切到「创作结果」; 用户点过页签后不再自动切换
-  const { rightTab, pick: pickRightTab, showResults } = useRightTab(gallery.items.length, gallery.loading);
+  const {
+    rightTab,
+    pick: pickRightTab,
+    showResults,
+  } = useRightTab(gallery.items.length, gallery.loading);
 
   /** 本次张数：与提交时拆出的任务清单同源（都走 `buildVariantPlan`） */
   const totalCount = useMemo(() => buildVariantPlan(counts).length, [counts]);
@@ -250,21 +258,10 @@ export function ProductKitPage() {
   );
 
   return (
-    <div
-      data-tool-workspace
-      className={[
-        // 抵消 app-content 的 24/24/32 内边距，还原线上实拍 16 24 16 16
-        '-mx-[24px] -mt-[24px] -mb-[32px] py-[var(--space-16)] pr-[var(--space-24)] pl-[var(--space-16)]',
-        // 视口减顶栏的定高骨架；≤900px 转单列文档流（原 .pk-workspace 的 @media 分支）
-        'box-border grid h-[calc(100vh_-_var(--workspace-topbar-height))] min-h-[620px]',
-        'grid-cols-[432px_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] items-start gap-[var(--space-16)]',
-        'max-[900px]:mx-0 max-[900px]:mt-0 max-[900px]:mb-0 max-[900px]:h-auto max-[900px]:min-h-0',
-        'max-[900px]:grid-cols-1 max-[900px]:grid-rows-[auto]',
-      ].join(' ')}
-    >
-      <h1 className="sr-only">商品主图</h1>
-      {/* ── 左: 输入栏 ── */}
-      <div className="h-full min-h-0 min-w-0">
+    // 视口减顶栏的定高骨架, 内边距抵消 app-content 的 24/24/32, 还原线上实拍 16 24 16 16
+    <SplitPanel
+      title="商品主图"
+      pane={
         <LeftInputPane
           images={images}
           maxImages={maxImages}
@@ -302,51 +299,57 @@ export function ProductKitPage() {
           creditLabel={creditLabel}
           onSubmit={() => void submit()}
         />
-      </div>
+      }
+      // 弹窗挂在骨架根: Radix Portal 到 body, 不占栅格轨道
+      overlays={
+        <>
+          {/* 素材库选择弹窗 (真实数据) */}
+          <AssetLibraryModal
+            open={libraryOpen}
+            loading={libraryLoading}
+            items={libraryItems}
+            error={libraryError}
+            onCancel={closeLibrary}
+            onPick={pick}
+            maxSelectable={maxImages}
+          />
 
+          {/* 手机上传弹窗 (二维码方案) */}
+          <MobileUploadModal
+            open={mobile.open}
+            onReceived={mobile.addAssets}
+            onCancel={mobile.closeMobile}
+          />
+
+          {/* 商品描述放大编辑 */}
+          <ExpandTextModal
+            open={expandOpen}
+            title="编辑商品描述"
+            value={description}
+            maxLength={MAX_DESC_LEN}
+            placeholder="* 请输入商品描述"
+            onChange={setDescription}
+            onClose={() => setExpandOpen(false)}
+          />
+        </>
+      }
+    >
       {/* ── 右: 功能示例 / 创作结果 ── */}
-      <div className="h-full min-h-0 min-w-0">
-        <ToolBatchOutputPane
-          rightTab={rightTab}
-          onPickTab={pickRightTab}
-          generationCount={generationCount}
-          demo={<ExamplePanel />}
-          items={gallery.items}
-          loading={gallery.loading}
-          error={gallery.error}
-          emptyDesc={resultEmptyDesc}
-          emptyChildren={resultEmptyChildren}
-          onDeleteRow={deleteRow}
-          onRegenerateRow={regenerateFromRow}
-          labelOf={labelOf}
-          downloadNamePrefix="main-image"
-        />
-      </div>
-
-      {/* 素材库选择弹窗 (真实数据) */}
-      <AssetLibraryModal
-        open={libraryOpen}
-        loading={libraryLoading}
-        items={libraryItems}
-        error={libraryError}
-        onCancel={closeLibrary}
-        onPick={pick}
-        maxSelectable={maxImages}
+      <ToolBatchOutputPane
+        rightTab={rightTab}
+        onPickTab={pickRightTab}
+        generationCount={generationCount}
+        demo={<ExamplePanel />}
+        items={gallery.items}
+        loading={gallery.loading}
+        error={gallery.error}
+        emptyDesc={resultEmptyDesc}
+        emptyChildren={resultEmptyChildren}
+        onDeleteRow={deleteRow}
+        onRegenerateRow={regenerateFromRow}
+        labelOf={labelOf}
+        downloadNamePrefix="main-image"
       />
-
-      {/* 手机上传弹窗 (二维码方案) */}
-      <MobileUploadModal open={mobile.open} onReceived={mobile.addAssets} onCancel={mobile.closeMobile} />
-
-      {/* 商品描述放大编辑 */}
-      <ExpandTextModal
-        open={expandOpen}
-        title="编辑商品描述"
-        value={description}
-        maxLength={MAX_DESC_LEN}
-        placeholder="* 请输入商品描述"
-        onChange={setDescription}
-        onClose={() => setExpandOpen(false)}
-      />
-    </div>
+    </SplitPanel>
   );
 }

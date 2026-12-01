@@ -75,7 +75,7 @@ export function ToolImageDropzone({
   const effectiveAccept = accept ?? configuredAccept;
 
   return (
-    <div className={`pk-section${sectionClassName ? ` ${sectionClassName}` : ''}`}>
+    <div>
       <ImageUploadHeader
         title={title}
         required={required}

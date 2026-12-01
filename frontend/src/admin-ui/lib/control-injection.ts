@@ -79,7 +79,7 @@ function injectIntoFirst(
 ): [ReactNode, boolean] {
   if (Array.isArray(node)) {
     let injected = false;
-    const mapped = node.map((child) => {
+    const mapped = Children.toArray(node).map((child) => {
       if (injected) return child;
       const [next, did] = injectIntoFirst(child, props, fallbackId);
       if (did) injected = true;
@@ -100,7 +100,7 @@ function injectIntoFirst(
 
   if (element.props.children === undefined) return [node, false];
   let injected = false;
-  const mapped = Children.map(element.props.children, (child) => {
+  const mapped = Children.toArray(element.props.children).map((child) => {
     if (injected) return child;
     const [next, did] = injectIntoFirst(child, props, fallbackId);
     if (did) injected = true;

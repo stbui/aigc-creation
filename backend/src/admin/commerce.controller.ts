@@ -428,28 +428,6 @@ export class AdminCommerceController {
     return this.orderAdmin.listOrders(query);
   }
 
-  /**
-   * 订单导出 (CSV)。
-   *
-   * 用 @Res() 直接写响应: 全局 ResponseInterceptor 会把返回值包成
-   * `{code,data}` JSON, 那样浏览器拿到的是一个 JSON 字符串而不是可下载的文件。
-   */
-  @Get("orders/export")
-  @RequireAllPermissions(PERMISSIONS.orderRead, PERMISSIONS.dataExport)
-  async exportOrders(@Res() res: Response, @Query() query: AdminOrderListQueryDto) {
-    const csv = await this.orderAdmin.exportOrders({
-      status: query.status,
-      orderNo: query.orderNo,
-      email: query.email,
-      channel: query.channel,
-      refundState: query.refundState,
-      productId: query.productId,
-      from: query.from,
-      to: query.to,
-    });
-    sendCsv(res, "orders", csv);
-  }
-
   /** 订单详情 (B-41): 明细 / 支付 / 退款 / 券 / 会员套餐一次取全 */
   @Get("orders/:id")
   @RequirePermission(PERMISSIONS.orderRead)

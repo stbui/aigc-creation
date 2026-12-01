@@ -16,10 +16,13 @@ import {
   RefundInput,
   RefundResult,
   isAllowedPublicBase,
+  fetchBoundedDownload,
   normalizePem,
   yuanToCents,
 } from './types';
 import { parseCsv } from '../../common/csv';
+
+const MAX_BILL_DOWNLOAD_BYTES = 64 * 1024 * 1024;
 
 /**
  * 微信支付 API v3（Native 扫码）适配器。
@@ -344,9 +347,8 @@ export class WechatAdapter implements PaymentAdapter {
     }
     if (!url) throw new Error('微信账单未返回 download_url');
 
-    const res = await fetch(url, { signal: AbortSignal.timeout(30000) });
-    if (!res.ok) throw new Error(`微信账单下载失败: HTTP ${res.status}`);
-    const text2 = await res.text();
+    const data = await fetchBoundedDownload(url, MAX_BILL_DOWNLOAD_BYTES);
+    const text2 = data.toString('utf8');
     return parseWechatBillCsv(text2);
   }
 

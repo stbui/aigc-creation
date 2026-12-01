@@ -10,7 +10,7 @@ interface WatermarkRemoveToolbarProps {
 
 /** 工具栏浮在画布顶部、居中固定 210px（线上实拍只暴露三个入口）。 */
 const TOOLBAR =
-  'absolute top-0 left-1/2 box-border w-[210px] max-w-[calc(100%_-_32px)]! h-10 min-h-10 py-0! px-4! flex-nowrap! gap-1.5! justify-center overflow-hidden -translate-x-1/2 shadow-[0_4px_8px_rgba(107,114,128,0.2)] max-[900px]:max-w-full!';
+  'absolute top-0 left-1/2 box-border w-[210px] max-w-[calc(100%_-_32px)]! h-10 min-h-10 py-0! px-4! flex-nowrap! gap-1.5! justify-center overflow-hidden -translate-x-1/2 shadow-[var(--shadow-2)] max-[900px]:max-w-full!';
 
 const TOOL_BTN = `${RD_TOOL_BTN} box-border h-[30px] self-center gap-1! rounded-md p-1! text-xs text-[color:var(--text-5)]! [&>svg]:size-4 [&>svg]:shrink-0`;
 

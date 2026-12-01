@@ -38,7 +38,7 @@ export function WatermarkRemoveCanvasFooter({
   return (
     <>
       <div
-        className={`absolute bottom-[45px] left-1/2 z-5 flex h-10 items-center gap-2! py-0! px-4! -translate-x-1/2 rounded-[var(--radius-control)] bg-[var(--card-bg)] shadow-[0_4px_16px_rgba(107,114,128,0.16)]`}
+        className={`absolute bottom-[45px] left-1/2 z-5 flex h-10 items-center gap-2! py-0! px-4! -translate-x-1/2 rounded-[var(--radius-control)] bg-[var(--card-bg)] shadow-[var(--shadow-2)]`}
         data-testid="redraw-canvas-footer"
       >
         <button

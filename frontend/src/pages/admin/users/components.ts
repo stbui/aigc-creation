@@ -67,7 +67,6 @@ export {
   StatusTag,
   type AdminColumn,
   type AppliedFilter,
+  Alert,
+  AlertDescription,
 } from '~/admin-ui/components/admin';
-
-/* shadcn 原子件 */
-export { Alert, AlertDescription } from '~/admin-ui/components/ui/alert';

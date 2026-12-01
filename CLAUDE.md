@@ -223,6 +223,8 @@ npx biome format --write <files>
 - 前端模块分层：`docs/design/standards/frontend-module-conventions.md`。
 - 前端组件角色、Props 与状态契约：`docs/design/standards/frontend-component-language.md`。
 - 文案、状态反馈、可访问性与代码风格：`docs/design/standards/copywriting.md`、`docs/design/standards/feedback-states.md`、`docs/design/standards/accessibility.md`、`docs/design/standards/code-style.md`。
+- 删除 / 批量删除按钮与确认弹窗的统一交互：`docs/design/standards/button-and-dialog.md`。
+- 表单、列表筛选分页、上传、复制 / 加载反馈、浮层选型与脏表单守卫：`docs/design/standards/component-interactions.md`。
 - 设计令牌、字号与响应式：`docs/design/standards/design-tokens.md`、`docs/design/standards/typography.md`、`docs/design/standards/responsive-layout.md`。
 - 安全、可观测性与发布：`docs/security.md`、`docs/observability.md`、`docs/release.md`。
 - 其他文档的类别与放置规则：`docs/README.md`。

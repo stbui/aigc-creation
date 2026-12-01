@@ -31,7 +31,7 @@ export function LibraryGroupPanel({
   onOpenProjectManager,
 }: LibraryGroupPanelProps) {
   return (
-    <Card className="mb-[18px] gap-0 rounded-xl border border-border bg-card px-5 py-[18px] shadow-[0_8px_24px_rgba(40,37,84,0.03)]">
+    <Card className="mb-[18px] gap-0 rounded-xl border border-border bg-card px-5 py-[18px] shadow-[var(--shadow-3)]">
       <div className="flex flex-wrap items-center gap-2.5">
         <CardTitle className="flex-none text-sm leading-5 font-semibold whitespace-nowrap text-foreground">
           素材分组

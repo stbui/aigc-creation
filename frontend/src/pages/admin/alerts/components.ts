@@ -6,12 +6,9 @@
  */
 export { ALERT_SEVERITY_META, alertTime } from '~/components/admin/AlertCenter';
 
-import { Badge } from '~/admin-ui/components/ui/badge';
-import { Button } from '~/admin-ui/components/ui/button';
-
-export { Badge, Button };
-
 export {
+  Badge,
+  Button,
   EmptyState,
   ListError,
   PageHeader,

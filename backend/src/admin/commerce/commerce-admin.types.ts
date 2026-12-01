@@ -131,11 +131,3 @@ export const EXPORT_LIMIT = 10_000;
  */
 export const IMPORT_LIMIT = 500;
 
-/** 导出用的中文状态标签。与前端 StatusTag 的文案保持一致 */
-export const ORDER_STATUS_LABELS: Record<string, string> = {
-  pending: "待支付",
-  paid: "已支付",
-  cancelled: "已取消",
-  refunded: "已退款",
-  partial_refunded: "部分退款",
-};

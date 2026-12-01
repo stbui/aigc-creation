@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { type AppliedFilter } from './components';
-import { useAdminExport } from './hooks';
 import { adminOrdersApi } from './api';
 import { CHANNEL_LABELS, REFUND_STATE_OPTIONS, STATUS_OPTIONS } from './constants';
-import { useAdminList, useAdminUrlFilterSync, useToast } from './hooks';
+import { useAdminList, useAdminUrlFilterSync } from './hooks';
 import type { OrderFilterKey, OrderFilterValues } from './FiltersView';
 import type { AdminOrderListResult } from './types';
 
@@ -51,7 +50,6 @@ interface UseListOptions {
  * 已生效条件，深链刷新、告警中心跳转和浏览器前进后退都能恢复相同口径。
  */
 export function useList({ onQueryChange }: UseListOptions = {}) {
-  const toast = useToast();
   const [searchParams] = useSearchParams();
 
   const initialStatus = readOption(searchParams, 'status', STATUS_VALUES);
@@ -415,25 +413,6 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
   ];
   const appliedChips = appliedChipCandidates.filter((item): item is AppliedFilter => item !== null);
 
-  const { exporting, runExport } = useAdminExport(toast);
-
-  /** 导出走当前筛选条件 —— 导出的口径必须与屏幕上看到的一致, 否则运营会对不上账 */
-  const exportCsv = () =>
-    runExport(
-      () =>
-        adminOrdersApi.exportCsv({
-          status: appliedStatus,
-          refundState: appliedRefundState,
-          orderNo: appliedOrderNo || undefined,
-          email: appliedEmail || undefined,
-          channel: appliedChannel,
-          productId: appliedProductId || undefined,
-          from: appliedFrom || undefined,
-          to: appliedTo || undefined,
-        }),
-      '导出已开始下载',
-    );
-
   const values: OrderFilterValues = {
     status,
     refundState,
@@ -446,7 +425,7 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
 
   /*
    * 保存视图只看已生效查询；草稿单独传给组件，用来提示“改了但还没查询”。
-   * 两边分开后，活动视图、空态、chips 与导出不会再各读一套状态。
+   * 两边分开后，活动视图、空态与 chips 不会各读一套状态。
    */
   const appliedFilters = {
     status: appliedStatus,
@@ -486,7 +465,5 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
     error,
     setPage,
     reload,
-    exporting,
-    exportCsv,
   };
 }

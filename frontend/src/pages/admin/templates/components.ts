@@ -8,11 +8,10 @@
  * 工具函数走 `./utils`，hook 走 `./hooks`，类型走 `./types`。
  */
 
-export { Badge } from '~/admin-ui/components/ui/badge';
-
 export {
   ActionButton,
   AdminPage,
+  Badge,
   ConfirmDialog,
   EmptyState,
   FormDrawer,

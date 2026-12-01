@@ -18,7 +18,7 @@ interface PackagesProductSectionProps {
 /** 积分包：弹性行，每张卡 208px 起伸展，窄屏两列并排 */
 const PACK_CARD =
   'relative flex min-w-0 max-w-[280px] flex-[1_1_208px] flex-col gap-3 rounded-xl border border-border bg-card px-5 pt-[22px] pb-5 transition-[box-shadow,transform] ' +
-  '[@media(hover:hover)]:hover:-translate-y-0.5 [@media(hover:hover)]:hover:shadow-[0_10px_26px_rgba(34,41,67,0.08)] ' +
+  '[@media(hover:hover)]:hover:-translate-y-0.5 [@media(hover:hover)]:hover:shadow-[var(--shadow-3)] ' +
   'max-[640px]:max-w-none max-[640px]:flex-[0_0_calc(50%_-_6px)] max-[640px]:gap-2.5 max-[640px]:px-3 max-[640px]:pt-4 max-[640px]:pb-3.5';
 
 /** 商品数为奇数时，末张占满整行 —— 半张卡悬在中间比落单更难解释 */
@@ -57,7 +57,7 @@ export function PackagesProductSection({
                 aria-pressed={active}
                 className={`inline-flex cursor-pointer items-center gap-[5px] rounded-full px-3 py-[5px] text-xs leading-[18px] font-semibold transition-colors ${
                   active
-                    ? 'bg-card text-brand shadow-[0_1px_3px_rgba(34,41,67,0.1)]'
+                    ? 'bg-card text-brand shadow-[var(--shadow-1)]'
                     : 'text-[color:var(--text-muted)] hover:text-foreground'
                 }`}
                 onClick={() => onFilterChange(entry.key)}

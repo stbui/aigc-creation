@@ -50,7 +50,7 @@ export function MattingResultOverlay({
         <span className={`${COMPARE_LABEL} left-3.5`}>原图</span>
         <span className={`${COMPARE_LABEL} right-3.5`}>结果图</span>
         <div
-          className="pointer-events-none absolute top-0 bottom-0 z-3 w-0.5 -translate-x-px bg-[var(--card-bg)] shadow-[0_0_0_1px_rgba(38,42,52,0.14),0_0_10px_rgba(0,0,0,0.22)] after:absolute after:top-1/2 after:left-1/2 after:grid after:size-7 after:-translate-x-1/2 after:-translate-y-1/2 after:place-items-center after:rounded-full after:bg-[var(--card-bg)] after:text-[17px] after:font-semibold after:text-[color:var(--brand)] after:shadow-[0_2px_8px_rgba(0,0,0,0.18)] after:content-['‹›']"
+          className="pointer-events-none absolute top-0 bottom-0 z-3 w-0.5 -translate-x-px bg-[var(--card-bg)] shadow-[0_0_0_1px_rgba(38,42,52,0.14),0_0_10px_rgba(0,0,0,0.22)] after:absolute after:top-1/2 after:left-1/2 after:grid after:size-7 after:-translate-x-1/2 after:-translate-y-1/2 after:place-items-center after:rounded-full after:bg-[var(--card-bg)] after:text-[17px] after:font-semibold after:text-[color:var(--brand)] after:shadow-[var(--shadow-1)] after:content-['‹›']"
           style={{ left: `${compareSplit}%` }}
           aria-hidden="true"
         />

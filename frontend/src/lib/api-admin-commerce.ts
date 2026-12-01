@@ -35,11 +35,6 @@ export const marketingApi = {
 
   removeCoupon: (id: string) => request<{ id: string; code: string; name: string }>(`/admin/coupons/${id}`, { method: "DELETE" }),
 
-  /** 导出当前筛选结果 (CSV, 上限 5000 行) */
-  exportCoupons: (
-    params: { keyword?: string; type?: string; status?: string } = {},
-  ) => downloadCsv(`/admin/coupons/export${toQuery(params)}`),
-
   // ── 限时活动 (B-65) ─────────────────────────────────────────────
   campaigns: (params: Record<string, string | number | undefined> = {}) => {
     const qs = new URLSearchParams();
@@ -73,11 +68,6 @@ export const marketingApi = {
     }),
 
   removeCampaign: (id: string) => request<{ id: string; name: string }>(`/admin/campaigns/${id}`, { method: "DELETE" }),
-
-  /** 导出当前筛选结果 (CSV, 上限 5000 行) */
-  exportCampaigns: (
-    params: { keyword?: string; type?: string; status?: string; effective?: string } = {},
-  ) => downloadCsv(`/admin/campaigns/export${toQuery(params)}`),
 
   // ── 邀请规则 (B-66) ─────────────────────────────────────────────
   inviteRule: () => request<InviteRule>("/admin/invites/rules"),
@@ -272,19 +262,6 @@ export const adminOrdersApi = {
   ) => request<AdminOrderListResult>(`/admin/orders${toQuery(params)}`),
 
   detail: (id: string) => request<AdminOrderDetail>(`/admin/orders/${id}`),
-
-  exportCsv: (
-    params: {
-      status?: string;
-      orderNo?: string;
-      email?: string;
-      channel?: string;
-      refundState?: string;
-      productId?: string;
-      from?: string;
-      to?: string;
-    } = {},
-  ) => downloadCsv(`/admin/orders/export${toQuery(params)}`),
 
   /**
    * 手工核销: 线下转账/渠道掉单时由财务确认。

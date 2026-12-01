@@ -108,7 +108,7 @@ export function ModelCommerceOverview({
         key: `placeholder-${index}`,
         label: '经营数据',
         value: '—',
-        hint: loading ? '读取中…' : '暂无数据',
+        hint: loading ? '读取中…' : '未读取到经营数据，台账不受影响',
       }));
 
   return (

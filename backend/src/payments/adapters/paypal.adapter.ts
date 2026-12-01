@@ -252,6 +252,13 @@ export class PaypalAdapter implements PaymentAdapter {
     const providerStatus = eventType || 'UNKNOWN';
     const paidAt = parseDate(asString(resource.create_time) || asString(resource.update_time));
 
+    if (parsed.kind === 'ignored') {
+      return { ok: false, ackSuccess: false, reason: `PayPal 事件未处理: ${providerStatus}`, rawPayload: raw };
+    }
+    if (!parsed.currency) {
+      return { ok: false, ackSuccess: false, reason: 'PayPal 回调币种不受支持', rawPayload: raw };
+    }
+
     /*
      * PAYMENT.CAPTURE.* 的 resource 是 capture，通常只在
      * supplementary_data.related_ids.order_id 里带 PayPal Order ID，不带
@@ -400,7 +407,9 @@ export class PaypalAdapter implements PaymentAdapter {
       const id = asString(capture?.id);
       if (id) {
         const currency = asString(asObject(capture?.amount)?.currency_code).toUpperCase();
-        return { id, currency: currency === 'USD' ? 'USD' : 'CNY' };
+        const supportedCurrency = paymentCurrency(currency);
+        if (!supportedCurrency) throw new Error('PayPal capture 币种不受支持');
+        return { id, currency: supportedCurrency };
       }
     }
     throw new Error(`订单 ${input.orderNo} 缺少 PayPal capture id，且无法从渠道订单反查`);
@@ -540,11 +549,13 @@ function findCapture(
 
   const amount = asObject(selected.amount);
   const currencyCode = asString(amount?.currency_code).toUpperCase();
+  const currency = paymentCurrency(currencyCode);
+  if (!currency) return null;
   return {
     id: asString(selected.id),
     status: asString(selected.status),
     amountCents: yuanToCents(asString(amount?.value)),
-    currency: currencyCode === 'USD' ? 'USD' : 'CNY',
+    currency,
     paidAt: parseDate(asString(selected.create_time) || asString(selected.update_time)),
   };
 }
@@ -558,7 +569,7 @@ function parsePayPalResource(
   tradeNo: string;
   providerRef: string;
   amountCents: number;
-  currency: PaymentCurrency;
+  currency?: PaymentCurrency;
 } {
   const units = asArray(resource.purchase_units).map(asObject).filter(Boolean) as Record<string, unknown>[];
   const captureEvent = eventType.startsWith('PAYMENT.CAPTURE.');
@@ -600,8 +611,13 @@ function parsePayPalResource(
         ? asString(relatedIds?.order_id) || asString(resource.order_id)
         : asString(resource.id),
     amountCents: yuanToCents(asString(amount?.value)),
-    currency: currencyCode === 'USD' ? 'USD' : 'CNY',
+    currency: paymentCurrency(currencyCode),
   };
+}
+
+function paymentCurrency(value: string): PaymentCurrency | undefined {
+  if (value === 'CNY' || value === 'USD') return value;
+  return undefined;
 }
 
 function orderNoFromOrder(order: Record<string, unknown>): string {

@@ -6,12 +6,7 @@ import {
   ActionButton,
   StaleError,
 } from './components';
-import {
-  useAdmin,
-  useAdminExport,
-  useToast,
-} from './hooks';
-import { marketingApi } from './api';
+import { useAdmin } from './hooks';
 import { buildCouponPayload } from './utils';
 import { CreateView } from './CreateView';
 import { DeleteConfirm } from './DeleteConfirm';
@@ -41,10 +36,8 @@ import { useWriteLock } from './useWriteLock';
  * 列表 / 筛选 / 新建 / 编辑各自成视图。本文件只做编排、校验分发与 `?create=1` 深链。
  */
 export function AdminCouponsPage() {
-  const toast = useToast();
   const { can } = useAdmin();
   const writable = can('marketing.write');
-  const canExport = can('data.export');
 
   const list = useList();
   const { busy, run } = useWriteLock(list.reload);
@@ -60,8 +53,6 @@ export function AdminCouponsPage() {
     onToggle: (row) => void status.toggle(row),
     onDelete: del.requestDelete,
   });
-  const { exporting, runExport } = useAdminExport(toast);
-
   /**
    * 命令面板「新建优惠券」带 ?create=1 进入：只打开表单，不自动保存。
    * 消费后置位 ref，避免地址栏参数仍在时每次渲染都重开表单。
@@ -86,18 +77,6 @@ export function AdminCouponsPage() {
       : await create.create(payload);
     if (ok) form.close();
   };
-
-  /** 导出走已生效的筛选条件 —— 必须与屏幕上的列表同口径 */
-  const exportCsv = () =>
-    runExport(
-      () =>
-        marketingApi.exportCoupons({
-          keyword: list.appliedFilters.keyword,
-          type: list.appliedFilters.type,
-          status: list.appliedFilters.status,
-        }),
-      '导出已开始下载',
-    );
 
   return (
     <AdminPage
@@ -140,11 +119,8 @@ export function AdminCouponsPage() {
         page={list.page}
         pageSize={list.pageSize}
         writable={writable}
-        canExport={canExport}
-        exporting={exporting}
         busy={busy}
         hasFilter={list.hasFilter}
-        onExport={exportCsv}
         onEdit={form.openEdit}
         onToggle={(row) => void status.toggle(row)}
         onDelete={del.requestDelete}

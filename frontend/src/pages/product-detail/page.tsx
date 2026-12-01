@@ -22,6 +22,7 @@ import {
   AssetLibraryModal,
   ExpandTextModal,
   MobileUploadModal,
+  SplitPanel,
   ToolBatchOutputPane,
   ToolWorkflowSteps,
 } from './components';
@@ -87,17 +88,10 @@ export function ProductDetailPage() {
   const modelImageMax = selectedModel ? modelImageInputLimit(selectedModel) : null;
   const maxImages = Math.min(MAX_IMAGES, modelImageMax ?? MAX_IMAGES);
   // 上传 (三重校验 / 素材库回填 / 粘贴) 统一由 useImageUpload 处理
-  const {
-    images,
-    uploading,
-    uploadFiles,
-    removeImage,
-    replaceImages,
-    library,
-    mobile,
-  } = useImageUpload({
-    max: maxImages,
-  });
+  const { images, uploading, uploadFiles, removeImage, replaceImages, library, mobile } =
+    useImageUpload({
+      max: maxImages,
+    });
   const imageLimitError = selectedModel ? imageInputCountError(selectedModel, images.length) : null;
   const resolutionValues = selectedModel?.capabilitySpec?.options?.imageResolution?.values ?? null;
   const {
@@ -360,20 +354,9 @@ export function ProductDetailPage() {
   const guestLabel = capabilityBlocked ? undefined : '登录后生成商品详情图';
 
   return (
-    <div
-      data-tool-workspace
-      className={[
-        // 抵消 app-content 的 24/24/32 内边距，还原线上实拍 16 24 16 16
-        '-mx-[24px] -mt-[24px] -mb-[32px] py-[var(--space-16)] pr-[var(--space-24)] pl-[var(--space-16)]',
-        // 视口减顶栏的定高骨架；≤900px 转单列文档流（原 .pk-workspace 的 @media 分支）
-        'box-border grid h-[calc(100vh_-_var(--workspace-topbar-height))] min-h-[620px]',
-        'grid-cols-[432px_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] items-start gap-[var(--space-16)]',
-        'max-[900px]:mx-0 max-[900px]:mt-0 max-[900px]:mb-0 max-[900px]:h-auto max-[900px]:min-h-0',
-        'max-[900px]:grid-cols-1 max-[900px]:grid-rows-[auto]',
-      ].join(' ')}
-    >
-      <h1 className="sr-only">商品详情图</h1>
-      <div className="h-full min-h-0 min-w-0">
+    <SplitPanel
+      title="商品详情图"
+      pane={
         <LeftInputPane
           images={images}
           max={maxImages}
@@ -414,54 +397,55 @@ export function ProductDetailPage() {
           creditLabel={creditLabel}
           onSubmit={() => void submit()}
         />
-      </div>
+      }
+      overlays={
+        <>
+          {/* 素材库选择弹窗 (真实数据) */}
+          <AssetLibraryModal
+            open={libraryOpen}
+            loading={libraryLoading}
+            items={libraryItems}
+            error={libraryError}
+            onCancel={closeLibrary}
+            onPick={pick}
+            maxSelectable={MAX_IMAGES}
+          />
 
-      <div className="h-full min-h-0 min-w-0">
-        <ToolBatchOutputPane
-          rightTab={rightTab}
-          onPickTab={pickRightTab}
-          generationCount={generationCount}
-          demo={<ExamplePanel />}
-          items={gallery.items}
-          loading={gallery.loading}
-          error={gallery.error}
-          emptyDesc={resultEmptyDesc}
-          emptyChildren={resultEmptyChildren}
-          onDeleteRow={deleteRow}
-          onRegenerateRow={regenerateFromRow}
-          labelOf={labelOf}
-          downloadNamePrefix="product-detail"
-        />
-      </div>
+          {/* 手机上传弹窗 (二维码方案) */}
+          <MobileUploadModal
+            open={mobile.open}
+            onReceived={mobile.addAssets}
+            onCancel={mobile.closeMobile}
+          />
 
-      {/* 素材库选择弹窗 (真实数据) */}
-      <AssetLibraryModal
-        open={libraryOpen}
-        loading={libraryLoading}
-        items={libraryItems}
-        error={libraryError}
-        onCancel={closeLibrary}
-        onPick={pick}
-        maxSelectable={MAX_IMAGES}
+          {/* 商品描述放大编辑 */}
+          <ExpandTextModal
+            open={expandOpen}
+            title="编辑商品描述"
+            value={description}
+            maxLength={MAX_DESC_LEN}
+            placeholder="* 请输入商品描述"
+            onChange={setDescription}
+            onClose={() => setExpandOpen(false)}
+          />
+        </>
+      }
+    >
+      <ToolBatchOutputPane
+        rightTab={rightTab}
+        onPickTab={pickRightTab}
+        generationCount={generationCount}
+        demo={<ExamplePanel />}
+        items={gallery.items}
+        loading={gallery.loading}
+        error={gallery.error}
+        emptyDesc={resultEmptyDesc}
+        emptyChildren={resultEmptyChildren}
+        onDeleteRow={deleteRow}
+        onRegenerateRow={regenerateFromRow}
+        labelOf={labelOf}
+        downloadNamePrefix="product-detail"
       />
-
-      {/* 手机上传弹窗 (二维码方案) */}
-      <MobileUploadModal
-        open={mobile.open}
-        onReceived={mobile.addAssets}
-        onCancel={mobile.closeMobile}
-      />
-
-      {/* 商品描述放大编辑 */}
-      <ExpandTextModal
-        open={expandOpen}
-        title="编辑商品描述"
-        value={description}
-        maxLength={MAX_DESC_LEN}
-        placeholder="* 请输入商品描述"
-        onChange={setDescription}
-        onClose={() => setExpandOpen(false)}
-      />
-    </div>
+    </SplitPanel>
   );
 }

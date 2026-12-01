@@ -62,7 +62,7 @@ export function RotateAngleCameraStage({
       />
       {previewImage && (
         <div
-          className="absolute top-1/2 left-1/2 z-2 size-11 overflow-hidden rounded-[var(--radius-tag)] border border-[var(--tool-border-3)] bg-card shadow-[0_2px_7px_rgba(57,48,75,0.08)] transition-transform duration-[60ms] ease-linear"
+          className="absolute top-1/2 left-1/2 z-2 size-11 overflow-hidden rounded-[var(--radius-tag)] border border-[var(--tool-border-3)] bg-card shadow-[var(--shadow-1)] transition-transform duration-[60ms] ease-linear"
           style={{ transform: `translate(-50%, -50%) scale(${zoom})` }}
         >
           <img

@@ -304,3 +304,82 @@ export function isAllowedPublicBase(url: string): boolean {
     return false;
   }
 }
+
+/**
+ * 校验并读取渠道临时下载文件。
+ *
+ * 账单下载地址来自上游响应，不能无条件交给 fetch：限制为 HTTPS、拒绝
+ * 凭据和本机/私网字面地址，并对重定向和响应体设置上限，避免 SSRF 与
+ * 大响应耗尽进程内存。
+ */
+export async function fetchBoundedDownload(url: string, maxBytes: number): Promise<Buffer> {
+  let current = assertSafeDownloadUrl(url);
+  for (let redirects = 0; redirects <= 3; redirects += 1) {
+    const response = await fetch(current, {
+      redirect: 'manual',
+      signal: AbortSignal.timeout(30_000),
+    });
+    if (response.status >= 300 && response.status < 400) {
+      const location = response.headers.get('location');
+      if (!location) throw new Error('账单下载重定向缺少目标地址');
+      if (redirects === 3) throw new Error('账单下载重定向次数过多');
+      current = assertSafeDownloadUrl(new URL(location, current).toString());
+      continue;
+    }
+    if (!response.ok) throw new Error(`账单下载失败: HTTP ${response.status}`);
+    const declaredLength = Number(response.headers.get('content-length') ?? '');
+    if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+      throw new Error(`账单下载响应超过 ${maxBytes} 字节限制`);
+    }
+    return readResponseBodyLimited(response, maxBytes);
+  }
+  throw new Error('账单下载失败');
+}
+
+function assertSafeDownloadUrl(raw: string): string {
+  const parsed = new URL(raw);
+  if (parsed.protocol !== 'https:' || parsed.username || parsed.password) {
+    throw new Error('账单下载地址不安全');
+  }
+  const hostname = parsed.hostname.toLowerCase();
+  if (
+    hostname === 'localhost' ||
+    hostname === 'localhost.localdomain' ||
+    hostname === '::1' ||
+    hostname === '127.0.0.1' ||
+    hostname === '0.0.0.0' ||
+    /^10\./.test(hostname) ||
+    /^192\.168\./.test(hostname) ||
+    /^172\.(1[6-9]|2\d|3[01])\./.test(hostname) ||
+    hostname.startsWith('169.254.')
+  ) {
+    throw new Error('账单下载地址指向本机或私网，已拒绝');
+  }
+  return parsed.toString();
+}
+
+async function readResponseBodyLimited(response: Response, maxBytes: number): Promise<Buffer> {
+  if (!response.body) {
+    const data = Buffer.from(await response.arrayBuffer());
+    if (data.length > maxBytes) throw new Error(`账单下载响应超过 ${maxBytes} 字节限制`);
+    return data;
+  }
+  const reader = response.body.getReader();
+  const chunks: Buffer[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        throw new Error(`账单下载响应超过 ${maxBytes} 字节限制`);
+      }
+      chunks.push(Buffer.from(value));
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  return Buffer.concat(chunks, total);
+}

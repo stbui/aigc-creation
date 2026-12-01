@@ -140,7 +140,7 @@ export function AdminDataTable<T>({
   loading = false,
   error = null,
   onRetry,
-  emptyText = '暂无数据',
+  emptyText = '当前没有可显示的记录。请调整筛选条件或清除筛选。',
   emptyAction,
   sort = null,
   onSortChange,

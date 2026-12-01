@@ -11,6 +11,7 @@ import {
 } from './components';
 import type { StorageBackendId, StorageConfigField, StorageConfigView } from './types';
 import { META } from './constants';
+import { formatDateTime } from './utils';
 
 /** 抽屉内的分区顺序；未标注 group 的字段落在末尾。 */
 const GROUP_ORDER = ['连接位置', '读取出口', '服务端凭据', '高级'];
@@ -130,7 +131,7 @@ export function StorageConfigDrawer({
 
       {view.updatedAt && (
         <p className="text-[12px] text-muted-foreground" data-testid="admin-storage-audit">
-          最后保存：{new Date(view.updatedAt).toLocaleString('zh-CN', { hour12: false })}
+          最后保存：{formatDateTime(view.updatedAt)}
           {view.updatedBy ? ` · ${view.updatedBy}` : ''}
         </p>
       )}

@@ -9,18 +9,18 @@
 > | 层 | 视觉语言 | 覆盖范围 | 事实源 |
 > | --- | --- | --- | --- |
 > | 外壳层 | 产品品牌紫 + shadcn | 侧栏、顶栏、跳链、外壳焦点 | `frontend/src/admin-ui/shell/AdminBoardLayout.tsx` |
-> | 内容层 | freebie-radar 中性灰 | 页头、页签、筛选、表格、面板、表单、浮层、反馈 | `frontend/src/styles/radar-admin.css` + `frontend/src/admin-ui/radar/*` |
+> | 内容层 | 后台中性灰 | 页头、页签、筛选、表格、面板、表单、浮层、反馈 | `frontend/src/styles/admin.css` + `frontend/src/admin-ui/components/admin/*` |
 >
-> 边界只有一个：**品牌紫不得进入业务内容，Radar 中性值不得重绘外壳。** 这不是过渡期兼容策略，而是 2026-11 全量迁移后的稳定规范。
+> 边界只有一个：**品牌紫不得进入业务内容，后台中性值不得重绘外壳。** 这不是过渡期兼容策略，而是 2026-11 全量迁移后的稳定规范。
 
 | 项 | 事实源 |
 | --- | --- |
 | 外壳组件 | `frontend/src/admin-ui/shell/AdminBoardLayout.tsx:59` |
-| 菜单数据 | `frontend/src/components/admin/adminNav.ts`（7 组 / 36 条） |
-| 页面组件入口 | `frontend/src/admin-ui/radar/index.ts:1` |
-| Radar 令牌与动效 | `frontend/src/styles/radar-admin.css:16` |
-| 页面骨架 | `frontend/src/admin-ui/radar/page.tsx:8` |
-| 表格 | `frontend/src/admin-ui/radar/table.tsx:129` |
+| 菜单数据 | `frontend/src/components/admin/adminNav.ts`（7 组 / 37 条菜单项） |
+| 页面组件入口 | `frontend/src/admin-ui/components/admin/index.ts:1` |
+| 后台令牌与动效 | `frontend/src/styles/admin.css:16` |
+| 页面骨架 | `frontend/src/admin-ui/components/admin/page.tsx:8` |
+| 表格 | `frontend/src/admin-ui/components/admin/table.tsx:129` |
 | 状态语义 | `frontend/src/components/admin/statusMeta.ts:19` |
 | 格式化 | `frontend/src/admin-ui/lib/format.ts:54` |
 | 全站字号下限 | `docs/design/standards/typography.md` |
@@ -32,19 +32,19 @@
 | 原则 | 规则 |
 | --- | --- |
 | 工具优先 | 后台服务长时间、高密度运营工作。信息密度、扫读效率和误操作成本优先于装饰性。 |
-| 双层一致 | 所有页面共享同一外壳；所有业务内容共享同一 Radar 语言。禁止页面自造“第三套主题”。 |
+| 双层一致 | 所有页面共享同一外壳；所有业务内容共享同一后台中性语言。禁止页面自造“第三套主题”。 |
 | 面与线分层 | 灰画布承载白面板，白面板用 1px 描边和 8px 圆角建立层级；面板默认零阴影。 |
 | 操作就近 | 主操作在页头，行操作在数据行，批量操作在表格上方，危险操作在详情底部。 |
 | 状态双编码 | 状态必须同时有颜色和中文文字。颜色只帮助扫读，不能独自承担语义。 |
 | 状态可区分 | 首次加载、无数据失败、空数据、有数据但刷新失败是四种状态，不得合并。 |
-| 一套组件 | 业务页面只从 `~/admin-ui/radar` 取件；同类交互只保留一份实现。 |
+| 一套组件 | 业务页面只从 `~/admin-ui/components/admin` 取件；同类交互只保留一份实现。 |
 | 键盘可达 | 所有操作可键盘完成；浮层焦点锁定，关闭后焦点归位。 |
 
 ## 2. 视觉边界
 
 ### 2.1 外壳层：品牌紫
 
-外壳表达产品身份，固定使用品牌紫。配置来自 `tokens.css`、`styles/admin.css` 与 shadcn `Sidebar` 组合，不跟随内容页的 `.radar-scope` 重映射。
+外壳表达产品身份，固定使用品牌色。配置来自 `tokens.css`、`styles/admin.css` 与 shadcn `Sidebar` 组合，不跟随内容页的 `.admin-scope` 重映射。
 
 | 部位 | 规格 |
 | --- | --- |
@@ -56,54 +56,54 @@
 | 主色 | 品牌紫 `#5546d8`；用于外壳选中态、焦点与品牌识别 |
 | 账号菜单 | 固定在侧栏底部；折叠态只留头像 |
 
-`.adm-*` 只允许外壳三个类：`adm-layout`、`adm-content`、`adm-skip-link`。它们是几何与可访问性契约，不是页面样式工具。
+`.adm-*` 只允许外壳契约类：`adm-layout`、`adm-content`、`adm-skip-link`、`adm-nav-scroll`。它们是几何、滚动与可访问性契约，不是页面样式工具。
 
-### 2.2 内容层：Radar 中性灰
+### 2.2 内容层：后台中性灰
 
-页面内容必须被 `RadarPage`（或自动使用它的 `AdminPage`）包裹。`.radar-scope` 把 shadcn 语义变量重映射为 Radar 中性值，避免门户组件泄漏品牌紫。
+页面内容必须被 `RadarPage`（或自动使用它的 `AdminPage`）包裹。`.admin-scope` 把 shadcn 语义变量重映射为后台中性值，避免门户组件泄漏品牌色。
 
 | 规则 | 要求 |
 | --- | --- |
-| 页面入口 | 只从 `~/admin-ui/radar` 导入业务组件、格式化函数与数据 Hook |
+| 页面入口 | 只从 `~/admin-ui/components/admin` 导入业务组件、格式化函数与数据 Hook |
 | 页面容器 | `AdminPage` 自动包裹 `RadarPage`；自定义页面直接用 `RadarPage` |
 | 品牌色 | 内容层品牌动作使用近黑 `#111318`，不是产品紫 `#5546d8` |
 | 禁止直连 | 不得从 `admin-ui/components/ui/*` 直接取品牌可见组件 |
-| 禁止新模式 | 不新增 `adm-*` 类，不在页面内重定义 Radar 令牌 |
+| 禁止新模式 | 不新增 `adm-*` 类，不在页面内重定义后台令牌 |
 
 允许的例外只有外壳级故障页：`AdminLoadError`、`NoAdminAccess` 与路由加载骨架。它们发生在外壳内容尚不可用时，可由外壳层承载。业务成功页不属于例外。
 
 ### 2.3 已安装但未启用的原子件
 
-`admin-ui/components/ui/` 里有一批 `shadcn add` 装入、当前没有任何消费方的原子件。**保留、不删除**——它们是官方件，重装/升级由 CLI 维护，删掉后下次需要又得重新对齐 `post-shadcn.mjs`；但页面与 `radar/` 都不要直接引用，启用时先经 `radar/` 组合成业务件再公开。
+`admin-ui/components/ui/` 里有一批 `shadcn add` 装入的原子件。**保留、不删除**——它们是官方件，重装/升级由 CLI 维护，删掉后下次需要又得重新对齐 `post-shadcn.mjs`；业务页面不要直接引用，启用时先经 `admin-ui/components/admin` 组合成业务件再公开。
 
 当前清单（24 个，按字母序）：`accordion`、`aspect-ratio`、`bubble`、`button-group`、`carousel`、`chart`、`combobox`、`command`、`direction`、`drawer`、`hover-card`、`input-otp`、`item`、`kbd`、`label`、`marker`、`menubar`、`message`、`message-scroller`、`native-select`、`navigation-menu`、`resizable`、`scroll-area`、`sonner`。
 
-其中 `drawer`（vaul 底部抽屉）与后台「不做移动端与响应式」的约束冲突，`sonner` 与现有的 Toast provider 重复：两者保留仅作上游同步基线，业务上不作为候选件。
+其中 `drawer`（vaul 原子件）由后台 `Drawer` 复合组件统一封装，页面不得直接组合 `DrawerRoot` / `DrawerContent`；`sonner` 与现有的 Toast provider 重复，业务上不作为候选件。
 
 ## 3. 色彩与令牌
 
-### 3.1 Radar 色板
+### 3.1 后台中性色板
 
-令牌定义见 `frontend/src/styles/radar-admin.css:16`。页面使用 `radar-*` 语义类，不写裸 hex。
+令牌定义见 `frontend/src/styles/admin.css:16` 及其 `.admin-root` / `.admin-portal` 映射。页面使用后台语义类，不写裸 hex。
 
 | 用途 | 令牌 | 值 |
 | --- | --- | --- |
-| 页面画布 | `radar-canvas` | `#f6f7f9` |
-| 卡片 / 面板 | `radar-surface` | `#ffffff` |
-| 悬停底 | `radar-surface-hover` | `#f7f8fb` |
-| 静默底 | `radar-surface-muted` / `radar-ink-100` | `#f1f3f6` |
-| 主文字 | `radar-ink-950` | `#111318` |
-| 标题文字 | `radar-ink-900` | `#1b1e26` |
-| 标签 / 强调文字 | `radar-ink-700` | `#374151` |
-| 次文字 | `radar-ink-500` | `#525c6b` |
-| 辅助文字 | `radar-ink-400` | `#646f80` |
-| 描边 | `radar-ink-200` | `#e6e8ec` |
-| 品牌动作 | `radar-brand` | `#111318` |
-| 品牌悬停 | `radar-brand-hover` | `#272b36` |
-| 焦点强调 | `radar-accent` | `#312e81` |
-| 成功文字 / 浅底 | `radar-deal` / `radar-deal-subtle` | `#047857` / `#ecfdf5` |
-| 警告文字 / 浅底 | `radar-code` / `radar-code-subtle` | `#92400e` / `#fef3c7` |
-| 危险文字 / 浅底 | `radar-alert` / `radar-alert-subtle` | `#dc2626` / `#fef2f2` |
+| 页面画布 | `bg-page` / `--color-canvas` | `#f6f7f9` |
+| 卡片 / 面板 | `bg-card` / `--color-surface` | `#ffffff` |
+| 悬停底 | `bg-surface-hover` | `#f7f8fb` |
+| 静默底 | `bg-surface-muted` | `#f1f3f6` |
+| 主文字 | `text-ink-950` | `#111318` |
+| 标题文字 | `text-foreground` / `text-ink-900` | `#1b1e26` |
+| 标签 / 强调文字 | `text-ink-mid` | `#374151` |
+| 次文字 | `text-ink-faint` | `#525c6b` |
+| 辅助文字 | `text-muted-foreground` | `#646f80` |
+| 描边 | `border-border` | `#e6e8ec` |
+| 品牌动作 | `bg-primary` / `text-primary` | `#111318` |
+| 品牌悬停 | `--color-brand-hover` | `#272b36` |
+| 焦点强调 | `ring-ring` | `#272b36` |
+| 成功文字 / 浅底 | `text-success-text` / `bg-success-soft` | `#047857` / `#ecfdf5` |
+| 警告文字 / 浅底 | `text-warn-text` / `bg-warn-soft` | `#92400e` / `#fef3c7` |
+| 危险文字 / 浅底 | `text-danger-text` / `bg-danger-soft` | `#dc2626` / `#fef2f2` |
 
 文字层级：主值用 `ink-950/900`，字段标签用 `ink-700`，说明与 meta 用 `ink-400/500`。不要用低对比灰承载必须阅读的业务信息。
 
@@ -111,19 +111,19 @@
 
 | 元素 | 规格 |
 | --- | --- |
-| 面板 | 8px 圆角，1px `radar-ink-200` 描边，零阴影 |
+| 面板 | 8px 圆角，1px `border-border` 描边，零阴影 |
 | 输入、按钮、菜单项 | 8px 圆角 |
 | 页签内部触发器 | 6px 圆角 |
 | 弹窗 | 12px 圆角，零阴影 |
 | 下拉菜单 | 零阴影，1px 细线 |
 | 抽屉 | 唯一允许带阴影的浮层 |
-| 分隔线 | 1px；优先 `radar-ink-100`，外框用 `radar-ink-200` |
+| 分隔线 | 1px；优先 `border-border-row`，外框用 `border-border` |
 
 禁止用阴影模拟卡片层级。面板与画布之间靠灰白对比和细线区分，不靠“浮起来”。
 
 ### 3.3 令牌禁令
 
-- 业务页面不写裸 hex、`rgb()`、`hsl()`；新增颜色必须先进入 Radar 令牌。
+- 业务页面不写裸 hex、`rgb()`、`hsl()`；新增颜色必须先进入后台令牌。
 - 不把 `--brand`、`bg-brand`、`text-brand` 等品牌紫外壳语义用于页面内容。
 - 不新增与现有色阶近似的灰色、蓝色或紫色。
 - 状态色必须成对使用“深色文字 + 浅色底”；不得只换文字色而没有文字标签。
@@ -175,7 +175,7 @@ RadarPage
     └── Pagination
 ```
 
-`RadarPage` 用负外边距抵消外壳的 `26px / 18px` padding，再铺满灰画布。外壳几何变更时，`RadarPage` 与外壳必须同步，见 `frontend/src/admin-ui/radar/blocks.tsx:26` 与 `frontend/src/admin-ui/shell/AdminBoardLayout.tsx:293`。
+`RadarPage` 只提供 `.admin-scope` 作用域与最小高度；灰画布和 `26px / 18px` padding 由外壳 `AdminBoardLayout` 统一提供。外壳几何变更时，需同步 `frontend/src/admin-ui/components/admin/blocks.tsx:28` 与 `frontend/src/admin-ui/shell/AdminBoardLayout.tsx:293`。
 
 ### 5.2 间距
 
@@ -207,13 +207,12 @@ RadarPage
 `matchMedia('(max-width: 1280px)')`：进入 1280 即把侧栏折叠成 60px 图标栏。
 低于 1280 的宽度不承诺观感，只要求不崩（无整页横向滚动、无遮挡）。
 
-由此得出 `admin-ui/**` 的断点写法（守卫用例
-`admin-ui/__tests__/admin-breakpoints.test.ts` 在 CI 里钉住这三条）：
+由此得出 `admin-ui/**` 的断点写法。断点守卫目前由人工审核与现有约定校验覆盖，后续可补充专门测试：
 
 | 写法 | 在 ≥1280 的生效情况 | 处置 |
 | --- | --- | --- |
 | `max-sm:` / `max-md:` / `max-lg:` / `max-xl:` / `max-[Npx]`（N ≤ 1280） | 恒不生效 | **禁止**：要表达什么就直接写基类 |
-| `sm:`(640) / `md:`(768) / `lg:`(1024) / `xl:`(1280) | 恒生效，等价基类 | 自研件（`shell/**`、`radar/**`）降为基类；shadcn 上游件保留原样 |
+| `sm:`(640) / `md:`(768) / `lg:`(1024) / `xl:`(1280) | 恒生效，等价基类 | 自研件（`shell/**`、`components/admin/**`）降为基类；shadcn 上游件保留原样 |
 | `2xl:`(1536) | 1280–1535 不生效 | 支持区间内唯一可能真实降档的档位，新增需单独评审 |
 | cva `size: { sm, lg }`、宽度常量表的键名 | 不是断点 | 不受本约束 |
 
@@ -262,7 +261,7 @@ RadarPage
 
 | 项 | 规格 |
 | --- | --- |
-| 表头 | 13px / 600，底色 `radar-surface-muted` 或等价语义底 |
+| 表头 | 13px / 600，底色 `bg-surface-muted` 或等价语义底 |
 | 默认行高 | 44px |
 | 紧凑行高 | 36px |
 | 单元格横向内边距 | 12px |
@@ -301,7 +300,7 @@ RadarPage
 - 抽屉内容顺序固定为“基本信息 → 关联数据 → 操作”；危险操作固定在底部。
 - 有未保存修改时，关闭必须先确认“放弃修改 / 继续编辑”。
 
-实现统一落在 shadcn 原子件上：抽屉用 `Sheet`（`side="right"`），`ModalDialog` 用 `Dialog`，`ConfirmDialog` / `ConfirmAlert` 用 `AlertDialog`；遮罩、头部、标题、关闭按钮与底栏的类名只在 `admin-ui/radar/overlayClasses.ts` 维护一份。弹层不得再直接组合 Radix 原语。
+实现统一落在 shadcn 原子件上：业务抽屉统一使用后台 `Drawer`（内部基于 `Sheet`，`side="right"`），`ModalDialog` 用 `Dialog`，`ConfirmDialog` / `ConfirmAlert` 用 `AlertDialog`；遮罩、头部、标题、关闭按钮与底栏的类名只在 `admin-ui/components/admin/overlayClasses.ts` 维护一份。弹层不得再直接组合原子浮层部件。
 
 ### 6.6 批量操作
 
@@ -409,7 +408,7 @@ RadarPage
 
 - 页面直连 `admin-ui/components/ui/*`。
 - 在业务内容中使用品牌紫、`bg-brand`、`text-brand` 或 shadcn 默认紫色焦点环。
-- 在页面内新增 `adm-*` 类或复制 Radar 令牌值。
+- 在页面内新增 `adm-*` 类或复制后台令牌值。
 - 用阴影区分普通面板；弹窗和菜单加阴影。
 - 用 11px 及以下字号；用颜色单独表示成功、警告、危险。
 - 用整页骨架遮掉真实页头；用一行文字代替数据骨架。
@@ -422,7 +421,7 @@ RadarPage
 
 提交后台页面前逐项确认：
 
-- [ ] 页面从 `~/admin-ui/radar` 取件，并由 `AdminPage` 或 `RadarPage` 包裹。
+- [ ] 页面从 `~/admin-ui/components/admin` 取件，并由 `AdminPage` 或 `RadarPage` 包裹。
 - [ ] 外壳仍为品牌紫；业务内容中没有品牌紫泄漏。
 - [ ] 面板为白底、1px 细线、8px 圆角、零阴影；抽屉是唯一有阴影的浮层。
 - [ ] 页面标题 22px，面板标题 13px，浮层标题 15px；没有低于 12px 的文字。
@@ -445,4 +444,4 @@ RadarPage
 
 | 边界 | 位置 | 约束 |
 | --- | --- | --- |
-| 外壳级故障页绕过 Radar | `frontend/src/pages/admin/layout-parts/AdminLoadError.tsx` 等 | 仅限外壳不可用场景，不扩散到业务页 |
+| 外壳级故障页绕过后台内容层 | `frontend/src/pages/admin/layout-parts/AdminLoadError.tsx` 等 | 仅限外壳不可用场景，不扩散到业务页 |

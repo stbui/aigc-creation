@@ -11,7 +11,7 @@ export const MASK_LAYER = 'pointer-events-none absolute inset-0 z-2';
 export const MASK_MARK_BASE =
   'absolute box-border cursor-move rounded-full border-2 border-[rgba(128,100,246,0.85)] bg-[rgba(128,100,246,0.28)] pointer-events-auto touch-none -translate-x-1/2 -translate-y-1/2';
 
-export const MASK_MARK_SELECTED = 'z-12 shadow-[0_0_0_1px_rgba(85,70,216,0.35)]';
+export const MASK_MARK_SELECTED = 'z-12 shadow-[var(--ring-brand-strong)]';
 
 export const MASK_MARK_BRUSH = 'aspect-square border-0 bg-[var(--surface-brand-3)]';
 
@@ -25,7 +25,7 @@ export const MASK_BRUSH_STROKE = 'pointer-events-none absolute inset-0 opacity-7
 
 /** 选中标记的四角 / 四边手柄外观 */
 const RESIZE_HANDLE_BASE =
-  'absolute z-1 box-border size-2 rounded-[2px] border-2 border-brand bg-card shadow-[0_1px_3px_rgba(31,35,41,0.22)] pointer-events-auto';
+  'absolute z-1 box-border size-2 rounded-[2px] border-2 border-brand bg-card shadow-[var(--shadow-1)] pointer-events-auto';
 
 /** 手柄位置与光标方向；键与 `ResizeHandle` 同名 */
 export const RESIZE_HANDLE: Record<string, string> = {

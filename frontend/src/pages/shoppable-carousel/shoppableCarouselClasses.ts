@@ -124,7 +124,7 @@ export const SC_TEMPLATE_GROUP =
   'grid grid-cols-[repeat(3,minmax(0,1fr))] gap-4';
 
 export const SC_TEMPLATE_GROUP_ITEM =
-  'flex cursor-zoom-in flex-col gap-2 border-0 bg-transparent p-0 [&_img]:block [&_img]:aspect-[3/4] [&_img]:w-full [&_img]:rounded-[var(--radius-card)] [&_img]:bg-[var(--surface-soft)] [&_img]:object-cover hover:[&_img]:shadow-[0_0_0_2px_var(--brand)] [&_span]:text-center [&_span]:text-[13px] [&_span]:leading-[18px] [&_span]:text-[color:var(--text-body)]';
+  'flex cursor-zoom-in flex-col gap-2 border-0 bg-transparent p-0 [&_img]:block [&_img]:aspect-[3/4] [&_img]:w-full [&_img]:rounded-[var(--radius-card)] [&_img]:bg-[var(--surface-soft)] [&_img]:object-cover hover:[&_img]:shadow-[var(--ring-brand-strong)] [&_span]:text-center [&_span]:text-[13px] [&_span]:leading-[18px] [&_span]:text-[color:var(--text-body)]';
 
 /* 卖点文本域 */
 export const SC_COPY_EDITOR =

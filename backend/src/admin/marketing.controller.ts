@@ -8,12 +8,9 @@ import {
   Post,
   Put,
   Query,
-  Res,
 } from "@nestjs/common";
-import type { Response } from "express";
 import { IsOptional, IsString, MaxLength } from "class-validator";
-import { RequireAllPermissions, RequirePermission } from "./admin.decorator";
-import { sendCsv } from "../common/csv-response";
+import { RequirePermission } from "./admin.decorator";
 import { MarketingService } from "../marketing/marketing.service";
 import { PERMISSIONS } from "./permissions";
 import { PageQueryDto } from "./dto/page-query.dto";
@@ -70,20 +67,6 @@ export class AdminCouponsController {
       status: query.status,
       keyword: query.keyword,
     });
-  }
-
-  /**
-   * 导出优惠券 (CSV)。
-   *
-   * ⚠️ 路由必须声明在 `:id` 之前，否则 `export` 会被当成券 id。
-   * 导出把券的发行与核销数据带出系统，使用独立的 `data.export` 权限点。
-   * CSV 文件流直接写响应，不能走统一信封（否则会被包成 JSON 字符串）。
-   */
-  @Get("export")
-  @RequireAllPermissions(PERMISSIONS.marketingRead, PERMISSIONS.dataExport)
-  async export(@Query() query: CouponListQueryDto, @Res() res: Response) {
-    const csv = await this.marketing.exportCoupons(query);
-    sendCsv(res, "coupons", csv);
   }
 
   @Get(":id")
@@ -163,17 +146,6 @@ export class AdminCampaignsController {
       effective: query.effective,
       keyword: query.keyword,
     });
-  }
-
-  /**
-   * 导出限时活动 (CSV)。筛选口径与列表一致，使用独立 `data.export` 权限。
-   * 文件流直接写响应，不能走统一信封。
-   */
-  @Get("export")
-  @RequireAllPermissions(PERMISSIONS.marketingRead, PERMISSIONS.dataExport)
-  async export(@Query() query: CampaignListQueryDto, @Res() res: Response) {
-    const csv = await this.marketing.exportCampaigns(query);
-    sendCsv(res, "campaigns", csv);
   }
 
   @Post()

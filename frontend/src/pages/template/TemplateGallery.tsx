@@ -32,11 +32,11 @@ const GRID =
 const CARD =
   'group flex flex-col rounded-xl border border-border bg-card px-[7px] pt-[7px] pb-2.5 transition-[border-color,box-shadow] hover:border-[var(--border-hover)] hover:shadow-card';
 
-const CARD_SELECTED = 'border-brand shadow-[0_0_0_1px_var(--brand),0_8px_24px_rgba(85,70,216,0.12)]';
+const CARD_SELECTED = 'border-brand shadow-[var(--ring-brand-strong),var(--shadow-brand-2)]';
 
 /** 封面左上角「看大图」：hover / 聚焦浮现，触屏常驻 */
 const PREVIEW_BTN =
-  'absolute top-2 left-2 flex size-7 cursor-zoom-in items-center justify-center rounded-md border-0 bg-white/90 text-foreground shadow-[0_1px_4px_rgba(15,23,42,0.12)] transition-[opacity,color] hover:text-brand focus-visible:opacity-100 [@media(hover:none)]:opacity-100';
+  'absolute top-2 left-2 flex size-7 cursor-zoom-in items-center justify-center rounded-md border-0 bg-white/90 text-foreground shadow-[var(--shadow-1)] transition-[opacity,color] hover:text-brand focus-visible:opacity-100 [@media(hover:none)]:opacity-100';
 
 /** 封面上浮的选用提示 */
 const HOVER_LABEL =
@@ -253,7 +253,7 @@ function TemplateGalleryImpl({
                 </button>
                 {selected && (
                   <span
-                    className="absolute top-2 right-2 flex size-6 items-center justify-center rounded-full bg-brand text-primary-foreground shadow-[0_2px_6px_rgba(85,70,216,0.35)]"
+                    className="absolute top-2 right-2 flex size-6 items-center justify-center rounded-full bg-brand text-primary-foreground shadow-[var(--shadow-brand-1)]"
                     aria-hidden="true"
                   >
                     <Check size={14} strokeWidth={3} />

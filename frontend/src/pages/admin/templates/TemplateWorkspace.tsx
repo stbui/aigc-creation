@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Copy, Pencil, Plus, Trash2, X } from 'lucide-react';
-import { Badge } from '~/admin-ui/components/ui/badge';
+import { Badge } from './components';
 
 import {
   ActionButton,

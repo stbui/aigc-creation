@@ -5,12 +5,7 @@ import {
   Button,
   Descriptions,
   DetailSection,
-  DrawerContent,
-  DrawerDescription,
-  DrawerFooter,
-  DrawerHeader,
-  DrawerRoot,
-  DrawerTitle,
+  Drawer,
   Notice,
   SkeletonBody,
   StatusTag,
@@ -71,32 +66,42 @@ export function ShowView({
   const canSubmit = hasResolveReason(reason);
 
   return (
-    <DrawerRoot
+    <Drawer
       open={detailId !== null}
-      direction="right"
-      onOpenChange={(next) => {
-        if (!next) onClose();
-      }}
+      onClose={onClose}
+      size="lg"
+      title="账单详情"
+      description="账单金额、用量与人工核对"
+      footer={
+        <>
+          <ActionButton variant="secondary" size="sm" onClick={onClose} disabled={resolving}>
+            关闭
+          </ActionButton>
+          {resolvable && detail?.reviewable && (
+            <ActionButton
+              variant="default"
+              size="sm"
+              disabled={resolving || !canSubmit}
+              onClick={() => onResolve(detail.id)}
+            >
+              {resolving ? '处理中…' : action === 'refund' ? '确认退款' : '确认结算'}
+            </ActionButton>
+          )}
+        </>
+      }
     >
-      <DrawerContent data-testid="admin-drawer">
-        <DrawerHeader>
-          <DrawerTitle>账单详情</DrawerTitle>
-          <DrawerDescription className="sr-only">账单金额、用量与人工核对</DrawerDescription>
-        </DrawerHeader>
-
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4">
-          {loading ? (
-            <SkeletonBody rows={6} />
-          ) : error ? (
-            <div className="flex flex-col items-center gap-3 py-10 text-center" aria-live="polite">
-              <p className="font-medium">详情加载失败</p>
-              <p className="max-w-sm text-sm text-muted-foreground">{error}</p>
-              <Button variant="secondary" size="sm" onClick={retry}>
-                重试
-              </Button>
-            </div>
-          ) : detail ? (
-            <div className="flex flex-col gap-4 py-2">
+      {loading ? (
+        <SkeletonBody rows={6} />
+      ) : error ? (
+        <div className="flex flex-col items-center gap-3 py-10 text-center" aria-live="polite">
+          <p className="font-medium">详情加载失败</p>
+          <p className="max-w-sm text-sm text-muted-foreground">{error}</p>
+          <Button variant="secondary" size="sm" onClick={retry}>
+            重试
+          </Button>
+        </div>
+      ) : detail ? (
+        <div className="flex flex-col gap-4 py-2">
               <DetailSection title="账单与身份">
                 <Descriptions
                   columns={2}
@@ -260,26 +265,8 @@ export function ShowView({
                   </Notice>
                 )
               )}
-            </div>
-          ) : null}
         </div>
-
-        <DrawerFooter>
-          <ActionButton variant="secondary" size="sm" onClick={onClose} disabled={resolving}>
-            关闭
-          </ActionButton>
-          {resolvable && detail?.reviewable && (
-            <ActionButton
-              variant="default"
-              size="sm"
-              disabled={resolving || !canSubmit}
-              onClick={() => onResolve(detail.id)}
-            >
-              {resolving ? '处理中…' : action === 'refund' ? '确认退款' : '确认结算'}
-            </ActionButton>
-          )}
-        </DrawerFooter>
-      </DrawerContent>
-    </DrawerRoot>
+      ) : null}
+    </Drawer>
   );
 }

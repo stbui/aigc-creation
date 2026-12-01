@@ -104,7 +104,7 @@ export function VideoSettingsCard({
                   maxLength={param.maxLength ?? (isPrompt ? PROMPT_MAX_LENGTH : undefined)}
                   placeholder={param.placeholder}
                   rows={isPrompt ? 4 : 3}
-                  className="box-border min-h-[86px] w-full resize-y rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--card-bg)] px-2.75 py-2.5 font-[inherit] text-[13px] leading-5 text-[color:var(--wb-text)] outline-none placeholder:text-[color:var(--text-muted)] focus:border-[var(--brand-light)] focus:shadow-[0_0_0_3px_rgba(85,70,216,0.08)]"
+                  className="box-border min-h-[86px] w-full resize-y rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--card-bg)] px-2.75 py-2.5 font-[inherit] text-[13px] leading-5 text-[color:var(--wb-text)] outline-none placeholder:text-[color:var(--text-muted)] focus:border-[var(--brand-light)] focus:shadow-[var(--ring-brand-soft)]"
                   onChange={(event) => onChange(param.key, event.target.value)}
                 />
                 {param.help && (

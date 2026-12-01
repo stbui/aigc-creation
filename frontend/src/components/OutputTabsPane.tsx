@@ -23,7 +23,7 @@ const TRIGGER = [
   'text-[13px] font-semibold text-muted-foreground hover:text-brand',
   'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand focus-visible:ring-0',
   'data-[state=active]:bg-card! data-[state=active]:text-foreground',
-  'data-[state=active]:shadow-[0_1px_3px_color-mix(in_srgb,var(--text-strong)_10%,transparent)]!',
+  'data-[state=active]:shadow-[var(--shadow-1)]!',
   'after:hidden',
 ].join(' ');
 

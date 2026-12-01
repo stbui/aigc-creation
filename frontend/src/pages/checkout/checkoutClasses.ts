@@ -146,7 +146,7 @@ export const CO_HELP_IMAGE =
 export const CO_SIDE = 'min-w-0 sticky top-6 max-[901px]:static';
 
 export const CO_SIDE_CARD =
-  'rounded-[var(--radius-panel)] border border-[var(--border)] border-t-[3px] border-t-[var(--brand)] bg-[var(--card-bg)] p-5 shadow-[0_6px_20px_color-mix(in_srgb,var(--text-strong)_5%,transparent)] max-[641px]:p-4';
+  'rounded-[var(--radius-panel)] border border-[var(--border)] border-t-[3px] border-t-[var(--brand)] bg-[var(--card-bg)] p-5 shadow-[var(--shadow-2)] max-[641px]:p-4';
 
 export const CO_SIDE_TITLE =
   'm-0 mb-3 text-[15px] font-semibold text-[color:var(--text-strong)]';
@@ -162,7 +162,7 @@ export const CO_COUPON_LABEL =
   'flex-none text-xs font-semibold text-[color:var(--text-strong)]';
 
 export const CO_COUPON_INPUT =
-  'h-9 min-w-0 flex-1 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--card-bg)] px-2.5 text-[13px] text-[color:var(--text-strong)] placeholder:text-[color:var(--text-desc)] focus:border-[var(--brand)] focus:shadow-[0_0_0_2px_color-mix(in_srgb,var(--brand)_12%,transparent)] focus:outline-none';
+  'h-9 min-w-0 flex-1 rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--card-bg)] px-2.5 text-[13px] text-[color:var(--text-strong)] placeholder:text-[color:var(--text-desc)] focus:border-[var(--brand)] focus:shadow-[var(--ring-brand)] focus:outline-none';
 
 export const CO_COUPON_TIP =
   'mt-1.5 ml-[22px] text-xs leading-4 text-[color:var(--text-desc)]';
@@ -183,7 +183,7 @@ export const CO_SUB =
   'mt-2.5 flex flex-col items-start gap-[3px] text-xs leading-[18px] tabular-nums text-[color:var(--text-desc)]';
 
 export const CO_PAY_BTN =
-  'mt-4 flex min-h-12 w-full cursor-pointer items-center justify-center rounded-[var(--radius-card)] border-0 bg-[var(--brand)] px-5 py-3 text-[15px] font-semibold text-[color:var(--on-brand)] shadow-[0_4px_12px_color-mix(in_srgb,var(--brand)_22%,transparent)] transition-[background,transform] hover:not-disabled:-translate-y-px hover:not-disabled:bg-[var(--brand-hover)] disabled:cursor-not-allowed disabled:bg-[var(--border-hover)] disabled:shadow-none';
+  'mt-4 flex min-h-12 w-full cursor-pointer items-center justify-center rounded-[var(--radius-card)] border-0 bg-[var(--brand)] px-5 py-3 text-[15px] font-semibold text-[color:var(--on-brand)] shadow-[var(--shadow-brand-2)] transition-[background,transform] hover:not-disabled:-translate-y-px hover:not-disabled:bg-[var(--brand-hover)] disabled:cursor-not-allowed disabled:bg-[var(--border-hover)] disabled:shadow-none';
 
 export const CO_QR = 'mt-3.5 flex flex-col items-center gap-2';
 

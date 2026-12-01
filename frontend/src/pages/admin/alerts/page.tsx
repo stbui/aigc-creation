@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Badge } from '~/admin-ui/components/ui/badge';
-import { Button } from '~/admin-ui/components/ui/button';
+import { Badge, Button } from './components';
 
 import {
   ALERT_CATEGORY_LABEL,

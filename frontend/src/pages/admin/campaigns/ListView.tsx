@@ -3,7 +3,6 @@ import type { ReactNode } from 'react';
 import {
   ActionButton,
   AdminDataTable,
-  ExportCsvButton,
   ListError,
   Panel,
   RefreshButton,
@@ -21,12 +20,8 @@ interface ListViewProps {
   page: number;
   pageSize: number;
   writable: boolean;
-  /** 有 `data.export` 才出现导出按钮 */
-  canExport: boolean;
-  exporting: boolean;
   busy: boolean;
   hasFilter: boolean;
-  onExport: () => void;
   onEdit: (row: AdminCampaign) => void;
   onToggle: (row: AdminCampaign) => void;
   onDelete: (row: AdminCampaign) => void;
@@ -51,11 +46,8 @@ export function ListView({
   page,
   pageSize,
   writable,
-  canExport,
-  exporting,
   busy,
   hasFilter,
-  onExport,
   onEdit,
   onToggle,
   onDelete,
@@ -68,12 +60,7 @@ export function ListView({
     <Panel
       title="活动列表"
       note="列表状态与筛选均为派生结果：人工状态优先，仅「进行中」按时间窗派生"
-      extra={
-        <>
-          {canExport && <ExportCsvButton exporting={exporting} onExport={onExport} />}
-          <RefreshButton loading={loading} onRefresh={onRetry} />
-        </>
-      }
+      extra={<RefreshButton loading={loading} onRefresh={onRetry} />}
     >
       {/* 刷新失败但手上还有上一次的数据：只挂提示，不把整个列表藏起来 */}
       {error && rows.length > 0 && <ListError error={error} onRetry={onRetry} />}

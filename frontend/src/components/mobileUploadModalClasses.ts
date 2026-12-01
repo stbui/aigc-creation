@@ -11,7 +11,7 @@ export const MUM_ROOT = 'relative text-center';
 
 /** 直接挂在 shadcn `DialogContent` 上；窄屏宽度由 sm:max-w 收口 */
 export const MUM_MODAL =
-  'gap-0 overflow-visible rounded-[20px] p-0! shadow-[0_24px_80px_rgb(28_22_59/0.2392)] sm:max-w-[min(440px,calc(100vw_-_40px))]';
+  'gap-0 overflow-visible rounded-[20px] p-0! shadow-[var(--shadow-3)] sm:max-w-[min(440px,calc(100vw_-_40px))]';
 
 export const MUM_CLOSE =
   'absolute top-[14px] right-[14px] grid size-8 cursor-pointer place-items-center rounded-full border-0 bg-[var(--mum-surface)] p-0 text-[color:var(--mum-text-2)] hover:bg-[var(--surface-1)]';

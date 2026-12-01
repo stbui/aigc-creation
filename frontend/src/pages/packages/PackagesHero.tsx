@@ -24,7 +24,7 @@ export function PackagesHero({ loggedIn, balance }: PackagesHeroProps) {
 
       <header className="mt-1 mb-7 flex items-center justify-between gap-5 rounded-2xl border border-border bg-[linear-gradient(120deg,var(--brand-bg)_0,var(--card-bg)_62%)] px-6 py-[22px] max-[900px]:flex-col max-[900px]:items-stretch max-[900px]:gap-4 max-[900px]:px-5 max-[900px]:py-5 max-[640px]:rounded-xl max-[640px]:px-4 max-[640px]:py-[18px]">
         <div className="flex min-w-0 items-center gap-3.5">
-          <span className="grid size-[46px] shrink-0 place-items-center rounded-lg bg-brand text-primary-foreground shadow-[0_8px_18px_rgba(85,70,216,0.22)]">
+          <span className="grid size-[46px] shrink-0 place-items-center rounded-lg bg-brand text-primary-foreground shadow-[var(--shadow-brand-2)]">
             <Gem size={22} aria-hidden />
           </span>
           <div>

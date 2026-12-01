@@ -177,15 +177,6 @@ export {
 /* ── 浮层 ── */
 export { Drawer, DRAWER_WIDTH, type DrawerSize } from './Drawer';
 export {
-  Drawer as DrawerRoot,
-  DrawerClose,
-  DrawerContent,
-  DrawerDescription,
-  DrawerFooter,
-  DrawerHeader,
-  DrawerTitle,
-} from '../ui/drawer';
-export {
   ModalDialog,
   ConfirmDialog,
   RowMenu,

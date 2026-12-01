@@ -1,7 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AppError } from '../common/app.exception';
-import { CSV_EXPORT_MAX_ROWS, toCsv } from '../common/csv';
 import { CreditService } from '../credits/credit.service';
 import { MembershipService } from '../membership/membership.service';
 import { Prisma } from '../generated/prisma/client';
@@ -140,15 +139,6 @@ export const COUPON_SCOPE_LABELS: Record<CouponScope, string> = {
   new_user: '仅新用户',
 };
 
-/** 券派生生效态中文名 (与开关 status 分开: 过期/售罄不是「停用」) */
-export const COUPON_EFFECTIVE_LABELS: Record<string, string> = {
-  on: '生效中',
-  off: '已停用',
-  expired: '已过期',
-  not_started: '未开始',
-  sold_out: '已售罄',
-};
-
 /** 活动类型中文名 */
 export const CAMPAIGN_TYPE_LABELS: Record<CampaignType, string> = {
   limited_price: '限时价',
@@ -164,14 +154,6 @@ export const CAMPAIGN_STATUS_LABELS: Record<CampaignStatus, string> = {
   off: '已下线',
 };
 
-/** 活动派生生效态中文名 (status=active 但时间窗未到, 对用户就是不生效) */
-export const CAMPAIGN_EFFECTIVE_LABELS: Record<string, string> = {
-  draft: '草稿',
-  live: '生效中',
-  scheduled: '未开始',
-  ended: '已结束',
-  off: '已下线',
-};
 
 /** 折扣万分比换算: 8500 → 0.85 */
 const DISCOUNT_BASE = 10000;
@@ -365,49 +347,7 @@ export class MarketingService {
     };
   }
 
-  /**
-   * 导出优惠券 (CSV)。
-   *
-   * 与列表共用 `couponWhere`，筛选口径一致。面额按展示口径导出
-   * （折扣 → 折数，其余 → 元），运营拿到表格不必再自己换算万分比。
-   */
-  async exportCoupons(query: {
-    type?: string;
-    status?: string;
-    keyword?: string;
-  }): Promise<string> {
-    const rows = await this.prisma.coupon.findMany({
-      where: this.couponWhere(query),
-      orderBy: { createdAt: 'desc' },
-      take: CSV_EXPORT_MAX_ROWS,
-    });
-    const now = new Date();
-    const pendingByCoupon = await this.pendingReservationCounts(rows.map((c) => c.id));
-    const views = rows.map((c) => this.toCouponView(c, now, pendingByCoupon.get(c.id) ?? 0));
-    return toCsv(
-      [
-        { label: '券码', value: (c) => c.code },
-        { label: '名称', value: (c) => c.name },
-        { label: '类型', value: (c) => c.typeLabel },
-        { label: '面额', value: (c) => c.valueLabel },
-        { label: '使用门槛', value: (c) => c.thresholdLabel },
-        { label: '适用范围', value: (c) => c.scopeLabel },
-        { label: '发放总量', value: (c) => c.totalCount },
-        { label: '已使用', value: (c) => c.usedCount },
-        { label: '待支付预占', value: (c) => c.pendingReserved },
-        { label: '剩余', value: (c) => (c.remaining === null ? '不限' : c.remaining) },
-        { label: '每人限用', value: (c) => c.perUserLimit },
-        { label: '开关', value: (c) => (c.status === 'on' ? '启用' : '停用') },
-        { label: '生效状态', value: (c) => COUPON_EFFECTIVE_LABELS[c.effective] ?? c.effective },
-        { label: '开始时间', value: (c) => c.validFrom },
-        { label: '结束时间', value: (c) => c.validTo },
-        { label: '创建时间', value: (c) => c.createdAt },
-      ],
-      views,
-    );
-  }
-
-  /** 券列表与导出共用的筛选条件 */
+  /** 券列表用的筛选条件 */
   private couponWhere(query: { type?: string; status?: string; keyword?: string }): Prisma.CouponWhereInput {
     return {
       ...(query.type ? { type: query.type } : {}),
@@ -912,42 +852,7 @@ export class MarketingService {
   }
 
   /**
-   * 导出限时活动 (CSV)。
-   *
-   * 与列表共用 `campaignWhere`。类型/状态导出中文名而不是原始枚举值 ——
-   * 这份表格会直接给运营与财务看，`limited_free` 不如「限时免费」可读。
-   */
-  async exportCampaigns(query: {
-    type?: string;
-    status?: string;
-    effective?: string;
-    keyword?: string;
-  }): Promise<string> {
-    const rows = await this.prisma.campaign.findMany({
-      where: this.campaignWhere(query),
-      orderBy: { createdAt: 'desc' },
-      take: CSV_EXPORT_MAX_ROWS,
-    });
-    const now = new Date();
-    const views = rows.map((c) => this.toCampaignView(c, now));
-    return toCsv(
-      [
-        { label: '活动名称', value: (c) => c.name },
-        { label: '类型', value: (c) => c.typeLabel },
-        { label: '状态', value: (c) => c.statusLabel },
-        { label: '生效状态', value: (c) => CAMPAIGN_EFFECTIVE_LABELS[c.effective] ?? c.effective },
-        { label: '开始时间', value: (c) => c.startAt },
-        { label: '结束时间', value: (c) => c.endAt },
-        { label: '配置', value: (c) => c.payload },
-        { label: '人群', value: (c) => c.audience },
-        { label: '创建时间', value: (c) => c.createdAt },
-      ],
-      views,
-    );
-  }
-
-  /**
-   * 活动列表与导出共用的筛选条件。
+   * 活动列表用的筛选条件。
    *
    * `status` 是人工开关（保留给旧深链与 API 调用方），`effective` 是列表实际
    * 展示的派生生效态。两者可单独使用；同时传入时按 AND 收窄，不做隐式覆盖。

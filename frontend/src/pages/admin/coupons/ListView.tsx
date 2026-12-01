@@ -3,7 +3,6 @@ import {
   ActionButton,
   AdminDataTable,
   EmptyState,
-  ExportCsvButton,
   ListError,
   Panel,
   RefreshButton,
@@ -21,12 +20,8 @@ interface ListViewProps {
   page: number;
   pageSize: number;
   writable: boolean;
-  /** 有 `data.export` 才出现导出按钮 */
-  canExport: boolean;
-  exporting: boolean;
   busy: boolean;
   hasFilter: boolean;
-  onExport: () => void;
   onEdit: (row: AdminCoupon) => void;
   onToggle: (row: AdminCoupon) => void;
   onDelete: (row: AdminCoupon) => void;
@@ -46,11 +41,8 @@ export function ListView({
   page,
   pageSize,
   writable,
-  canExport,
-  exporting,
   busy,
   hasFilter,
-  onExport,
   onEdit,
   onToggle,
   onDelete,
@@ -62,12 +54,7 @@ export function ListView({
   return (
     <Panel
       title="券列表"
-      extra={
-        <>
-          {canExport && <ExportCsvButton exporting={exporting} onExport={onExport} />}
-          <RefreshButton loading={loading} onRefresh={onRetry} />
-        </>
-      }
+      extra={<RefreshButton loading={loading} onRefresh={onRetry} />}
     >
       {/* 刷新失败但手上还有上一次的数据：只挂提示，不把整个列表藏起来 */}
       {error && rows.length > 0 && <ListError error={error} onRetry={onRetry} />}

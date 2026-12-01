@@ -16,10 +16,12 @@ export class ChangePasswordDto {
   @IsOptional()
   @IsString()
   @IsNotEmpty({ message: '请输入当前密码' })
+  @MaxLength(64, { message: '当前密码最多 64 位' })
   oldPassword?: string;
 
   @IsString()
   @MinLength(6, { message: '新密码至少 6 位' })
+  @MaxLength(64, { message: '新密码最多 64 位' })
   newPassword: string;
 }
 
@@ -28,6 +30,7 @@ export class DeleteAccountDto {
   @IsOptional()
   @IsString()
   @IsNotEmpty({ message: '请输入密码' })
+  @MaxLength(64, { message: '密码最多 64 位' })
   password?: string;
 
   /** 确认词，必须是「注销」 */

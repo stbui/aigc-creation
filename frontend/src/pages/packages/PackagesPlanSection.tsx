@@ -100,7 +100,7 @@ export function PackagesPlanSection({
               className={`${PLAN_CARD}${highlight ? ` ${highlight}` : ''}`}
             >
               {isCurrent && (
-                <span className="absolute -top-2.5 right-4 rounded-full bg-brand px-2.5 py-0.5 text-xs leading-4 font-semibold text-primary-foreground shadow-[0_4px_10px_rgba(85,70,216,0.25)]">
+                <span className="absolute -top-2.5 right-4 rounded-full bg-brand px-2.5 py-0.5 text-xs leading-4 font-semibold text-primary-foreground shadow-[var(--shadow-brand-2)]">
                   当前方案
                 </span>
               )}

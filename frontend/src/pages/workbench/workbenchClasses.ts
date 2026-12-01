@@ -33,7 +33,7 @@ export const WB_TOOL_GRID =
   'grid grid-cols-[repeat(6,minmax(0,1fr))] gap-4 max-[1200px]:grid-cols-[repeat(5,minmax(0,1fr))] max-[900px]:grid-cols-[repeat(3,minmax(0,1fr))] max-[900px]:gap-3 max-[640px]:grid-cols-[repeat(2,minmax(0,1fr))] max-[640px]:gap-2 max-[480px]:grid-cols-1';
 
 export const WB_TOOL_CARD =
-  'relative min-w-0 cursor-pointer overflow-hidden rounded-[var(--radius-panel)] border-0 bg-[var(--card-bg)] p-0 text-left font-[inherit] text-[color:var(--wb-text)] no-underline transition-[box-shadow,transform] duration-150 ease-out hover:not-disabled:shadow-[0_7px_20px_rgba(33,35,65,0.08)] disabled:cursor-not-allowed disabled:opacity-60 [&:hover:not(:disabled)_img]:scale-[1.06] [&:hover:not(:disabled)_.wb-tool-title_strong]:text-[color:var(--brand)]';
+  'relative min-w-0 cursor-pointer overflow-hidden rounded-[var(--radius-panel)] border-0 bg-[var(--card-bg)] p-0 text-left font-[inherit] text-[color:var(--wb-text)] no-underline transition-[box-shadow,transform] duration-150 ease-out hover:not-disabled:shadow-[var(--shadow-2)] disabled:cursor-not-allowed disabled:opacity-60 [&:hover:not(:disabled)_img]:scale-[1.06] [&:hover:not(:disabled)_.wb-tool-title_strong]:text-[color:var(--brand)]';
 
 export const WB_TOOL_VISUAL =
   'grid aspect-[2/1] place-items-center overflow-hidden bg-[var(--wb-visual-bg)] text-[color:var(--text-desc)] [&_img]:block [&_img]:size-full [&_img]:object-cover [&_img]:transition-transform [&_img]:duration-[250ms]';
@@ -41,7 +41,7 @@ export const WB_TOOL_VISUAL =
 export const WB_TOOL_VISUAL_EMPTY = 'bg-[var(--wb-visual-empty)]';
 
 export const WB_TOOL_ICON =
-  'absolute bottom-[88px] left-[15px] z-2 grid size-10 place-items-center rounded-[var(--radius-control)] bg-[var(--card-bg)] shadow-[0_2px_6px_rgba(107,114,128,0.3)]';
+  'absolute bottom-[88px] left-[15px] z-2 grid size-10 place-items-center rounded-[var(--radius-control)] bg-[var(--card-bg)] shadow-[var(--shadow-1)]';
 
 export const WB_TOOL_COPY = 'box-border h-[108px] px-4 pt-10 pb-6';
 

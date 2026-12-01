@@ -7,7 +7,7 @@ import { BACKEND_ORDER, KIND_LABEL, KIND_ORDER, META } from './constants';
 import type { AdminAssetStats, DistributionRow } from './types';
 
 export { cn } from '~/admin-ui/components/admin';
-export { formatBytes, formatNumber } from '~/admin-ui/components/admin';
+export { formatBytes, formatDate, formatDateTime, formatNumber } from '~/admin-ui/components/admin';
 
 /**
  * 容量分布的两组行：后端按固定顺序，素材来源先按已知顺序、再补未知值（原样显示，

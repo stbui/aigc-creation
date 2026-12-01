@@ -9,7 +9,7 @@
  */
 
 export const ALP_MODAL =
-  'p-0! rounded-[20px] overflow-hidden shadow-[0_24px_80px_rgb(40_43_76_/_0.2)] border border-[var(--alp-border-7)] text-[color:var(--text-strong)] flex flex-col max-h-[min(760px,calc(100vh-40px))]';
+  'p-0! rounded-[20px] overflow-hidden shadow-[var(--shadow-3)] border border-[var(--alp-border-7)] text-[color:var(--text-strong)] flex flex-col max-h-[min(760px,calc(100vh-40px))]';
 
 export const ALP_BODY = 'flex-1 flex flex-col min-h-0 overflow-hidden';
 
@@ -61,7 +61,7 @@ export const ALP_SIDEBAR_BUTTON =
   'flex items-center justify-between gap-[var(--space-8)] min-h-[38px] py-0 px-[var(--space-12)] text-left text-[13px] font-inherit text-[color:var(--alp-text-9)] bg-transparent border-0 rounded-[10px] cursor-pointer hover:text-[color:var(--brand)] hover:bg-[var(--alp-surface-brand-3)]';
 
 export const ALP_SIDEBAR_BUTTON_ACTIVE =
-  'text-[color:var(--brand)] bg-[var(--card-bg)] font-semibold shadow-[0_4px_14px_rgb(43_45_83_/_0.0706)]';
+  'text-[color:var(--brand)] bg-[var(--card-bg)] font-semibold shadow-[var(--shadow-2)]';
 
 export const ALP_SIDEBAR_BUTTON_SECTION =
   'min-h-[31px] py-0 px-[var(--space-10)] text-[12px]';
@@ -86,10 +86,10 @@ export const ALP_GRID =
   'grid grid-cols-[repeat(auto-fill,minmax(128px,1fr))] gap-[14px]';
 
 export const ALP_CARD =
-  'relative flex flex-col min-w-0 p-0 h-auto text-left text-[color:var(--alp-text-3)] bg-[var(--card-bg)] border border-[var(--alp-border-6)] rounded-[var(--radius-card)] cursor-pointer overflow-hidden transition-[border-color_box-shadow_transform] duration-[0.18s] hover:not-disabled:border-[var(--alp-border-brand-5)] hover:not-disabled:-translate-y-0.5 hover:not-disabled:shadow-[0_7px_18px_rgb(85_70_216_/_0.1216)] disabled:opacity-45 disabled:cursor-default disabled:hover:border-[var(--alp-border-6)] disabled:hover:shadow-none disabled:hover:transform-none';
+  'relative flex flex-col min-w-0 p-0 h-auto text-left text-[color:var(--alp-text-3)] bg-[var(--card-bg)] border border-[var(--alp-border-6)] rounded-[var(--radius-card)] cursor-pointer overflow-hidden transition-[border-color_box-shadow_transform] duration-[0.18s] hover:not-disabled:border-[var(--alp-border-brand-5)] hover:not-disabled:-translate-y-0.5 hover:not-disabled:shadow-[var(--shadow-brand-2)] disabled:opacity-45 disabled:cursor-default disabled:hover:border-[var(--alp-border-6)] disabled:hover:shadow-none disabled:hover:transform-none';
 
 export const ALP_CARD_SELECTED =
-  'border-2 border-[var(--brand)] shadow-[0_0_0_3px_rgb(85_70_216_/_0.1098)]';
+  'border-2 border-[var(--brand)] shadow-[var(--ring-brand-soft)]';
 
 export const ALP_COVER =
   'relative block w-full aspect-square bg-[var(--surface-4)] overflow-hidden';
@@ -100,17 +100,17 @@ export const ALP_COVER_PLACEHOLDER =
   'block w-full h-full bg-[linear-gradient(100deg,var(--surface-4)_30%,var(--surface-1)_50%,var(--surface-4)_70%)] bg-[length:200%_100%] animate-[alp-cover-shimmer_1.4s_ease-in-out_infinite] motion-reduce:animate-none';
 
 export const ALP_ORIGIN_BADGE =
-  'absolute top-2 left-2 py-[var(--space-2)] px-[7px] rounded-[var(--radius-pill)] text-[color:var(--card-bg)] text-[12px] font-semibold leading-4 whitespace-nowrap shadow-[0_1px_4px_rgb(17_24_39_/_0.24)]';
+  'absolute top-2 left-2 py-[var(--space-2)] px-[7px] rounded-[var(--radius-pill)] text-[color:var(--card-bg)] text-[12px] font-semibold leading-4 whitespace-nowrap shadow-[var(--shadow-1)]';
 
 export const ALP_ORIGIN_BADGE_ORIGINAL = 'bg-[color-mix(in_srgb,var(--brand)_88%,transparent)]';
 
 export const ALP_ORIGIN_BADGE_GENERATED = 'bg-[color-mix(in_srgb,var(--text-strong)_72%,transparent)]';
 
 export const ALP_CHECK =
-  'absolute top-2 right-2 w-6 h-6 grid place-items-center rounded-full bg-[var(--brand)] text-[color:var(--card-bg)] text-[13px] leading-none shadow-[0_2px_8px_rgb(38_31_117_/_0.251)]';
+  'absolute top-2 right-2 w-6 h-6 grid place-items-center rounded-full bg-[var(--brand)] text-[color:var(--card-bg)] text-[13px] leading-none shadow-[var(--shadow-brand-1)]';
 
 export const ALP_CAPABILITY =
-  'absolute bottom-2 left-2 max-w-[calc(100%-16px)] py-[var(--space-2)] px-[7px] rounded-[var(--radius-pill)] text-[color:var(--brand)] bg-[color-mix(in_srgb,var(--card-bg)_90%,transparent)] text-[12px] font-semibold leading-4 shadow-[0_1px_4px_rgb(17_24_39_/_0.18)] backdrop-blur-[4px] overflow-hidden text-ellipsis whitespace-nowrap';
+  'absolute bottom-2 left-2 max-w-[calc(100%-16px)] py-[var(--space-2)] px-[7px] rounded-[var(--radius-pill)] text-[color:var(--brand)] bg-[color-mix(in_srgb,var(--card-bg)_90%,transparent)] text-[12px] font-semibold leading-4 shadow-[var(--shadow-1)] backdrop-blur-[4px] overflow-hidden text-ellipsis whitespace-nowrap';
 
 export const ALP_FOOTER =
   'flex-none flex items-center justify-between gap-[var(--space-16)] py-[14px] px-[26px] pb-[18px] text-[12px] text-[color:var(--alp-text-9)] border-t border-[var(--alp-border-8)]';

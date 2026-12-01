@@ -15,7 +15,7 @@ export function CreditsHero({ balance }: CreditsHeroProps) {
       <CardContent className="flex flex-col items-start gap-5 px-5 py-5 min-[901px]:flex-row min-[901px]:items-center min-[901px]:justify-between min-[901px]:px-6">
       <div className="flex min-w-0 items-center gap-3.5">
         <span
-          className="grid size-11 flex-none place-items-center rounded-lg bg-card text-brand shadow-[0_2px_10px_color-mix(in_oklab,var(--brand)_12%,transparent)]"
+          className="grid size-11 flex-none place-items-center rounded-lg bg-card text-brand shadow-[var(--shadow-brand-1)]"
           aria-hidden
         >
           <Wallet size={22} />

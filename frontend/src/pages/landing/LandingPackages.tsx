@@ -63,20 +63,20 @@ export function LandingPackages({
         <TabsList className="h-10.5 w-fit gap-1 rounded-full bg-muted p-1">
           <TabsTrigger
             value="sub"
-            className="h-8.5 rounded-full px-5 text-[13.5px] font-medium text-muted-foreground shadow-none data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-[0_1px_4px_color-mix(in_srgb,var(--text-strong)_10%,transparent)]"
+            className="h-8.5 rounded-full px-5 text-[13.5px] font-medium text-muted-foreground shadow-none data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-[var(--shadow-1)]"
           >
             订阅套餐
           </TabsTrigger>
           <TabsTrigger
             value="addon"
-            className="h-8.5 rounded-full px-5 text-[13.5px] font-medium text-muted-foreground shadow-none data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-[0_1px_4px_color-mix(in_srgb,var(--text-strong)_10%,transparent)]"
+            className="h-8.5 rounded-full px-5 text-[13.5px] font-medium text-muted-foreground shadow-none data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-[var(--shadow-1)]"
           >
             加油包
           </TabsTrigger>
           {campaigns.length > 0 && (
             <TabsTrigger
               value="campaign"
-              className="h-8.5 rounded-full px-5 text-[13.5px] font-medium text-muted-foreground shadow-none data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-[0_1px_4px_color-mix(in_srgb,var(--text-strong)_10%,transparent)]"
+              className="h-8.5 rounded-full px-5 text-[13.5px] font-medium text-muted-foreground shadow-none data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-[var(--shadow-1)]"
             >
               限时活动
             </TabsTrigger>

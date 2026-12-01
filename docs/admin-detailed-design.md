@@ -307,7 +307,7 @@ partial_refunded → refunded | partial_refunded
 | --- | --- | --- |
 | 标记已支付 | `channel='manual'`，用于线下收款核销；不调渠道 | `order.mark_paid` |
 | 退款 | 先校验 → 落 `Refund(processing)` → 调渠道 → 成功后才回收积分与迁移状态 | `order.refund` |
-| 批量 / 导出 | `orders/batch` / `orders/export` | 对应订单动作权限 / `order.read + data.export` |
+| 批量 | `orders/batch` | 对应订单动作权限 |
 
 列表支持按退款状态筛选（`?refundState=processing|failed|succeeded`）。退款状态挂在 `Refund` 行上，一笔订单可能多次部分退款；告警中心正是用它把「渠道已受理但本地未落账」的订单捞出来。
 
@@ -383,8 +383,8 @@ partial_refunded → refunded | partial_refunded
 
 | 页面 | 接口 | 规则 |
 | --- | --- | --- |
-| 优惠券 | `/admin/coupons*`（读 `marketing.read` / 写 `marketing.write`） | 满减 / 折扣 / 固定额；发放范围、门槛、有效期、每人限用、总量；限量名额由 pending 订单预占、支付时核销、取消/超时释放，核销走 `Order.couponId`；无关联订单可删除，有订单只能停用；`GET /admin/coupons/export` 按同一筛选导出 CSV（`marketing.read + data.export`，路由在 `:id` 之前） |
-| 限时活动 | `/admin/campaigns*`（读 `marketing.read` / 写 `marketing.write`） | 类型 `limited_price` / `limited_free` / `popup`；进行中的限时免费活动让 `resolve()` 返回 0；到期由调度任务收尾；列表/筛选/导出统一按派生生效态 `effective`（`draft/live/scheduled/ended/off`），人工 `status` 参数保留兼容；上线前校验结束时间未过、商品在架、活动价低于原价、能力 ID 有效；无关联订单**与**免费账单（`BillingOrder.promotionId`）才可删除，有引用只能下线；`GET /admin/campaigns/export` 按同一筛选导出 CSV（`marketing.read + data.export`） |
+| 优惠券 | `/admin/coupons*`（读 `marketing.read` / 写 `marketing.write`） | 满减 / 折扣 / 固定额；发放范围、门槛、有效期、每人限用、总量；限量名额由 pending 订单预占、支付时核销、取消/超时释放，核销走 `Order.couponId`；无关联订单可删除，有订单只能停用 |
+| 限时活动 | `/admin/campaigns*`（读 `marketing.read` / 写 `marketing.write`） | 类型 `limited_price` / `limited_free` / `popup`；进行中的限时免费活动让 `resolve()` 返回 0；到期由调度任务收尾；列表/筛选统一按派生生效态 `effective`（`draft/live/scheduled/ended/off`），人工 `status` 参数保留兼容；上线前校验结束时间未过、商品在架、活动价低于原价、能力 ID 有效；无关联订单**与**免费账单（`BillingOrder.promotionId`）才可删除，有引用只能下线 |
 | 邀请与签到 | `/admin/invites*`、`/admin/checkin*` | 邀请奖励在被邀请人**首次付费**才触发；签到规则含基础积分与连签加成 |
 
 C 端读取接口在 `marketing.controller.ts`（公开的 `/marketing/campaigns` 只回真正更便宜且在售的活动）。

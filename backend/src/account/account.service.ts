@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
 import { AppError } from '../common/app.exception';
 import { PrismaService } from '../prisma/prisma.service';
-import { microcreditsToCredits, projectEntry } from '../credits/credit.service';
+import { fallbackBusinessType, microcreditsToCredits } from '../credits/credit.service';
 import { AccountLifecycleService } from './account-lifecycle.service';
 import { AuthUserCacheService } from '../common/auth-user-cache.service';
 
@@ -66,19 +66,19 @@ export class AccountService {
       unread: bigint;
     }>>`
       SELECT
-        (SELECT COUNT(*) FROM Project
+        (SELECT COUNT(*) FROM "Project"
           WHERE "ownerId" = ${userId} AND "deletedAt" IS NULL) AS projects,
-        (SELECT COUNT(*) FROM GenerationTask t
-          JOIN Project p ON p.id = t."projectId"
-          JOIN Asset a ON a.id = t."outputAssetId"
+        (SELECT COUNT(*) FROM "GenerationTask" t
+          JOIN "Project" p ON p.id = t."projectId"
+          JOIN "Asset" a ON a.id = t."outputAssetId"
           WHERE t."ownerId" = ${userId} AND p."deletedAt" IS NULL
             AND a.status = 'visible') AS tasks,
-        (SELECT COUNT(*) FROM Asset a
-          JOIN Project p ON p.id = a."projectId"
+        (SELECT COUNT(*) FROM "Asset" a
+          JOIN "Project" p ON p.id = a."projectId"
           WHERE a."ownerId" = ${userId} AND a.status = 'visible'
             AND p."deletedAt" IS NULL) AS assets,
         (SELECT COUNT(*) FROM "Order" WHERE "userId" = ${userId}) AS orders,
-        (SELECT COUNT(*) FROM Notification
+        (SELECT COUNT(*) FROM "Notification"
           WHERE "userId" = ${userId} AND "readAt" IS NULL) AS unread
     `;
     const projects = Number(row.projects);
@@ -130,6 +130,10 @@ export class AccountService {
    */
   async changePassword(userId: string, newPassword: string, oldPassword?: string) {
     if (newPassword.length < 6) throw new AppError(40001, '新密码至少 6 位', 400);
+    if (newPassword.length > 64) throw new AppError(40001, '新密码最多 64 位', 400);
+    if (oldPassword && oldPassword.length > 64) {
+      throw new AppError(40001, '当前密码最多 64 位', 400);
+    }
     if (oldPassword === newPassword) {
       throw new AppError(40001, '新密码不能与当前密码相同', 400);
     }
@@ -174,7 +178,10 @@ export class AccountService {
 
     const [projects, assets, tasks, orders, credits, ledger, memberships, notifications] =
       await Promise.all([
-        this.prisma.project.findMany({ where: { ownerId: userId, deletedAt: null } }),
+        this.prisma.project.findMany({
+          where: { ownerId: userId, deletedAt: null },
+          select: { id: true, name: true, createdAt: true },
+        }),
         this.prisma.asset.findMany({
           where: { ownerId: userId, project: { deletedAt: null } },
           select: {
@@ -216,15 +223,59 @@ export class AccountService {
         }),
         // 批次与流水在库里是 BigInt 微积分，导出前必须投影成积分口径，
         // 否则 `JSON.stringify` 会在 BigInt 上直接抛错（导出接口 500）
-        this.prisma.creditLot.findMany({ where: { userId } }),
+        this.prisma.creditLot.findMany({
+          where: { userId },
+          select: {
+            id: true,
+            source: true,
+            orderId: true,
+            totalMicrocredits: true,
+            remainingMicrocredits: true,
+            expireAt: true,
+            createdAt: true,
+          },
+        }),
         this.prisma.creditLedgerEntry.findMany({
           where: { userId },
+          select: {
+            id: true,
+            type: true,
+            businessType: true,
+            amountMicrocredits: true,
+            availableAfterMicrocredits: true,
+            paymentOrderId: true,
+            billingOrderId: true,
+            lotId: true,
+            taskId: true,
+            createdAt: true,
+          },
           orderBy: { createdAt: 'desc' },
           take: 2000,
         }),
-        this.prisma.membership.findMany({ where: { userId } }),
+        this.prisma.membership.findMany({
+          where: { userId },
+          select: {
+            id: true,
+            planId: true,
+            perksSnapshot: true,
+            monthlyCreditsSnapshot: true,
+            startAt: true,
+            expiresAt: true,
+            status: true,
+            createdAt: true,
+          },
+        }),
         this.prisma.notification.findMany({
           where: { userId },
+          select: {
+            id: true,
+            type: true,
+            title: true,
+            body: true,
+            link: true,
+            readAt: true,
+            createdAt: true,
+          },
           orderBy: { createdAt: 'desc' },
           take: 500,
         }),
@@ -248,7 +299,18 @@ export class AccountService {
           expireAt: lot.expireAt,
           createdAt: lot.createdAt,
         })),
-        ledger: ledger.map(projectEntry),
+        ledger: ledger.map((entry) => ({
+          id: entry.id,
+          type: entry.type,
+          businessType: entry.businessType || fallbackBusinessType(entry.type),
+          amount: microcreditsToCredits(entry.amountMicrocredits),
+          balanceAfter: microcreditsToCredits(entry.availableAfterMicrocredits),
+          lotId: entry.lotId || null,
+          paymentOrderId: entry.paymentOrderId || null,
+          billingOrderId: entry.billingOrderId || null,
+          taskId: entry.taskId || null,
+          createdAt: entry.createdAt,
+        })),
       },
       memberships,
       notifications,

@@ -38,14 +38,14 @@ describe('PermissionGuard', () => {
 
   it('复合权限全部满足时放行', async () => {
     reflector.getAllAndOverride.mockImplementation((key: string) =>
-      key === PERMISSION_KEY ? ['order.read', 'data.export'] : undefined,
+      key === PERMISSION_KEY ? ['payment.read', 'data.export'] : undefined,
     );
-    roles.getPermissions.mockResolvedValue(['order.read', 'data.export']);
+    roles.getPermissions.mockResolvedValue(['payment.read', 'data.export']);
 
     await expect(
       guard.canActivate(
         makeContext({
-          originalUrl: '/api/v1/admin/orders/export',
+          originalUrl: '/api/v1/admin/payments/orders/export.csv',
           adminUser: { id: 'admin-1', email: 'admin@example.com', role: 'operator' },
         }),
       ),
@@ -54,14 +54,14 @@ describe('PermissionGuard', () => {
 
   it('缺少任意一个复合权限即拒绝', async () => {
     reflector.getAllAndOverride.mockImplementation((key: string) =>
-      key === PERMISSION_KEY ? ['order.read', 'data.export'] : undefined,
+      key === PERMISSION_KEY ? ['payment.read', 'data.export'] : undefined,
     );
-    roles.getPermissions.mockResolvedValue(['order.read']);
+    roles.getPermissions.mockResolvedValue(['payment.read']);
 
     await expect(
       guard.canActivate(
         makeContext({
-          originalUrl: '/api/v1/admin/orders/export',
+          originalUrl: '/api/v1/admin/payments/orders/export.csv',
           adminUser: { id: 'admin-1', email: 'admin@example.com', role: 'operator' },
         }),
       ),

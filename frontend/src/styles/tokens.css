@@ -15,7 +15,31 @@
 
 :root {
   /* ═════════ 1.1 几何与阴影（Primitive） ═════════ */
+  /* 卡片悬浮专用阴影：柔和大弥散（8px/24px），刻意区别于 --shadow-1/2 的紧凑投影。
+     语义专指「卡片 hover 抬起」，与档位无关；卡片态改用它，不要归并进 --shadow-2。 */
   --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.05);
+  /* 投影档位（2026-12-01 收敛：原散落 45 文件 76 处 `shadow-[0_Npx_Npx_rgba(…)]`
+     逐像素对拍值，统一为三档中性 + 三档品牌光晕。中性基调与 --shadow-card 同色相
+     rgba(15,23,42)，品牌基调取品牌紫 rgba(85,70,216,…)。换 token 不改视觉仅对
+     「同档原值」成立，跨档归并会有像素级变化，按组件层级就近选择。 */
+  --shadow-1: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.1); /* 轻：徽标 / 小控件 */
+  --shadow-2: 0 4px 12px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.06); /* 中：悬浮卡 / 弹层 / 选中态 */
+  --shadow-3: 0 12px 32px rgba(15, 23, 42, 0.12), 0 8px 16px rgba(15, 23, 42, 0.08); /* 重：模态 / 大面板 */
+  /* 品牌紫 = #5546d8 = --brand 的字面值。此处用 rgba 而非 color-mix(var(--brand) α%)：
+     color-mix 的 Tailwind 降级会退成实色 var(--brand)（无透明度），旧浏览器上光晕变实紫斑；
+     rgba 在各浏览器均为半透明。改品牌色时需同步这四个 rgba 的色相（见 docs/design/standards/design-tokens.md）。 */
+  --shadow-brand-1: 0 2px 6px rgba(85, 70, 216, 0.16); /* 品牌光晕·轻 */
+  --shadow-brand-2: 0 6px 16px rgba(85, 70, 216, 0.22); /* 品牌光晕·中 */
+  --shadow-brand-3: 0 12px 34px rgba(85, 70, 216, 0.2); /* 品牌光晕·重 */
+  /* 描边 / 光环档位（focus ring / 选中态 / danger 描边）。box-shadow 无偏移无模糊，
+     是描边不是投影，故单列不混入 --shadow-*。 */
+  --ring-brand: 0 0 0 2px var(--brand-bg); /* 品牌 focus ring（浅底） */
+  --ring-brand-strong: 0 0 0 2px var(--brand); /* 品牌强描边 / 选中态 */
+  --ring-brand-soft: 0 0 0 3px rgba(85, 70, 216, 0.12); /* 品牌柔光环（focus 可见性） */
+  /* 危险描边：色相 #e5484d 与 --tool-border-danger 同值 —— 两处消费点（colorStudio /
+     image-expand）同时用 border-[var(--tool-border-danger)] + 本 ring，二者必须同色相，
+     改色需成对改。勿改成 --danger-text(#d81c45)，那会与配套边框错色。 */
+  --ring-danger: 0 0 0 2px rgba(229, 72, 77, 0.12); /* 危险描边 */
   --radius-tag: 4px; /* 小标签 */
   --radius-control: 8px; /* 输入框 / chip / 小按钮 */
   --radius-card: 12px; /* 卡片 / 面板 */

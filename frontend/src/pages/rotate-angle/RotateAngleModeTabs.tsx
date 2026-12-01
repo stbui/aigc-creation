@@ -27,7 +27,7 @@ export function RotateAngleModeTabs({ tab, onChange }: RotateAngleModeTabsProps)
           aria-selected={tab === item.id}
           className={`h-auto min-w-0 cursor-pointer rounded-[7px] border-0 bg-transparent p-0 text-xs font-semibold ${
             tab === item.id
-              ? 'bg-card text-brand shadow-[0_1px_4px_rgba(36,42,60,0.1)]'
+              ? 'bg-card text-brand shadow-[var(--shadow-1)]'
               : 'text-[color:var(--tool-text-4)]'
           }`}
           onClick={() => onChange(item.id)}

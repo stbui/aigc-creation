@@ -39,9 +39,9 @@ export const CARD =
   'relative flex min-w-0 max-w-[280px] flex-[1_1_208px] flex-col gap-3 rounded-xl border border-border bg-card px-5 pt-[22px] pb-5 transition-[box-shadow,transform]';
 
 export const CARD_HOVER =
-  '[@media(hover:hover)]:hover:-translate-y-0.5 [@media(hover:hover)]:hover:shadow-[0_10px_26px_rgba(34,41,67,0.08)]';
+  '[@media(hover:hover)]:hover:-translate-y-0.5 [@media(hover:hover)]:hover:shadow-[var(--shadow-3)]';
 
-export const CARD_CURRENT = 'border-brand shadow-[0_0_0_3px_rgba(85,70,216,0.08)]';
+export const CARD_CURRENT = 'border-brand shadow-[var(--ring-brand-soft)]';
 
 export const CARD_TOP = 'flex items-center justify-between gap-2';
 

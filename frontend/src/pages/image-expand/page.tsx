@@ -161,7 +161,7 @@ export function ImageExpandPage() {
               </button>
             );
           })}
-          <label className="box-border h-7 w-[72px] overflow-hidden rounded-[7px] border border-[var(--border-1)] bg-card text-xs leading-[26px] text-[color:var(--tool-text-1)] has-[input[aria-invalid=true]]:border-[var(--tool-border-danger)] has-[input[aria-invalid=true]]:shadow-[0_0_0_2px_rgba(229,72,77,0.12)]">
+          <label className="box-border h-7 w-[72px] overflow-hidden rounded-[7px] border border-[var(--border-1)] bg-card text-xs leading-[26px] text-[color:var(--tool-text-1)] has-[input[aria-invalid=true]]:border-[var(--tool-border-danger)] has-[input[aria-invalid=true]]:shadow-[var(--ring-danger)]">
             <span className="sr-only">自定义占比</span>
             <input
               className="box-border size-full border-0 px-[9px] text-[color:var(--text-body)] outline-0 placeholder:text-[color:var(--text-8)]"

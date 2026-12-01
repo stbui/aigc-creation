@@ -15,7 +15,7 @@
 export const AH_HEADER =
   'sticky top-0 z-20 flex h-16 items-center gap-6 border-b border-[var(--border-soft)] bg-[var(--card-bg)] px-6 leading-normal transition-[box-shadow,border-color] duration-200 max-[901px]:h-[54px] max-[901px]:gap-3 max-[901px]:px-[14px] min-[901px]:max-[1024px]:px-3';
 
-export const AH_HEADER_SCROLLED = 'shadow-[0_8px_24px_rgba(31,41,55,0.06)]';
+export const AH_HEADER_SCROLLED = 'shadow-[var(--shadow-3)]';
 
 /* ── 品牌区 ───────────────────────────────────────────────────────── */
 export const AH_BRAND =
@@ -68,7 +68,7 @@ export const AH_MOBILE_TOGGLE =
 
 /* ── 顶部导航下拉：Radix DropdownMenu Content ─────────────────────── */
 export const AH_TOPNAV_DROPDOWN =
-  'min-w-[137px] rounded-[var(--radius-card)] border border-[var(--border-2)] bg-[var(--card-bg)] p-1 py-2.5 shadow-[0_18px_42px_rgba(31,41,55,0.14)] [[data-slot=dropdown-menu-content]_&]:bg-[var(--surface-brand-4)]';
+  'min-w-[137px] rounded-[var(--radius-card)] border border-[var(--border-2)] bg-[var(--card-bg)] p-1 py-2.5 shadow-[var(--shadow-3)] [[data-slot=dropdown-menu-content]_&]:bg-[var(--surface-brand-4)]';
 
 export const AH_MODE_TAG =
   'ml-auto rounded-[var(--radius-tag)] bg-[var(--surface-soft)] px-1.5 py-0.5 text-xs text-[color:var(--text-desc)]';

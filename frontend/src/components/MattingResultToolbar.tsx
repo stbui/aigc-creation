@@ -62,7 +62,7 @@ export function MattingResultToolbar({
 
   return (
     <div
-      className="absolute top-4 left-1/2 z-6 box-border flex h-10 w-[min(440px,calc(100%-32px))] min-w-0 -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-control)] bg-[var(--card-bg)] px-2.5 shadow-[0_4px_8px_rgba(107,114,128,0.2)] max-[640px]:top-2 max-[640px]:h-auto max-[640px]:min-h-10 max-[640px]:gap-0.75 max-[640px]:overflow-x-auto max-[640px]:px-2 max-[640px]:py-1.25"
+      className="absolute top-4 left-1/2 z-6 box-border flex h-10 w-[min(440px,calc(100%-32px))] min-w-0 -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-control)] bg-[var(--card-bg)] px-2.5 shadow-[var(--shadow-2)] max-[640px]:top-2 max-[640px]:h-auto max-[640px]:min-h-10 max-[640px]:gap-0.75 max-[640px]:overflow-x-auto max-[640px]:px-2 max-[640px]:py-1.25"
       role="toolbar"
       aria-label="一键抠图结果工具"
     >

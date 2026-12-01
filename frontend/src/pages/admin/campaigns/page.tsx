@@ -1,9 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Plus } from 'lucide-react';
-import { marketingApi } from './api';
 import { AdminPage, ActionButton, Notice, Panel, StaleError } from './components';
-import { useAdminExport, useAdmin, useToast } from './hooks';
+import { useAdmin } from './hooks';
 import { CreateView } from './CreateView';
 import { DeleteConfirm } from './DeleteConfirm';
 import { EditView } from './EditView';
@@ -34,7 +33,6 @@ import { buildCampaignPayload } from './utils';
  * 校验分发与 `?create=1` 深链。
  */
 export function AdminCampaignsPage() {
-  const toast = useToast();
   const { can } = useAdmin();
   const writable = can('marketing.write');
   const readable = can('marketing.read');
@@ -48,7 +46,6 @@ export function AdminCampaignsPage() {
   const status = useCampaignStatus(run);
   const del = useDelete(run);
   const form = useCampaignForm();
-  const { exporting, runExport } = useAdminExport(toast);
 
   const columns = useCampaignColumns({
     writable,
@@ -81,18 +78,6 @@ export function AdminCampaignsPage() {
       : await create.create(payload);
     if (ok) form.close();
   };
-
-  /** 导出走已生效的筛选条件 —— 必须与屏幕上的列表同口径 */
-  const exportCsv = () =>
-    runExport(
-      () =>
-        marketingApi.exportCampaigns({
-          keyword: list.keyword ?? undefined,
-          type: list.type ?? undefined,
-          effective: list.effective ?? undefined,
-        }),
-      '导出已开始下载',
-    );
 
   /*
    * 列表 GET 要求 marketing.read；没有它的账号连列表都拉不到，
@@ -146,11 +131,8 @@ export function AdminCampaignsPage() {
         page={list.data?.page ?? 1}
         pageSize={list.data?.pageSize ?? 20}
         writable={writable}
-        canExport={can('data.export')}
-        exporting={exporting}
         busy={busy}
         hasFilter={list.hasFilter}
-        onExport={exportCsv}
         onEdit={form.openEdit}
         onToggle={(row) => void status.toggle(row)}
         onDelete={del.requestDelete}
