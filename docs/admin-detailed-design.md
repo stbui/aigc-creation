@@ -393,7 +393,7 @@ C 端读取接口在 `marketing.controller.ts`（公开的 `/marketing/campaigns
 
 ## 14. 系统设置 `/admin/settings`
 
-`GET|PATCH /admin/settings`（`setting.read` / `setting.write`）。默认值与键名只在 `backend/src/common/setting-defs.ts` 的 `SETTING_DEFS` 定义。页面单页平铺，不分页签：全部运行时配置只有 5 项，分页签让运营每改一项都要切一次。四个分区自上而下排列：
+`GET|PATCH /admin/settings`（`setting.read` / `setting.write`）。默认值与键名只在 `backend/src/common/setting-defs.ts` 的 `SETTING_DEFS` 定义。页面单页平铺，不分页签：运行时配置按分区连续展示，避免运营每改一项都要切一次。第三方登录配置也在本页维护，敏感凭据加密落库。五个分区自上而下排列：
 
 | 分区 | 运行时配置 |
 | --- | --- |

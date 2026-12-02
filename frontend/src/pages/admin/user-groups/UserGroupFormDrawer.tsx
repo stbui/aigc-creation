@@ -1,59 +1,62 @@
 import { Plus, Trash2 } from 'lucide-react';
 import {
   ActionButton,
+  type AdminForm,
   CheckboxField,
+  ControlledNumberAsStringField,
+  ControlledSelectField,
+  ControlledSwitchField,
+  ControlledTextAreaField,
+  ControlledTextField,
   FormDrawer,
   FormField,
   IconButton,
   Notice,
-  NumberField,
-  SelectField,
-  SwitchField,
-  TextAreaField,
   TextField,
 } from './components';
 import { BADGE_STYLE_OPTIONS, type GroupDraft, type OverrideDraft } from './constants';
 import type { ChannelOrderItemView, UserGroupView } from './types';
 
-interface UserGroupFormDrawerProps {
-  open: boolean;
-  editing: UserGroupView | null;
-  draft: GroupDraft;
-  formDirty: boolean;
-  saving: boolean;
-  writable: boolean;
-  channels: ChannelOrderItemView[];
-  onPatch: (patch: Partial<GroupDraft>) => void;
-  onToggleChannel: (channelId: string) => void;
-  onAddOverride: () => void;
-  onUpdateOverride: (index: number, patch: Partial<OverrideDraft>) => void;
-  onRemoveOverride: (index: number) => void;
-  onClose: () => void;
-  onSubmit: () => void;
-}
-
 /**
- * 分组表单：基础信息、价格、可见渠道、按模型覆盖。
+ * 分组表单抽屉（新建 / 编辑共用）：基础信息、价格、可见渠道、按模型覆盖。
  *
  * 编码与默认分组的关键约束（不可改码、不可删除）在这里直接禁用控件，
- * 真正的校验仍在后端。
+ * 真正的校验仍在后端。校验在 `groupFormSchema`，本组件只描述字段布局；
+ * 可见渠道与模型覆盖是结构化数组，由页面 hook 用 `form.setValue` 维护。
  */
 export function UserGroupFormDrawer({
   open,
   editing,
-  draft,
-  formDirty,
-  saving,
+  form,
+  busy,
+  dirty,
   writable,
   channels,
-  onPatch,
   onToggleChannel,
   onAddOverride,
   onUpdateOverride,
   onRemoveOverride,
   onClose,
   onSubmit,
-}: UserGroupFormDrawerProps) {
+}: {
+  open: boolean;
+  editing: UserGroupView | null;
+  form: AdminForm<GroupDraft>;
+  busy: boolean;
+  dirty: boolean;
+  writable: boolean;
+  channels: ChannelOrderItemView[];
+  onToggleChannel: (channelId: string) => void;
+  onAddOverride: () => void;
+  onUpdateOverride: (index: number, patch: Partial<OverrideDraft>) => void;
+  onRemoveOverride: (index: number) => void;
+  onClose: () => void;
+  onSubmit: () => void;
+}) {
+  const allChannels = form.watch('allChannels');
+  const channelIds = form.watch('channelIds');
+  const overrides = form.watch('overrides');
+
   return (
     <FormDrawer
       open={open}
@@ -61,132 +64,131 @@ export function UserGroupFormDrawer({
       size="lg"
       title={editing ? `编辑分组 · ${editing.name}` : '新建用户分组'}
       description={editing ? '编码创建后不可修改' : '编码用于会员套餐映射'}
-      busy={saving}
-      dirty={formDirty}
+      busy={busy}
+      dirty={dirty}
       submitLabel={editing ? '保存修改' : '创建'}
       submitDisabled={!writable}
       onSubmit={onSubmit}
     >
       <div className="grid grid-cols-3 gap-3">
-        <FormField label="编码" hint={editing ? '不可修改' : '小写字母 / 数字 / _ / -'}>
-          <TextField
-            ariaLabel="分组编码"
-            value={draft.code}
-            onChange={(value) => onPatch({ code: value })}
-            placeholder="default"
-            disabled={!!editing?.isDefault}
-            maxLength={40}
-          />
-        </FormField>
-        <FormField label="名称">
-          <TextField
-            ariaLabel="分组名称"
-            value={draft.name}
-            onChange={(value) => onPatch({ name: value })}
-            placeholder="普通用户"
-            maxLength={40}
-          />
-        </FormField>
-        <FormField label="排序值">
-          <NumberField
-            ariaLabel="排序值"
-            value={Number(draft.sortOrder) || 0}
-            min={0}
-            onChange={(value) => onPatch({ sortOrder: String(value ?? 0) })}
-          />
-        </FormField>
+        <ControlledTextField
+          control={form.control}
+          name="code"
+          label="编码"
+          hint={editing ? '不可修改' : '小写字母 / 数字 / _ / -'}
+          disabled={Boolean(editing?.isDefault)}
+          ariaLabel="分组编码"
+          placeholder="default"
+          maxLength={40}
+        />
+        <ControlledTextField
+          control={form.control}
+          name="name"
+          label="名称"
+          required
+          ariaLabel="分组名称"
+          placeholder="普通用户"
+          maxLength={40}
+        />
+        <ControlledNumberAsStringField
+          control={form.control}
+          name="sortOrder"
+          label="排序值"
+          ariaLabel="排序值"
+          min={0}
+        />
       </div>
 
-      <FormField label="描述">
-        <TextAreaField
-          ariaLabel="分组描述"
-          value={draft.description}
-          onChange={(value) => onPatch({ description: value })}
-          rows={2}
-          maxLength={200}
-        />
-      </FormField>
+      <ControlledTextAreaField
+        control={form.control}
+        name="description"
+        label="描述"
+        ariaLabel="分组描述"
+        rows={2}
+        maxLength={200}
+      />
 
       <div className="grid grid-cols-2 gap-3">
-        <FormField label="徽标文字" hint="用户侧展示，如「VIP」">
-          <TextField
-            ariaLabel="徽标文字"
-            value={draft.badgeLabel}
-            onChange={(value) => onPatch({ badgeLabel: value })}
-            placeholder="VIP"
-            maxLength={16}
-          />
-        </FormField>
-        <FormField label="徽标样式">
-          <SelectField
-            ariaLabel="徽标样式"
-            value={draft.badgeStyle}
-            options={BADGE_STYLE_OPTIONS}
-            onChange={(value) => onPatch({ badgeStyle: value ?? 'none' })}
-          />
-        </FormField>
+        <ControlledTextField
+          control={form.control}
+          name="badgeLabel"
+          label="徽标文字"
+          hint="用户侧展示，如「VIP」"
+          ariaLabel="徽标文字"
+          placeholder="VIP"
+          maxLength={16}
+        />
+        <ControlledSelectField
+          control={form.control}
+          name="badgeStyle"
+          label="徽标样式"
+          ariaLabel="徽标样式"
+          options={BADGE_STYLE_OPTIONS}
+        />
       </div>
 
       <div className="rounded-lg border border-border p-3">
         <div className="mb-2 text-xs font-semibold text-foreground">价格</div>
         <div className="grid grid-cols-3 gap-3">
-          <FormField label="倍率（%）" hint="100 = 原价；50 = 五折">
-            <TextField
-              ariaLabel="倍率"
-              inputMode="numeric"
-              value={draft.ratioPercent}
-              onChange={(value) => onPatch({ ratioPercent: value })}
-            />
-          </FormField>
-          <FormField label="1 USD = 积分">
-            <TextField
-              ariaLabel="美元点数汇率"
-              inputMode="decimal"
-              value={draft.pointsPerUsd}
-              onChange={(value) => onPatch({ pointsPerUsd: value })}
-            />
-          </FormField>
-          <FormField label="1 CNY = 积分">
-            <TextField
-              ariaLabel="人民币点数汇率"
-              inputMode="decimal"
-              value={draft.pointsPerCny}
-              onChange={(value) => onPatch({ pointsPerCny: value })}
-            />
-          </FormField>
+          <ControlledTextField
+            control={form.control}
+            name="ratioPercent"
+            label="倍率（%）"
+            hint="100 = 原价；50 = 五折"
+            required
+            ariaLabel="倍率"
+            inputMode="numeric"
+          />
+          <ControlledTextField
+            control={form.control}
+            name="pointsPerUsd"
+            label="1 USD = 积分"
+            ariaLabel="美元点数汇率"
+            inputMode="decimal"
+          />
+          <ControlledTextField
+            control={form.control}
+            name="pointsPerCny"
+            label="1 CNY = 积分"
+            ariaLabel="人民币点数汇率"
+            inputMode="decimal"
+          />
         </div>
       </div>
 
       <div className="rounded-lg border border-border p-3">
-        <div className="mb-2 flex items-center justify-between">
+        <div className="mb-2 flex items-start justify-between gap-3">
           <div>
             <div className="text-xs font-semibold text-foreground">可见渠道</div>
             <div className="text-[12px] text-muted-foreground">
               不在可见范围内的渠道，其模型不会出现在该分组的目录里
             </div>
           </div>
-          <SwitchField
-            checked={draft.allChannels}
+          <ControlledSwitchField
+            control={form.control}
+            name="allChannels"
             label="全部渠道"
             ariaLabel="全部渠道可见"
-            onChange={(checked) => onPatch({ allChannels: checked })}
+            className="shrink-0"
           />
         </div>
-        {!draft.allChannels && (
-          <div className="grid grid-cols-2 gap-2">
-            {channels.length === 0 ? (
-              <p className="text-[12px] text-muted-foreground">尚无渠道可勾选</p>
-            ) : (
-              channels.map((channel) => (
-                <CheckboxField
-                  key={channel.id}
-                  checked={draft.channelIds.includes(channel.id)}
-                  label={channel.name}
-                  onChange={() => onToggleChannel(channel.id)}
-                />
-              ))
-            )}
-          </div>
+        {!allChannels && (
+          <FormField label="选择可见渠道" error={form.formState.errors.channelIds?.message}>
+            <div className="grid grid-cols-2 gap-2">
+              {channels.length === 0 ? (
+                <p className="text-[12px] text-muted-foreground">尚无渠道可勾选</p>
+              ) : (
+                channels.map((channel) => (
+                  <CheckboxField
+                    key={channel.id}
+                    checked={channelIds.includes(channel.id)}
+                    label={channel.name}
+                    onChange={() => onToggleChannel(channel.id)}
+                  />
+                ))
+              )}
+            </div>
+          </FormField>
         )}
       </div>
 
@@ -198,15 +200,21 @@ export function UserGroupFormDrawer({
               按前台模型编码覆盖倍率与汇率；未命中时用分组默认值
             </div>
           </div>
-          <ActionButton variant="secondary" size="xs" icon={Plus} disabled={!writable} onClick={onAddOverride}>
+          <ActionButton
+            variant="secondary"
+            size="xs"
+            icon={Plus}
+            disabled={!writable}
+            onClick={onAddOverride}
+          >
             添加覆盖
           </ActionButton>
         </div>
-        {draft.overrides.length === 0 ? (
+        {overrides.length === 0 ? (
           <p className="py-2 text-center text-[12px] text-muted-foreground">没有覆盖项</p>
         ) : (
           <div className="flex flex-col gap-2">
-            {draft.overrides.map((item, index) => (
+            {overrides.map((item, index) => (
               <div key={index} className="grid grid-cols-[1fr_70px_90px_90px_32px] items-end gap-2">
                 <TextField
                   ariaLabel="模型编码"

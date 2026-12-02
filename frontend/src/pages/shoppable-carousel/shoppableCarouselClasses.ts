@@ -12,7 +12,7 @@
 
 /* ── 工作区两栏 ─────────────────────────────────────────────────────── */
 export const SC_WORKSPACE =
-  'box-border grid h-[calc(100vh_-_var(--workspace-topbar-height))] min-h-[620px] grid-cols-[432px_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] items-stretch gap-4 -mx-6 -mt-6 -mb-8 p-4 pl-6 max-[901px]:mx-0 max-[901px]:mt-0 max-[901px]:mb-0 max-[901px]:h-auto max-[901px]:min-h-[calc(100vh_-_var(--workspace-topbar-height))] max-[901px]:grid-cols-[minmax(0,1fr)] max-[901px]:grid-rows-[auto_auto] max-[901px]:px-4 max-[901px]:pt-3 max-[901px]:pb-4';
+  'box-border grid h-[calc(100vh_-_var(--workspace-topbar-height))] min-h-[620px] w-full grid-cols-[432px_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] items-stretch gap-4 p-4 pl-6 max-[901px]:mx-0 max-[901px]:mt-0 max-[901px]:mb-0 max-[901px]:h-auto max-[901px]:min-h-[calc(100vh_-_var(--workspace-topbar-height))] max-[901px]:grid-cols-[minmax(0,1fr)] max-[901px]:grid-rows-[auto_auto] max-[901px]:px-4 max-[901px]:pt-3 max-[901px]:pb-4';
 
 export const SC_INPUT_PANE =
   'flex h-full min-h-0 min-w-0 flex-col gap-2.5 max-[901px]:h-auto max-[901px]:min-h-0';

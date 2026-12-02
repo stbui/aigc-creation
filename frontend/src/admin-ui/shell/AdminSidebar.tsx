@@ -167,7 +167,7 @@ function SidebarNav({
                 className={cn(
                   'group h-7 w-full justify-between gap-2 rounded-md px-2.5 text-[12px] font-medium tracking-[0.14em] outline-none transition-colors',
                   'text-muted-foreground hover:bg-sidebar-accent hover:text-foreground',
-                  'focus-visible:ring-2 focus-visible:ring-sidebar-ring',
+                  'focus-visible:ring-1 focus-visible:ring-sidebar-ring',
                   group.name === activeGroupName && 'text-ink-700',
                 )}
               >
@@ -244,7 +244,12 @@ function AccountMenu({
       </DropdownMenuTrigger>
       {/* radix portal 渲染到 body，不在 .admin-root 内；必须显式带 admin-portal
           才能继承后台中性令牌，否则浮层退回 :root 的品牌紫（同 AdminCommandPalette）。 */}
-      <DropdownMenuContent side="right" align="end" sideOffset={8} className="admin-portal w-60">
+      <DropdownMenuContent
+        side="right"
+        align="end"
+        sideOffset={8}
+        className="admin-portal admin-scope w-60 rounded-[8px] border-border bg-card shadow-none"
+      >
         <div className="flex items-center gap-2.5 px-2 py-2">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
             {initial}
@@ -335,7 +340,7 @@ export function AdminSidebar({
         onToggleGroup={onToggleGroup}
       />
 
-      <SidebarFooter className="border-t border-sidebar-border">
+      <SidebarFooter className="border-t border-sidebar-border p-2">
         <SidebarMenu>
           <SidebarMenuItem>
             <AccountMenu

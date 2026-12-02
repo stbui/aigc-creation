@@ -53,7 +53,7 @@ export function ToolUploadCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{inputs > 1 ? '输入素材' : '上传商品图'}</CardTitle>
+        <CardTitle>上传素材</CardTitle>
       </CardHeader>
       <CardContent>
       <Upload

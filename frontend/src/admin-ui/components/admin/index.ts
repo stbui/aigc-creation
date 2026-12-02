@@ -28,6 +28,12 @@ export {
 export { useSelectionPrune } from '../../hooks/useSelection';
 export { useAdminExport } from '../../hooks/useAdminExport';
 export { useDiscardConfirm, useUnsavedGuard } from '../../hooks/useUnsavedGuard';
+export {
+  useZodForm,
+  useAdminForm,
+  useAdminSubmit,
+  type AdminForm,
+} from '../../hooks/useZodForm';
 export { useDetailData } from './detail-data';
 export { useSavedViewBar } from './saved-view-state';
 
@@ -98,6 +104,16 @@ export {
   SegmentedTabs,
   SegmentedGroup,
 } from './choice-fields';
+export {
+  ControlledTextField,
+  ControlledTextAreaField,
+  ControlledNumberField,
+  ControlledNumberAsStringField,
+  ControlledSelectField,
+  ControlledSwitchField,
+  ControlledCheckboxField,
+} from './rhf';
+export { focusFirstInvalidField } from './focusFirstInvalidField';
 export { ActionButton, IconButton, ToneBadge, HelpTip } from './action-bits';
 export { FilePicker, ColorField, SuggestField } from './fields';
 export { DateField, DateRangeField } from './date-fields';

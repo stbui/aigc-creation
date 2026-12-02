@@ -32,7 +32,7 @@ export function PackagesHero({ loggedIn, balance }: PackagesHeroProps) {
               积分商城
             </h1>
             <p className="m-0 text-[13px] leading-5 text-[color:var(--text-muted)]">
-              积分可用于解锁全部 AI 创作能力，按需购买
+              用于创作与使用各项 AI 工具，按需购买
             </p>
           </div>
         </div>

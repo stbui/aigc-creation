@@ -1,8 +1,18 @@
 import type { ReactNode, RefObject } from 'react';
 import { Lock, Mail, Smartphone, User } from 'lucide-react';
-import { Button, FormControl, FormField, FormItem, FormLabel, FormMessage, IconInput } from '../ui';
+import {
+  Button,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+  IconInput,
+  useFormContext,
+} from '../ui';
 import type { SmsPurpose } from '../types/api';
 import { STATE_SPINNER_SMALL_ALL } from '../components/stateViewsClasses';
+import type { AuthForm } from './authFormTypes';
 
 /**
  * 登录卡的账号字段区（昵称 / 邮箱 / 密码 / 手机号 / 各类验证码 + 提交按钮）。
@@ -36,6 +46,8 @@ export function AuthFormFields({
   needPhoneCode,
   submitting,
 }: Props) {
+  const { control } = useFormContext<AuthForm>();
+
   return (
     <>
       {/*
@@ -50,6 +62,7 @@ export function AuthFormFields({
        */}
       {mode === 'register' && (
         <FormField
+          control={control}
           name="name"
           rules={{
             validate: (value: unknown) => (String(value ?? '').trim() ? true : '请输入昵称'),
@@ -74,6 +87,7 @@ export function AuthFormFields({
 
       {mode !== 'sms' && (
         <FormField
+          control={control}
           name="email"
           rules={{
             required: '请输入邮箱',
@@ -87,7 +101,7 @@ export function AuthFormFields({
                   {...field}
                   ref={emailRef}
                   icon={<Mail size={15} />}
-                  placeholder="账号（邮箱）"
+                  placeholder="请输入邮箱"
                   autoComplete="username"
                 />
               </FormControl>
@@ -101,6 +115,7 @@ export function AuthFormFields({
 
       {mode === 'sms' && (
         <FormField
+          control={control}
           name="phone"
           rules={{
             required: '请输入手机号',
@@ -116,7 +131,7 @@ export function AuthFormFields({
                 <IconInput
                   {...field}
                   icon={<Smartphone size={15} />}
-                  placeholder="已绑定的手机号"
+                  placeholder="请输入已绑定手机号"
                   maxLength={14}
                   inputMode="tel"
                   autoComplete="tel"
@@ -130,6 +145,7 @@ export function AuthFormFields({
 
       {mode !== 'sms' && (
         <FormField
+          control={control}
           name="password"
           rules={{
             required: '请输入密码',
@@ -156,6 +172,7 @@ export function AuthFormFields({
       {/* 注册时的可选手机号 —— 填了才出现验证码（后端强校验归属才能绑定） */}
       {mode === 'register' && (
         <FormField
+          control={control}
           name="phone"
           rules={{
             pattern: {

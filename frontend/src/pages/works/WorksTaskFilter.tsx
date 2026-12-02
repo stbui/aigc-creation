@@ -12,7 +12,7 @@ import {
 } from './worksClasses';
 import type { Task } from '../../types/api';
 
-/** 所属任务筛选：支持任务 ID / 能力名称检索，可多选 */
+/** 所属任务筛选：支持创作工具名称检索，可多选 */
 export interface WorksTaskFilterProps {
   open: boolean;
   query: string;
@@ -36,12 +36,12 @@ export function WorksTaskFilter({
 }: WorksTaskFilterProps) {
   return (
     <WorksFilterMenu
-      label="所属任务"
+      label="创作任务"
       active={selected.length > 0}
       open={open}
       onToggle={onToggleOpen}
-      title="所属任务"
-      hint="支持任务 ID 或能力名称搜索"
+      title="创作任务"
+      hint="按创作工具名称搜索"
       popoverClassName={WS_TASK_POPOVER}
       popoverTestId="works-task-popover"
     >
@@ -49,7 +49,7 @@ export function WorksTaskFilter({
         <Search size={13} />
         <input
           value={query}
-          placeholder="搜索任务"
+          placeholder="搜索创作工具"
           onChange={(event) => onQueryChange(event.target.value)}
         />
       </label>

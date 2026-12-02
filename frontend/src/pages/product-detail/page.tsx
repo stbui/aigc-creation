@@ -200,7 +200,7 @@ export function ProductDetailPage() {
     if (!formValid || generating) return;
     // guest 点击仍应走登录弹窗；已登录时才把「能力不可用」作为硬拦截。
     if (token && capabilityBlocked) {
-      message.warning(capabilityReason || '该能力当前不可提交');
+      message.warning(capabilityReason || '该创作工具当前不可提交');
       return;
     }
     setSubmitting(true);
@@ -281,7 +281,7 @@ export function ProductDetailPage() {
       }
       modal.confirm({
         title: '删除这次生成的全部图片？',
-        content: '生成图与本地文件会一并删除，不可恢复。',
+        content: '生成图片与本地文件会一并删除，且无法恢复。',
         okText: '删除',
         danger: true,
         cancelText: '取消',
@@ -344,7 +344,7 @@ export function ProductDetailPage() {
         replaceImages(snapshot.images);
         message.success('已带入这次生成的参数，可在左侧调整后重新生成');
       } else {
-        message.warning('原图已不可用，已带入文字参数，请重新上传商品图');
+        message.warning('上传的商品图片已不可用，已保留文字参数，请重新上传商品图片');
       }
     },
     [applySnapshot, applySelection, replaceImages, message],

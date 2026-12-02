@@ -77,7 +77,7 @@ export function SavedViewBar({
             key={view.id}
             className={cn(
               'relative inline-flex items-center rounded-[8px] transition-[color,box-shadow]',
-              'focus-within:ring-[3px] focus-within:ring-ring/50',
+              'focus-within:ring-1 focus-within:ring-ring/50',
             )}
           >
             <RadioGroupItem
@@ -106,7 +106,7 @@ export function SavedViewBar({
               <button
                 type="button"
                 aria-label={`删除视图 ${view.name}`}
-                className="-ml-6 mr-0.5 rounded-full p-0.5 transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+                className="ml-0 mr-0.5 rounded-full p-0.5 transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-1 focus-visible:outline-offset-1 focus-visible:outline-ring"
                 onClick={() => remove(view.id)}
               >
                 <X className="size-3" aria-hidden />
@@ -127,7 +127,7 @@ export function SavedViewBar({
           {onApplyDraft && (
             <button
               type="button"
-              className="cursor-pointer font-semibold text-primary underline underline-offset-2 transition-colors hover:text-primary/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="cursor-pointer font-semibold text-primary underline underline-offset-2 transition-colors hover:text-primary/80 focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-ring"
               onClick={onApplyDraft}
             >
               应用筛选

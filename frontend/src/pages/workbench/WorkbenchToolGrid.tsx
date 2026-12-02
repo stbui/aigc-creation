@@ -39,9 +39,9 @@ export function WorkbenchToolGrid({ cards }: WorkbenchToolGridProps) {
           const unavailable = rt.effective === 'unavailable';
           const title =
             rt.effective === 'disabled'
-              ? rt.reason || '该能力已下线'
+              ? rt.reason || '该创作工具已下线'
               : unavailable
-                ? rt.reason || '该能力暂无可用模型通道'
+                ? rt.reason || '该创作工具暂时不可用'
                 : undefined;
           const className = WB_TOOL_CARD;
           const body = (

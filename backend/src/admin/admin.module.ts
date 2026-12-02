@@ -67,6 +67,8 @@ import { MarketingCoreModule } from '../marketing/marketing-core.module';
 import { GenerateModule } from '../generate/generate.module';
 import { ModelModule } from '../model/model.module';
 import { SchedulerService } from './scheduler.service';
+import { OAuthAdminController } from './oauth-admin.controller';
+import { OAuthAdminService } from './oauth-admin.service';
 
 /**
  * 后台模块。
@@ -155,6 +157,7 @@ import { SchedulerService } from './scheduler.service';
     AdminCheckinController,
     // 定时任务可观测 (B-90)
     AdminSchedulerController,
+    OAuthAdminController,
   ],
   providers: [
     AdminPaymentsService,
@@ -177,6 +180,7 @@ import { SchedulerService } from './scheduler.service';
     AdminWorkbenchService,
     AdminSearchService,
     SchedulerService,
+    OAuthAdminService,
     { provide: APP_GUARD, useClass: AdminGuard },
     { provide: APP_GUARD, useClass: PermissionGuard },
   ],

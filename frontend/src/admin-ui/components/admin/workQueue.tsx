@@ -112,7 +112,7 @@ export function WorkQueue({
                  * 用 open 恒定展开，summary 仍可点但视觉上是普通标题行。
                  */}
                 <summary
-                  className="flex cursor-pointer flex-wrap items-center gap-2 border-b border-border-row px-5 py-3 outline-none transition-colors hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden"
+                  className="flex cursor-pointer flex-wrap items-center gap-2 border-b border-border-row px-5 py-3 outline-none transition-colors hover:bg-surface-hover focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden"
                   aria-label={`${group.label}，${group.count} 项，点击${compact ? '展开' : '收起'}明细`}
                 >
                   <Badge variant="outline" className={cn('border-transparent', style.badge)}>

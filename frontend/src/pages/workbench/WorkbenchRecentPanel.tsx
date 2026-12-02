@@ -62,13 +62,13 @@ export function WorkbenchRecentPanel({
           <div className={WB_PANEL_TITLE}>
             <strong>最近任务</strong>
             <Link to="/works">
-              全部作品 <ArrowRight size={12} aria-hidden />
+              查看全部作品 <ArrowRight size={12} aria-hidden />
             </Link>
           </div>
           {loading ? (
             <StateSkeleton variant="row" count={3} />
           ) : error ? (
-            <StateError title="加载失败" desc="没能取回最近任务列表。" onRetry={onRetry} compact />
+            <StateError title="最近任务加载失败" desc="暂时无法获取最近任务，请重试。" onRetry={onRetry} compact />
           ) : stats && stats.recentTasks.length > 0 ? (
             <div className={WB_JOBS_LIST}>
               {stats.recentTasks.slice(0, 4).map((t) => {
@@ -93,7 +93,7 @@ export function WorkbenchRecentPanel({
               })}
             </div>
           ) : (
-            <div className={WB_JOBS_EMPTY}>还没有生成记录，去工作台创建第一条</div>
+            <div className={WB_JOBS_EMPTY}>暂无生成记录。去工作台开始创作。</div>
           )}
         </>
       )}

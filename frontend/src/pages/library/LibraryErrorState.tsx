@@ -9,7 +9,7 @@ export function LibraryErrorState({ onRetry }: LibraryErrorStateProps) {
   return (
     <StateError
       title="素材加载失败"
-      desc="没能取回素材列表。可能是后端未启动或网络异常，重试一次即可。"
+      desc="暂时无法获取素材列表，请重试。"
       onRetry={onRetry}
     />
   );

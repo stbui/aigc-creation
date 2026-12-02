@@ -62,7 +62,7 @@ export function MobileUploadPage() {
         ) : phase === 'error' ? (
           <>
             <AlertCircle size={44} className="text-[color:var(--mup-text-danger-2)]" />
-            <p className="m-0 text-sm text-[color:var(--text-7)]">{error ?? '上传失败'}</p>
+            <p className="m-0 text-sm text-[color:var(--text-7)]">{error ?? '图片上传失败，请重试'}</p>
             <button
               type="button"
               className="mt-5 flex h-[46px] w-full cursor-pointer items-center justify-center gap-2 rounded-lg border-0 bg-[linear-gradient(135deg,var(--surface-brand-2),var(--mup-surface-brand-1))] font-[inherit] text-[15px] font-bold text-card"

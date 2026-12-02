@@ -35,7 +35,7 @@ export const FC_GRID_SIZE_LABEL =
   'mr-[var(--space-4)] text-xs text-[color:var(--text-desc)]';
 
 export const FC_GRID_SIZE_BTN =
-  'min-w-[22px] h-[22px] cursor-pointer rounded-[var(--radius-tag)] border-0 bg-transparent px-[var(--space-4)] text-xs text-[color:var(--text-body)] hover:bg-[var(--brand-bg)] hover:text-[color:var(--brand)] focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-[var(--brand-light)]';
+  'min-w-[22px] h-[22px] cursor-pointer rounded-[var(--radius-tag)] border-0 bg-transparent px-[var(--space-4)] text-xs text-[color:var(--text-body)] hover:bg-[var(--brand-bg)] hover:text-[color:var(--brand)] focus-visible:outline-1 focus-visible:outline-offset-0 focus-visible:outline-[var(--brand-light)]';
 
 export const FC_GRID_SIZE_BTN_ACTIVE =
   'bg-[var(--brand-bg)] font-semibold text-[color:var(--brand)]';

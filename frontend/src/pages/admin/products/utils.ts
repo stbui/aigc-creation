@@ -7,7 +7,11 @@
  */
 
 import type { AdminProduct, CreateProductPayload, UpdateProductPayload } from './types';
-import { formatMonthDayTime, formatYuanGrouped, formatYuanPlain } from '~/admin-ui/components/admin';
+import {
+  formatMonthDayTime,
+  formatYuanGrouped,
+  formatYuanPlain,
+} from '~/admin-ui/components/admin';
 export { adminProductOrdersHref } from '../../../lib/admin-links';
 import { DEFAULT_SORT_ORDER, type ProductCurrency, type ProductDraft } from './constants';
 
@@ -74,9 +78,7 @@ export function saleWindowEnd(iso: string): string {
  * 表示可以删；否则返回可直接展示给运营的提示 —— 文案里必须给出下一步，
  * 只说「不能删除」等于把问题丢回给人猜。
  */
-export function deleteBlockedReason(
-  product: Pick<AdminProduct, 'orderCount'>,
-): string | null {
+export function deleteBlockedReason(product: Pick<AdminProduct, 'orderCount'>): string | null {
   if (product.orderCount <= 0) return null;
   return `该商品已有 ${product.orderCount} 笔历史订单，不能删除；请改为下架`;
 }
@@ -118,45 +120,29 @@ export function toDateTimeLocalText(iso: string | null): string {
   return new Date(date.getTime() + 8 * 3600 * 1000).toISOString().slice(0, 16);
 }
 
-export type ProductPayloadResult =
-  | { ok: true; create: CreateProductPayload; update: UpdateProductPayload }
-  | { ok: false; error: string };
+export interface ProductPayloads {
+  create: CreateProductPayload;
+  update: UpdateProductPayload;
+}
 
 /**
- * 表单 → 新建 / 更新两套 payload。校验失败返回首条错误文案。
+ * 表单 → 新建 / 更新两套 payload。校验已在 `productFormSchema` 完成，这里只做
+ * 单位换算（元 → 分）与按策略裁剪专属字段。
  *
  * 新建一律先下架：建完确认无误再上架，避免半成品 SKU 立刻可售。
  * 清空划线价必须显式传 `null` —— 传 undefined 会被 whitelist 丢掉，旧值留着。
  */
-export function buildProductPayload(
-  draft: ProductDraft,
-  editing: AdminProduct | null,
-): ProductPayloadResult {
-  const priceCents = yuanTextToCents(draft.priceYuan);
-  if (priceCents === null) {
-    return { ok: false, error: '售价格式不正确，请填两位小数的金额，如 9.90' };
-  }
+export function toProductPayload(draft: ProductDraft): ProductPayloads {
+  const priceCents = yuanTextToCents(draft.priceYuan) ?? 0;
   const originalCents = draft.originalPriceYuan.trim()
-    ? yuanTextToCents(draft.originalPriceYuan)
+    ? (yuanTextToCents(draft.originalPriceYuan) ?? undefined)
     : undefined;
-  if (draft.originalPriceYuan.trim() && originalCents === null) {
-    return { ok: false, error: '划线价格式不正确' };
-  }
   const credits = Number(draft.credits);
-  if (!Number.isInteger(credits) || credits < 0) {
-    return { ok: false, error: '赠送积分必须是非负整数' };
-  }
   const validDays = Number(draft.creditsValidDays || '0');
-  if (!Number.isInteger(validDays) || validDays < 0) {
-    return { ok: false, error: '积分有效期必须是非负整数天' };
-  }
-  // 排序留空 = 用默认值（新建 100）；非空必须是合法非负整数，不接受静默兜底
+
+  // 排序留空 = 用默认值（新建 100）
   const rawSortOrder = draft.sortOrder.trim();
-  const parsedSortOrder = Number(rawSortOrder);
-  if (rawSortOrder !== '' && (!Number.isInteger(parsedSortOrder) || parsedSortOrder < 0)) {
-    return { ok: false, error: '排序权重必须是非负整数' };
-  }
-  const sortOrder = rawSortOrder === '' ? Number(DEFAULT_SORT_ORDER) : parsedSortOrder;
+  const sortOrder = rawSortOrder === '' ? Number(DEFAULT_SORT_ORDER) : Number(rawSortOrder);
 
   /*
    * 上架策略的专属字段：只提交当前策略用得上的键。
@@ -172,24 +158,9 @@ export function buildProductPayload(
   if (strategy === 'periodic') {
     periodDays = Number(draft.periodDays || '0');
     periodPurchaseLimit = Number(draft.periodPurchaseLimit || '0');
-    if (!Number.isInteger(periodDays) || periodDays < 1 || periodDays > 365) {
-      return { ok: false, error: '周期天数必须在 1–365 之间' };
-    }
-    if (!Number.isInteger(periodPurchaseLimit) || periodPurchaseLimit < 1 || periodPurchaseLimit > 999) {
-      return { ok: false, error: '周期限购次数必须在 1–999 之间' };
-    }
   } else if (strategy === 'inventory') {
     stockTotal = Number(draft.stockTotal || '0');
-    if (!Number.isInteger(stockTotal) || stockTotal < 1) {
-      return { ok: false, error: '库存商品必须填写大于 0 的库存总量' };
-    }
   } else if (strategy === 'timed') {
-    if (!draft.saleStartAt || !draft.saleEndAt) {
-      return { ok: false, error: '限时商品必须填写开始与结束时间' };
-    }
-    if (new Date(draft.saleStartAt).getTime() >= new Date(draft.saleEndAt).getTime()) {
-      return { ok: false, error: '开售时间必须早于结束时间' };
-    }
     saleStartAt = draft.saleStartAt;
     saleEndAt = draft.saleEndAt;
   }
@@ -229,5 +200,5 @@ export function buildProductPayload(
     ...saleFields,
   };
 
-  return { ok: true, create, update };
+  return { create, update };
 }

@@ -8,4 +8,32 @@
  * 工具函数走 `./utils`，hook 走 `./hooks`，类型走 `./types`。
  */
 
-export { ActionButton, AdminPage, Card, CardContent, CardFooter, CardHeader, CardTitle, ConfirmDialog, EmptyState, FormDrawer, FormField, ListError, NumberField, RefreshButton, SelectField, Separator, SkeletonCards, StaleError, StatusTag, SwitchField, TextField, ToneBadge } from '~/admin-ui/components/admin/internal';
+export {
+  ActionButton,
+  AdminPage,
+  type AdminForm,
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+  ConfirmDialog,
+  ControlledNumberAsStringField,
+  ControlledSelectField,
+  ControlledSwitchField,
+  ControlledTextField,
+  EmptyState,
+  FormDrawer,
+  FormField,
+  ListError,
+  NumberField,
+  RefreshButton,
+  SelectField,
+  Separator,
+  SkeletonCards,
+  StaleError,
+  StatusTag,
+  SwitchField,
+  TextField,
+  ToneBadge,
+} from '~/admin-ui/components/admin/internal';

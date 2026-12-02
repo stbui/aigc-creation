@@ -16,7 +16,7 @@
   /* 抵消 app-content 内边距后套用线上实拍主区内边距 16 24 16 16
      (线上实拍 workspace-main-content 实测 padding:16px 24px 16px 16px;
       上下原为 24 会整体下移 8px —— free-creation 对拍 2026-10-21) */
-  margin: -24px -24px -32px;
+  margin: 0;
   padding: var(--space-16) var(--space-24) var(--space-16) var(--space-16);
   /* height 是「视口减顶栏」的定值，必须按 border-box 计算，否则上下 28~32px
      padding 会追加在高度之外，页面凭空多出一截纵向滚动，提交卡底部被视口裁掉。
@@ -117,7 +117,7 @@
 /* 模型能力合同比页面上限小时，已选素材不能静默删除，也不能继续提交 */
 
 .pk-image-limit-error {
-  margin: -12px 0 0;
+  margin: 0;
   padding: 7px var(--space-10);
   border-radius: var(--radius-control);
   background: var(--warn-bg);
@@ -1287,7 +1287,7 @@
   width: 1px;
   height: 1px;
   padding: 0;
-  margin: -1px;
+  margin: 0;
   overflow: hidden;
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;

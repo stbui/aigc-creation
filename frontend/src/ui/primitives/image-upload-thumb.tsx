@@ -44,7 +44,7 @@ export function ImageUploadThumb({
           variant="ghost"
           aria-label={removeLabel}
           disabled={disabled}
-          className="absolute top-1 right-1 grid size-[18px] place-items-center rounded-full border-0 bg-foreground/65 p-0 text-primary-foreground transition-colors hover:bg-foreground/85 hover:text-primary-foreground focus-visible:ring-2 focus-visible:ring-brand/40"
+          className="absolute top-1 right-1 grid size-[18px] place-items-center rounded-full border-0 bg-foreground/65 p-0 text-primary-foreground transition-colors hover:bg-foreground/85 hover:text-primary-foreground focus-visible:ring-1 focus-visible:ring-brand/40"
           onClick={(event) => {
             event.stopPropagation();
             onRemove(item.id);

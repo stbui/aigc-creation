@@ -246,7 +246,7 @@ export function ToolResultPane({
                       target="_blank"
                       rel="noreferrer"
                     >
-                      下载原图
+                      下载图片
                     </a>
                   </div>
                 ) : (

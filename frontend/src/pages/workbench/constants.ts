@@ -36,18 +36,18 @@ export const DASH_TILES: {
   value: (s: StatsOverview) => string | number;
   foot: (s: StatsOverview) => string;
 }[] = [
-  { label: '累计生成', value: (s) => s.totals.tasks, foot: (s) => `成功 ${s.totals.succeeded}` },
+  { label: '任务总数', value: (s) => s.totals.tasks, foot: (s) => `已完成 ${s.totals.succeeded}` },
   {
-    label: '成功率',
+    label: '任务完成率',
     value: (s) => (s.totals.successRate === null ? '—' : `${s.totals.successRate}%`),
-    foot: () => '成功 / 全部任务',
+    foot: () => '已完成 / 全部任务',
   },
-  { label: '素材库存', value: (s) => s.totals.assets, foot: (s) => `原图 ${s.totals.originals}` },
-  { label: '生成图', value: (s) => s.totals.generated, foot: () => '可下载原图' },
+  { label: '素材数量', value: (s) => s.totals.assets, foot: (s) => `原始图片 ${s.totals.originals}` },
+  { label: '生成图片', value: (s) => s.totals.generated, foot: () => '可下载图片' },
   { label: '失败任务', value: (s) => s.totals.failed, foot: () => '可重试' },
   {
-    label: '近 7 天',
+    label: '近 7 天产出',
     value: (s) => s.last7Days.reduce((a, d) => a + d.count, 0),
-    foot: () => '张图片产出',
+    foot: () => '张图片',
   },
 ];

@@ -111,7 +111,7 @@ export function ToolImageDropzone({
                     type="button"
                     variant="ghost"
                     aria-label={`替换${noun}`}
-                    className="absolute inset-x-1.5 bottom-1.5 h-auto min-h-7 border border-white/40 bg-foreground/70 px-2 text-xs font-normal text-primary-foreground hover:bg-foreground/85 hover:text-primary-foreground focus-visible:ring-2 focus-visible:ring-brand/40"
+                    className="absolute inset-x-1.5 bottom-1.5 h-auto min-h-7 border border-white/40 bg-foreground/70 px-2 text-xs font-normal text-primary-foreground hover:bg-foreground/85 hover:text-primary-foreground focus-visible:ring-1 focus-visible:ring-brand/40"
                     onClick={(event) => {
                       event.stopPropagation();
                       controls.open();

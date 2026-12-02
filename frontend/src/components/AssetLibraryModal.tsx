@@ -122,7 +122,7 @@ export interface AssetLibraryModalProps {
 }
 
 const PAGINATION_BUTTON_CLASS =
-  'inline-flex h-8 min-w-16 items-center justify-center gap-1 rounded-lg border border-[var(--border-soft)] bg-transparent px-[var(--space-10)] text-xs text-[var(--alp-text-7)] shadow-none transition-colors hover:border-[var(--border-brand)] hover:bg-transparent hover:text-[var(--brand)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)] focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex h-8 min-w-16 items-center justify-center gap-1 rounded-lg border border-[var(--border-soft)] bg-transparent px-[var(--space-10)] text-xs text-[var(--alp-text-7)] shadow-none transition-colors hover:border-[var(--border-brand)] hover:bg-transparent hover:text-[var(--brand)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--brand)] focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50';
 
 export function AssetLibraryModal({
   open,

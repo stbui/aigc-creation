@@ -1,5 +1,3 @@
-import type { ConfigService } from '@nestjs/config';
-import type { AppConfigValues } from '../../config/env.validation';
 import { OAuthProvider, OAuthProfile, OAuthTokenSet } from './oauth.types';
 import { getJson, postForm } from './oauth-http';
 
@@ -14,6 +12,7 @@ import { getJson, postForm } from './oauth-http';
 export interface StandardOAuth2Config {
   id: string;
   name: string;
+  enabled: boolean;
   clientId: string;
   clientSecret: string;
   redirectUri: string;
@@ -33,12 +32,13 @@ abstract class StandardOAuth2Provider implements OAuthProvider {
     this.id = config.id;
     this.name = config.name;
     this.scopes = config.scopes;
-    this.enabled = Boolean(
+    this.enabled = config.enabled && Boolean(
       config.clientId.trim() &&
       config.clientSecret.trim() &&
       config.redirectUri.trim() &&
       config.authorizationEndpoint.trim() &&
-      config.tokenEndpoint.trim(),
+      config.tokenEndpoint.trim() &&
+      config.userinfoEndpoint.trim(),
     );
   }
 
@@ -149,76 +149,51 @@ class GenericOAuthProvider extends StandardOAuth2Provider {
   }
 }
 
-function str(config: ConfigService<AppConfigValues, true>, key: keyof AppConfigValues): string {
-  return (config.get<string>(key) ?? '').trim();
+export interface OAuthProviderSettings {
+  id: string;
+  type: 'google' | 'github' | 'oidc';
+  enabled: boolean;
+  name: string;
+  clientId: string;
+  clientSecret: string;
+  redirectUri: string;
+  authorizationEndpoint?: string;
+  tokenEndpoint?: string;
+  userinfoEndpoint?: string;
+  scopes: string[];
 }
 
-function list(
-  config: ConfigService<AppConfigValues, true>,
-  key: keyof AppConfigValues,
-  fallback: string[],
-): string[] {
-  const value = config.get<string[]>(key);
-  return Array.isArray(value) && value.length > 0 ? value : fallback;
-}
-
-function callbackBase(config: ConfigService<AppConfigValues, true>): string {
-  const explicit = str(config, 'oauth.callbackBase');
-  if (explicit) return explicit.replace(/\/+$/, '');
-  return `${str(config, 'app.webBase') || 'http://localhost:5100'}/api/v1`.replace(/\/+$/, '');
-}
-
-/**
- * 从配置构造所有 provider。
- *
- * `enabled` 由三项凭据是否配齐决定，`OAUTH_ENABLED` 只做额外的显式开关：
- * 未配在 `OAUTH_ENABLED` 里的 provider 即使凭据齐全也不启用。
- */
-export function buildOAuthProviders(config: ConfigService<AppConfigValues, true>): OAuthProvider[] {
-  const base = callbackBase(config);
-  const google = new GoogleOAuthProvider({
-    id: 'google',
-    name: 'Google',
-    clientId: str(config, 'oauth.google.clientId'),
-    clientSecret: str(config, 'oauth.google.clientSecret'),
-    redirectUri: str(config, 'oauth.google.redirectUri') || `${base}/auth/oauth/google/callback`,
-    authorizationEndpoint:
-      str(config, 'oauth.google.authorizationEndpoint') ||
-      'https://accounts.google.com/o/oauth2/v2/auth',
-    tokenEndpoint:
-      str(config, 'oauth.google.tokenEndpoint') || 'https://oauth2.googleapis.com/token',
-    userinfoEndpoint:
-      str(config, 'oauth.google.userinfoEndpoint') ||
-      'https://openidconnect.googleapis.com/v1/userinfo',
-    scopes: list(config, 'oauth.google.scopes', ['openid', 'email', 'profile']),
+/** 从后台服务商列表构造所有 provider；不读取环境变量。 */
+export function buildOAuthProviders(settings: OAuthProviderSettings[]): OAuthProvider[] {
+  return settings.map((config) => {
+    const common = {
+      id: config.id,
+      name: config.name,
+      enabled: config.enabled,
+      clientId: config.clientId,
+      clientSecret: config.clientSecret,
+      redirectUri: config.redirectUri,
+      authorizationEndpoint: config.authorizationEndpoint || '',
+      tokenEndpoint: config.tokenEndpoint || '',
+      userinfoEndpoint: config.userinfoEndpoint || '',
+      scopes: config.scopes,
+    };
+    if (config.type === 'github') {
+      return new GitHubOAuthProvider({
+        ...common,
+        authorizationEndpoint: config.authorizationEndpoint || 'https://github.com/login/oauth/authorize',
+        tokenEndpoint: config.tokenEndpoint || 'https://github.com/login/oauth/access_token',
+        userinfoEndpoint: 'https://api.github.com/user',
+      });
+    }
+    if (config.type === 'google') {
+      return new GoogleOAuthProvider({
+        ...common,
+        authorizationEndpoint: config.authorizationEndpoint || 'https://accounts.google.com/o/oauth2/v2/auth',
+        tokenEndpoint: config.tokenEndpoint || 'https://oauth2.googleapis.com/token',
+        userinfoEndpoint: config.userinfoEndpoint || 'https://openidconnect.googleapis.com/v1/userinfo',
+      });
+    }
+    return new GenericOAuthProvider(common);
   });
-
-  const github = new GitHubOAuthProvider({
-    id: 'github',
-    name: 'GitHub',
-    clientId: str(config, 'oauth.github.clientId'),
-    clientSecret: str(config, 'oauth.github.clientSecret'),
-    redirectUri: str(config, 'oauth.github.redirectUri') || `${base}/auth/oauth/github/callback`,
-    authorizationEndpoint:
-      str(config, 'oauth.github.authorizationEndpoint') ||
-      'https://github.com/login/oauth/authorize',
-    tokenEndpoint:
-      str(config, 'oauth.github.tokenEndpoint') || 'https://github.com/login/oauth/access_token',
-    userinfoEndpoint: 'https://api.github.com/user',
-    scopes: list(config, 'oauth.github.scopes', ['read:user', 'user:email']),
-  });
-
-  const generic = new GenericOAuthProvider({
-    id: 'generic',
-    name: str(config, 'oauth.generic.name') || 'OAuth 2.0',
-    clientId: str(config, 'oauth.generic.clientId'),
-    clientSecret: str(config, 'oauth.generic.clientSecret'),
-    redirectUri: str(config, 'oauth.generic.redirectUri') || `${base}/auth/oauth/generic/callback`,
-    authorizationEndpoint: str(config, 'oauth.generic.authorizationEndpoint'),
-    tokenEndpoint: str(config, 'oauth.generic.tokenEndpoint'),
-    userinfoEndpoint: str(config, 'oauth.generic.userinfoEndpoint'),
-    scopes: list(config, 'oauth.generic.scopes', ['openid', 'email', 'profile']),
-  });
-
-  return [google, github, generic];
 }

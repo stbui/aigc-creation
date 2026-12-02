@@ -191,7 +191,7 @@
   }
   .adm-skip-link:focus-visible {
     transform: translateY(0);
-    outline: 2px solid var(--on-brand);
+    outline: 1px solid var(--on-brand);
     outline-offset: 2px;
   }
 
@@ -381,7 +381,7 @@
   }
 
   :is(.admin-root, .admin-portal) :focus-visible {
-    outline: 2px solid var(--brand);
+    outline: 1px solid var(--brand);
     outline-offset: 2px;
   }
 

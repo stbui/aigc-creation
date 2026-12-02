@@ -29,7 +29,7 @@ export function MultiFusionSceneGateway({ onSelect }: { onSelect: (scene: string
                 key={scene.value}
                 type="button"
                 variant="outline"
-                className="group flex h-auto min-w-0 flex-col justify-start gap-0 overflow-hidden rounded-[14px] border-[var(--border)] p-[11px] text-left shadow-[var(--shadow-card)] hover:-translate-y-0.5 hover:border-[color-mix(in_srgb,var(--brand)_50%,transparent)] hover:shadow-md focus-visible:-translate-y-0.5 focus-visible:border-[var(--brand)] focus-visible:ring-[color-mix(in_srgb,var(--brand)_30%,transparent)]"
+                className="group flex h-auto min-w-0 flex-col justify-start gap-0 overflow-hidden rounded-[14px] border-[var(--border)] p-[11px] text-left shadow-[var(--shadow-card)] hover:-translate-y-0.5 hover:border-[color-mix(in_srgb,var(--brand)_50%,transparent)] hover:shadow-md focus-visible:-translate-y-0.5 focus-visible:border-[var(--brand)] focus-visible:ring-1 focus-visible:ring-[color-mix(in_srgb,var(--brand)_30%,transparent)]"
                 onClick={() => onSelect(scene.value)}
               >
                 {/* 15 个场景各配一张 2:1 预览图；图标留在图片下层，加载失败时自然兜底 */}

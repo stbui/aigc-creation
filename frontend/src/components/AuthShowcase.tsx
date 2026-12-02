@@ -35,6 +35,36 @@ export function AuthShowcase({ showArt = true }: { showArt?: boolean }) {
         <span className="login-showcase-brand-mark">货觉AI</span>
         <span className="login-showcase-brand-note">AI 视觉创作工作台</span>
       </div>
+      <div className="login-showcase-visual" aria-hidden>
+        <div className="login-showcase-window">
+          <div className="login-showcase-window-bar">
+            <span className="login-showcase-window-dots">
+              <i />
+              <i />
+              <i />
+            </span>
+            <span>AI 创作预览</span>
+          </div>
+          <div className="login-showcase-canvas">
+            <span className="login-showcase-canvas-orbit" />
+            <span className="login-showcase-canvas-card is-large" />
+            <span className="login-showcase-canvas-card is-small" />
+            <span className="login-showcase-canvas-line is-one" />
+            <span className="login-showcase-canvas-line is-two" />
+          </div>
+          <div className="login-showcase-window-footer">
+            <span>视觉灵感板</span>
+            <span className="login-showcase-status">已就绪</span>
+          </div>
+        </div>
+        <div className="login-showcase-float login-showcase-float-prompt">一键生成视觉方案</div>
+        <div className="login-showcase-float login-showcase-float-swatch">
+          <i />
+          <i />
+          <i />
+          <i />
+        </div>
+      </div>
       <div className="login-showcase-content">
         <p className="login-showcase-eyebrow">让每一次创作，都更接近灵感</p>
         <h1 className="login-showcase-title">把想法，变成<br />好作品</h1>

@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { ExceptionPage } from './ExceptionPage';
+import { IS_PROD } from '../lib/constants';
 
 interface Props {
   children: ReactNode;
@@ -76,7 +77,7 @@ export class ErrorBoundary extends Component<Props, State> {
         fullScreen
         title="页面渲染出错"
         desc="当前页面遇到了一个未预期的错误。可以重试，若仍然失败请回到工作台，或把下方技术详情反馈给我们。"
-        detail={[error.message, error.stack, stack].filter(Boolean).join('\n\n')}
+        detail={IS_PROD ? undefined : [error.message, error.stack, stack].filter(Boolean).join('\n\n')}
         footnote="重试只会重新渲染本页，已上传的素材与已生成的作品不会丢失。"
         action={
           <button type="button" className="exc-btn is-primary" onClick={this.reset}>

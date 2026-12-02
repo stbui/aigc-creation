@@ -11,7 +11,7 @@ export const PP_ROOT = `${PP_ROOT_BASE} mx-auto max-w-[1120px] max-[900px]:pb-8`
 
 export const PP_ROOT_NARROW = 'max-w-[820px]!';
 
-export const PP_BACK = 'mb-2! -ml-2! text-[color:var(--text-muted)]!';
+export const PP_BACK = 'mb-2! ml-0! text-[color:var(--text-muted)]!';
 
 export const PP_HEAD =
   'mb-5 flex items-start justify-between gap-4 max-[900px]:mb-4 max-[900px]:flex-col max-[900px]:gap-2.5';

@@ -8,7 +8,7 @@
 import type { SettingSectionMeta } from './types';
 
 /**
- * 平铺显示的三个运行时配置分区，顺序即页面顺序。
+ * 平铺显示的运行时配置分区，顺序即页面顺序。
  *
  * 每个分区只给一句结论式说明：生效时机落在保存确认里逐项给出（见 `utils.effectForSetting`），
  * 不再在页面右侧单列「生效与影响」。

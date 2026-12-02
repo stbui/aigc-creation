@@ -53,7 +53,7 @@ const PAGE_INNER = [
 const PAGE_MOBILE = [
   'max-[900px]:grid-cols-1! max-[900px]:grid-rows-[auto]! max-[900px]:content-start',
   'max-[900px]:h-auto! max-[900px]:min-h-0! max-[900px]:max-h-none',
-  'max-[900px]:-mx-2.5! max-[900px]:-mt-4! max-[900px]:-mb-6!',
+  'max-[900px]:mx-0! max-[900px]:mt-0! max-[900px]:mb-0!',
   'max-[900px]:p-2.5! max-[900px]:gap-2.5! max-[900px]:overflow-visible!',
   'max-[900px]:[&_.pk-input-pane]:block! max-[900px]:[&_.pk-input-pane]:w-full! max-[900px]:[&_.pk-input-pane]:h-max!',
   'max-[900px]:[&_.pk-input-pane]:min-h-0! max-[900px]:[&_.pk-input-pane]:pr-0!',

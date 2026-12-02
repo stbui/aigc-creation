@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
-import { useUnsavedGuard } from './hooks';
+import { useAdminForm, useAdminSubmit, useToast, useUnsavedGuard } from './hooks';
 import { adminNotificationsApi } from './api';
-import type { TemplateForm } from './TemplateDrawer';
+import { templateFormSchema, type TemplateForm } from './constants';
 import type { MessageTemplateItem } from '../../../types/api';
 
 const EMPTY_FORM: TemplateForm = {
@@ -13,81 +13,80 @@ const EMPTY_FORM: TemplateForm = {
 };
 
 /**
- * 消息模板的草稿状态机（新建 / 编辑共用）。
+ * 消息模板表单（新建 / 编辑共用）。
  *
- * 草稿与「基线」各存一份：`dirty` 由两者比对得出，抽屉靠它决定关闭要不要二次确认。
- * 校验（编码、正文非空）集中在 `save` 里，失败把首条错误塞进 `formError`，不落请求。
- * 模板总量小，保存成功后由调用方 reload。
+ * 表单状态由 react-hook-form 持有：抽屉常驻不卸载，所以回填不能靠「挂载时
+ * 取一次默认值」——`useAdminForm` 在打开与切换记录时 `reset`，`isDirty` 由此
+ * 派生出关闭前的丢弃确认。
+ *
+ * 校验在 `templateFormSchema`（提交时全量跑一次，错误落到字段），提交处只
+ * 做 trim 与「空标题按未填处理」这类接口适配。模板总量小，保存成功后调用方
+ * reload。
  */
 export function useTemplateForm({ onSaved }: { onSaved: () => void | Promise<void> }) {
-  const [form, setForm] = useState<TemplateForm>(EMPTY_FORM);
-  const [formBase, setFormBase] = useState<TemplateForm | null>(null);
+  const toast = useToast();
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<MessageTemplateItem | null>(null);
-  const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const dirty = Boolean(formOpen && formBase && JSON.stringify(form) !== JSON.stringify(formBase));
-  useUnsavedGuard(dirty);
+  const form = useAdminForm<TemplateForm>({
+    schema: templateFormSchema,
+    values: editing
+      ? {
+          code: editing.code,
+          channel: editing.channel,
+          subject: editing.subject ?? '',
+          body: editing.body,
+          enabled: editing.enabled,
+        }
+      : EMPTY_FORM,
+    recordKey: editing?.id ?? 'new',
+    open: formOpen,
+  });
+
+  const dirty = formOpen && form.formState.isDirty;
+  useUnsavedGuard(Boolean(dirty));
 
   const openCreate = useCallback((base?: MessageTemplateItem) => {
     setEditing(base ?? null);
-    const next: TemplateForm = base
-      ? {
-          code: base.code,
-          channel: base.channel,
-          subject: base.subject ?? '',
-          body: base.body,
-          enabled: base.enabled,
-        }
-      : { ...EMPTY_FORM };
-    setForm(next);
-    setFormBase(next);
-    setFormError(null);
     setFormOpen(true);
   }, []);
 
   const close = useCallback(() => setFormOpen(false), []);
 
-  const save = useCallback(async () => {
-    const code = form.code.trim();
-    if (!code) {
-      setFormError('请填写模板编码');
-      return;
-    }
-    if (!form.body.trim()) {
-      setFormError('模板正文不能为空');
-      return;
-    }
-    setSaving(true);
-    setFormError(null);
-    try {
-      await adminNotificationsApi.upsertTemplate({
-        code,
-        channel: form.channel,
-        subject: form.subject.trim() || undefined,
-        body: form.body,
-        enabled: form.enabled,
-      });
-      setFormOpen(false);
+  const submit = useAdminSubmit<TemplateForm, MessageTemplateItem | null>({
+    form,
+    submit: async (values) => {
+      setSaving(true);
+      try {
+        return await adminNotificationsApi.upsertTemplate({
+          code: values.code.trim(),
+          channel: values.channel,
+          subject: values.subject.trim() || undefined,
+          body: values.body,
+          enabled: values.enabled,
+        });
+      } finally {
+        setSaving(false);
+      }
+    },
+    onDone: async () => {
+      close();
       await onSaved();
-    } catch (e) {
-      setFormError(e instanceof Error ? e.message : '保存失败');
-    } finally {
-      setSaving(false);
-    }
-  }, [form, onSaved]);
+    },
+    onError: (error) => {
+      toast.error(error instanceof Error ? error.message : '保存失败');
+    },
+  });
 
   return {
     form,
-    setForm,
     formOpen,
     editing,
-    formError,
     saving,
     dirty,
     openCreate,
     close,
-    save,
+    submit,
   };
 }

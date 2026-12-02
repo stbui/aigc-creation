@@ -51,7 +51,7 @@ export function useQrLogin(ticket: string, token: string | null) {
         await authApi.qrConfirm(ticket, approve);
         setResult(approve ? 'confirmed' : 'cancelled');
       } catch (cause) {
-        void message.error((cause as Error).message || '操作失败，请回到电脑刷新二维码');
+        void message.error('操作失败，请回到电脑刷新二维码');
       } finally {
         setBusy(false);
       }

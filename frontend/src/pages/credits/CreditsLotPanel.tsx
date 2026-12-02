@@ -48,15 +48,15 @@ export function CreditsLotPanel({
     <StateSkeleton variant="row" count={3} />
   ) : error ? (
     <StateError
-      title="积分数据加载失败"
-      desc="没能取回积分批次。可能是后端未启动或网络异常，重试一次即可。"
+      title="积分来源加载失败"
+      desc="暂时无法获取积分来源，请重试。"
       onRetry={onRetry}
     />
   ) : lots.length === 0 ? (
     <StateEmpty
       compact
-      title="还没有积分批次"
-      desc="每次购买或发放都会形成一个有有效期的积分批次。"
+      title="还没有积分来源记录"
+      desc="购买、赠送或其他方式获得的积分，会按来源记录在这里。"
       action={
         <StateButton asChild>
           <Link to="/packages">去获取积分</Link>
@@ -97,7 +97,7 @@ export function CreditsLotPanel({
       <TableHeader>
         <TableRow>
           <TableHead>来源</TableHead>
-          <TableHead>发放时间</TableHead>
+          <TableHead>到账时间</TableHead>
           <TableHead>关联订单</TableHead>
           <TableHead className="text-right">总额</TableHead>
           <TableHead className="text-right">剩余</TableHead>

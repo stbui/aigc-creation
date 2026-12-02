@@ -17,8 +17,8 @@ export function LandingSection({
   id?: string;
 }) {
   return (
-    <section id={id} className={`landing-shell landing-section ${tight ? 'landing-section--tight' : ''}`}>
-      {children}
+    <section id={id} className={`landing-section ${tight ? 'landing-section--tight' : ''}`}>
+      <div className="landing-shell landing-section-inner">{children}</div>
     </section>
   );
 }

@@ -4,7 +4,7 @@
 
 export const PACKAGES_PAGE_META = {
   title: '积分商城 · 货觉AI',
-  description: '购买积分包与会员套餐，解锁全部 AI 创作能力。',
+  description: '购买积分包与会员套餐，使用各项 AI 创作工具。',
 } as const;
 
 /** 积分包按有效期分组：31 天短期包与永久包是两种消费方式，混在一排里没法比较 */

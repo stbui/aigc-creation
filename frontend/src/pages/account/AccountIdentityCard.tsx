@@ -88,7 +88,7 @@ export function AccountIdentityCard({
           <Button asChild className="max-[900px]:flex-1">
             <Link to="/invitations">
               <Gift size={14} aria-hidden />
-              邀请有礼
+              邀请有奖
             </Link>
           </Button>
         </div>
@@ -113,7 +113,7 @@ export function AccountIdentityCard({
               {profile?.emailVerifiedAt ? '已验证' : '未验证'}
             </span>
             <span className="text-xs leading-relaxed text-muted-foreground">
-              登录标识，已用于订单与发票，暂不支持修改
+              登录邮箱，用于订单与发票，目前不可修改
             </span>
           </div>
         </div>

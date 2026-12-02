@@ -3,19 +3,15 @@ import { useSearchParams } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import { AdminPage, ActionButton, ConfirmDialog, Notice, Panel, StaleError } from './components';
 import { useAdmin } from './hooks';
-import { CreateView } from './CreateView';
-import { EditView } from './EditView';
+import { CampaignFormDrawer } from './CampaignFormDrawer';
 import { FiltersView } from './FiltersView';
 import { ListView } from './ListView';
 import { useCampaignColumns } from './CampaignColumns';
-import { useCreate } from './useCreate';
 import { useDelete } from './useDelete';
 import { useCampaignForm } from './useCampaignForm';
 import { useList } from './useList';
 import { useCampaignStatus } from './useCampaignStatus';
-import { useUpdate } from './useUpdate';
 import { useWriteLock } from './useWriteLock';
-import { buildCampaignPayload } from './utils';
 
 /**
  * 限时活动（`/admin/campaigns`）。
@@ -26,10 +22,10 @@ import { buildCampaignPayload } from './utils';
  *
  * ## 模块划分
  *
- * 取数与筛选在 `useList`，表单草稿在 `useCampaignForm`，四条写路径共用一把
- * 互斥锁（`useWriteLock` 注入 `useCreate` / `useUpdate` / `useCampaignStatus`
- * / `useDelete`）；列表 / 筛选 / 新建 / 编辑各自成板块视图。本文件只做编排、
- * 校验分发与 `?create=1` 深链。
+ * 取数与筛选在 `useList`，表单（react-hook-form + zod）在 `useCampaignForm`，
+ * 四条写路径共用一把互斥锁（`useWriteLock` 注入 `useCreate` / `useUpdate` /
+ * `useCampaignStatus` / `useDelete`）；列表 / 筛选各自成板块视图，新建与编辑
+ * 各挂一份表单实例。本文件只做编排与 `?create=1` 深链。
  */
 export function AdminCampaignsPage() {
   const { can } = useAdmin();
@@ -40,16 +36,15 @@ export function AdminCampaignsPage() {
 
   const list = useList();
   const { busy, run } = useWriteLock();
-  const create = useCreate(run);
-  const update = useUpdate(run);
   const status = useCampaignStatus(run);
   const del = useDelete(run);
-  const form = useCampaignForm();
+  const create = useCampaignForm({ run, onSaved: list.reload });
+  const edit = useCampaignForm({ run, onSaved: list.reload });
 
   const columns = useCampaignColumns({
     writable,
     busy,
-    onEdit: form.openEdit,
+    onEdit: edit.openEdit,
     onToggle: (row) => void status.toggle(row),
     onDelete: del.requestDelete,
   });
@@ -62,21 +57,8 @@ export function AdminCampaignsPage() {
   useEffect(() => {
     if (searchParams.get('create') !== '1' || createIntentApplied.current) return;
     createIntentApplied.current = true;
-    form.openCreate();
-  }, [searchParams, form.openCreate]);
-
-  /** 表单校验集中在 `buildCampaignPayload`：首条错误文案塞进抽屉表单错误态，不落请求。 */
-  const submit = async () => {
-    const payload = buildCampaignPayload(form.form);
-    if (typeof payload === 'string') {
-      form.setFormError(payload);
-      return;
-    }
-    const ok = form.editing
-      ? await update.update(form.editing.id, payload)
-      : await create.create(payload);
-    if (ok) form.close();
-  };
+    create.openCreate();
+  }, [searchParams, create.openCreate]);
 
   /*
    * 列表 GET 要求 marketing.read；没有它的账号连列表都拉不到，
@@ -87,7 +69,8 @@ export function AdminCampaignsPage() {
       <AdminPage title="限时活动" description="限时价 / 限时免费 / 弹窗位。">
         <Panel title="活动列表">
           <Notice tone="warn" className="mb-0">
-            当前账号没有 marketing.read 权限，无法查看活动列表。如需只读访问，请联系管理员调整角色权限。
+            当前账号没有 marketing.read
+            权限，无法查看活动列表。如需只读访问，请联系管理员调整角色权限。
           </Notice>
         </Panel>
       </AdminPage>
@@ -99,7 +82,7 @@ export function AdminCampaignsPage() {
       title="限时活动"
       description="限时价 / 限时免费 / 弹窗位。状态为「进行中」但不在时间窗内，活动不会展示。"
       actions={
-        <ActionButton variant="default" size="sm" icon={Plus} onClick={form.openCreate}>
+        <ActionButton variant="default" size="sm" icon={Plus} onClick={create.openCreate}>
           新建活动
         </ActionButton>
       }
@@ -132,36 +115,33 @@ export function AdminCampaignsPage() {
         writable={writable}
         busy={busy}
         hasFilter={list.hasFilter}
-        onEdit={form.openEdit}
+        onEdit={edit.openEdit}
         onToggle={(row) => void status.toggle(row)}
         onDelete={del.requestDelete}
         onPageChange={list.setPage}
         onRetry={() => void list.reload()}
         onResetFilters={list.resetFilters}
-        onCreate={form.openCreate}
+        onCreate={create.openCreate}
       />
 
-      <CreateView
-        open={form.open && form.editing === null}
-        form={form.form}
-        formError={form.formError}
-        formDirty={form.dirty}
-        busy={busy}
-        onPatch={form.patch}
-        onClose={form.close}
-        onSubmit={() => void submit()}
+      <CampaignFormDrawer
+        open={create.formOpen}
+        editing={null}
+        form={create.form}
+        dirty={create.dirty}
+        busy={busy || create.busy}
+        onClose={create.close}
+        onSubmit={create.submit}
       />
 
-      <EditView
-        open={form.open && form.editing !== null}
-        coupon={form.editing}
-        form={form.form}
-        formError={form.formError}
-        formDirty={form.dirty}
-        busy={busy}
-        onPatch={form.patch}
-        onClose={form.close}
-        onSubmit={() => void submit()}
+      <CampaignFormDrawer
+        open={edit.formOpen}
+        editing={edit.editing}
+        form={edit.form}
+        dirty={edit.dirty}
+        busy={busy || edit.busy}
+        onClose={edit.close}
+        onSubmit={edit.submit}
       />
 
       <ConfirmDialog

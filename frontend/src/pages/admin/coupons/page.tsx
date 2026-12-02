@@ -1,25 +1,16 @@
 import { useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Plus } from 'lucide-react';
-import {
-  AdminPage,
-  ActionButton,
-  ConfirmDialog,
-  StaleError,
-} from './components';
+import { AdminPage, ActionButton, ConfirmDialog, StaleError } from './components';
 import { useAdmin } from './hooks';
-import { buildCouponPayload } from './utils';
-import { CreateView } from './CreateView';
-import { EditView } from './EditView';
+import { CouponFormDrawer } from './CouponFormDrawer';
 import { FiltersView } from './FiltersView';
 import { ListView } from './ListView';
 import { useCouponColumns } from './CouponColumns';
-import { useCreate } from './useCreate';
-import { useCouponStatus } from './useCouponStatus';
 import { useCouponForm } from './useCouponForm';
+import { useCouponStatus } from './useCouponStatus';
 import { useDelete } from './useDelete';
 import { useList } from './useList';
-import { useUpdate } from './useUpdate';
 import { useWriteLock } from './useWriteLock';
 
 /**
@@ -31,9 +22,10 @@ import { useWriteLock } from './useWriteLock';
  *
  * ## 模块划分
  *
- * 取数与筛选在 `useList`，表单草稿在 `useCouponForm`，四条写路径共用一把互斥锁
- * （`useWriteLock` 注入 `useCreate` / `useUpdate` / `useCouponStatus` / `useDelete`）；
- * 列表 / 筛选 / 新建 / 编辑各自成视图。本文件只做编排、校验分发与 `?create=1` 深链。
+ * 取数与筛选在 `useList`，表单（react-hook-form + zod）在 `useCouponForm`，
+ * 四条写路径共用一把互斥锁（`useWriteLock` 注入 `useCreate` / `useUpdate` /
+ * `useCouponStatus` / `useDelete`）；列表 / 筛选各自成视图，抽屉由页面挂载，
+ * 两个模式各一份表单实例，切换记录不会残留上一条的值。
  */
 export function AdminCouponsPage() {
   const { can } = useAdmin();
@@ -41,15 +33,14 @@ export function AdminCouponsPage() {
 
   const list = useList();
   const { busy, run } = useWriteLock(list.reload);
-  const create = useCreate(run);
-  const update = useUpdate(run);
   const status = useCouponStatus(run);
   const del = useDelete(run);
-  const form = useCouponForm();
+  const create = useCouponForm({ run });
+  const edit = useCouponForm({ run });
   const columns = useCouponColumns({
     writable,
     busy,
-    onEdit: form.openEdit,
+    onEdit: edit.openEdit,
     onToggle: (row) => void status.toggle(row),
     onDelete: del.requestDelete,
   });
@@ -62,21 +53,8 @@ export function AdminCouponsPage() {
   useEffect(() => {
     if (searchParams.get('create') !== '1' || createIntentApplied.current) return;
     createIntentApplied.current = true;
-    form.openCreate();
-  }, [searchParams, form.openCreate]);
-
-  /** 表单校验集中在 `buildCouponPayload`：首条错误文案塞进抽屉表单错误态，不落请求。 */
-  const submit = async () => {
-    const payload = buildCouponPayload(form.form, form.editing);
-    if (typeof payload === 'string') {
-      form.setFormError(payload);
-      return;
-    }
-    const ok = form.editing
-      ? await update.update(form.editing.id, payload)
-      : await create.create(payload);
-    if (ok) form.close();
-  };
+    create.openCreate();
+  }, [searchParams, create.openCreate]);
 
   return (
     <AdminPage
@@ -84,11 +62,13 @@ export function AdminCouponsPage() {
       description="发放范围、使用条件、有效期与限用。有历史订单的券只能停用；从未产生订单的券可删除。"
       actions={
         writable ? (
-          <ActionButton size="sm" icon={Plus} onClick={form.openCreate}>
+          <ActionButton size="sm" icon={Plus} onClick={create.openCreate}>
             新建优惠券
           </ActionButton>
         ) : (
-          <span className="text-xs text-muted-foreground">当前账号无 marketing.write 权限，仅可查看</span>
+          <span className="text-xs text-muted-foreground">
+            当前账号无 marketing.write 权限，仅可查看
+          </span>
         )
       }
     >
@@ -121,34 +101,35 @@ export function AdminCouponsPage() {
         writable={writable}
         busy={busy}
         hasFilter={list.hasFilter}
-        onEdit={form.openEdit}
+        onEdit={edit.openEdit}
         onToggle={(row) => void status.toggle(row)}
         onDelete={del.requestDelete}
         onPageChange={list.setPage}
         onRetry={() => void list.reload()}
         onResetFilters={list.resetFilters}
-        onCreate={form.openCreate}
+        onCreate={create.openCreate}
       />
 
-      <CreateView
-        open={form.open && form.editing === null}
-        form={form.form}
-        dirty={form.dirty}
-        busy={busy}
-        onPatch={form.patch}
-        onClose={form.close}
-        onSubmit={() => void submit()}
+      <CouponFormDrawer
+        open={create.formOpen}
+        coupon={null}
+        form={create.form}
+        creating
+        busy={busy || create.busy}
+        dirty={create.dirty}
+        onClose={create.close}
+        onSubmit={create.submit}
       />
 
-      <EditView
-        open={form.open && form.editing !== null}
-        coupon={form.editing}
-        form={form.form}
-        dirty={form.dirty}
-        busy={busy}
-        onPatch={form.patch}
-        onClose={form.close}
-        onSubmit={() => void submit()}
+      <CouponFormDrawer
+        open={edit.formOpen}
+        coupon={edit.editing}
+        form={edit.form}
+        creating={false}
+        busy={busy || edit.busy}
+        dirty={edit.dirty}
+        onClose={edit.close}
+        onSubmit={edit.submit}
       />
 
       <ConfirmDialog

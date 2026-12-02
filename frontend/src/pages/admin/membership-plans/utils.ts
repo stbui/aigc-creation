@@ -86,68 +86,30 @@ export type PlanPayloadResult =
   | { ok: false; error: string };
 
 /**
- * 表单 → 新建 / 更新两套 payload。校验失败返回首条错误文案。
+ * 表单 → 新建 / 更新两套 payload。校验已在 `planFormSchema` 完成，这里只做
+ * 单位换算（元 → 分、百分比 → 万分比）。
  *
  * 新建默认下架：确认无误后再手动上架，避免半成品套餐立刻可售。
  */
-export function buildPlanPayload(
-  draft: PlanDraft,
-  opts: { creating: boolean; editingCode: string | null },
-): PlanPayloadResult {
-  const name = draft.name.trim();
-  if (!name) return { ok: false, error: '请填写套餐名称' };
-  if (opts.creating && !/^[a-z0-9][a-z0-9_-]{1,39}$/.test(draft.code.trim())) {
-    return { ok: false, error: '套餐编码只能是小写字母/数字/下划线/短横线，长度 2~40' };
-  }
-
-  const priceCents = yuanToCents(draft.priceYuan);
-  if (priceCents === null) {
-    return { ok: false, error: '价格格式不正确，请填两位小数，如 29.00' };
-  }
-  const durationDays = Number(draft.durationDays);
-  if (!Number.isInteger(durationDays) || durationDays < 0) {
-    return { ok: false, error: '周期必须是非负整数天' };
-  }
-  if (opts.editingCode !== 'free' && durationDays === 0) {
-    return { ok: false, error: '可购买的套餐周期必须大于 0 天' };
-  }
-  const monthlyCredits = Number(draft.monthlyCredits);
-  if (!Number.isInteger(monthlyCredits) || monthlyCredits < 0) {
-    return { ok: false, error: '每月积分必须是非负整数' };
-  }
-  const maxConcurrent = Number(draft.maxConcurrent);
-  if (!Number.isInteger(maxConcurrent) || maxConcurrent < 0 || maxConcurrent > 100) {
-    return { ok: false, error: '并发上限必须是 0~100 的整数（0 表示不限）' };
-  }
-  const discountPercent = Number(draft.discountPercent);
-  if (!Number.isInteger(discountPercent) || discountPercent < 1 || discountPercent > 100) {
-    return { ok: false, error: '折扣必须是 1~100 的整数（100 表示无折扣）' };
-  }
-  const perks = {
-    fastChannel: draft.fastChannel,
-    maxConcurrent,
-    addonDiscountBps: discountPercent * 100,
-  };
-  const sortOrder = Number(draft.sortOrder) || 0;
-
+export function toPlanPayload(draft: PlanDraft): Exclude<PlanPayloadResult, { ok: false }> {
   const update: AdminMembershipPlanPayload = {
-    name,
+    name: draft.name.trim(),
     description: draft.description.trim(),
-    priceCents,
-    durationDays,
-    monthlyCredits,
-    perks,
-    sortOrder,
+    priceCents: Math.round(Number(draft.priceYuan) * 100),
+    durationDays: Number(draft.durationDays),
+    monthlyCredits: Number(draft.monthlyCredits),
+    perks: {
+      fastChannel: draft.fastChannel,
+      maxConcurrent: Number(draft.maxConcurrent),
+      addonDiscountBps: Number(draft.discountPercent) * 100,
+    },
+    sortOrder: Number(draft.sortOrder) || 0,
     userGroupCode: draft.userGroupCode.trim().toLowerCase(),
   };
 
   return {
     ok: true,
-    create: {
-      ...update,
-      code: draft.code.trim(),
-      status: 'offline',
-    },
+    create: { ...update, code: draft.code.trim(), status: 'offline' },
     update,
   };
 }

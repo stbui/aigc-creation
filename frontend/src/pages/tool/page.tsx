@@ -30,8 +30,7 @@ export function ToolPage() {
         <ExceptionPage
           kind="not-found"
           title="工具不存在"
-          desc={`没有找到标识为 ${capability} 的能力，可能是链接已失效，或后端尚未下发该能力。`}
-          detail={`requested capability: ${capability}`}
+          desc="暂时找不到这个创作工具，链接可能已失效。请返回工作台重新选择。"
           action={{ to: '/workbench', label: '返回工作台' }}
         />
       </>
@@ -58,7 +57,7 @@ export function ToolPage() {
         <ExceptionPage
           kind="info"
           title={`${def.name} 规划中`}
-          desc="该能力已在产品路线中占位，尚未接入实现。可以先回工作台看看其他已可用的工具。"
+          desc="这个创作工具正在准备中，暂时还不能使用。可以先回工作台试试其他工具。"
           action={{ to: '/workbench', label: '返回工作台' }}
         />
       </>
@@ -83,7 +82,7 @@ export function ToolPage() {
         <ExceptionPage
           kind="info"
           title={unavailableTitle}
-          desc={runtime.reason || '该能力当前不可提交，请稍后再试或联系客服。'}
+          desc={runtime.reason || '该创作工具当前不可提交，请稍后再试或联系客服。'}
           detail={
             IS_PROD
               ? undefined
@@ -106,7 +105,7 @@ function ToolPageContent({ def }: { def: CapabilityDef }) {
   return (
     <div className="mx-auto max-w-[1100px]">
       <h1 className="sr-only">{def.name}</h1>
-      <Button asChild variant="ghost" className="-ml-2 mb-1 text-muted-foreground">
+      <Button asChild variant="ghost" className="ml-0 mb-1 text-muted-foreground">
         <Link to="/workbench">
           <ArrowLeft size={15} aria-hidden />
           返回工作台

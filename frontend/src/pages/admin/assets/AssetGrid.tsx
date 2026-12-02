@@ -147,7 +147,7 @@ export function AssetGrid({
                   <div className="relative aspect-square overflow-hidden bg-muted">
                     <button
                       type="button"
-                      className="block size-full cursor-pointer outline-none transition-[filter] hover:brightness-95 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                      className="block size-full cursor-pointer outline-none transition-[filter] hover:brightness-95 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
                       aria-label={`查看大图：${assetLabel(a)}`}
                       onClick={() => {
                         // 框选松手会补发一次 click，别让它顺手打开最后一张大图

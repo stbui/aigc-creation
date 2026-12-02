@@ -12,7 +12,7 @@ export function LandingScenes({ cards }: { cards: BizCard[] }) {
           <LandingHeading>一张商品图，展开完整生意</LandingHeading>
           <LandingLede>主图、详情、爆款复刻，从上新到投放都能在同一个工作台完成。</LandingLede>
         </div>
-        <Link className="landing-text-link" to="/workbench">查看全部能力 <ArrowUpRight size={15} aria-hidden /></Link>
+        <Link className="landing-text-link" to="/workbench">查看全部创作工具 <ArrowUpRight size={15} aria-hidden /></Link>
       </div>
       <div className="landing-scenes-grid">
         {cards.map((card) => (

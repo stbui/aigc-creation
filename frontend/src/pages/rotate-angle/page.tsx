@@ -95,7 +95,7 @@ export function RotateAnglePage() {
       resultTag={resultTagOf(yaw, pitch, zoom)}
       resultCompare={
         result?.status === 'succeeded' && result.url && sourceUrl
-          ? { beforeUrl: sourceUrl, beforeLabel: '原图', afterLabel: '旋转后' }
+          ? { beforeUrl: sourceUrl, beforeLabel: '参考图片', afterLabel: '旋转结果' }
           : undefined
       }
       onSubmit={(inputs, settings) => {

@@ -1,6 +1,7 @@
 import '../styles/auth.css';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { AuthCard } from '../components/AuthCard';
+import { AuthTopNav } from '../components/AuthTopNav';
 import { useAuth } from '../context/AuthContext';
 import { safeInternalPath } from '../lib/safePath';
 import { useDocumentMeta } from '../hooks/useDocumentMeta';
@@ -34,13 +35,16 @@ export function LoginPage() {
 
   return (
     <div className="login-page">
+      <AuthTopNav actionLabel="返回工作台" actionTo="/workbench" />
       <AuthCard
+        showShowcaseArt={false}
+        showPageHeading
         onSuccess={() => {
           // 独立页不在 AuthContext 的弹窗体系内, 登录成功由 AuthCard 内部写入 token,
           // 这里只负责导航 (AuthCard 已在成功后回调)。
           navigate(target, { replace: true });
         }}
-        onCancel={() => navigate(-1)}
+        onCancel={() => navigate('/workbench', { replace: true })}
       />
     </div>
   );

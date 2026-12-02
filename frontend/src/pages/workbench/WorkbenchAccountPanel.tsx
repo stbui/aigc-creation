@@ -60,7 +60,7 @@ export function WorkbenchAccountPanel({
       ) : (
         <>
           <div className={WB_PANEL_TITLE}>
-            <strong>账号和作品数据</strong>
+            <strong>账号与作品</strong>
             <Link to="/credits">
               积分明细 <ArrowRight size={12} aria-hidden />
             </Link>
@@ -74,7 +74,7 @@ export function WorkbenchAccountPanel({
           ) : error ? (
             <StateError
               title="数据加载失败"
-              desc="没能取回账号与作品数据。可能是后端未启动或网络异常，重试一次即可。"
+              desc="暂时无法获取账号与作品数据，请重试。"
               onRetry={onRetry}
               compact
             />
@@ -87,14 +87,14 @@ export function WorkbenchAccountPanel({
                   <span>累计获得 {balance?.totalEarned ?? 0}</span>
                 </div>
                 <div>
-                  <span>累计生成</span>
+                  <span>任务总数</span>
                   <b>{stats.totals.tasks}</b>
-                  <span>成功率 {stats.totals.successRate === null ? '—' : `${stats.totals.successRate}%`}</span>
+                  <span>任务完成率 {stats.totals.successRate === null ? '—' : `${stats.totals.successRate}%`}</span>
                 </div>
                 <div>
-                  <span>素材库存</span>
+                  <span>素材数量</span>
                   <b>{stats.totals.assets}</b>
-                  <span>原图 {stats.totals.originals} · 生成图 {stats.totals.generated}</span>
+                  <span>原始图片 {stats.totals.originals} · 生成图片 {stats.totals.generated}</span>
                 </div>
               </div>
               <div className={WB_FLOW_HEAD}>
@@ -104,7 +104,7 @@ export function WorkbenchAccountPanel({
               <div className={WB_FLOW_TABLE_WRAP}>
                 <table className={WB_TABLE}>
                   <thead>
-                    <tr><th className={WB_TH}>时间</th><th className={WB_TH}>能力</th><th className={WB_TH}>业务类型</th><th className={WB_TH}>状态</th></tr>
+                    <tr><th className={WB_TH}>时间</th><th className={WB_TH}>创作工具</th><th className={WB_TH}>创作类型</th><th className={WB_TH}>状态</th></tr>
                   </thead>
                   <tbody>
                     {stats.recentTasks.slice(0, 4).map((t) => (

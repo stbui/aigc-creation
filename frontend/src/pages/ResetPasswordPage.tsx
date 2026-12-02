@@ -1,6 +1,7 @@
 import '../styles/auth.css';
 import { useState } from 'react';
 import { STATE_SPINNER_SMALL_ALL } from '../components/stateViewsClasses';
+import { AuthTopNav } from '../components/AuthTopNav';
 import {
   Button,
   Form,
@@ -49,6 +50,7 @@ export function ResetPasswordPage() {
   if (!token) {
     return (
       <div className="login-page">
+        <AuthTopNav actionLabel="返回登录" actionTo="/login" />
         <div className="auth-plain-card">
           <h1>链接无效</h1>
           <p className="auth-plain-desc">
@@ -64,6 +66,7 @@ export function ResetPasswordPage() {
 
   return (
     <div className="login-page">
+      <AuthTopNav actionLabel="返回登录" actionTo="/login" />
       <div className="auth-plain-card">
         {done ? (
           <>

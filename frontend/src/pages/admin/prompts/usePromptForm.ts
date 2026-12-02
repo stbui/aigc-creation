@@ -1,72 +1,78 @@
 import { useCallback, useState } from 'react';
-import { useUnsavedGuard } from './hooks';
-import { EMPTY_PROMPT_DRAFT, type PromptDraft } from './constants';
-import { buildPromptPayload, toDraft } from './utils';
+import { EMPTY_PROMPT_DRAFT, promptFormSchema, type PromptDraft } from './constants';
+import { useAdminForm, useAdminSubmit, useUnsavedGuard } from './hooks';
+import { toDraft, toPromptPayload } from './utils';
 import type { AdminPrompt } from './types';
+import type { WriteRun } from './useWriteLock';
+import { useCreate } from './useCreate';
+import { useUpdate } from './useUpdate';
 
 /**
- * 新建 / 编辑共用的提示词草稿状态机。
+ * 新建 / 编辑共用的提示词表单。
  *
- * 草稿与「基线」各存一份：`dirty` 由两者比对得出，`FormDrawer` 靠它决定关闭
- * 要不要二次确认。回填走 `toDraft`、提交走 `buildPromptPayload`，校验在提交处
- * 集中返回首条错误文案 —— 本状态机只做受控输入，不做校验。
+ * 表单状态由 react-hook-form 持有：`useAdminForm` 在打开与切换记录时 `reset`
+ * （回填走 `toDraft`，提交走 `toPromptPayload`），`isDirty` 由它派生。正文是
+ * 主体，配图 / 标签 / 模态同在一层抽屉。
  *
- * 状态留在 page 层而不是视图内部：视图只在 `open` 为真时渲染内容，把草稿放
- * 进去就得靠 `useEffect` 跟随 `editing` 变化重置，会先渲染上一条记录的残留值
- * 再纠正 —— 表单闪一下旧内容是能被看见的错误。
+ * 校验在 `promptFormSchema`：错误按字段落到控件下方；提交处只做裁剪与标签拆分。
+ * 页面为新建 / 编辑各挂一份实例，两条写路径互不干扰。
  */
-export function usePromptForm() {
+export function usePromptForm({
+  run,
+  onSaved,
+}: {
+  run: WriteRun;
+  /** 保存后刷新列表；写锁已带 reload 的页面可省略 */
+  onSaved?: () => void | Promise<void>;
+}) {
+  const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<AdminPrompt | null>(null);
-  const [draft, setDraft] = useState<PromptDraft>(EMPTY_PROMPT_DRAFT);
-  const [draftBase, setDraftBase] = useState<PromptDraft>(EMPTY_PROMPT_DRAFT);
-  const [formError, setFormError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  const open = editing !== null;
-  const isDirty = open && JSON.stringify(draft) !== JSON.stringify(draftBase);
-  useUnsavedGuard(Boolean(isDirty));
+  const createHook = useCreate(run);
+  const updateHook = useUpdate(run);
+
+  const form = useAdminForm<PromptDraft>({
+    schema: promptFormSchema,
+    values: editing ? toDraft(editing) : EMPTY_PROMPT_DRAFT,
+    recordKey: editing?.id ?? 'new',
+    open: formOpen,
+  });
+
+  const dirty = formOpen && form.formState.isDirty;
+  useUnsavedGuard(Boolean(dirty));
 
   const openCreate = useCallback(() => {
     setEditing(null);
-    setDraft(EMPTY_PROMPT_DRAFT);
-    setDraftBase(EMPTY_PROMPT_DRAFT);
-    setFormError(null);
+    setFormOpen(true);
   }, []);
 
   const openEdit = useCallback((row: AdminPrompt) => {
-    const next = toDraft(row);
     setEditing(row);
-    setDraft(next);
-    setDraftBase(next);
-    setFormError(null);
+    setFormOpen(true);
   }, []);
 
-  const close = useCallback(() => {
-    setEditing(null);
-    setFormError(null);
-  }, []);
+  const close = useCallback(() => setFormOpen(false), []);
 
-  const patch = useCallback((next: Partial<PromptDraft>) => {
-    setDraft((prev) => ({ ...prev, ...next }));
-  }, []);
+  const submit = useAdminSubmit<PromptDraft, unknown>({
+    form,
+    submit: async (values) => {
+      if (busy) return null;
+      setBusy(true);
+      try {
+        const payload = toPromptPayload(values);
+        return editing
+          ? await updateHook.update(editing.id, payload)
+          : await createHook.create(payload);
+      } finally {
+        setBusy(false);
+      }
+    },
+    onDone: async () => {
+      close();
+      await onSaved?.();
+    },
+  });
 
-  /** 校验失败时把首条错误文案塞进抽屉表单错误态（提交前拦截，不落请求） */
-  const setFormErrorMessage = useCallback((message: string) => {
-    setFormError(message);
-  }, []);
-
-  return {
-    open,
-    editing,
-    draft,
-    formError,
-    isDirty,
-    patch,
-    setFormError: setFormErrorMessage,
-    openCreate,
-    openEdit,
-    close,
-  };
+  return { form, formOpen, editing, busy, dirty, openCreate, openEdit, close, submit };
 }
-
-// 重新导出提交校验，供 page 在 save 时复用同一份口径
-export { buildPromptPayload };

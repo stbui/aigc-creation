@@ -1,16 +1,12 @@
 import { AdminPage, ConfirmDialog, StaleError } from './components';
-import { useAdmin, useToast } from './hooks';
-import { buildPlanPayload } from './utils';
-import { CreateView } from './CreateView';
-import { EditView } from './EditView';
+import { useAdmin } from './hooks';
 import { ListView } from './ListView';
+import { PlanFormDrawer } from './PlanFormDrawer';
 import { PlanStatusConfirm } from './PlanStatusConfirm';
-import { useCreate } from './useCreate';
 import { useDelete } from './useDelete';
 import { useList } from './useList';
 import { usePlanForm } from './usePlanForm';
 import { usePlanStatus } from './usePlanStatus';
-import { useUpdate } from './useUpdate';
 import { useWriteLock } from './useWriteLock';
 
 /**
@@ -26,39 +22,20 @@ import { useWriteLock } from './useWriteLock';
  *
  * ## 模块划分
  *
- * 取数在 `useList`，表单草稿在 `usePlanForm`，四条写路径共用一把互斥锁
- * （`useWriteLock` 注入 `useCreate` / `useUpdate` / `usePlanStatus` / `useDelete`）；
- * 上下架与删除的待确认目标由各自的 hook 持有，页面只把「请求」与「确认」两端接起来。
- * 本文件只做编排与「校验后分发」。
+ * 取数在 `useList`，表单（react-hook-form + zod）在 `usePlanForm`，四条写路径
+ * 共用一把互斥锁（`useWriteLock` 注入 `useCreate` / `useUpdate` / `usePlanStatus`
+ * / `useDelete`）；上下架与删除的待确认目标由各自的 hook 持有。本文件只做编排。
  */
 export function AdminMembershipPlansPage() {
-  const toast = useToast();
   const { can } = useAdmin();
   const writable = can('product.write');
 
   const list = useList();
   const { busy, run } = useWriteLock(() => void list.reload());
-  const form = usePlanForm();
-  const create = useCreate(run);
-  const update = useUpdate(run);
+  const create = usePlanForm({ run });
+  const edit = usePlanForm({ run });
   const status = usePlanStatus(run);
   const del = useDelete(run);
-
-  /** 表单校验集中在 `buildPlanPayload`：首条错误文案弹出，不落请求。 */
-  const submit = async () => {
-    const payload = buildPlanPayload(form.draft, {
-      creating: form.creating,
-      editingCode: form.editing?.code ?? null,
-    });
-    if (!payload.ok) {
-      toast.error(payload.error);
-      return;
-    }
-    const ok = form.editing
-      ? await update.update(form.editing.id, payload.update)
-      : await create.create(payload.create);
-    if (ok) form.close();
-  };
 
   return (
     <AdminPage
@@ -83,33 +60,34 @@ export function AdminMembershipPlansPage() {
         onRetry={() => void list.reload()}
         writable={writable}
         saving={busy}
-        onCreate={form.openCreate}
-        onEdit={form.openEdit}
+        onCreate={create.openCreate}
+        onEdit={edit.openEdit}
         onToggle={status.requestToggle}
         onDelete={del.requestDelete}
       />
 
-      <CreateView
-        open={form.open && form.creating}
-        draft={form.draft}
-        dirty={form.dirty}
-        saving={busy}
+      <PlanFormDrawer
+        open={create.formOpen}
+        plan={null}
+        form={create.form}
+        creating
+        busy={busy || create.busy}
+        dirty={create.dirty}
         groupChoices={list.groupChoices}
-        onPatch={form.patch}
-        onClose={form.close}
-        onSubmit={() => void submit()}
+        onClose={create.close}
+        onSubmit={create.submit}
       />
 
-      <EditView
-        open={form.open && form.editing !== null}
-        plan={form.editing}
-        draft={form.draft}
-        dirty={form.dirty}
-        saving={busy}
+      <PlanFormDrawer
+        open={edit.formOpen}
+        plan={edit.editing}
+        form={edit.form}
+        creating={false}
+        busy={busy || edit.busy}
+        dirty={edit.dirty}
         groupChoices={list.groupChoices}
-        onPatch={form.patch}
-        onClose={form.close}
-        onSubmit={() => void submit()}
+        onClose={edit.close}
+        onSubmit={edit.submit}
       />
 
       <PlanStatusConfirm

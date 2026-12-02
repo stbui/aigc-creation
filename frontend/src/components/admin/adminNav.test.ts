@@ -38,6 +38,13 @@ describe('后台导航分组', () => {
     expect(item?.label).toBe('系统信息');
     expect(item?.permission).toBe('setting.read');
   });
+
+  it('第三方登录作为独立系统入口，权限与系统设置一致', () => {
+    expect(findAdminMenuGroup('/admin/oauth')?.name).toBe('系统');
+    const item = findAdminMenuItem('/admin/oauth');
+    expect(item?.label).toBe('第三方登录');
+    expect(item?.permission).toBe('setting.read');
+  });
 });
 
 describe('后台支付菜单', () => {

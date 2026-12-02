@@ -241,7 +241,7 @@ export function useResultGallery({
         // 旧请求的失败不覆盖新一轮的状态
         if (seq !== loadSeqRef.current) return activeRef.current;
         // 保留上一次结果: 刷新失败不该把已看到的图清空
-        setError((e as Error).message || '历史生成图加载失败');
+        setError('历史生成图片加载失败，请重试');
         return activeRef.current;
       } finally {
         // 静默轮询不置 true, 但首次静默加载要把初始的 true 收掉

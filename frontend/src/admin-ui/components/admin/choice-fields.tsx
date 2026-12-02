@@ -37,7 +37,7 @@ export function SwitchField({
       aria-invalid={ariaInvalid}
       aria-required={ariaRequired}
       onCheckedChange={onChange}
-      className="data-[state=checked]:bg-primary data-[state=unchecked]:bg-surface-hover"
+      className="data-[state=checked]:bg-primary data-[state=unchecked]:bg-muted"
     />
   );
   if (!label) return <span className={className}>{control}</span>;

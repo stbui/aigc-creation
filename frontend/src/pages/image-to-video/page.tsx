@@ -80,7 +80,7 @@ export function ImageToVideoPage() {
       creditLabel={creditLabel}
       hint={
         unavailable
-          ? '当前能力暂不可提交，请稍后再试'
+          ? '该创作工具暂不可提交，请稍后再试'
           : !formValid
             ? '选择可用模型并确认视频参数后即可提交'
             : '* 确认素材和参数后提交，右侧会展示生成结果。'

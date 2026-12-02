@@ -315,6 +315,11 @@ export class AdminSettingsService {
     return this.settings.get<T>(key);
   }
 
+  /** 仅供后台域内服务读取敏感设置，绝不经过控制器响应。 */
+  async getSecret(key: string): Promise<string> {
+    return this.settings.getSecret(key);
+  }
+
   /**
    * 退款规则快照 (时间窗 / 可退比例 / 是否允许已消耗积分退款)。
    *

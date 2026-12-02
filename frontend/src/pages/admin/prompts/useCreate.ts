@@ -2,7 +2,7 @@ import { adminPromptsApi } from './api';
 import type { WriteRun } from './useWriteLock';
 
 /**
- * 新建提示词：校验在 `buildPromptPayload`（表单 hook）里已完成，这里只发请求。
+ * 新建提示词：校验在 `promptFormSchema`（表单 hook）里已完成，这里只发请求。
  * 成功后由调用方（`then`）关抽屉并 reload。
  */
 export function useCreate(run: WriteRun) {

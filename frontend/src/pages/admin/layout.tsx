@@ -26,6 +26,7 @@ import {
   AdminMembershipPlansPage,
   AdminModelCallsPage,
   AdminNotificationsPage,
+  AdminOAuthPage,
   AdminOrdersPage,
   AdminPaymentsPage,
   AdminPaymentRulesPage,
@@ -120,6 +121,7 @@ export function AdminLayout() {
                * `adminRouteAccess` 仍按「系统设置」菜单项的 setting.read 判定。
                */}
               <Route path="settings" element={<AdminSettingsPage />} />
+              <Route path="oauth" element={<AdminOAuthPage />} />
               <Route path="settings/generate" element={<Navigate to="/admin/settings" replace />} />
               <Route path="settings/upload" element={<Navigate to="/admin/settings" replace />} />
               <Route path="settings/backup" element={<Navigate to="/admin/settings" replace />} />

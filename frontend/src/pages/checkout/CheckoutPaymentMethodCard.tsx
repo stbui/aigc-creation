@@ -60,7 +60,7 @@ export function CheckoutPaymentMethodCard({
       {providersLoading && providers.length === 0 ? (
         <div className={CO_PAY_EMPTY}>
           <span className={CO_PAY_EMPTY_ICON} aria-hidden>…</span>
-          <p className={CO_PAY_EMPTY_TITLE}>正在读取支付渠道…</p>
+          <p className={CO_PAY_EMPTY_TITLE}>正在加载支付方式…</p>
         </div>
       ) : providers.length === 0 ? (
         <div className={CO_PAY_EMPTY_WARN}>
@@ -76,7 +76,7 @@ export function CheckoutPaymentMethodCard({
             <p className={CO_PAY_EMPTY_DESC}>
               {paymentDisabled
                 ? '当前平台暂停收款，暂时无法购买付费商品；如需购买请联系管理员。'
-                : (providersError ?? '后台尚未选择可用支付来源，请联系管理员。')}
+                : '暂时没有可用的支付方式，请稍后重试或联系客服。'}
             </p>
           </div>
         </div>

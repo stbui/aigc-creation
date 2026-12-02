@@ -111,7 +111,7 @@ export const STATE_BTN_GHOST =
   'border-[var(--border)] bg-[var(--card-bg)] text-[var(--text-body)] hover:border-[var(--brand)] hover:text-[var(--brand)]';
 
 export const STATE_BTN_FOCUS =
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand)]';
+  'focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand)]';
 
 /* ── 生成中骨架（ToolEmptyState.ToolGeneratingState 共用）───────── */
 

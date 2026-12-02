@@ -68,7 +68,7 @@ export function ProductSkuListItem({
         </FieldLabel>
         <FieldContent className="gap-0">
           <div className="mb-3 flex min-h-5 items-center justify-between gap-2">
-            <InputGroup className="h-8 min-h-8 min-w-0 flex-1 border-0 shadow-none focus-within:bg-brand-bg focus-within:ring-2 focus-within:ring-primary">
+            <InputGroup className="h-8 min-h-8 min-w-0 flex-1 border-0 shadow-none focus-within:bg-brand-bg focus-within:ring-1 focus-within:ring-primary">
               <InputGroupInput
                 id={`sku-name-${item.key}`}
                 value={item.name}
@@ -95,7 +95,7 @@ export function ProductSkuListItem({
             </Button>
           </div>
           {duplicate && (
-            <FieldError className="-mt-1.5 mb-2.5 text-xs">
+            <FieldError className="mt-0 mb-2.5 text-xs">
               SKU 名称不可重复（忽略大小写）
             </FieldError>
           )}

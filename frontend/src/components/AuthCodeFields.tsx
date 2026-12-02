@@ -1,7 +1,17 @@
 import { ShieldCheck } from 'lucide-react';
-import { Button, FormControl, FormField, FormItem, FormLabel, FormMessage, IconInput } from '../ui';
+import {
+  Button,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+  IconInput,
+  useFormContext,
+} from '../ui';
 import type { SmsPurpose } from '../types/api';
 import { STATE_SPINNER_SMALL_ALL } from '../components/stateViewsClasses';
+import type { AuthForm } from './authFormTypes';
 
 /**
  * 短信验证码输入框 + 获取按钮。
@@ -20,8 +30,11 @@ export function SmsCodeField({
   sending: boolean;
   onSend: (purpose: SmsPurpose) => void;
 }) {
+  const { control } = useFormContext<AuthForm>();
+
   return (
     <FormField
+      control={control}
       name="smsCode"
       rules={{ required: '请输入验证码' }}
       render={({ field }) => (
@@ -72,8 +85,11 @@ export function EmailCodeField({
   disabled: boolean;
   onSend: () => void;
 }) {
+  const { control } = useFormContext<AuthForm>();
+
   return (
     <FormField
+      control={control}
       name="emailCode"
       rules={{ required: '请输入邮箱验证码' }}
       render={({ field }) => (

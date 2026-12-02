@@ -48,7 +48,11 @@ export function AdminAlertBell({ onNavigate }: { onNavigate: (to: string) => voi
       </DropdownMenuTrigger>
 
       {/* portal 到 body 的浮层不在 .admin-root 内，需显式带 admin-portal 继承后台中性令牌。 */}
-      <DropdownMenuContent align="end" sideOffset={8} className="admin-portal w-[390px] p-0">
+      <DropdownMenuContent
+        align="end"
+        sideOffset={8}
+        className="admin-portal admin-scope w-[390px] max-w-[calc(100vw-24px)] rounded-[8px] border-border bg-card p-0 shadow-none"
+      >
         <div className="flex items-center justify-between border-b border-border-row px-4 py-3">
           <div>
             <p className="text-sm font-semibold text-foreground">告警中心</p>

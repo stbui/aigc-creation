@@ -12,6 +12,10 @@ export {
   ActionButton,
   AdminDataTable,
   AdminPage,
+  ControlledSelectField,
+  ControlledSwitchField,
+  ControlledTextAreaField,
+  ControlledTextField,
   FormDrawer,
   FormField,
   MiniStat,
@@ -25,6 +29,7 @@ export {
   TextAreaField,
   TextField,
   type AdminColumn,
+  type AdminForm,
 } from '~/admin-ui/components/admin/internal';
 
 /* 跨页共用的后台组件（邮箱配置页使用同一个测试发信面板） */

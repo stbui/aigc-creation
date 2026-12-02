@@ -22,6 +22,7 @@ import {
   HandCoins,
   HardDrive,
   Images,
+  KeyRound,
   LayoutDashboard,
   ListTree,
   Mail,
@@ -293,6 +294,12 @@ export const ADMIN_MENU: AdminMenuGroup[] = [
         path: "/admin/settings",
         label: "系统设置",
         icon: Settings,
+        permission: "setting.read",
+      },
+      {
+        path: "/admin/oauth",
+        label: "第三方登录",
+        icon: KeyRound,
         permission: "setting.read",
       },
       {

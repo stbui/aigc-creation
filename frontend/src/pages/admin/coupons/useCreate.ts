@@ -6,7 +6,7 @@ import type { UpsertCouponPayload } from './types';
 /**
  * 新建优惠券。
  *
- * 面额校验与单位换算都在 `buildCouponPayload` 做，本 hook 只负责落库。
+ * 面额校验在 `couponFormSchema`、单位换算在 `toCouponPayload` 完成，本 hook 只负责落库。
  * 成功文案点明「已创建」而不带状态 —— 券的开关是独立的启停动作，新建后
  * 运营按需启用即可。
  */

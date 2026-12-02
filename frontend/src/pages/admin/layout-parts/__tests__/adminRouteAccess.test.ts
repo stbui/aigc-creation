@@ -184,6 +184,7 @@ const ALL_ADMIN_ROUTES: string[] = [
   '/admin/roles',
   '/admin/email',
   '/admin/settings',
+  '/admin/oauth',
   '/admin/settings/generate',
   '/admin/settings/upload',
   '/admin/settings/backup',
@@ -192,6 +193,7 @@ const ALL_ADMIN_ROUTES: string[] = [
   '/admin/performance',
   '/admin/backups',
   '/admin/assets',
+  '/admin/projects',
   '/admin/storage',
   '/admin/coupons',
   '/admin/campaigns',
@@ -224,8 +226,8 @@ const ALL_ADMIN_ROUTES: string[] = [
 ];
 
 describe('后台路由解析表（对账 layout.tsx 源码）', () => {
-  it('源码解析出 43 条页面路由 + 1 条 catch-all', () => {
-    expect(REGISTERED_PAGES).toHaveLength(43);
+  it('源码解析出 45 条页面路由 + 1 条 catch-all', () => {
+    expect(REGISTERED_PAGES).toHaveLength(45);
     expect(REGISTERED_ROUTES).toContain('*');
   });
 

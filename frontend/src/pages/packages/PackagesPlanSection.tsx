@@ -56,11 +56,11 @@ export function PackagesPlanSection({
       <div className={SECTION_HEAD}>
         <div className={SECTION_COPY}>
           <h2 className={SECTION_TITLE}>会员套餐</h2>
-          <p className={SECTION_DESC}>订阅后每月自动发放积分，享专属权益</p>
+          <p className={SECTION_DESC}>开通后每月自动发放积分，享受专属权益</p>
         </div>
         {membership?.isMember && (
           <span className="shrink-0 rounded-full bg-brand-bg px-2.5 py-[3px] text-xs leading-[18px] text-brand">
-            当前：{membership.planName}
+            当前套餐：{membership.planName}
             {membership.expiresAt ? ` · ${formatDate(membership.expiresAt, '')} 到期` : ''}
           </span>
         )}
@@ -83,7 +83,7 @@ export function PackagesPlanSection({
           </span>
         </div>
       )}
-      <div className="-mt-3 flex snap-x snap-proximity flex-nowrap justify-start gap-4 overflow-x-auto px-0.5 pt-3 pb-3 [scrollbar-width:thin] max-[640px]:gap-3">
+      <div className="mt-0 flex snap-x snap-proximity flex-nowrap justify-start gap-4 overflow-x-auto px-0.5 pt-3 pb-3 [scrollbar-width:thin] max-[640px]:gap-3">
         {paidPlans.map((plan, index) => {
           const isCurrent = currentPlanCode === plan.code;
           // 视觉标签按付费档顺序取; 后台新加的档位没有标签时回落有效期
@@ -112,7 +112,7 @@ export function PackagesPlanSection({
               </div>
               <div className={CARD_POINTS}>
                 <strong className={CARD_POINTS_VALUE}>{formatNumber(plan.monthlyCredits)}</strong>
-                <span className="text-xs text-[color:var(--text-muted)]">积分 / 月</span>
+                <span className="text-xs text-[color:var(--text-muted)]">每月积分</span>
               </div>
               <p className={CARD_DESC}>
                 {plan.description ||

@@ -27,7 +27,7 @@ export const OVERLAY_TITLE = 'truncate text-[15px] font-semibold text-foreground
 export const OVERLAY_DESC = 'mt-0.5 text-pretty text-[12.5px] leading-5 text-muted-foreground';
 
 export const OVERLAY_CLOSE =
-  'shrink-0 rounded-lg p-1.5 text-ink-faint transition-colors hover:bg-surface-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
+  'shrink-0 rounded-lg p-1.5 text-ink-faint transition-colors hover:bg-surface-muted hover:text-foreground focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
 export const OVERLAY_FOOTER =
   'flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border-row bg-surface-hover px-5 py-3';

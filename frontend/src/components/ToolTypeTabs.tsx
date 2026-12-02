@@ -19,7 +19,7 @@ const TOOL_TABS: Array<{ key: ToolTypeKey; label: string; path: string }> = [
  */
 export function ToolTypeTabs({ active }: { active: ToolTypeKey }) {
   return (
-    <nav className="pk-editor-tabs" aria-label="业务类型">
+    <nav className="pk-editor-tabs" aria-label="创作类型">
       {TOOL_TABS.map((tab) => {
         const selected = tab.key === active;
         return (

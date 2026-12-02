@@ -39,7 +39,7 @@ export function TemplateSelectedCard({ template, onClear }: TemplateSelectedCard
         <div className="flex gap-3 rounded-lg border border-border bg-[var(--surface-soft)] p-3">
           <button
             type="button"
-            className="group h-[100px] w-[76px] shrink-0 cursor-zoom-in overflow-hidden rounded-md border-0 bg-card p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            className="group h-[100px] w-[76px] shrink-0 cursor-zoom-in overflow-hidden rounded-md border-0 bg-card p-0 focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-brand"
             onClick={() => setPreviewOpen(true)}
             aria-label={`查看${template.name}大图`}
             title="看大图"

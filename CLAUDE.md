@@ -24,6 +24,7 @@
 | 账单状态机 | `backend/src/model/billing/billing.service.ts` 的 `BILLING_STATUSES` |
 | 工单状态机 | `backend/src/tickets/tickets.service.ts` 的 `TRANSITIONS` |
 | 启动期环境变量 | `backend/src/config/env.validation.ts` 的 `ENV_SPECS` |
+| OAuth / OIDC 服务商配置 | 加密系统设置 `oauth.providers`；后台接口 `backend/src/admin/oauth-admin.controller.ts` 与运行时注册表 `backend/src/auth/oauth/oauth.registry.ts`，不再读取 `OAUTH_*` 环境变量 |
 | 三环境档位 / 库与目录 | `backend/src/config/env-files.ts`、`backend/scripts/db-url.js`、`docs/environments.md` |
 | 数据库表结构 | `backend/prisma/schema.prisma`（PostgreSQL 主源）；SQLite 派生件 `schema.sqlite.prisma` 由 `npm run prisma:sync-sqlite` 生成，不手改 |
 | 跨请求缓存 / 默认 TTL | `backend/src/cache/cache.module.ts` 的 `CacheModule`；业务侧注入 `CACHE_MANAGER` |
@@ -39,8 +40,8 @@
 | --- | --- | --- |
 | 107 个插件包 / 115 个 provider | `backend/plugins/*/manifest.json` | 3 个 `src-*` 镜像目录（`src-a6api` / `src-antigravity-proxy` / `src-metaso-h3`）不参与运行 |
 | 17 项能力 / 16 image + 1 video / 14 项进工作台 | `definitions/index.ts` 的 `CAPABILITY_PLUGINS` | `*.spec.ts`、`*-options.ts`、`*.templates.ts` 不是能力定义 |
-| 37 个后台菜单入口 / 7 个分组 | `adminNav.ts` 的 `ADMIN_MENU` | 外壳、概览内容组件与测试目录不是菜单页 |
-| 35 条壳内路由 | `frontend/src/App.tsx` 的 `Shell()` 内全部 `<Route>`（含裸外壳 2 页 + catch-all 2 条，业务路由 31 条） | `/login` 等 6 条独立页与 `/admin/*` 在 `App()` 层、不在 Shell 内，不属本口径 |
+| 38 个后台菜单入口 / 7 个分组 | `adminNav.ts` 的 `ADMIN_MENU` | 外壳、概览内容组件与测试目录不是菜单页 |
+| 36 条壳内路由 | `frontend/src/App.tsx` 的 `Shell()` 内全部 `<Route>`（含裸外壳 2 页 + catch-all 2 条，业务路由 32 条；含 `/help-center`） | `/login` 等 7 条独立页与 `/admin/*` 在 `App()` 层、不在 Shell 内，不属本口径 |
 
 本地账号：development / test 的后台预设为 `admin@admin.com` / `123456789`；普通账号由 `seed` 创建，不能获得 admin 角色。production 不设默认密码，必须显式提供 `ADMIN_PASSWORD` 或使用一次性随机密码。
 
@@ -116,6 +117,13 @@ docs/               需求 / 产品 / 技术 / 测试 / 规划；入口见 docs/
 - C 端页面只从 `frontend/src/ui` 取件。C 端路由公开可浏览；需要身份的动作唤起登录，`/login` 只作深链接兜底。
 - `/admin/*` 必须注册在 catch-all 之前；`VITE_API_BASE` 默认留空走同源代理。
 
+### 3.5 第三方登录
+
+- OAuth / OIDC 配置统一存储在加密系统设置 `oauth.providers`，不再通过 `OAUTH_*` 环境变量配置；Client Secret 只落库加密，列表接口只返回 `clientSecretConfigured`，不回显明文。
+- 后台入口为 `/admin/oauth`，接口为 `GET /admin/oauth/providers`、`PUT /admin/oauth/providers/:id`、`DELETE /admin/oauth/providers/:id`，权限分别为 `setting.read` / `setting.write`。
+- provider 为动态列表；启用必须同时满足页面开关、Client ID、Client Secret、回调地址、授权端点、Token 端点与 UserInfo 端点齐全。Google / GitHub 使用内置 profile 映射，`oidc` 使用标准通用映射。
+- 登录页只能消费 `GET /auth/oauth/providers` 返回的已启用列表，不维护 provider 名单；授权回调只携带短时票据，正式会话通过 `/auth/oauth/complete` 换取。
+
 ## 4. 常见改动入口
 
 | 目标 | 首先修改 | 必须同步 |
@@ -129,6 +137,8 @@ docs/               需求 / 产品 / 技术 / 测试 / 规划；入口见 docs/
 | 调整积分价 / 退款规则 | 能力售价 `CapabilityPricing`（初始值来自能力定义 `creditCost`）/ `common/setting-defs.ts` | 后台「能力与模型 → 售价」写入；退款规则走设置读取 |
 | 新增前端功能目录 | `pages/<域>/` 分层入口 | `docs/design/standards/frontend-module-conventions.md` 与模块导入测试 |
 | 新增进程内缓存 | 注入 `CACHE_MANAGER`（`cache/cache.module.ts`） | key 带域前缀、显式 TTL；写操作必须 `del` 对应 key，只缓存可重建的读投影 |
+| 新增 / 修改 OAuth 服务商 | `backend/src/admin/oauth-admin.*` + `backend/src/auth/oauth/*` | 配置写入加密系统设置 `oauth.providers`；同步 `docs/api-contract.md`、`docs/environments.md` 与登录页 provider 动态消费 |
+| 新增后台编辑表单 | `frontend/src/admin-ui/hooks/useZodForm.ts` + `admin-ui/components/admin/rhf.tsx` | 使用 `zodResolver` / `useAdminForm` / `useAdminSubmit`；页面只从 `components/admin` barrel 取件，提交失败聚焦首个错误控件 |
 
 ## 5. 命令
 
@@ -196,6 +206,7 @@ npx biome format --write <files>
 10. **嵌套依赖 pin 不可被“正常重装”覆盖**。关键是 `multer` 下的 `type-is@1.6.18` / `media-typer@0.3.0`；错误版本会让 multipart 静默不解析，接口收到 0 个文件。另有 `webpack` 的 `mime-types@2.1.35` 与 `@nestjs/config` 的 `dotenv@18.0.3`。依赖安装遇 5 分钟 broker 超时属已知环境限制。
 11. **云存储 SDK 当前不是依赖**。默认使用 local；S3 / MinIO 的连接参数和凭据只在后台存储配置页维护，切云端前需按需安装 `minio`。
 12. **普通账号与后台管理员是两套**。`seed` 普通账号永远没有 admin 角色；production 必须显式生成后台密码，重复 seed 不重置已有密码。
+13. **OAuth 不再从环境变量读取**。`OAUTH_*` 仅属旧配置口径；新增或修改 provider 必须通过后台 `/admin/oauth` 写入加密系统设置，运行时由 `OAuthRegistryService` 动态读取，保存后无需重启。
 
 ## 8. 工作纪律
 

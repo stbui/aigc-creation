@@ -20,8 +20,8 @@ import {
 export function ImageCompare({
   beforeUrl,
   afterUrl,
-  beforeLabel = '原图',
-  afterLabel = '结果图',
+  beforeLabel = '参考图片',
+  afterLabel = '处理结果',
   className,
 }: {
   beforeUrl: string;

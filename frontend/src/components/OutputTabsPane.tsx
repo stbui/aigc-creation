@@ -21,7 +21,7 @@ export type OutputTab = 'demo' | 'results';
 const TRIGGER = [
   'group/tab h-[30px] flex-none cursor-pointer gap-1.5 rounded-full border-0 px-4 py-0',
   'text-[13px] font-semibold text-muted-foreground hover:text-brand',
-  'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand focus-visible:ring-0',
+  'focus-visible:outline-1 focus-visible:outline-offset-1 focus-visible:outline-brand focus-visible:ring-0',
   'data-[state=active]:bg-card! data-[state=active]:text-foreground',
   'data-[state=active]:shadow-[var(--shadow-1)]!',
   'after:hidden',

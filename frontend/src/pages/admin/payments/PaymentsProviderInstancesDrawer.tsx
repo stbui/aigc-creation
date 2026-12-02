@@ -383,7 +383,7 @@ export function PaymentsProviderInstancesDrawer({
                   <button
                     type="button"
                     onClick={() => requestSelect(instance.instanceId)}
-                    className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-md text-left outline-none transition-colors hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                    className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-md text-left outline-none transition-colors hover:bg-surface-hover focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
                   >
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[13px] font-medium text-foreground">

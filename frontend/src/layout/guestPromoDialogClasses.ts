@@ -18,7 +18,7 @@ export const GP_DIALOG =
 export const GP_ART = 'relative aspect-[500/427] w-full';
 
 export const GP_CLOSE =
-  'absolute -top-9 right-0 z-[2] inline-flex size-8 cursor-pointer items-center justify-center rounded-full border border-[color-mix(in_srgb,var(--on-brand)_35%,transparent)] bg-[color-mix(in_srgb,var(--on-brand)_14%,transparent)] p-0 text-[color:var(--on-brand)] transition-[background,transform] duration-150 hover:scale-[1.04] hover:bg-[color-mix(in_srgb,var(--on-brand)_24%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[var(--on-brand)] motion-reduce:transition-none max-[481px]:-top-10';
+  'absolute -top-9 right-0 z-[2] inline-flex size-8 cursor-pointer items-center justify-center rounded-full border border-[color-mix(in_srgb,var(--on-brand)_35%,transparent)] bg-[color-mix(in_srgb,var(--on-brand)_14%,transparent)] p-0 text-[color:var(--on-brand)] transition-[background,transform] duration-150 hover:scale-[1.04] hover:bg-[color-mix(in_srgb,var(--on-brand)_24%,transparent)] focus-visible:outline-1 focus-visible:outline-offset-[3px] focus-visible:outline-[var(--on-brand)] motion-reduce:transition-none max-[481px]:-top-10';
 
 export const GP_TITLE =
   'm-0 mt-1 max-w-full overflow-hidden text-[clamp(26px,5.2vw,42px)] leading-[1.08] font-bold tracking-[-0.04em] text-ellipsis whitespace-nowrap text-[color:var(--on-brand)]';
@@ -45,4 +45,4 @@ export const GP_BENEFIT_ICON =
   'inline-flex size-5 flex-none items-center justify-center rounded-full bg-[var(--brand-bg)] text-[color:var(--brand)]';
 
 export const GP_CLAIM =
-  'mt-auto inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-control)] border-0 p-0 font-[inherit] text-sm font-semibold leading-none no-underline text-[color:var(--on-brand)] transition-[filter,transform] duration-150 hover:-translate-y-px hover:brightness-[1.05] active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[var(--brand)] motion-reduce:transition-none bg-[linear-gradient(100deg,var(--surface-brand-1)_0%,var(--brand)_52%,var(--brand-gradient-end)_100%)] shadow-[var(--shadow-brand-2)]';
+  'mt-auto inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-control)] border-0 p-0 font-[inherit] text-sm font-semibold leading-none no-underline text-[color:var(--on-brand)] transition-[filter,transform] duration-150 hover:-translate-y-px hover:brightness-[1.05] active:translate-y-0 focus-visible:outline-1 focus-visible:outline-offset-[3px] focus-visible:outline-[var(--brand)] motion-reduce:transition-none bg-[linear-gradient(100deg,var(--surface-brand-1)_0%,var(--brand)_52%,var(--brand-gradient-end)_100%)] shadow-[var(--shadow-brand-2)]';

@@ -70,6 +70,7 @@ export type SettingGroup =
   | 'refund'
   | 'payment'
   | 'email'
+  | 'oauth'
   | 'backup'
   | 'retention';
 
@@ -544,6 +545,93 @@ export const SETTING_DEFS: SettingDef[] = [
     group: 'email',
   },
 
+  // ── 第三方登录 ─────────────────────────────────────────────────────
+  // OAuth 配置全部走系统设置加密存储；运行时不读取 OAUTH_* 环境变量。
+  {
+    key: 'oauth.providers', label: 'OAuth 服务商列表',
+    description: '后台 OAuth 服务商配置列表；凭据整体加密保存，由独立第三方登录页面管理。',
+    type: 'string', default: '[]', maxLength: 100000, control: 'password', sensitive: true, group: 'oauth',
+  },
+  {
+    key: 'oauth.google.enabled', label: '启用 Google 登录',
+    description: '启用后用户可使用 Google OAuth 登录；必须同时配置 Client ID、Client Secret 与回调地址。',
+    type: 'boolean', default: false, group: 'oauth',
+  },
+  {
+    key: 'oauth.google.clientId', label: 'Google Client ID',
+    description: 'Google Cloud OAuth 客户端 ID。', type: 'string', default: '', maxLength: 500, group: 'oauth',
+  },
+  {
+    key: 'oauth.google.clientSecret', label: 'Google Client Secret',
+    description: '仅加密保存，页面不会回显明文；留空表示保持原值不变。', type: 'string', default: '', maxLength: 1000, control: 'password', sensitive: true, group: 'oauth',
+  },
+  {
+    key: 'oauth.google.redirectUri', label: 'Google 回调地址',
+    description: '必须与 Google Cloud Console 中登记的授权回调地址完全一致。', type: 'string', default: '', maxLength: 1000, group: 'oauth',
+  },
+  {
+    key: 'oauth.google.scopes', label: 'Google scopes',
+    description: '以英文逗号分隔，默认使用 openid,email,profile。', type: 'string', default: 'openid,email,profile', maxLength: 500, group: 'oauth',
+  },
+  {
+    key: 'oauth.github.enabled', label: '启用 GitHub 登录',
+    description: '启用后用户可使用 GitHub OAuth 登录；必须同时配置 Client ID、Client Secret 与回调地址。',
+    type: 'boolean', default: false, group: 'oauth',
+  },
+  {
+    key: 'oauth.github.clientId', label: 'GitHub Client ID',
+    description: 'GitHub OAuth App 的 Client ID。', type: 'string', default: '', maxLength: 500, group: 'oauth',
+  },
+  {
+    key: 'oauth.github.clientSecret', label: 'GitHub Client Secret',
+    description: '仅加密保存，页面不会回显明文；留空表示保持原值不变。', type: 'string', default: '', maxLength: 1000, control: 'password', sensitive: true, group: 'oauth',
+  },
+  {
+    key: 'oauth.github.redirectUri', label: 'GitHub 回调地址',
+    description: '必须与 GitHub OAuth App 中登记的 Authorization callback URL 完全一致。', type: 'string', default: '', maxLength: 1000, group: 'oauth',
+  },
+  {
+    key: 'oauth.github.scopes', label: 'GitHub scopes',
+    description: '以英文逗号分隔，默认使用 read:user,user:email。', type: 'string', default: 'read:user,user:email', maxLength: 500, group: 'oauth',
+  },
+  {
+    key: 'oauth.generic.enabled', label: '启用通用 OAuth/OIDC 登录',
+    description: '接入兼容标准 OAuth2/OIDC 的服务商；必须配置名称、凭据、回调地址及三个端点。',
+    type: 'boolean', default: false, group: 'oauth',
+  },
+  {
+    key: 'oauth.generic.name', label: '通用 provider 名称',
+    description: '显示在登录按钮上的名称。', type: 'string', default: 'OAuth 2.0', maxLength: 100, group: 'oauth',
+  },
+  {
+    key: 'oauth.generic.clientId', label: '通用 OAuth Client ID',
+    description: '第三方服务商分配的客户端 ID。', type: 'string', default: '', maxLength: 500, group: 'oauth',
+  },
+  {
+    key: 'oauth.generic.clientSecret', label: '通用 OAuth Client Secret',
+    description: '仅加密保存，页面不会回显明文；留空表示保持原值不变。', type: 'string', default: '', maxLength: 1000, control: 'password', sensitive: true, group: 'oauth',
+  },
+  {
+    key: 'oauth.generic.redirectUri', label: '通用 OAuth 回调地址',
+    description: '必须与第三方服务商登记的回调地址完全一致。', type: 'string', default: '', maxLength: 1000, group: 'oauth',
+  },
+  {
+    key: 'oauth.generic.authorizationEndpoint', label: '授权端点',
+    description: '第三方服务商的 OAuth authorization endpoint。', type: 'string', default: '', maxLength: 1000, group: 'oauth',
+  },
+  {
+    key: 'oauth.generic.tokenEndpoint', label: 'Token 端点',
+    description: '第三方服务商的 OAuth token endpoint。', type: 'string', default: '', maxLength: 1000, group: 'oauth',
+  },
+  {
+    key: 'oauth.generic.userinfoEndpoint', label: 'UserInfo 端点',
+    description: '第三方服务商的 userinfo endpoint。', type: 'string', default: '', maxLength: 1000, group: 'oauth',
+  },
+  {
+    key: 'oauth.generic.scopes', label: '通用 OAuth scopes',
+    description: '以英文逗号分隔，默认使用 openid,email,profile。', type: 'string', default: 'openid,email,profile', maxLength: 500, group: 'oauth',
+  },
+
   // ── 退款 ────────────────────────────────────────────────────────────
   {
     key: 'refund.windowDays',
@@ -602,6 +690,7 @@ export const SETTING_GROUP_LABELS: Record<SettingGroup, string> = {
   refund: '退款',
   payment: '支付',
   email: '邮件',
+  oauth: '第三方登录',
   backup: '备份',
   retention: '保留期',
 };

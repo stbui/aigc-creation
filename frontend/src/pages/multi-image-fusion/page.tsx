@@ -55,8 +55,7 @@ import { MultiFusionUploadCard } from './MultiFusionUploadCard';
  * （见 docs/design/standards/responsive-layout.md §1.2）。
  */
 const PAGE_ROOT = [
-  '-mx-[24px] -mt-[24px] -mb-[32px]',
-  'box-border h-[calc(100vh_-_var(--workspace-topbar-height))] w-auto min-h-0',
+  'box-border h-[calc(100vh_-_var(--workspace-topbar-height))] w-full min-h-0',
   'm-0 p-[var(--space-16)] text-[color:var(--text-body)]',
   'max-[901px]:mx-0 max-[901px]:mt-0 max-[901px]:mb-0 max-[901px]:h-auto max-[901px]:w-full',
   'max-[901px]:min-h-[calc(100vh_-_var(--workspace-topbar-height))]',
@@ -122,7 +121,7 @@ export function MultiFusionPage() {
    * 而不是先被一句「能力不可用」挡在门外。
    */
   const blockedReason =
-    token && capabilityBlocked ? capabilityReason || '该能力当前不可提交' : null;
+    token && capabilityBlocked ? capabilityReason || '该创作工具当前不可提交' : null;
   const task = useMultiFusionTask({
     subject,
     accents,
@@ -160,7 +159,7 @@ export function MultiFusionPage() {
   // ── 状态 1: 场景网关 (无 header / 无返回键, 见 §2) ──
   if (step === 'gateway') {
     return (
-      <div className={GATEWAY_ROOT}>
+      <div data-tool-workspace className={GATEWAY_ROOT}>
         <h1 className="sr-only">多图融合</h1>
         <MultiFusionSceneGateway
           onSelect={(value) => {
@@ -181,7 +180,7 @@ export function MultiFusionPage() {
   const stageWidth = `min(100%, calc((100vh - var(--workspace-topbar-height) - 280px) * ${ratioW} / ${ratioH}))`;
 
   return (
-    <div className={WORKSPACE_ROOT}>
+    <div data-tool-workspace className={WORKSPACE_ROOT}>
       <MultiFusionEditorHeader scene={scene} onBack={() => setStep('gateway')} />
 
       <div className={LAYOUT}>

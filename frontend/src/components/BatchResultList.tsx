@@ -213,7 +213,7 @@ function BatchResultListImpl<Row extends BatchRow>({
       const item = readyItems[0];
       const index = row.cells.indexOf(item);
       triggerDownload(item, downloadNamePrefix, cellLabelOf?.(item, index) ?? labelOf(item));
-      message.success('已开始下载 1 张结果图');
+      message.success('已开始下载 1 张生成图片');
       return;
     }
 
@@ -231,7 +231,7 @@ function BatchResultListImpl<Row extends BatchRow>({
         `${downloadNamePrefix}-${new Date().toISOString().slice(0, 10)}.zip`,
         files,
       );
-      message.success(`已打包下载 ${readyItems.length} 张结果图`);
+      message.success(`已打包下载 ${readyItems.length} 张生成图片`);
     } catch {
       // 云端资源未开放 CORS 时 fetch 打包会失败；退回逐张下载，至少不阻断用户。
       readyItems.forEach((item, index) => {
@@ -277,15 +277,15 @@ function BatchResultListImpl<Row extends BatchRow>({
             >
               <img
                 src={assetThumbUrl(item.url, 640, true)}
-                alt={`${label}生成图`}
+                alt={`${label}生成图片`}
                 loading="lazy"
               />
             </button>
             <button
               type="button"
               className={PD_RESULT_DOWNLOAD}
-              aria-label={`下载${label}结果图`}
-              title="下载原图"
+              aria-label={`下载${label}生成图片`}
+              title="下载图片"
               onClick={() => downloadImage(item, label)}
             >
               <Download size={14} />
@@ -338,7 +338,7 @@ function BatchResultListImpl<Row extends BatchRow>({
       <div className="pk-result-body">
         {error && (
           <p className="tool-submit-notice tool-submit-notice-error">
-            历史生成图加载失败：{error}
+            历史生成图片加载失败：{error}
           </p>
         )}
 
@@ -455,10 +455,10 @@ function BatchResultListImpl<Row extends BatchRow>({
                         className={`${PD_RESULT_DOWNLOAD_ALL} u-font-12`}
                         aria-label={
                           downloadingRow === row.key
-                            ? '正在打包本次生成的结果图'
+                            ? '正在打包本次生成的图片'
                             : `一键下载本次生成的 ${row.cells.filter(
                                 (item) => Boolean(item.url),
-                              ).length} 张结果图`
+                              ).length} 张图片`
                         }
                         title="下载本次生成的全部图片"
                         aria-busy={downloadingRow === row.key}

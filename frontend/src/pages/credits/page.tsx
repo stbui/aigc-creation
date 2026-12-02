@@ -112,8 +112,8 @@ export function CreditsPage() {
             aria-label="积分明细"
             className="h-auto justify-start gap-6 border-b border-border [&_[data-slot=tabs-trigger]]:h-auto [&_[data-slot=tabs-trigger]]:px-0 [&_[data-slot=tabs-trigger]]:pb-3 [&_[data-slot=tabs-trigger]]:text-sm [&_[data-slot=tabs-trigger]]:font-semibold [&_[data-slot=tabs-trigger]]:after:bottom-[-1px] [&_[data-slot=tabs-trigger]]:after:h-0.5 [&_[data-slot=tabs-trigger]]:after:bg-brand [&_[data-slot=tabs-trigger][data-state=active]]:text-brand"
           >
-            <TabsTrigger value="ledger">积分流水</TabsTrigger>
-            <TabsTrigger value="lots">批次明细</TabsTrigger>
+            <TabsTrigger value="ledger">积分记录</TabsTrigger>
+            <TabsTrigger value="lots">积分来源</TabsTrigger>
           </TabsList>
           <TabsContent value="ledger">
             <CreditsLedgerPanel

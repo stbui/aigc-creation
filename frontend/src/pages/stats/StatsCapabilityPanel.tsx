@@ -20,16 +20,16 @@ export function StatsCapabilityPanel({ capabilities, totalTasks }: StatsCapabili
   return (
     <article className="flex min-w-0 flex-col rounded-xl border border-border bg-card px-[18px] pt-4 pb-[18px]">
       <header className="flex min-h-7 items-center justify-between gap-3">
-        <h4 className="m-0 text-sm font-semibold text-foreground">常用能力</h4>
+        <h4 className="m-0 text-sm font-semibold text-foreground">常用创作工具</h4>
         <span className="text-xs tabular-nums text-[color:var(--text-desc)]">
-          {capabilities.length} 项能力用过
+          使用过 {capabilities.length} 项工具
         </span>
       </header>
       {capabilities.length === 0 ? (
         <StateEmpty
           compact
           title="还没有创作记录"
-          desc="使用任意能力完成创作后，这里会汇总你的常用能力。"
+          desc="使用创作工具完成任务后，这里会汇总你的常用工具。"
         />
       ) : (
         <div>
@@ -37,7 +37,7 @@ export function StatsCapabilityPanel({ capabilities, totalTasks }: StatsCapabili
             className={`${CAP_ROW} border-b border-[var(--border-row)] py-2 text-xs text-[color:var(--text-desc)] max-[640px]:hidden`}
             aria-hidden
           >
-            <span>能力</span>
+            <span>创作工具</span>
             <span className="text-right">创作次数</span>
             <span className="text-right">使用占比</span>
           </div>

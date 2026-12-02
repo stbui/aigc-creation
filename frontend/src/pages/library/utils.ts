@@ -49,7 +49,7 @@ export function buildEmptyStateCopy(args: {
   if (!args.loggedIn) {
     return {
       title: '登录后管理素材',
-      description: '上传原图或生成图片后，可在这里统一筛选、预览和下载。',
+      description: '上传图片或生成图片后，可在这里统一筛选、预览和下载。',
       action: '登录并上传',
     };
   }
@@ -63,13 +63,13 @@ export function buildEmptyStateCopy(args: {
   if (args.hasFilters) {
     return {
       title: '没有符合条件的素材',
-      description: '换个来源、能力或分组条件试试。',
+      description: '换个来源、创作工具或分组条件试试。',
       action: '清除筛选',
     };
   }
   return {
     title: '还没有本地上传的素材',
-    description: '上传原图后，可在这里统一筛选、预览和下载。',
+    description: '上传图片后，可在这里统一筛选、预览和下载。',
     action: '上传素材',
   };
 }

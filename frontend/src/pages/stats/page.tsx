@@ -25,7 +25,7 @@ import { STATE_SPINNER_SMALL_ALL } from '../../components/stateViewsClasses';
  * 的 `useStatsOverview`，汇总与格式化落 `utils.ts`。
  */
 export function StatsPage() {
-  useDocumentMeta('数据中心 · 货觉AI', '查看作品积累、创作趋势与常用能力。');
+  useDocumentMeta('数据中心 · 货觉AI', '查看作品积累、创作趋势与常用创作工具。');
   const { token, openLogin } = useAuth();
   const { stats, loading, refreshing, lastUpdated, error, refresh, reload } = useStatsOverview(token);
 
@@ -38,7 +38,7 @@ export function StatsPage() {
       >
         <StateEmpty
           title="登录后查看你的创作数据"
-          desc="作品、创作趋势和常用能力会与你的账号关联，登录后即可查看。"
+          desc="作品、创作趋势和常用创作工具会与你的账号关联，登录后即可查看。"
           action={
             <Button variant="default" onClick={openLogin}>
               登录/注册
@@ -69,7 +69,7 @@ export function StatsPage() {
       >
         <StateError
           title="创作数据加载失败"
-          desc="没能取回你的创作记录。可能是网络暂时不稳定，重试一次即可。"
+          desc="暂时无法获取你的创作记录，请重试。"
           onRetry={reload}
         />
       </PersonalPage>

@@ -72,7 +72,7 @@ export function useLibraryGroups({ items, projects }: UseLibraryGroupsArgs) {
         return { key: a.projectId, label: name ?? `项目 ${a.projectId.slice(-6)}`, sort: 0 };
       }
       if (groupBy === 'capability') {
-        if (!a.capability) return { key: '__none', label: '未关联能力', sort: 999 };
+        if (!a.capability) return { key: '__none', label: '未关联创作工具', sort: 999 };
         return { key: a.capability, label: capabilityName(a.capability), sort: 0 };
       }
       return dateBucket(a.createdAt);

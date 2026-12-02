@@ -64,7 +64,7 @@ export function UserCard({
       <button
         type="button"
         aria-label={`查看用户 ${user.email} 详情`}
-        className="absolute inset-0 cursor-pointer rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        className="absolute inset-0 cursor-pointer rounded-lg outline-none focus-visible:ring-1 focus-visible:ring-ring/50"
         onClick={onOpen}
       />
 

@@ -57,59 +57,32 @@ export function emptyForm(): FormState {
   };
 }
 
-/** 表单 → payload，附带语义校验；返回字符串表示校验未通过 */
-export function buildCouponPayload(
-  form: FormState,
-  editing: AdminCoupon | null,
-): UpsertCouponPayload | string {
-  const name = form.name.trim();
-  if (!name) return '请填写券名称';
-
+/** 表单 → payload。校验已在 `couponFormSchema` 完成，这里只做单位换算。 */
+export function toCouponPayload(form: FormState, editing: AdminCoupon | null): UpsertCouponPayload {
   // ⚠ value 的单位是**分**，与 thresholdCents 一致（后端直接拿两者比较，
   // 传元会让「满 100 减 200」这类负价校验失效）。用户在 UI 上输入的是元，
   // 这里负责换算。
   const raw = Number(form.value);
-  if (!Number.isFinite(raw)) return '面额必须是数字';
-
-  let value: number;
-  if (form.type === 'discount') {
-    // 折扣的 value 是万分比，不是金额 —— 不做元/分换算
-    value = Math.round(raw);
-    if (value < 1 || value >= 10000) return '折扣需小于 10 折(万分比 1~9999)';
-  } else {
-    if (raw <= 0) return '减免金额必须大于 0';
-    value = Math.round(raw * 100); // 表单内是元 → 存库用分
-  }
-
-  const from = new Date(form.validFrom);
-  const to = new Date(form.validTo);
-  if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime())) return '有效期格式非法';
-  if (to <= from) return '失效时间必须晚于生效时间';
-
-  const thresholdYuan = Number(form.threshold);
-  if (!Number.isFinite(thresholdYuan) || thresholdYuan < 0) return '使用门槛必须是非负数';
+  const value =
+    form.type === 'discount'
+      ? // 折扣的 value 是万分比，不是金额 —— 不做元/分换算
+        Math.round(raw)
+      : Math.round(raw * 100);
 
   const payload: UpsertCouponPayload = {
-    name,
+    name: form.name.trim(),
     type: form.type,
     value,
     // 门槛：表单内存元 → 存库用分（只在这里换算一次）
-    thresholdCents: Math.round(thresholdYuan * 100),
+    thresholdCents: Math.round(Number(form.threshold) * 100),
     scope: form.scope,
-    totalCount: Math.max(0, Number(form.totalCount) || 0),
-    perUserLimit: Math.max(0, Number(form.perUserLimit) || 0),
-    validFrom: from.toISOString(),
-    validTo: to.toISOString(),
+    totalCount: Number(form.totalCount) || 0,
+    perUserLimit: Number(form.perUserLimit) || 0,
+    validFrom: new Date(form.validFrom).toISOString(),
+    validTo: new Date(form.validTo).toISOString(),
     status: form.status,
   };
-
-  // 创建时券码必填；更新留空表示不改
-  if (!editing) {
-    const code = form.code.trim().toUpperCase();
-    if (!/^[A-Z0-9]{4,24}$/.test(code)) {
-      return '券码需为 4~24 位大写字母或数字';
-    }
-    payload.code = code;
-  }
+  // 创建时券码必填；更新留空表示不改（校验已在 schema 按 creating 分支处理）
+  if (!editing) payload.code = form.code.trim().toUpperCase();
   return payload;
 }

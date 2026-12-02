@@ -41,9 +41,9 @@ export function WorkCardPlaceholder({
   const runtime = capability ? runtimeOf(capability) : null;
   const retryTitle = runtime
     ? runtime.effective === 'unavailable'
-      ? runtime.reason || '该能力暂无可用模型通道'
+      ? runtime.reason || '该创作工具暂时不可用'
       : runtime.effective === 'disabled'
-        ? runtime.reason || '该能力已下线'
+        ? runtime.reason || '该创作工具已下线'
         : '沿用原参数重新生成'
     : '沿用原参数重新生成';
 

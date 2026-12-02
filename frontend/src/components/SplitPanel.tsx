@@ -42,8 +42,8 @@ export const SplitPanel = ({
     data-tool-workspace
     style={{ '--split-pane-width': `${paneWidth}px` } as CSSProperties}
     className={[
-      // 逃逸 app-content 内边距, 还原线上实拍 16 24 16 16
-      '-mx-[24px] -mt-[24px] -mb-[32px] py-[var(--space-16)] pr-[var(--space-24)] pl-[var(--space-16)]',
+      // 页面根自行管理内边距，避免依赖外壳的负 margin 逃逸
+      'py-[var(--space-16)] pr-[var(--space-24)] pl-[var(--space-16)]',
       'box-border grid min-h-[620px]',
       'h-[calc(100vh_-_var(--workspace-topbar-height))]',
       'grid-cols-[var(--split-pane-width)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] items-start gap-[var(--space-16)]',

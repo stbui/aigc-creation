@@ -46,7 +46,6 @@
   --landing-surface-faint: rgba(255, 255, 255, 0.05);
   --landing-text-soft: rgba(255, 255, 255, 0.7);
   --landing-text-muted: rgba(255, 255, 255, 0.6);
-  --landing-cta-hover: rgba(255, 255, 255, 0.9);
   --video-result-glow: rgba(127, 101, 255, 0.11);
   --video-loading-glow: rgba(129, 104, 255, 0.16);
   --video-loading-ring: rgba(119, 91, 242, 0.32);
@@ -61,13 +60,13 @@
   --shadow-skeleton-inset: inset 0 0 0 1px rgba(23, 26, 43, 0.025);
   /* 描边 / 光环档位（focus ring / 选中态 / danger 描边）。box-shadow 无偏移无模糊，
      是描边不是投影，故单列不混入 --shadow-*。 */
-  --ring-brand: 0 0 0 2px var(--brand-bg); /* 品牌 focus ring（浅底） */
-  --ring-brand-strong: 0 0 0 2px var(--brand); /* 品牌强描边 / 选中态 */
-  --ring-brand-soft: 0 0 0 3px rgba(85, 70, 216, 0.12); /* 品牌柔光环（focus 可见性） */
+  --ring-brand: 0 0 0 1px var(--brand-bg); /* 品牌 focus ring（浅底） */
+  --ring-brand-strong: 0 0 0 1px var(--brand); /* 品牌强描边 / 选中态 */
+  --ring-brand-soft: 0 0 0 1px rgba(85, 70, 216, 0.12); /* 品牌柔光环（focus 可见性） */
   /* 危险描边：色相 #e5484d 与 --tool-border-danger 同值 —— 两处消费点（colorStudio /
      image-expand）同时用 border-[var(--tool-border-danger)] + 本 ring，二者必须同色相，
      改色需成对改。勿改成 --danger-text(#d81c45)，那会与配套边框错色。 */
-  --ring-danger: 0 0 0 2px rgba(229, 72, 77, 0.12); /* 危险描边 */
+  --ring-danger: 0 0 0 1px rgba(229, 72, 77, 0.12); /* 危险描边 */
   --radius-tag: 4px; /* 小标签 */
   --radius-control: 8px; /* 输入框 / chip / 小按钮 */
   --radius-card: 12px; /* 卡片 / 面板 */

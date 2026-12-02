@@ -27,6 +27,6 @@ export function useGenerateError(): (e: unknown) => void {
       });
       return;
     }
-    message.error((e as Error)?.message || '生成失败');
+    message.error('生成失败，请稍后重试');
   };
 }

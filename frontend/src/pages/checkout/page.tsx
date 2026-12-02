@@ -314,8 +314,8 @@ export function CheckoutPage() {
             title={isMembership ? '套餐信息加载失败' : '商品信息加载失败'}
             desc={
               isMembership
-                ? '没能取回该会员套餐的信息。套餐可能已下架，请回到会员页重新选择。'
-                : '没能取回该商品的信息。可能是后端未启动、链接有误或商品已下架。'
+                ? '暂时无法获取该套餐信息，套餐可能已下架。请返回套餐页重新选择。'
+                : '暂时无法获取商品信息，请返回积分商城重新选择。'
             }
             action={
               <StateButton asChild variant="ghost">

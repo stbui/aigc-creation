@@ -53,7 +53,7 @@ export function useCreditsData(token: string | null) {
       setLedgerTotal(response.total);
       setLedgerPage(page);
     } catch (cause) {
-      setLedgerError((cause as Error)?.message || '积分流水加载失败');
+      setLedgerError((cause as Error)?.message || '积分记录加载失败');
     } finally {
       setLedgerLoading(false);
     }
@@ -77,14 +77,14 @@ export function useCreditsData(token: string | null) {
         setLedgerPage(1);
       }
       if (ledgerResult.status === 'rejected') {
-        setLedgerError((ledgerResult.reason as Error)?.message || '积分流水加载失败');
+        setLedgerError((ledgerResult.reason as Error)?.message || '积分记录加载失败');
       }
       if (lotsResult.status === 'fulfilled') {
         setLots(lotsResult.value);
         setLotsPage(1);
       }
       if (balanceResult.status === 'rejected' && ledgerResult.status === 'rejected') {
-        setError((balanceResult.reason as Error)?.message || '积分数据加载失败');
+        setError((balanceResult.reason as Error)?.message || '积分来源加载失败');
       }
     } finally {
       setLoading(false);

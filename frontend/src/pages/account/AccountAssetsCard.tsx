@@ -44,7 +44,7 @@ export function AccountAssetsCard({
               ? credits.expiringSoon > 0
                 ? `${credits.expiringSoon} 积分将在 30 天内到期（最近 ${fmtDate(credits.nearestExpiry)}）`
                 : '暂无即将到期的积分'
-              : '积分余额加载失败，可前往积分明细页查看'}
+              : '暂时无法获取积分余额，请前往积分明细查看'}
           </small>
           <div className="mt-auto flex flex-wrap items-center gap-2 pt-2">
             <Button asChild size="sm">

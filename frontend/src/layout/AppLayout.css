@@ -36,10 +36,7 @@
   /* 与侧栏同排时占满剩余宽度; 没有 min-width:0 时宽表/长词会把整列撑出视口 */
   flex: 1 1 auto;
   min-width: 0;
-  /* 桌面内边距必须与页面盒的逃逸负边距（本文件 -24/-32、tool-workspace.css 的
-     .pk-workspace 及各页面样式同为 -24/-32）逐值相等：负数只有正好抵消内边距，
-     页面盒才落在容器内。写成 20px 时左右各多出 4px，.app-content 变成可横向
-     滚动的容器，素材库 / 我的作品 / 各工具页底部会多一条横向滚动条。 */
+  /* 普通文档页使用外壳内边距；完整工作区由页面根自行声明内边距。 */
   padding: var(--space-24) var(--space-24) var(--space-32);
   /* 横向滚动必须由具体表格、画布或工具栏自己声明；外壳不能因为一个长词
      或路由进场动画把整个页面变成双向滚动容器。 */
@@ -56,47 +53,24 @@
   );
 }
 
-@media (min-width: 901px) {
-
-/* 页面自带内边距的「逃逸」约定 (2026-10-19)
-   线上实拍 .workspace-route-content 无内边距，页面自带 padding，内容列从 route 边缘起算；
-   本地 .app-content 再包一层 padding 就会右移并变窄。修法：页面盒用负 margin 逃到
-   .app-content 的 padding 之外，底部负值与外壳下内边距逐档抵消。
-   素材库沿用本规则；我的作品页已改为 Tailwind 类串自带逃逸
-   （`pages/works/worksClasses.ts` 的 `WS_PAGE`），不再登记在这里。
-   内边距按规范 §2.1 四档：>900 24 / 24 / 32，≤900 16 / 16 / 24，
-   ≤640 14 / 12 / 20，≤480 12 / 10 / 16；负值逐值跟随。 */
-  .app-content > .asset-library-page {
-    margin: -24px -24px -32px;
-    width: auto;
-  }
+/* 页面根自行管理内边距，外壳不再通过负 margin 做“逃逸”。 */
+.app-content:has(> .asset-library-page),
+.app-content:has(> [data-testid='workbench-content']),
+.app-content:has(> [data-testid='works-page']),
+.app-content:has(> .pk-workspace),
+.app-content:has(> [data-tool-workspace]) {
+  padding: 0;
 }
 
 @media (max-width: 900px) {
-  .app-content > .asset-library-page {
-    margin: -16px -16px -24px;
-    width: auto;
-  }
-}
-
-@media (max-width: 1366px) {
-  /* 线上实拍内容列 x=108 = 侧栏 100 − 16 重叠 + padding 24 (其 route content x=84 实测);
-     负 16px 复刻该重叠量, 配合 hero padding 100px 使标题落 x=208 (线上实拍 1280 实测值) */
-  .app-content {
-    margin-left: -16px;
-  }
-}
-
-@media (max-width: 900px) {
-  /* 侧栏已隐藏, 撤销 1366 块的 -16px 重叠, 否则内容会向左溢出 16px。
-     左右 16px 按规范 §2.1 的 ≤900 档（16 / 16 / 24）；≤640 / ≤480 两档继续收口。
+  /* 侧栏已隐藏，左右内边距按规范 §2.1 的 ≤900 档（16 / 16 / 24）；
+     ≤640 / ≤480 两档继续收口。
      线上实拍原始实测是左右 10px（390 视口 hero 宽 370 = 390 − 20、卡片 2 列 181），
      本项目按规范升到 16，窄屏再按四档逐值跟随。 */
   .app-body {
     min-height: calc(100vh - 54px);
   }
   .app-content {
-    margin-left: 0;
     padding: var(--space-16) var(--space-16) var(--space-24);
   }
 
@@ -106,12 +80,6 @@
 }
 
 @media (max-width: 640px) {
-  /* 规范 §2.1 的 640 档，tokens.css 不为 14px 新增刻度。 */
-  .app-content > .asset-library-page {
-    margin: -14px -12px -20px;
-    width: auto;
-  }
-
   .app-content {
     padding: 14px 12px 20px;
   }
@@ -122,11 +90,6 @@
 }
 
 @media (max-width: 480px) {
-  .app-content > .asset-library-page {
-    margin: -12px -10px -16px;
-    width: auto;
-  }
-
   .app-content {
     padding: 12px 10px 16px;
   }

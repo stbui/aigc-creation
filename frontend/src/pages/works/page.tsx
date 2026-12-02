@@ -129,7 +129,7 @@ export function WorksPage() {
   const removeTask = (id: string) => {
     modal.confirm({
       title: '删除这个作品？',
-      content: '生成图与本地文件会一并删除，不可恢复。',
+      content: '生成图片和本地文件会一并删除，且无法恢复。',
       okText: '删除',
       danger: true,
       cancelText: '取消',
@@ -138,7 +138,7 @@ export function WorksPage() {
           await generateApi.remove(id);
           dropTask(id);
           setSelectedIds((prev) => prev.filter((selectedId) => selectedId !== id));
-          message.success('已删除作品及其生成图');
+      message.success('已删除作品及其生成图片');
         } catch (caught) {
           message.error((caught as Error).message || '删除失败');
         }
@@ -184,7 +184,7 @@ export function WorksPage() {
     }
     const runtime = runtimeOf(capability);
     if (runtime.effective === 'disabled' || runtime.effective === 'unavailable') {
-      message.warning(runtime.reason || '该能力当前不可提交，请稍后再试');
+      message.warning(runtime.reason || '该创作工具当前不可提交，请稍后再试');
       return;
     }
     const inputs = task.inputAssetIds ?? [];
@@ -345,7 +345,7 @@ export function WorksPage() {
         /* 失败态与空态必须分开: 「没连上」不是「没有作品」 */
         <StateError
           title="作品列表加载失败"
-          desc="没能取回你的作品列表。可能是后端未启动或网络异常，重试一次即可。"
+          desc="暂时无法获取你的作品列表，请重试。"
           onRetry={() => void load()}
         />
       ) : !token ? (

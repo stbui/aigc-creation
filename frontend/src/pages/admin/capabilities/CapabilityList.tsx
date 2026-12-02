@@ -48,7 +48,7 @@ export function CapabilityList({
                 row.capabilityId === selectedId
                   ? 'border-border-strong bg-surface-muted'
                   : 'border-border hover:bg-accent'
-              } cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring`}
+              } cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring`}
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="truncate text-sm font-medium text-foreground">{row.name}</span>

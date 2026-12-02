@@ -31,14 +31,7 @@ interface PlanCardProps {
  * 整卡覆盖一层透明按钮直达编辑，操作区另起 `z-20`：卡片的主要动作就是改它，
  * 让运营点卡面任意处都能进编辑，不必瞄准底部小字。
  */
-export function PlanCard({
-  row,
-  writable,
-  saving,
-  onEdit,
-  onToggle,
-  onDelete,
-}: PlanCardProps) {
+export function PlanCard({ row, writable, saving, onEdit, onToggle, onDelete }: PlanCardProps) {
   const active = row.status === 'active';
   const builtIn = row.code === 'free';
   const durationText = row.durationDays === 0 ? '永久' : `${row.durationDays} 天`;
@@ -106,18 +99,14 @@ export function PlanCard({
         <button
           type="button"
           aria-label={`编辑会员套餐 ${row.name}`}
-          className="absolute inset-0 z-10 cursor-pointer rounded-xl outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          className="absolute inset-0 z-10 cursor-pointer rounded-xl outline-none focus-visible:ring-1 focus-visible:ring-ring/50"
           onClick={onEdit}
         />
       )}
 
       <CardHeader className="pointer-events-none relative z-10 flex flex-col items-stretch gap-0 px-4 pt-3 pb-0">
         <div className="flex items-center justify-between gap-2">
-          <StatusTag
-            status={row.status}
-            label={active ? '在售' : '已下架'}
-            showDot={active}
-          />
+          <StatusTag status={row.status} label={active ? '在售' : '已下架'} showDot={active} />
           {builtIn && (
             <ToneBadge
               tone={active ? 'brand' : 'neutral'}
@@ -163,17 +152,13 @@ export function PlanCard({
             <span
               className={cn(
                 'flex size-7 shrink-0 items-center justify-center rounded-md',
-                active
-                  ? 'bg-surface-muted text-foreground'
-                  : 'bg-card text-muted-foreground',
+                active ? 'bg-surface-muted text-foreground' : 'bg-card text-muted-foreground',
               )}
             >
               <Coins className="size-3.5" aria-hidden />
             </span>
             <span className="min-w-0">
-              <span className="block text-xs text-muted-foreground">
-                每月积分
-              </span>
+              <span className="block text-xs text-muted-foreground">每月积分</span>
               <span
                 className={cn(
                   'block truncate text-[14px] leading-5 font-semibold tabular-nums',
@@ -188,17 +173,13 @@ export function PlanCard({
             <span
               className={cn(
                 'flex size-7 shrink-0 items-center justify-center rounded-md',
-                active
-                  ? 'bg-surface-muted text-foreground'
-                  : 'bg-card text-muted-foreground',
+                active ? 'bg-surface-muted text-foreground' : 'bg-card text-muted-foreground',
               )}
             >
               <CalendarDays className="size-3.5" aria-hidden />
             </span>
             <span className="min-w-0">
-              <span className="block text-xs text-muted-foreground">
-                有效期
-              </span>
+              <span className="block text-xs text-muted-foreground">有效期</span>
               <span
                 className={cn(
                   'block truncate text-[14px] leading-5 font-semibold tabular-nums',
@@ -212,9 +193,7 @@ export function PlanCard({
         </div>
 
         <div className="mt-3">
-          <div className="mb-1.5 text-xs font-medium text-muted-foreground">
-            套餐权益
-          </div>
+          <div className="mb-1.5 text-xs font-medium text-muted-foreground">套餐权益</div>
           <div className="flex min-h-9 flex-wrap content-start gap-1.5">
             {row.perkLabels.length > 0 ? (
               row.perkLabels.map((label) => (
@@ -232,9 +211,7 @@ export function PlanCard({
                 </span>
               ))
             ) : (
-              <span className="text-xs text-muted-foreground">
-                基础会员权益
-              </span>
+              <span className="text-xs text-muted-foreground">基础会员权益</span>
             )}
           </div>
         </div>

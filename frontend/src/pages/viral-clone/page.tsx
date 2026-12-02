@@ -316,7 +316,7 @@ export function ViralClonePage() {
         if (snapshot.reference) replaceReference(snapshot.reference);
         message.success('已带入这次生成的参数，可在左侧调整后重新生成');
       } else {
-        message.warning('原图已不可用，已带入文字参数，请重新上传商品图和参考图');
+        message.warning('上传的商品图片已不可用，已保留文字参数，请重新上传商品图片和参考图片');
       }
     },
     [message, applySnapshot, replaceImages, replaceReference],

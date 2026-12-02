@@ -108,7 +108,7 @@ export function useMobileUpload(sessionId: string, token: string) {
       }
     } catch (cause) {
       revokePickedUrls(results);
-      setError(cause instanceof Error ? cause.message : '图片处理失败，请重试');
+      setError('图片处理失败，请重新选择图片');
       return;
     }
     const nextTotal = [...pickedRef.current, ...results].reduce((sum, item) => sum + item.size, 0);
@@ -167,7 +167,7 @@ export function useMobileUpload(sessionId: string, token: string) {
       setPhase('success');
     } catch (cause) {
       setPhase('error');
-      setError((cause as Error).message || '上传失败');
+      setError('图片上传失败，请重试');
     }
   }, [picked, sessionId, token]);
 

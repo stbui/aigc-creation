@@ -1,6 +1,7 @@
 import '../styles/auth.css';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { STATE_SPINNER_SMALL_ALL } from '../components/stateViewsClasses';
+import { AuthTopNav } from '../components/AuthTopNav';
 import {
   Button,
   Form,
@@ -33,6 +34,7 @@ export function ForgotPasswordPage() {
   const { message } = useApp();
   const [submitting, setSubmitting] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const emailInputRef = useRef<HTMLInputElement | null>(null);
   const form = useForm<{ email: string }>();
 
   const onSubmit = async (values: { email: string }) => {
@@ -42,7 +44,7 @@ export function ForgotPasswordPage() {
       setSentTo(values.email.trim());
     } catch (e) {
       // 只有网络/服务端异常会走到这里；账号存在性不会
-      message.error((e as Error).message || '请求失败，请稍后重试');
+      message.error('提交失败，请稍后重试');
     } finally {
       setSubmitting(false);
     }
@@ -50,8 +52,9 @@ export function ForgotPasswordPage() {
 
   return (
     <div className="login-page auth-recovery-page">
+      <AuthTopNav actionLabel="返回登录" actionTo="/login" />
       <div className="auth-recovery-shell">
-        <Link className="auth-recovery-brand" to="/login">
+        <Link className="auth-recovery-brand" to="/login" replace>
           <span className="auth-recovery-brand-mark">货觉AI</span>
           <span className="auth-recovery-brand-note">账号安全中心</span>
         </Link>
@@ -76,11 +79,22 @@ export function ForgotPasswordPage() {
                 <span>
                   已提交：{sentTo}
                   <br />
-                  没收到？请检查垃圾邮件文件夹，或 30 分钟后重新申请。
+                  没收到？请检查垃圾邮件文件夹，或修改邮箱后重新申请。
                 </span>
               </div>
               <div className="auth-plain-actions">
-                <Link to="/login">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setSentTo(null);
+                    form.reset({ email: sentTo ?? '' });
+                    window.setTimeout(() => emailInputRef.current?.focus(), 0);
+                  }}
+                >
+                  修改邮箱
+                </Button>
+                <Link to="/login" replace>
                   <ArrowLeft data-icon="inline-start" />
                   返回登录
                 </Link>
@@ -120,8 +134,12 @@ export function ForgotPasswordPage() {
                         <FormControl>
                           <IconInput
                             {...field}
+                            ref={(element) => {
+                              field.ref(element);
+                              emailInputRef.current = element;
+                            }}
                             icon={<Mail size={15} />}
-                            placeholder="账号（邮箱）"
+                            placeholder="请输入邮箱"
                             autoComplete="username"
                             autoFocus
                           />
@@ -142,7 +160,7 @@ export function ForgotPasswordPage() {
                 </form>
               </Form>
               <div className="auth-plain-actions">
-                <Link to="/login">
+                <Link to="/login" replace>
                   <ArrowLeft data-icon="inline-start" />
                   返回登录
                 </Link>

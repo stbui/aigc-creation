@@ -120,7 +120,7 @@ export function LandingHeader() {
         </Button>
       </nav>
 
-      <div className="flex items-center gap-3 max-[900px]:hidden">
+      <div className="landing-header-actions flex items-center gap-3 max-[900px]:hidden">
         <Button asChild variant="ghost" className="landing-nav-link">
           <Link to="/works">我的作品</Link>
         </Button>
@@ -137,7 +137,7 @@ export function LandingHeader() {
         type="button"
         variant="ghost"
         size="icon"
-        className="hidden size-8 text-[color:var(--on-brand)] max-[900px]:inline-flex"
+        className="hidden size-8 text-foreground max-[900px]:inline-flex"
         aria-label={menuOpen ? '关闭导航菜单' : '打开导航菜单'}
         aria-expanded={menuOpen}
         onClick={() => setMenuOpen((value) => !value)}
@@ -212,11 +212,11 @@ export function LandingHeader() {
                   邀请好友
                 </MobileLink>
                 <MobileLink
-                  to="/tickets?type=consultation&compose=1"
+                  to="/help-center"
                   icon={<MessageCircle size={18} aria-hidden />}
                   onNavigate={closeMenu}
                 >
-                  联系客服
+                  帮助中心
                 </MobileLink>
                 <MobileLink
                   to={token ? '/workbench' : '/login'}

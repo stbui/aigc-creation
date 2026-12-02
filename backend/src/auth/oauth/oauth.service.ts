@@ -34,12 +34,12 @@ export class OAuthService {
     private readonly tokens: AccountTokenService,
   ) {}
 
-  providers(): OAuthProviderInfo[] {
-    return this.registry.list().filter((p) => p.enabled);
+  async providers(): Promise<OAuthProviderInfo[]> {
+    return this.registry.list().then((items) => items.filter((p) => p.enabled));
   }
 
   async authorizeUrl(providerId: string, returnTo?: string, linkUserId?: string): Promise<string> {
-    const provider = this.requireProvider(providerId);
+    const provider = await this.requireProvider(providerId);
     const state = await this.state.createState({
       provider: providerId,
       returnTo: this.safeReturnTo(returnTo),
@@ -53,7 +53,7 @@ export class OAuthService {
     code: string,
     state: string,
   ): Promise<OAuthCallbackResult> {
-    const provider = this.requireProvider(providerId);
+    const provider = await this.requireProvider(providerId);
     if (!code) throw new AppError(40001, 'OAuth 回调缺少 code', 400);
 
     // state 必须在任何外部副作用之前消费，避免并发回调重复换取 provider token。
@@ -85,8 +85,8 @@ export class OAuthService {
     return this.auth.issueSessionFor(payload.userId, ctx, reason);
   }
 
-  private requireProvider(providerId: string) {
-    const provider = this.registry.get(providerId);
+  private async requireProvider(providerId: string) {
+    const provider = await this.registry.get(providerId);
     if (!provider) {
       throw new AppError(40402, 'OAuth provider 未配置或未启用', 404);
     }

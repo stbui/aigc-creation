@@ -36,11 +36,11 @@ export function WorksCapabilityFilter({
   const allSelected = selected.length === 0;
   return (
     <WorksFilterMenu
-      label="业务类型"
+      label="创作类型"
       active={selected.length > 0}
       open={open}
       onToggle={onToggleOpen}
-      title="业务类型"
+      title="创作类型"
       hint="可多选 · 选择后立即生效"
       popoverClassName={WS_BUSINESS_POPOVER}
       popoverTestId="works-business-popover"

@@ -117,7 +117,7 @@ export function LibraryAssetCard({
               ) : (
                 <Button
                   variant="ghost"
-                  className="block h-auto w-full cursor-zoom-in rounded-none border-0 bg-transparent p-0 hover:bg-transparent focus-visible:outline-2 focus-visible:-outline-offset-[3px] focus-visible:outline-brand"
+                  className="block h-auto w-full cursor-zoom-in rounded-none border-0 bg-transparent p-0 hover:bg-transparent focus-visible:outline-1 focus-visible:-outline-offset-[3px] focus-visible:outline-brand"
                   aria-label={`查看${capabilityName(asset.capability)}素材大图`}
                   title="点击查看大图"
                   onClick={openPreview}
@@ -142,7 +142,7 @@ export function LibraryAssetCard({
                   variant="secondary"
                   className="pointer-events-none absolute top-2 right-2 z-[1] h-6 px-2"
                 >
-                  上传原图
+                  上传图片
                 </Badge>
               )}
               <LibraryAssetActions

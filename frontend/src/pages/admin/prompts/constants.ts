@@ -2,6 +2,7 @@
  * 提示词库的本地常量与表单草稿。
  */
 
+import { z } from 'zod';
 import type { PromptImage, PromptModality } from './types';
 
 /**
@@ -58,3 +59,28 @@ export const EMPTY_PROMPT_DRAFT: PromptDraft = {
   sortOrder: '0',
   enabled: true,
 };
+
+/**
+ * 提示词表单校验。正文必填，排序必须是整数；其余字段可留空或由后端兜底。
+ * 标签串的拆分（中英文逗号 / 顿号）与配图引用裁剪仍在 `toPromptPayload`。
+ */
+export const promptFormSchema = z.object({
+  title: z.string().max(60, '标题最多 60 个字符'),
+  category: z.string().max(40, '分类最多 40 个字符'),
+  content: z.string().trim().min(1, '请填写提示词内容').max(4000, '提示词内容最多 4000 个字符'),
+  negativePrompt: z.string().max(2000, '反向提示词最多 2000 个字符'),
+  modality: z.enum(['image', 'video', 'text']),
+  tags: z.string(),
+  images: z.array(
+    z.object({
+      ref: z.string(),
+      assetId: z.string().optional(),
+      name: z.string().optional(),
+      previewUrl: z.string().optional(),
+    }),
+  ),
+  sortOrder: z
+    .string()
+    .refine((value) => value.trim() === '' || Number.isInteger(Number(value)), '排序必须是整数'),
+  enabled: z.boolean(),
+});

@@ -7,7 +7,7 @@
 /** 页面标题 / 描述：访客、加载、失败、空态四个分支复用同一份文案 */
 export const STATS_PAGE_META = {
   title: '数据中心',
-  description: '查看作品积累、创作趋势与常用能力。',
+  description: '查看作品积累、创作趋势与常用创作工具。',
 } as const;
 
 export const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];

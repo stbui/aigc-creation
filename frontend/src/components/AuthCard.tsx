@@ -11,16 +11,7 @@ import { AuthFormFields } from './AuthFormFields';
 import { AuthOauthBlock } from './AuthOauthBlock';
 import { AuthShowcase } from './AuthShowcase';
 import type { SmsPurpose } from '../types/api';
-
-interface AuthForm {
-  email: string;
-  password: string;
-  emailCode?: string;
-  name?: string;
-  phone?: string;
-  smsCode?: string;
-  agreed?: boolean;
-}
+import type { AuthForm } from './authFormTypes';
 
 /**
  * 登录卡本体 —— 1:1 复刻线上实拍 线上实拍 的登录弹窗 `auth-card-split`
@@ -69,6 +60,8 @@ export interface AuthCardProps {
   showShowcaseArt?: boolean;
   /** 跳转到找回密码前关闭弹框；独立登录页不应触发返回上一页 */
   closeOnNavigate?: boolean;
+  /** 独立登录页展示额外的表单标题，弹框保持紧凑布局 */
+  showPageHeading?: boolean;
 }
 
 export function AuthCard({
@@ -76,13 +69,24 @@ export function AuthCard({
   onCancel,
   showShowcaseArt = true,
   closeOnNavigate = false,
+  showPageHeading = false,
 }: AuthCardProps) {
   const { message } = useApp();
   const { login } = useAuth();
   const navigate = useNavigate();
   const [mode, setMode] = useState<Mode>('login');
   const [submitting, setSubmitting] = useState(false);
-  const form = useForm<AuthForm>();
+  const form = useForm<AuthForm>({
+    defaultValues: {
+      email: '',
+      password: '',
+      emailCode: '',
+      name: '',
+      phone: '',
+      smsCode: '',
+      agreed: false,
+    },
+  });
   const emailRef = useRef<HTMLInputElement>(null);
 
   // 短信与邮箱验证码各自使用独立状态，避免两个倒计时/loading 互相串台
@@ -91,6 +95,7 @@ export function AuthCard({
   const [sendingEmail, setSendingEmail] = useState(false);
   const [emailCountdown, setEmailCountdown] = useState(0);
   const [oauthProviders, setOauthProviders] = useState<OAuthProviderInfo[]>([]);
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   // 注册模式下手机号是选填的；只有填了才显示验证码输入框
   const phoneValue = useWatch({ control: form.control, name: 'phone' });
@@ -135,28 +140,25 @@ export function AuthCard({
   /**
    * 发送短信验证码。
    *
-   * `delivered=false` 表示后端走的是控制台通道（没配短信服务商）：
-   * 必须如实告诉开发者「验证码在 logs/outbox/」，而不是假装发送成功，
-   * 否则本地联调会陷入「为什么手机收不到」的死循环。
+   * `delivered=false` 表示验证码请求已受理，但当前无法确认是否已送达。
+   * 前台只展示用户可执行的下一步，不暴露内部通道或日志位置。
    */
   const handleSendSms = useCallback(
     async (purpose: SmsPurpose) => {
+      const valid = await form.trigger('phone');
+      if (!valid) return;
       const phone = String(form.getValues('phone') ?? '');
-      if (!phone) {
-        message.error('请先填写手机号');
-        return;
-      }
       setSendingSms(true);
       try {
         const res = await authApi.sendSms(phone, purpose);
         if (res.delivered) {
           message.success('验证码已发送，请查收短信');
         } else {
-          message.warning('当前为控制台短信通道，验证码已写入后端 logs/outbox/sms-*.log');
+          message.info('验证码请求已提交，请稍候查收短信');
         }
         setSmsCountdown(SMS_COUNTDOWN);
       } catch (e) {
-        message.error((e as Error).message || '验证码发送失败');
+        message.error('验证码发送失败，请稍后重试');
       } finally {
         setSendingSms(false);
       }
@@ -166,7 +168,7 @@ export function AuthCard({
 
   /**
    * 发送注册邮箱验证码。后端对已注册邮箱也恒定返回 `sent=true`，
-   * 因此不能文案承诺「已发送」；`delivered=false` 只提示去控制台通道排查。
+   * 因此不能文案承诺「已发送」；`delivered=false` 只说明请求已提交。
    */
   const handleSendEmail = useCallback(async () => {
     const email = String(form.getValues('email') ?? '').trim();
@@ -184,11 +186,11 @@ export function AuthCard({
       if (res.delivered) {
         message.success('验证码已发送，请查收邮件');
       } else {
-        message.info('验证码请求已提交；开发环境请查看后端 logs/outbox/email-*.log');
+        message.info('验证码请求已提交，请稍候查收邮件');
       }
       setEmailCountdown(SMS_COUNTDOWN);
     } catch (e) {
-      message.error((e as Error).message || '验证码发送失败');
+      message.error('验证码发送失败，请稍后重试');
     } finally {
       setSendingEmail(false);
     }
@@ -236,7 +238,7 @@ export function AuthCard({
       message.success('注册成功，已自动登录');
       onSuccess();
     } catch (e) {
-      message.error((e as Error).message || '操作失败');
+      message.error('操作失败，请检查填写内容后重试');
     } finally {
       setSubmitting(false);
     }
@@ -247,6 +249,7 @@ export function AuthCard({
     setSmsCountdown(0);
     setEmailCountdown(0);
     form.reset({
+      email: '',
       password: '',
       emailCode: '',
       name: '',
@@ -294,15 +297,40 @@ export function AuthCard({
         )}
 
         <div className="login-panel-inner">
+          {showPageHeading && (
+            <div className="login-panel-heading">
+              <p className="login-panel-kicker">欢迎回来</p>
+              <h2>登录你的货觉AI账号</h2>
+              <p className="login-panel-subtitle">继续创作，让每个想法都被看见。</p>
+            </div>
+          )}
           <div className="login-tabs" role="tablist" aria-label="登录方式">
-            {TABS.map((t) => (
+            {TABS.map((t, index) => (
               <button
                 key={t.key}
                 type="button"
                 role="tab"
+                id={`login-tab-${t.key}`}
+                aria-controls={`login-panel-${t.key}`}
                 aria-selected={t.enabled && activeTab === t.key}
+                tabIndex={activeTab === t.key ? 0 : -1}
                 disabled={!t.enabled}
                 title={t.reason || undefined}
+                ref={(element) => {
+                  tabRefs.current[index] = element;
+                }}
+                onKeyDown={(event) => {
+                  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+                  event.preventDefault();
+                  const direction = event.key === 'ArrowRight' ? 1 : -1;
+                  const nextIndex = (index + direction + TABS.length) % TABS.length;
+                  const nextTab = TABS[nextIndex];
+                  if (!nextTab.enabled) return;
+                  if (nextTab.key === 'sms') switchMode('sms');
+                  else if (nextTab.key === 'qr') switchMode('qr');
+                  else setMode('login');
+                  window.setTimeout(() => tabRefs.current[nextIndex]?.focus(), 0);
+                }}
                 className={`login-tab${activeTab === t.key ? ' is-active' : ''}${t.enabled ? '' : ' is-disabled'}`}
                 onClick={() => {
                   if (!t.enabled) return;
@@ -317,6 +345,12 @@ export function AuthCard({
             ))}
           </div>
 
+          <div
+            id={`login-panel-${activeTab}`}
+            role="tabpanel"
+            aria-labelledby={`login-tab-${activeTab}`}
+            tabIndex={-1}
+          >
           {/* 扫码登录: 表单整块换成二维码面板 —— 两者没有共享字段, 同屏出现只会分心 */}
           {mode === 'qr' && (
             <QrLoginPanel
@@ -347,6 +381,7 @@ export function AuthCard({
             </form>
           </Form>
           )}
+          </div>
 
           {mode === 'login' && (
             <div className="login-links">

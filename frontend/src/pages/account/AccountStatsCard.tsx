@@ -36,7 +36,7 @@ export function AccountStatsCard({
         {stats.map((stat) => (
           <Link
             key={stat.label}
-            className="flex flex-col gap-1.5 rounded-md border border-[var(--border-row)] bg-card px-3.5 py-3 text-inherit no-underline transition-colors hover:border-brand hover:bg-brand-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand [&:hover_.stat-arrow]:translate-x-0.5 [&:hover_.stat-arrow]:text-brand [&:hover_.stat-arrow]:opacity-100"
+            className="flex flex-col gap-1.5 rounded-md border border-[var(--border-row)] bg-card px-3.5 py-3 text-inherit no-underline transition-colors hover:border-brand hover:bg-brand-bg focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-brand [&:hover_.stat-arrow]:translate-x-0.5 [&:hover_.stat-arrow]:text-brand [&:hover_.stat-arrow]:opacity-100"
             to={stat.to}
           >
             <span className="flex items-center gap-1.5 text-xs text-muted-foreground">

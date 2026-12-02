@@ -75,14 +75,14 @@ export function LibraryToolbar({
             onValueChange={(next) => onCapabilityChange(String(next))}
           >
             <SelectTrigger
-              aria-label={'能力筛选'}
+              aria-label={'创作工具筛选'}
             >
               <SelectValue placeholder={'请选择'} />
             </SelectTrigger>
             <SelectContent>
               <SelectGroup>
                 {[
-                  { value: 'all', label: '全部能力' },
+                  { value: 'all', label: '全部创作工具' },
                   ...capabilityOptions.map((item) => ({ value: item.id, label: item.name })),
                 ].map((option) => (
                   <SelectItem key={String(option.value)} value={String(option.value)}>

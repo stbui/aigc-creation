@@ -136,7 +136,7 @@ export function UserSpendingSection({
             {orders.map((order) => (
               <li key={order.id}>
                 <Link
-                  className="flex items-center gap-3 rounded-md px-1.5 py-2 transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                  className="flex items-center gap-3 rounded-md px-1.5 py-2 transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/50"
                   to={adminOrderDetailHref(order.id)}
                   aria-label={`查看订单 ${order.orderNo}`}
                 >

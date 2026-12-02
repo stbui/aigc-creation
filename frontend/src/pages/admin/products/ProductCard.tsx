@@ -61,17 +61,13 @@ export function ProductCard({
   const active = row.status === 'active';
   const hasOriginalPrice =
     row.originalPriceCents !== null && row.originalPriceCents > row.priceCents;
-  const savingsCents = hasOriginalPrice
-    ? (row.originalPriceCents as number) - row.priceCents
-    : 0;
+  const savingsCents = hasOriginalPrice ? (row.originalPriceCents as number) - row.priceCents : 0;
   const perCredit = perCreditYuanText(row.priceCents, row.credits, row.currency);
   const symbol = currencySymbol(row.currency);
   const saleStatusLabel = SALE_STATUS_LABELS[row.saleStatus];
   // 「已下架」同时出现在状态标签与售卖状态里时只保留一处，避免同一张卡重复报同一件事
   const saleBadgeLabel =
-    saleStatusLabel && saleStatusLabel !== STATUS_LABELS[row.status]
-      ? saleStatusLabel
-      : '';
+    saleStatusLabel && saleStatusLabel !== STATUS_LABELS[row.status] ? saleStatusLabel : '';
   // 接口字段缺失时（前后端版本错位）不渲染半截策略行，免得只剩一个孤零零的圆点
   const strategyLabel = SALE_STRATEGY_LABELS[row.saleStrategy];
 
@@ -110,7 +106,7 @@ export function ProductCard({
         <button
           type="button"
           aria-label={`编辑商品 ${row.name}`}
-          className="absolute inset-0 z-10 cursor-pointer rounded-xl outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          className="absolute inset-0 z-10 cursor-pointer rounded-xl outline-none focus-visible:ring-1 focus-visible:ring-ring/50"
           onClick={onEdit}
         />
       )}
@@ -118,11 +114,7 @@ export function ProductCard({
       {/* 身份区：状态 + 销量 + 名称 + 说明 */}
       <div className="pointer-events-none relative z-10 px-4 pt-3">
         <div className="flex items-center justify-between gap-2">
-          <StatusTag
-            status={row.status}
-            label={STATUS_LABELS[row.status]}
-            showDot={active}
-          />
+          <StatusTag status={row.status} label={STATUS_LABELS[row.status]} showDot={active} />
           <div className="flex shrink-0 items-center gap-2">
             {/*
              * 历史订单数直接摆出来，而不是等点「删除」才用弹窗告知：
@@ -178,9 +170,7 @@ export function ProductCard({
         >
           <div className="flex items-start justify-between gap-2 px-3.5 pt-3">
             <div className="min-w-0">
-              <div className="text-xs text-muted-foreground">
-                到账积分
-              </div>
+              <div className="text-xs text-muted-foreground">到账积分</div>
               <div className="mt-1 flex items-baseline gap-1.5">
                 <span
                   className={cn(
@@ -190,9 +180,7 @@ export function ProductCard({
                 >
                   {formatNumber(row.credits)}
                 </span>
-                <span className="text-xs text-muted-foreground">
-                  积分
-                </span>
+                <span className="text-xs text-muted-foreground">积分</span>
               </div>
             </div>
             {hasOriginalPrice && (
@@ -204,7 +192,8 @@ export function ProductCard({
                     : 'border-border bg-surface-muted text-muted-foreground',
                 )}
               >
-                省 {symbol}{moneyText(savingsCents)}
+                省 {symbol}
+                {moneyText(savingsCents)}
               </span>
             )}
           </div>
@@ -222,9 +211,7 @@ export function ProductCard({
             )}
           >
             <div className="min-w-0">
-              <div className="text-xs text-muted-foreground">
-                售价
-              </div>
+              <div className="text-xs text-muted-foreground">售价</div>
               <div
                 className={cn(
                   'mt-1 flex items-baseline gap-0.5',
@@ -242,16 +229,13 @@ export function ProductCard({
                 <div>
                   原价{' '}
                   <span className="line-through">
-                    {symbol}{moneyText(row.originalPriceCents as number)}
+                    {symbol}
+                    {moneyText(row.originalPriceCents as number)}
                   </span>
                 </div>
               )}
               <div className={cn(hasOriginalPrice && 'mt-0.5')}>
-                {perCredit
-                  ? `折合 ${perCredit} / 分`
-                  : row.priceCents > 0
-                    ? '不计积分'
-                    : '免费'}
+                {perCredit ? `折合 ${perCredit} / 分` : row.priceCents > 0 ? '不计积分' : '免费'}
               </div>
             </div>
           </div>
@@ -264,14 +248,14 @@ export function ProductCard({
           <span
             className={cn(
               'flex size-6 shrink-0 items-center justify-center rounded-md',
-              active ? 'bg-surface-muted text-foreground' : 'bg-surface-muted text-muted-foreground',
+              active
+                ? 'bg-surface-muted text-foreground'
+                : 'bg-surface-muted text-muted-foreground',
             )}
           >
             <CalendarDays className="size-3.5" strokeWidth={1.7} aria-hidden />
           </span>
-          <span className="text-xs text-muted-foreground">
-            有效期
-          </span>
+          <span className="text-xs text-muted-foreground">有效期</span>
           <span className="ml-auto truncate text-[13px] leading-5 font-medium tabular-nums text-foreground">
             {validDaysText(row.creditsValidDays)}
           </span>
@@ -290,10 +274,13 @@ export function ProductCard({
           />
           <span className="truncate">
             {strategyLabel}
-            {row.saleStrategy === 'inventory' && ` · 剩余 ${row.stockRemaining} / ${row.stockTotal}`}
+            {row.saleStrategy === 'inventory' &&
+              ` · 剩余 ${row.stockRemaining} / ${row.stockTotal}`}
             {row.saleStrategy === 'periodic' &&
               ` · 每 ${row.periodDays} 天限购 ${row.periodPurchaseLimit} 次`}
-            {row.saleStrategy === 'timed' && row.saleEndAt && ` · 至 ${saleWindowEnd(row.saleEndAt)}`}
+            {row.saleStrategy === 'timed' &&
+              row.saleEndAt &&
+              ` · 至 ${saleWindowEnd(row.saleEndAt)}`}
           </span>
         </div>
       )}

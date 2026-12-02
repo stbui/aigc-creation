@@ -21,6 +21,7 @@ function lazyAdminPage<T extends Record<string, ComponentType<any>>>(
 export const AdminUsersPage = lazyAdminPage(() => import('./users'), 'AdminUsersPage');
 export const AdminRolesPage = lazyAdminPage(() => import('./roles'), 'AdminRolesPage');
 export const AdminSettingsPage = lazyAdminPage(() => import('./settings'), 'AdminSettingsPage');
+export const AdminOAuthPage = lazyAdminPage(() => import('./oauth'), 'AdminOAuthPage');
 export const AdminPerformancePage = lazyAdminPage(
   () => import('./performance'),
   'AdminPerformancePage',

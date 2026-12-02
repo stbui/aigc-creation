@@ -23,16 +23,16 @@ export function InviteRulesBlock({ rule, enabled, metrics }: InviteRulesBlockPro
           {rule.inviterCredits > 0 ? `邀请人奖励 ${rule.inviterCredits} 积分` : '当前不设邀请人奖励'}
           ；触发时机为{rule.triggerOn === 'first_pay' ? '被邀请人首次付费' : '被邀请人注册'}。
         </li>
-        <li>一个账号只能被一位邀请人绑定；自邀请不生效。</li>
+        <li>一个账号只能关联一位邀请人；邀请自己不会获得奖励。</li>
         {/* 待发放为 0 时这条没有信息量, 不占一行 */}
         {metrics.pendingCount > 0 && (
           <li>
-            累计收益只统计已发放的邀请。待发放的 {metrics.pendingCount} 笔按当前规则预估约{' '}
+            已获奖励只统计已发放的邀请。待发放的 {metrics.pendingCount} 项按当前规则预估约{' '}
             {metrics.pendingCredits} 积分，规则调整后以实际发放为准。
           </li>
         )}
         {!rule.valid && <li>邀请奖励当前已关闭，新绑定不发放积分。</li>}
-        {enabled && <li>奖励以积分形式发放，可在积分明细中查看到账流水。</li>}
+        {enabled && <li>奖励会以积分形式发放，可在积分明细中查看到账记录。</li>}
       </ul>
     </section>
   );

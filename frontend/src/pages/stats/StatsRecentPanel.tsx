@@ -44,7 +44,7 @@ export function StatsRecentPanel({ tasks }: StatsRecentPanelProps) {
             return (
               <li key={task.id} className="border-b border-[var(--border-row)] last:border-b-0">
                 <Link
-                  className="group flex w-full items-center gap-2.5 rounded-md px-1.5 py-2 text-left text-inherit no-underline transition-colors hover:bg-[var(--surface-soft)] focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-brand"
+                  className="group flex w-full items-center gap-2.5 rounded-md px-1.5 py-2 text-left text-inherit no-underline transition-colors hover:bg-[var(--surface-soft)] focus-visible:-outline-offset-2 focus-visible:outline-1 focus-visible:outline-brand"
                   to="/works"
                   aria-label={`查看 ${task.name} 作品`}
                 >

@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  buildPromptPayload,
   imagePreview,
   parseSort,
   promptHeading,
   splitTags,
   toDraft,
+  toPromptPayload,
 } from './utils';
+import { promptFormSchema } from './constants';
 import type { AdminPrompt } from './types';
 
 describe('提示词配图预览地址', () => {
@@ -69,12 +70,10 @@ describe('提示词表单与列表纯函数', () => {
     expect(splitTags('电商，人像、电商, 棚拍')).toEqual(['电商', '人像', '棚拍']);
   });
 
-  it('表单转提交体：清空的字段也要带上，排序必须是整数', () => {
+  it('表单转提交体：清空的字段也要带上，排序为整数', () => {
     const draft = toDraft(prompt);
-    const built = buildPromptPayload({ ...draft, sortOrder: '2', title: '' });
-    expect(built.ok).toBe(true);
-    if (!built.ok) return;
-    expect(built.body).toMatchObject({
+    const body = toPromptPayload({ ...draft, sortOrder: '2', title: '' });
+    expect(body).toMatchObject({
       title: '',
       category: '',
       negativePrompt: '',
@@ -82,14 +81,12 @@ describe('提示词表单与列表纯函数', () => {
       enabled: false,
       images: [{ ref: 'storage://local/prompts/a.jpg', assetId: 'a1' }],
     });
+  });
 
-    expect(buildPromptPayload({ ...draft, sortOrder: '1.5' })).toEqual({
-      ok: false,
-      error: '排序必须是整数',
-    });
-    expect(buildPromptPayload({ ...draft, content: ' ' })).toEqual({
-      ok: false,
-      error: '请填写提示词内容',
-    });
+  it('校验交给 promptFormSchema：空正文与非整数排序被拒', () => {
+    const draft = toDraft(prompt);
+    expect(promptFormSchema.safeParse({ ...draft, content: ' ' }).success).toBe(false);
+    expect(promptFormSchema.safeParse({ ...draft, sortOrder: '1.5' }).success).toBe(false);
+    expect(promptFormSchema.safeParse({ ...draft, sortOrder: '2' }).success).toBe(true);
   });
 });

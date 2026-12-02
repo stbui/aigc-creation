@@ -3,7 +3,7 @@ import type { WriteRun } from './useWriteLock';
 import type { UpsertCampaignPayload } from './types';
 
 /**
- * 新建活动：校验在 `buildCampaignPayload`（表单 hook）里已完成，这里只发请求。
+ * 新建活动：校验在 `campaignFormSchema`（表单 hook）里已完成，这里只发请求。
  * 成功后由调用方（`then`）关抽屉并 reload。
  */
 export function useCreate(run: WriteRun) {

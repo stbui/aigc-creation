@@ -7,7 +7,7 @@ import type { UpsertCouponPayload } from './types';
  * 更新优惠券。
  *
  * 券码不在 payload 里（创建后不可改，编辑时留空 = 不改）。面额单位随类型而变
- * （折扣是万分比、其余是分），换算在 `buildCouponPayload` 完成。
+ * （折扣是万分比、其余是分），换算在 `toCouponPayload` 完成。
  */
 export function useUpdate(run: WriteRun) {
   const update = useCallback(

@@ -49,7 +49,7 @@ export function NotificationBell() {
         <span>消息通知</span>
         <Button variant="link" size="sm" disabled={unread === 0} onClick={markAllRead} >
           {<CheckCheck size={13} />}
-          全部已读
+          全部标为已读
         </Button>
       </div>
       <div className={NB_BODY}>

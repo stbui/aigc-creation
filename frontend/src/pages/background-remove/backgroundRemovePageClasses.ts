@@ -33,8 +33,8 @@ const ROOT = [
 ].join(' ');
 
 const MOBILE = [
-  // ≤900：单列文档流，撤销负边距逃逸
-  'max-[901px]:-mx-[16px]! max-[901px]:-mt-[16px]! max-[901px]:-mb-[24px]! max-[901px]:h-auto!',
+  // ≤900：单列文档流，保持页面根自身的内边距
+  'max-[901px]:mx-0! max-[901px]:mt-0! max-[901px]:mb-0! max-[901px]:h-auto!',
   'max-[901px]:max-h-none! max-[901px]:min-h-0! max-[901px]:w-auto!',
   'max-[901px]:grid-cols-1! max-[901px]:grid-rows-[auto]! max-[901px]:content-start!',
   'max-[901px]:gap-3! max-[901px]:p-[var(--space-16)]! max-[901px]:overflow-visible!',
@@ -48,8 +48,8 @@ const MOBILE = [
   'max-[901px]:[&_.pk-submit-actions]:px-3.5! max-[901px]:[&_.pk-submit-actions]:pt-3! max-[901px]:[&_.pk-submit-actions]:pb-3.5!',
   'max-[901px]:[&_.background-color-card]:min-h-[176px]!',
   // ≤640 / ≤480：继续收内边距
-  'max-[641px]:-mx-[12px]! max-[641px]:-mt-[14px]! max-[641px]:-mb-[20px]!',
-  'max-[481px]:-mx-[10px]! max-[481px]:-mt-[12px]! max-[481px]:-mb-[16px]!',
+  'max-[641px]:mx-0! max-[641px]:mt-0! max-[641px]:mb-0!',
+  'max-[481px]:mx-0! max-[481px]:mt-0! max-[481px]:mb-0!',
 ].join(' ');
 
 /** 传给 `ToolShell.pageClass` 的完整骨架类串 */

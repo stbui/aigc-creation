@@ -109,7 +109,7 @@ export function LeftInputPane({
           capability={capability}
           generating={generating}
           disabled={submitDisabled}
-          guestLabel="登录免费生成"
+          guestLabel="登录后开始生成"
           creditLabel={creditLabel}
           className="mt-auto flex flex-col gap-4 bg-[var(--page-bg)] pt-4 max-[900px]:gap-2 max-[900px]:px-4 max-[900px]:pt-3"
           notice={

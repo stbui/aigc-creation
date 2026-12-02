@@ -308,7 +308,7 @@ export function TicketsPage() {
       {!loading && error && (
         <StateError
           title="工单加载失败"
-          desc="没能取回你的工单列表，重试一次即可。"
+          desc="暂时无法获取你的工单列表，请重试。"
           onRetry={() => void load()}
         />
       )}

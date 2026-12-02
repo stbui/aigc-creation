@@ -101,7 +101,7 @@ export function MultiFusionOutputSettings({
         {/* 分辨率 */}
         <FieldSet className="gap-2.5">
           <FieldLegend variant="label" className="mb-0 text-xs font-medium text-[color:var(--wb-text)]">
-            分辨率（积分/权益消耗）
+            输出分辨率与积分消耗
           </FieldLegend>
           <ToggleGroup
             type="single"

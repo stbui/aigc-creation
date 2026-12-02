@@ -44,7 +44,7 @@ export function FilterRadioGroup<T extends string = string>({
             className={cn(
               'relative inline-flex h-7 cursor-pointer select-none items-center justify-center whitespace-nowrap rounded-[7px] border-0 px-[var(--space-8)] text-xs font-[inherit] text-[var(--alp-text-7)] outline-none transition-colors',
               'hover:text-[var(--brand)]',
-              'has-[[data-slot=radio-group-item]:focus-visible]:outline-2 has-[[data-slot=radio-group-item]:focus-visible]:outline-[var(--brand)] has-[[data-slot=radio-group-item]:focus-visible]:outline-offset-1',
+              'has-[[data-slot=radio-group-item]:focus-visible]:outline-1 has-[[data-slot=radio-group-item]:focus-visible]:outline-[var(--brand)] has-[[data-slot=radio-group-item]:focus-visible]:outline-offset-1',
               selected &&
                 'bg-[var(--card-bg)] font-semibold text-[var(--brand)] shadow-[var(--shadow-1)]',
             )}

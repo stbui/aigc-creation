@@ -55,11 +55,10 @@ const BASELINE = {
   'src/pages/admin/payments/PaymentsExceptionPanel.tsx': 518,
   'src/pages/admin/templates/page.tsx': 554,
   'src/pages/admin/tickets/page.tsx': 567,
-  'src/pages/checkout/hooks.ts': 550,
   // 2026-11-16 积分账本三类型（CreditBusinessType / CreditLedgerEntry / CreditLedgerPage）
   // 拆到 `types/admin-credits.ts`，本文件回落到 611 行，基线随之下调。
   'src/types/admin-console.ts': 611,
-  'src/types/admin-support.ts': 567,
+  'src/types/admin-support.ts': 542,
   'src/types/api.d.ts': 615,
   'src/types/model.ts': 577,
 };

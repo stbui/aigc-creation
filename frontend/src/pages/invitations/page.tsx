@@ -86,7 +86,7 @@ export function InvitationsPage() {
       .catch((cause: unknown) => {
         // 失败置 null → 渲染失败态, 不回落到任何占位数字
         setData(null);
-        setError(cause instanceof Error ? cause.message : '邀请数据加载失败');
+      setError('邀请数据加载失败，请稍后重试');
       })
       .finally(() => setLoading(false));
   }, [token]);
@@ -114,7 +114,7 @@ export function InvitationsPage() {
       );
       loadedRelationsRef.current += next.relations.length;
     } catch (cause) {
-      message.error((cause as Error).message || '邀请记录加载失败');
+      message.error('邀请记录加载失败，请稍后重试');
     } finally {
       setLoadingMore(false);
     }
@@ -210,7 +210,7 @@ export function InvitationsPage() {
       const claim = !data.enabled
         ? '邀请好友一起用货觉AI'
         : data.rule.inviterCredits > 0
-          ? `邀请好友，立赚 ${data.rule.inviterCredits} 积分`
+          ? `邀请好友，可获得 ${data.rule.inviterCredits} 积分`
           : `好友注册得 ${data.rule.inviteeCredits} 积分`;
       const url = await buildInvitePoster({
         qrDataUrl: qr,

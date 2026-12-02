@@ -106,33 +106,6 @@ export const ENV_SPECS = [
   // 需要公网可达；这里只需要用户浏览器能打开。
   { key: 'app.webBase', env: 'WEB_BASE_URL', type: 'string', def: 'http://localhost:5100' },
 
-  // ── 通用 OAuth（第三方登录）───────────────────────────────────────
-  // 未配 OAUTH_ENABLED 时，只要凭据齐全就启用；配置后则只放行列出的 provider。
-  { key: 'oauth.enabled', env: 'OAUTH_ENABLED', type: 'csv', def: [] },
-  // OAuth 回调基址。留空用 WEB_BASE_URL + /api/v1（本地经 Vite 反代可用）。
-  { key: 'oauth.callbackBase', env: 'OAUTH_CALLBACK_BASE', type: 'string', def: '' },
-  { key: 'oauth.google.clientId', env: 'OAUTH_GOOGLE_CLIENT_ID', type: 'string', def: '' },
-  { key: 'oauth.google.clientSecret', env: 'OAUTH_GOOGLE_CLIENT_SECRET', type: 'string', def: '' },
-  { key: 'oauth.google.redirectUri', env: 'OAUTH_GOOGLE_REDIRECT_URI', type: 'string', def: '' },
-  { key: 'oauth.google.authorizationEndpoint', env: 'OAUTH_GOOGLE_AUTHORIZATION_ENDPOINT', type: 'string', def: '' },
-  { key: 'oauth.google.tokenEndpoint', env: 'OAUTH_GOOGLE_TOKEN_ENDPOINT', type: 'string', def: '' },
-  { key: 'oauth.google.userinfoEndpoint', env: 'OAUTH_GOOGLE_USERINFO_ENDPOINT', type: 'string', def: '' },
-  { key: 'oauth.google.scopes', env: 'OAUTH_GOOGLE_SCOPES', type: 'csv', def: ['openid', 'email', 'profile'] },
-  { key: 'oauth.github.clientId', env: 'OAUTH_GITHUB_CLIENT_ID', type: 'string', def: '' },
-  { key: 'oauth.github.clientSecret', env: 'OAUTH_GITHUB_CLIENT_SECRET', type: 'string', def: '' },
-  { key: 'oauth.github.redirectUri', env: 'OAUTH_GITHUB_REDIRECT_URI', type: 'string', def: '' },
-  { key: 'oauth.github.authorizationEndpoint', env: 'OAUTH_GITHUB_AUTHORIZATION_ENDPOINT', type: 'string', def: '' },
-  { key: 'oauth.github.tokenEndpoint', env: 'OAUTH_GITHUB_TOKEN_ENDPOINT', type: 'string', def: '' },
-  { key: 'oauth.github.scopes', env: 'OAUTH_GITHUB_SCOPES', type: 'csv', def: ['read:user', 'user:email'] },
-  { key: 'oauth.generic.name', env: 'OAUTH_GENERIC_NAME', type: 'string', def: 'OAuth 2.0' },
-  { key: 'oauth.generic.clientId', env: 'OAUTH_GENERIC_CLIENT_ID', type: 'string', def: '' },
-  { key: 'oauth.generic.clientSecret', env: 'OAUTH_GENERIC_CLIENT_SECRET', type: 'string', def: '' },
-  { key: 'oauth.generic.redirectUri', env: 'OAUTH_GENERIC_REDIRECT_URI', type: 'string', def: '' },
-  { key: 'oauth.generic.authorizationEndpoint', env: 'OAUTH_GENERIC_AUTHORIZATION_ENDPOINT', type: 'string', def: '' },
-  { key: 'oauth.generic.tokenEndpoint', env: 'OAUTH_GENERIC_TOKEN_ENDPOINT', type: 'string', def: '' },
-  { key: 'oauth.generic.userinfoEndpoint', env: 'OAUTH_GENERIC_USERINFO_ENDPOINT', type: 'string', def: '' },
-  { key: 'oauth.generic.scopes', env: 'OAUTH_GENERIC_SCOPES', type: 'csv', def: ['openid', 'email', 'profile'] },
-
   // ── 外部消息通道（邮件 / 短信）────────────────────────────────────────
   // 默认 console：不发网络请求，正文写入 logs/outbox/（见 channels/）。
   // 邮件支持 console / SMTP / HTTP（通用网关）/ 阿里云；短信支持 console / HTTP / 阿里云。

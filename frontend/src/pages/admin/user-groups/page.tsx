@@ -1,15 +1,12 @@
 import { Plus } from 'lucide-react';
 import { AdminPage, ActionButton, ConfirmDialog, RefreshButton, StaleError } from './components';
-import { useAdmin, useToast } from './hooks';
-import { CreateView } from './CreateView';
-import { EditView } from './EditView';
+import { useAdmin } from './hooks';
 import { ListView } from './ListView';
 import { useUserGroupColumns } from './UserGroupColumns';
-import { useCreate } from './useCreate';
+import { UserGroupFormDrawer } from './UserGroupFormDrawer';
 import { useDelete } from './useDelete';
 import { useGroupForm } from './useGroupForm';
 import { useList } from './useList';
-import { useUpdate } from './useUpdate';
 import { useWriteLock } from './useWriteLock';
 
 /**
@@ -23,44 +20,26 @@ import { useWriteLock } from './useWriteLock';
  *
  * ## 模块划分
  *
- * 整表渲染（客户端）：取数与渠道目录在 `useList`，表单草稿在 `useGroupForm`，
- * 三条写路径共用一把互斥锁（`useWriteLock` 注入 `useCreate` / `useUpdate` /
- * `useDelete`）；列表 / 新建 / 编辑 / 删除确认各自成板块视图。本文件只做编排。
+ * 整表渲染（客户端）：取数与渠道目录在 `useList`，表单（react-hook-form + zod）
+ * 在 `useGroupForm`，三条写路径共用一把互斥锁（`useWriteLock` 注入 `useCreate`
+ * / `useUpdate` / `useDelete`）；新建与编辑各挂一份表单实例。本文件只做编排。
  */
 export function AdminUserGroupsPage() {
   const { can } = useAdmin();
-  const toast = useToast();
   const writable = can('user_group.write');
 
   const list = useList();
   const { busy, run } = useWriteLock();
-  const create = useCreate(run);
-  const update = useUpdate(run);
   const del = useDelete(run);
-  const form = useGroupForm();
+  const create = useGroupForm({ run, onSaved: list.reload });
+  const edit = useGroupForm({ run, onSaved: list.reload });
 
   const columns = useUserGroupColumns({
     writable,
     channels: list.channels,
-    onEdit: form.openEdit,
+    onEdit: edit.openEdit,
     onDelete: del.requestDelete,
   });
-
-  const submit = async () => {
-    const payload = form.build();
-    if (!payload.ok) {
-      // 校验失败：直接把首条错误文案作为 toast 弹出，不发请求
-      toast.error(payload.error);
-      return;
-    }
-    const ok = form.editing
-      ? await update.update(form.editing.id, payload.body)
-      : await create.create(payload.body);
-    if (ok) {
-      form.reset();
-      await list.reload({ silent: true });
-    }
-  };
 
   return (
     <AdminPage
@@ -69,12 +48,22 @@ export function AdminUserGroupsPage() {
       actions={
         <>
           <RefreshButton loading={list.loading} onRefresh={() => void list.reload()} />
-          <ActionButton variant="default" size="sm" icon={Plus} disabled={!writable} onClick={form.openCreate}>
+          <ActionButton
+            variant="default"
+            size="sm"
+            icon={Plus}
+            disabled={!writable}
+            onClick={create.openCreate}
+          >
             新建分组
           </ActionButton>
         </>
       }
     >
+      {list.error && list.rows.length > 0 && (
+        <StaleError error={list.error} onRetry={() => void list.reload()} />
+      )}
+
       <ListView
         columns={columns}
         rows={list.rows}
@@ -82,41 +71,40 @@ export function AdminUserGroupsPage() {
         error={list.error}
         writable={writable}
         onRetry={() => void list.reload()}
-        onEdit={form.openEdit}
+        onEdit={edit.openEdit}
         onDelete={del.requestDelete}
       />
 
-      <CreateView
-        open={form.open && form.editing === null}
-        draft={form.draft}
-        isDirty={form.isDirty}
-        saving={busy}
+      <UserGroupFormDrawer
+        open={create.formOpen}
+        editing={null}
+        form={create.form}
+        busy={busy || create.busy}
+        dirty={create.dirty}
         writable={writable}
         channels={list.channels}
-        onPatch={form.patch}
-        onToggleChannel={form.toggleChannel}
-        onAddOverride={form.addOverride}
-        onUpdateOverride={form.updateOverride}
-        onRemoveOverride={form.removeOverride}
-        onClose={form.reset}
-        onSubmit={() => void submit()}
+        onToggleChannel={create.toggleChannel}
+        onAddOverride={create.addOverride}
+        onUpdateOverride={create.updateOverride}
+        onRemoveOverride={create.removeOverride}
+        onClose={create.close}
+        onSubmit={create.submit}
       />
 
-      <EditView
-        open={form.open && form.editing !== null}
-        editing={form.editing}
-        draft={form.draft}
-        isDirty={form.isDirty}
-        saving={busy}
+      <UserGroupFormDrawer
+        open={edit.formOpen}
+        editing={edit.editing}
+        form={edit.form}
+        busy={busy || edit.busy}
+        dirty={edit.dirty}
         writable={writable}
         channels={list.channels}
-        onPatch={form.patch}
-        onToggleChannel={form.toggleChannel}
-        onAddOverride={form.addOverride}
-        onUpdateOverride={form.updateOverride}
-        onRemoveOverride={form.removeOverride}
-        onClose={form.reset}
-        onSubmit={() => void submit()}
+        onToggleChannel={edit.toggleChannel}
+        onAddOverride={edit.addOverride}
+        onUpdateOverride={edit.updateOverride}
+        onRemoveOverride={edit.removeOverride}
+        onClose={edit.close}
+        onSubmit={edit.submit}
       />
 
       <ConfirmDialog

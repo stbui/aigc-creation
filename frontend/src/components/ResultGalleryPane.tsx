@@ -182,8 +182,8 @@ function GalleryThumb({
           : item.caption
             ? `查看${item.caption}大图`
             : item.prompt
-              ? '查看生成图大图与提示词'
-              : '查看生成图大图'
+              ? '查看生成图片大图与提示词'
+              : '查看生成图片大图'
       }
       onClick={failed ? retry : onOpen}
       onContextMenu={(e) => {
@@ -196,7 +196,7 @@ function GalleryThumb({
         key={retryNonce}
         className={cn(FC_RESULT_ITEM_IMG, loaded && FC_RESULT_ITEM_IMG_LOADED)}
         src={assetThumbUrl(item.url, 640) ?? item.url}
-        alt={item.caption ? `${item.caption}生成图` : '生成图'}
+        alt={item.caption ? `${item.caption}生成图片` : '生成图片'}
         loading={priority ? 'eager' : 'lazy'}
         fetchPriority={priority ? 'high' : 'auto'}
         decoding="async"
@@ -385,7 +385,7 @@ export function ResultGalleryPane({
   const noticeNode =
     !showLoading && (error || notice) ? (
       <>
-        {error && <p className="tool-submit-notice tool-submit-notice-error">历史生成图加载失败：{error}</p>}
+        {error && <p className="tool-submit-notice tool-submit-notice-error">历史生成图片加载失败：{error}</p>}
         {notice}
       </>
     ) : null;
@@ -474,7 +474,7 @@ export function ResultGalleryPane({
           {/* 历史图分页：每页 24 张，与「每行张数」无关。
               只有一页时整条不渲染，避免给空列表或单页列表加无意义的翻页条。 */}
           {pageCount > 1 && (
-            <nav className={FC_RESULT_PAGER} aria-label="生成图分页">
+            <nav className={FC_RESULT_PAGER} aria-label="生成图片分页">
               <button
                 type="button"
                 className={FC_PAGER_BTN}
@@ -575,7 +575,7 @@ export function ResultGalleryPane({
       },
       {
         key: 'download',
-        label: '下载原图',
+        label: '下载图片',
         icon: Download,
         onSelect: () => downloadImage(item),
       },

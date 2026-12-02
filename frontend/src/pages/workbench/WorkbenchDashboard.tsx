@@ -60,7 +60,7 @@ export function WorkbenchDashboard({
           {loading ? (
             <StateSkeleton variant="panel" count={4} />
           ) : error ? (
-            <StateError title="数据加载失败" desc="没能取回创作数据。可能是后端未启动或网络异常，重试一次即可。" onRetry={onRetry} compact />
+            <StateError title="创作数据加载失败" desc="暂时无法获取创作数据，请重试。" onRetry={onRetry} compact />
           ) : stats ? (
             <>
               <div className={WB_DASHBOARD_STATS} data-testid="workbench-dashboard-stats">
@@ -71,7 +71,7 @@ export function WorkbenchDashboard({
                   </div>
                 ))}
               </div>
-              <div className={WB_CHART_TITLE}>每日产出（近 7 天）</div>
+              <div className={WB_CHART_TITLE}>每日生成（近 7 天）</div>
               <div className={WB_TREND_CHART}>
                 {stats.last7Days.map((d) => (
                   <div key={d.date} className={WB_TREND_COL}>

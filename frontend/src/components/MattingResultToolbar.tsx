@@ -37,7 +37,7 @@ const RANGE = [
   'h-4 w-[100px] cursor-pointer appearance-none border-0 bg-transparent p-0 outline-none max-[640px]:w-[72px]',
   '[&::-webkit-slider-runnable-track]:h-1 [&::-webkit-slider-runnable-track]:rounded-[10px]',
   '[&::-webkit-slider-runnable-track]:bg-[linear-gradient(to_right,var(--brand)_0_var(--range-progress),var(--surface)_var(--range-progress)_100%)]',
-  '[&::-webkit-slider-thumb]:-mt-[7px] [&::-webkit-slider-thumb]:box-border [&::-webkit-slider-thumb]:size-[18px]',
+  '[&::-webkit-slider-thumb]:translate-y-[-7px] [&::-webkit-slider-thumb]:box-border [&::-webkit-slider-thumb]:size-[18px]',
   '[&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-[3px]',
   '[&::-webkit-slider-thumb]:border-[var(--brand)] [&::-webkit-slider-thumb]:bg-[var(--card-bg)]',
   '[&::-moz-range-track]:h-1 [&::-moz-range-track]:rounded-[10px] [&::-moz-range-track]:bg-[var(--surface)]',

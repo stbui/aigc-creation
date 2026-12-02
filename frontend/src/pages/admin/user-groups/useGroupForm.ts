@@ -1,102 +1,139 @@
 import { useCallback, useState } from 'react';
-import { useUnsavedGuard } from './hooks';
-import { EMPTY_DRAFT, type GroupDraft, type OverrideDraft } from './constants';
-import { buildGroupPayload, toDraft } from './utils';
+import { EMPTY_DRAFT, groupFormSchema, type GroupDraft, type OverrideDraft } from './constants';
+import { useAdminForm, useAdminSubmit, useUnsavedGuard } from './hooks';
+import { toDraft, toGroupPayload } from './utils';
 import type { UserGroupView } from './types';
+import type { WriteRun } from './useWriteLock';
+import { useCreate } from './useCreate';
+import { useUpdate } from './useUpdate';
 
 /**
- * 新建 / 编辑共用的分组表单草稿状态机。
+ * 新建 / 编辑共用的分组表单。
  *
- * 草稿与「基线」各存一份：`dirty` 由两者比对得出，`FormDrawer` 靠它决定关闭
- * 要不要二次确认。校验在 `buildGroupPayload` 集中返回首条错误文案，本状态机
- * 只做受控输入。`code` 创建后不可改 —— 编辑态由表单抽屉隐藏券码输入框。
+ * 表单状态由 react-hook-form 持有：`useAdminForm` 在打开与切换记录时 `reset`
+ * （回填走 `toDraft`，提交走 `toGroupPayload`），`isDirty` 由它派生。
+ *
+ * 渠道勾选与模型覆盖是结构化的数组字段：仍走 `form.setValue` 维护，不放
+ * `useState` —— 否则「有没有改过」的两套状态迟早分叉，关闭确认会漏判。
+ *
+ * 校验在 `groupFormSchema`：错误按字段落到控件下方；提交处只做单位换算
+ * （百分比 → 万分比、积分 → 微积分）。
  */
-export function useGroupForm() {
-  const [creating, setCreating] = useState(false);
+export function useGroupForm({
+  run,
+  onSaved,
+}: {
+  run: WriteRun;
+  /** 保存后刷新列表；写锁已带 reload 的页面可省略 */
+  onSaved?: () => void | Promise<void>;
+}) {
+  const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<UserGroupView | null>(null);
-  const [draft, setDraft] = useState<GroupDraft>(EMPTY_DRAFT);
-  const [draftBase, setDraftBase] = useState<GroupDraft>(EMPTY_DRAFT);
+  const [busy, setBusy] = useState(false);
 
-  const open = creating || editing !== null;
-  const isDirty = open && JSON.stringify(draft) !== JSON.stringify(draftBase);
-  useUnsavedGuard(Boolean(isDirty));
+  const createHook = useCreate(run);
+  const updateHook = useUpdate(run);
 
-  const reset = useCallback(() => {
-    setCreating(false);
-    setEditing(null);
-  }, []);
+  const form = useAdminForm<GroupDraft>({
+    schema: groupFormSchema,
+    values: editing ? toDraft(editing) : EMPTY_DRAFT,
+    recordKey: editing?.id ?? 'new',
+    open: formOpen,
+  });
+
+  const dirty = formOpen && form.formState.isDirty;
+  useUnsavedGuard(Boolean(dirty));
 
   const openCreate = useCallback(() => {
-    setDraft(EMPTY_DRAFT);
-    setDraftBase(EMPTY_DRAFT);
     setEditing(null);
-    setCreating(true);
+    setFormOpen(true);
   }, []);
 
   const openEdit = useCallback((group: UserGroupView) => {
-    const next = toDraft(group);
-    setDraft(next);
-    setDraftBase(next);
     setEditing(group);
-    setCreating(false);
+    setFormOpen(true);
   }, []);
 
-  const patch = useCallback((next: Partial<GroupDraft>) => {
-    setDraft((prev) => ({ ...prev, ...next }));
-  }, []);
+  const close = useCallback(() => setFormOpen(false), []);
 
-  /** 渠道勾选切换：在草稿的 channelIds 里增删一个 channelId（抽屉只回传 channelId，自己读当前草稿） */
-  const toggleChannel = useCallback((channelId: string) => {
-    setDraft((prev) => ({
-      ...prev,
-      channelIds: prev.channelIds.includes(channelId)
-        ? prev.channelIds.filter((id) => id !== channelId)
-        : [...prev.channelIds, channelId],
-    }));
-  }, []);
-
-  const addOverride = useCallback(
-    () =>
-      patch({
-        overrides: [
-          ...draft.overrides,
-          { modelKey: '', ratioPercent: '100', pointsPerUsd: '1', pointsPerCny: '0.14' },
-        ],
-      }),
-    [draft.overrides, patch],
+  const toggleChannel = useCallback(
+    (channelId: string) => {
+      const current = form.getValues('channelIds');
+      form.setValue(
+        'channelIds',
+        current.includes(channelId)
+          ? current.filter((id) => id !== channelId)
+          : [...current, channelId],
+        { shouldDirty: true, shouldValidate: false },
+      );
+    },
+    [form],
   );
 
+  const addOverride = useCallback(() => {
+    form.setValue(
+      'overrides',
+      [
+        ...form.getValues('overrides'),
+        { modelKey: '', ratioPercent: '100', pointsPerUsd: '1', pointsPerCny: '0.14' },
+      ],
+      { shouldDirty: true, shouldValidate: false },
+    );
+  }, [form]);
+
   const updateOverride = useCallback(
-    (index: number, next: Partial<OverrideDraft>) =>
-      patch({
-        overrides: draft.overrides.map((item, i) => (i === index ? { ...item, ...next } : item)),
-      }),
-    [draft.overrides, patch],
+    (index: number, patch: Partial<OverrideDraft>) => {
+      form.setValue(
+        'overrides',
+        form.getValues('overrides').map((item, i) => (i === index ? { ...item, ...patch } : item)),
+        { shouldDirty: true, shouldValidate: false },
+      );
+    },
+    [form],
   );
 
   const removeOverride = useCallback(
-    (index: number) =>
-      patch({ overrides: draft.overrides.filter((_, i) => i !== index) }),
-    [draft.overrides, patch],
+    (index: number) => {
+      form.setValue(
+        'overrides',
+        form.getValues('overrides').filter((_, i) => i !== index),
+        { shouldDirty: true, shouldValidate: false },
+      );
+    },
+    [form],
   );
 
-  /** 校验并产出提交载荷；失败时返回错误文案（页面负责 toast） */
-  const build = useCallback(() => buildGroupPayload(draft), [draft]);
+  const submit = useAdminSubmit<GroupDraft, unknown>({
+    form,
+    submit: async (values) => {
+      if (busy) return null;
+      setBusy(true);
+      try {
+        const body = toGroupPayload(values);
+        return editing ? await updateHook.update(editing.id, body) : await createHook.create(body);
+      } finally {
+        setBusy(false);
+      }
+    },
+    onDone: async () => {
+      close();
+      await onSaved?.();
+    },
+  });
 
   return {
-    open,
-    creating,
+    form,
+    formOpen,
     editing,
-    draft,
-    isDirty,
-    reset,
+    busy,
+    dirty,
     openCreate,
     openEdit,
-    patch,
+    close,
+    submit,
     toggleChannel,
     addOverride,
     updateOverride,
     removeOverride,
-    build,
   };
 }

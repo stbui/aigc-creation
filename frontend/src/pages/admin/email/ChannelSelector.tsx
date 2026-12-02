@@ -36,7 +36,7 @@ export function ChannelSelector({
             onClick={() => onChange(provider.value)}
             className={[
               'group relative flex min-h-[112px] cursor-pointer flex-col items-start rounded-lg border p-3 text-left transition-colors',
-              'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground disabled:cursor-not-allowed disabled:opacity-60',
+              'focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-foreground disabled:cursor-not-allowed disabled:opacity-60',
               selected
                 ? 'border-border-strong bg-accent/60'
                 : 'border-border bg-card hover:border-border-strong hover:bg-surface-hover',

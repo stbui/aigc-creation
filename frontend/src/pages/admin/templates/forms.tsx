@@ -297,7 +297,7 @@ export function ItemFormDrawer({
             type="button"
             variant="outline"
             size="default"
-            className="group relative h-40 w-full overflow-hidden rounded-md border-border bg-surface-muted p-0 hover:border-primary hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-ring"
+            className="group relative h-40 w-full overflow-hidden rounded-md border-border bg-surface-muted p-0 hover:border-primary hover:bg-surface-muted focus-visible:ring-1 focus-visible:ring-ring"
             onClick={() => fileInputRef.current?.click()}
             aria-label="点击选择模板图片"
             title="点击更换图片"

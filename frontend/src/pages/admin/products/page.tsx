@@ -1,18 +1,14 @@
 import { useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { AdminPage, ConfirmDialog, StaleError } from './components';
-import { useAdmin, useToast } from './hooks';
-import { buildProductPayload } from './utils';
-import { CreateView } from './CreateView';
-import { EditView } from './EditView';
+import { useAdmin } from './hooks';
 import { FiltersView } from './FiltersView';
 import { ListView } from './ListView';
-import { useCreate } from './useCreate';
+import { ProductFormDrawer } from './ProductFormDrawer';
 import { useDelete } from './useDelete';
 import { useList } from './useList';
 import { useProductForm } from './useProductForm';
 import { useProductStatus } from './useProductStatus';
-import { useUpdate } from './useUpdate';
 import { useWriteLock } from './useWriteLock';
 
 /**
@@ -41,21 +37,19 @@ import { useWriteLock } from './useWriteLock';
  *
  * ## 模块划分
  *
- * 取数与筛选在 `useList`，表单草稿在 `useProductForm`，四条写路径共用一把互斥锁
+ * 取数与筛选在 `useList`，表单（react-hook-form + zod）在 `useProductForm`，四条写路径共用一把互斥锁
  * （`useWriteLock` 注入 `useCreate` / `useUpdate` / `useProductStatus` / `useDelete`）；
  * 列表 / 筛选 / 新建 / 编辑各自成视图。本文件只做编排、校验分发与 `?create=1` 深链。
  */
 export function AdminProductsPage() {
-  const toast = useToast();
   const { can } = useAdmin();
   const writable = can('product.write');
   const deletable = can('product.delete');
 
   const list = useList();
   const { busy, run } = useWriteLock(() => void list.reload());
-  const form = useProductForm();
-  const create = useCreate(run);
-  const update = useUpdate(run);
+  const create = useProductForm({ run });
+  const edit = useProductForm({ run });
   const status = useProductStatus(run);
   const del = useDelete(run);
 
@@ -68,22 +62,9 @@ export function AdminProductsPage() {
   useEffect(() => {
     if (searchParams.get('create') !== '1' || createIntentApplied.current) return;
     createIntentApplied.current = true;
-    form.openCreate();
+    create.openCreate();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
-
-  /** 表单校验集中在 `buildProductPayload`：首条错误文案弹出，不落请求。 */
-  const submit = async () => {
-    const payload = buildProductPayload(form.draft, form.editing);
-    if (!payload.ok) {
-      toast.error(payload.error);
-      return;
-    }
-    const ok = form.editing
-      ? await update.update(form.editing.id, payload.update)
-      : await create.create(payload.create);
-    if (ok) form.close();
-  };
 
   return (
     <AdminPage
@@ -128,32 +109,33 @@ export function AdminProductsPage() {
         saving={busy}
         filtered={list.hasFilter}
         onClearFilter={list.resetFilters}
-        onCreate={form.openCreate}
-        onEdit={form.openEdit}
+        onCreate={create.openCreate}
+        onEdit={edit.openEdit}
         onToggle={(row) => void status.toggle(row)}
         onDelete={del.requestDelete}
         onPageChange={list.changePage}
       />
 
-      <CreateView
-        open={form.open && form.creating}
-        draft={form.draft}
-        dirty={form.dirty}
-        saving={busy}
-        onPatch={form.patch}
-        onClose={form.close}
-        onSubmit={() => void submit()}
+      <ProductFormDrawer
+        open={create.formOpen}
+        product={null}
+        form={create.form}
+        creating
+        busy={busy || create.busy}
+        dirty={create.dirty}
+        onClose={create.close}
+        onSubmit={create.submit}
       />
 
-      <EditView
-        open={form.open && form.editing !== null}
-        product={form.editing}
-        draft={form.draft}
-        dirty={form.dirty}
-        saving={busy}
-        onPatch={form.patch}
-        onClose={form.close}
-        onSubmit={() => void submit()}
+      <ProductFormDrawer
+        open={edit.formOpen}
+        product={edit.editing}
+        form={edit.form}
+        creating={false}
+        busy={busy || edit.busy}
+        dirty={edit.dirty}
+        onClose={edit.close}
+        onSubmit={edit.submit}
       />
 
       <ConfirmDialog

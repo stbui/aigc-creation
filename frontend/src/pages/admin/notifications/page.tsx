@@ -10,12 +10,7 @@ import { useTemplateForm } from './useTemplateForm';
 import { ListView } from './ListView';
 import { useList } from './useList';
 
-import {
-  ActionButton,
-  AdminPage,
-  RefreshButton,
-  TestEmailPanel,
-} from './components';
+import { ActionButton, AdminPage, RefreshButton, TestEmailPanel } from './components';
 import type {
   BroadcastResult,
   DeliveryChannelStatusMap,
@@ -125,10 +120,7 @@ export function AdminNotificationsPage() {
         toast.warning('测试邮件已记录在本地', '当前通道不会实际发送邮件。');
       }
     } catch (e) {
-      toast.error(
-        '测试邮件发送失败',
-        e instanceof Error ? e.message : '请检查邮箱配置后重试。',
-      );
+      toast.error('测试邮件发送失败', e instanceof Error ? e.message : '请检查邮箱配置后重试。');
     } finally {
       setTestingEmail(false);
     }
@@ -210,10 +202,8 @@ export function AdminNotificationsPage() {
         form={templateForm.form}
         dirty={templateForm.dirty}
         saving={templateForm.saving}
-        formError={templateForm.formError}
         onClose={templateForm.close}
-        onSubmit={() => void templateForm.save()}
-        onFormChange={templateForm.setForm}
+        onSubmit={templateForm.submit}
       />
     </AdminPage>
   );

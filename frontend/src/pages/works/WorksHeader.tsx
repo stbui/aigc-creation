@@ -39,7 +39,7 @@ export function WorksHeader({
       <header className={WS_HEAD} data-testid="works-head">
         <div className={WS_HEADING} data-testid="works-heading">
           <h1 className={WS_HEADING_H1}>我的作品</h1>
-          <p className={WS_HEADING_SUB}>所有生成产出都汇总在这里，可查看大图、批量下载或再次创作。</p>
+          <p className={WS_HEADING_SUB}>生成的图片和视频都会保存在这里，可查看、下载或继续创作。</p>
         </div>
         <button
           type="button"

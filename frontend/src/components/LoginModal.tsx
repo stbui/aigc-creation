@@ -1,4 +1,5 @@
 import '../styles/auth.css';
+import { useCallback, useEffect, useRef } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../ui';
 import { AuthCard } from './AuthCard';
 import { useAuth } from '../context/AuthContext';
@@ -20,8 +21,24 @@ interface Props {
  * 但**内容区尺寸与 AuthCard 完全一致** (840×478), 视觉与 `/login` 独立页同源同实现。
  */
 export function LoginModal({ open, onClose, authEpoch }: Props) {
+  const restoreFocusRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (open && document.activeElement instanceof HTMLElement) {
+      restoreFocusRef.current = document.activeElement;
+    }
+  }, [open]);
+
+  const closeWithFocusRestore = useCallback(() => {
+    onClose();
+    window.setTimeout(() => {
+      restoreFocusRef.current?.focus();
+      restoreFocusRef.current = null;
+    }, 0);
+  }, [onClose]);
+
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+    <Dialog open={open} onOpenChange={(next) => !next && closeWithFocusRestore()}>
       <DialogContent
         className="login-modal gap-0 p-0 sm:max-w-[920px]"
         showCloseButton={false}
@@ -33,8 +50,8 @@ export function LoginModal({ open, onClose, authEpoch }: Props) {
         {/* key 绑定身份版本: 每次登录成功都重建卡片, 清空内部表单态 */}
         <AuthCard
           key={authEpoch}
-          onSuccess={onClose}
-          onCancel={onClose}
+          onSuccess={closeWithFocusRestore}
+          onCancel={closeWithFocusRestore}
           showShowcaseArt={false}
           closeOnNavigate
         />

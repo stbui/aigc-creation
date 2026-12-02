@@ -94,8 +94,8 @@ export function PackagesPage() {
 
       {!loading && error && (
         <StateError
-          title="商品加载失败"
-          desc="没能取回积分包价目。可能是后端未启动或网络异常，重试一次即可。"
+          title="套餐信息加载失败"
+          desc="暂时无法获取积分包价目，请重试。"
           onRetry={() => void reload()}
         />
       )}
@@ -112,7 +112,7 @@ export function PackagesPage() {
       )}
 
       {!loading && !error && products.length === 0 && plans.length === 0 && (
-        <p className={SHOP_DISCLOSURE}>当前没有在售积分包或会员套餐</p>
+        <p className={SHOP_DISCLOSURE}>当前暂无可购买的积分包或会员套餐</p>
       )}
 
       {!loading && products.length > 0 && (
@@ -128,7 +128,7 @@ export function PackagesPage() {
 
       {!loading && (
         <p className={SHOP_DISCLOSURE}>
-          支付成功后积分自动到账，有效期以卡片标注为准；生成任务按对应能力的消耗价实时扣减，
+          支付成功后积分自动到账，有效期以卡片标注为准；提交创作后按对应工具的消耗标准扣除积分，
           任务失败时原额退还。支付方式与金额以结算页为准。
         </p>
       )}

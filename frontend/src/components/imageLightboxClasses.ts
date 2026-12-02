@@ -75,7 +75,7 @@ export const IV_DOWNLOAD_TEXT =
   '[@media(max-width:640px)]:hidden';
 
 export const IV_ACTION =
-  'inline-flex items-center gap-[5px] h-7 py-0 px-[var(--space-10)] border border-[var(--viewer-control-border)] rounded-full bg-[var(--viewer-control-muted)] text-[color:var(--viewer-text)] text-xs whitespace-nowrap cursor-pointer flex-none hover:not-disabled:border-[var(--viewer-control-border-hover)] hover:not-disabled:bg-[var(--viewer-control-muted-hover)] hover:not-disabled:text-[color:var(--card-bg)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--viewer-focus)] focus-visible:outline-offset-2 disabled:opacity-40 disabled:cursor-wait';
+  'inline-flex items-center gap-[5px] h-7 py-0 px-[var(--space-10)] border border-[var(--viewer-control-border)] rounded-full bg-[var(--viewer-control-muted)] text-[color:var(--viewer-text)] text-xs whitespace-nowrap cursor-pointer flex-none hover:not-disabled:border-[var(--viewer-control-border-hover)] hover:not-disabled:bg-[var(--viewer-control-muted-hover)] hover:not-disabled:text-[color:var(--card-bg)] focus-visible:outline focus-visible:outline-1 focus-visible:outline-[var(--viewer-focus)] focus-visible:outline-offset-2 disabled:opacity-40 disabled:cursor-wait';
 
 export const IV_ACTION_DANGER =
   'hover:not-disabled:border-[var(--viewer-danger-border)] hover:not-disabled:bg-[var(--viewer-danger-bg)] hover:not-disabled:text-[color:var(--danger-soft-bg)]';

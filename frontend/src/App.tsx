@@ -11,6 +11,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { ExceptionPage, NotFoundPage } from './components/ExceptionPage';
 import { useCapabilities } from './hooks/useCapabilities';
 import { StateLoading } from './components/StateViews';
+import { IS_PROD } from './lib/constants';
 import { registerRoutePreload } from './lib/routePreload';
 import {
   RF_CARD,
@@ -119,6 +120,7 @@ const CreditsPage = lazyRoute('/credits', () => import('./pages/credits'), 'Cred
 const OrdersPage = lazyRoute('/orders', () => import('./pages/orders'), 'OrdersPage');
 const AccountPage = lazyRoute('/account', () => import('./pages/account'), 'AccountPage');
 const TicketsPage = lazyRoute('/tickets', () => import('./pages/tickets'), 'TicketsPage');
+const HelpCenterPage = lazyRoute('/help-center', () => import('./pages/help-center'), 'HelpCenterPage');
 
 // 后台管理端: 独立外壳与鉴权, 不走 C 端 Shell (侧栏/顶导/促销条均为 C 端语义)
 const AdminLayout = lazyRoute(
@@ -176,7 +178,7 @@ function Shell() {
    * 不依赖它 —— 清单接口挂了不能让它们一起白屏 (曾整壳拦截)。
    */
   const capabilityIndependent =
-    /^\/(account|credits|orders|tickets|packages|checkout|works|my-works|library|asset-library|stats)(\/|$)/.test(
+    /^\/(account|credits|orders|tickets|help-center|packages|checkout|works|my-works|library|asset-library|stats)(\/|$)/.test(
       location.pathname,
     );
 
@@ -207,7 +209,7 @@ function Shell() {
       kind="warning"
       title="工具暂时不可用"
       desc="能力清单加载失败，创作工具暂时无法使用。你可以先去账户、积分或订单页面，稍后再回来重试。"
-      detail={error ?? undefined}
+      detail={IS_PROD ? undefined : error ?? undefined}
       footnote={`默认后端地址 http://localhost:4100，如已改端口请检查 .env 的 VITE_API_BASE 配置。`}
       action={
         <button type="button" className="exc-btn is-primary" onClick={() => window.location.reload()}>
@@ -400,6 +402,12 @@ function Shell() {
               path="/tickets"
               element={
                   <TicketsPage />
+              }
+            />
+            <Route
+              path="/help-center"
+              element={
+                  <HelpCenterPage />
               }
             />
             {/* 线上实拍路径为 /my-works; /works 保留为等价别名, 两边都可直达 */}

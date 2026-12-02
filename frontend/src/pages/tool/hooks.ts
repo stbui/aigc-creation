@@ -164,7 +164,7 @@ export function useToolPageTask(def: CapabilityDef, form: FormInstance) {
         ]);
         message.success(`${file.name} 上传成功`);
       })
-      .catch((cause: Error) => message.error(cause.message || '上传失败'))
+      .catch(() => message.error('素材上传失败，请重试'))
       .finally(() => setUploadingCount((count) => Math.max(0, count - 1)));
     return false; // 不进入 files；上传成功后由 doUpload 写回
   };

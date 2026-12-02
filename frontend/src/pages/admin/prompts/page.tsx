@@ -3,27 +3,17 @@ import { useSearchParams } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 
 import { adminPromptsApi } from './api';
-import {
-  AdminPage,
-  ActionButton,
-  ConfirmDialog,
-  Notice,
-  Panel,
-  StaleError,
-} from './components';
-import { useAdmin, useToast } from './hooks';
+import { AdminPage, ActionButton, ConfirmDialog, Notice, Panel, StaleError } from './components';
+import { useAdmin } from './hooks';
 import { DEFAULT_SORT } from './constants';
-import { CreateView } from './CreateView';
-import { EditView } from './EditView';
 import { FiltersView } from './FiltersView';
 import { ListView } from './ListView';
+import { PromptFormDrawer } from './PromptFormDrawer';
 import { usePromptColumns } from './PromptColumns';
-import { useCreate } from './useCreate';
 import { useDelete } from './useDelete';
-import { usePromptForm, buildPromptPayload } from './usePromptForm';
+import { usePromptForm } from './usePromptForm';
 import { useList } from './useList';
 import { usePromptStatus } from './usePromptStatus';
-import { useUpdate } from './useUpdate';
 import { useWriteLock } from './useWriteLock';
 
 /**
@@ -34,13 +24,12 @@ import { useWriteLock } from './useWriteLock';
  *
  * ## 模块划分
  *
- * 取数与筛选在 `useList`，表单草稿在 `usePromptForm`，四条写路径共用一把互斥
+ * 取数与筛选在 `useList`，表单（react-hook-form + zod）在 `usePromptForm`，四条写路径共用一把互斥
  * 锁（`useWriteLock` 注入 `useCreate` / `useUpdate` / `usePromptStatus` /
  * `useDelete`）；列表 / 筛选 / 新建 / 编辑各自成板块视图。本文件只做编排、
  * 校验分发。
  */
 export function AdminPromptsPage() {
-  const toast = useToast();
   const { can } = useAdmin();
   const readable = can('prompt.read');
   const writable = can('prompt.write');
@@ -49,16 +38,15 @@ export function AdminPromptsPage() {
 
   const list = useList();
   const { busy, run } = useWriteLock();
-  const create = useCreate(run);
-  const update = useUpdate(run);
   const status = usePromptStatus(run);
   const del = useDelete(run);
-  const form = usePromptForm();
+  const create = usePromptForm({ run, onSaved: list.reload });
+  const edit = usePromptForm({ run, onSaved: list.reload });
 
   const columns = usePromptColumns({
     writable,
     busy,
-    onEdit: form.openEdit,
+    onEdit: edit.openEdit,
     onToggle: (row) => void status.toggle(row),
     onDelete: del.requestDelete,
   });
@@ -71,21 +59,8 @@ export function AdminPromptsPage() {
   useEffect(() => {
     if (searchParams.get('create') !== '1' || createIntentApplied.current) return;
     createIntentApplied.current = true;
-    form.openCreate();
-  }, [searchParams, form.openCreate]);
-
-  /** 表单校验集中在 `buildPromptPayload`：首条错误文案塞进抽屉表单错误态，不落请求。 */
-  const submit = async () => {
-    const payload = buildPromptPayload(form.draft);
-    if (!payload.ok) {
-      form.setFormError(payload.error);
-      return;
-    }
-    const ok = form.editing
-      ? await update.update(form.editing.id, payload.body)
-      : await create.create(payload.body);
-    if (ok) form.close();
-  };
+    create.openCreate();
+  }, [searchParams, create.openCreate]);
 
   /*
    * 列表 GET 要求 prompt.read；没有它的账号连列表都拉不到，
@@ -113,7 +88,7 @@ export function AdminPromptsPage() {
           size="sm"
           icon={Plus}
           disabled={!writable}
-          onClick={form.openCreate}
+          onClick={create.openCreate}
         >
           新建提示词
         </ActionButton>
@@ -152,38 +127,35 @@ export function AdminPromptsPage() {
         writable={writable}
         busy={busy}
         hasFilter={list.hasFilter}
-        onEdit={form.openEdit}
+        onEdit={edit.openEdit}
         onToggle={(row) => void status.toggle(row)}
         onDelete={del.requestDelete}
         onPageChange={list.setPage}
         onRetry={() => void list.reload()}
         onResetFilters={list.resetFilters}
-        onCreate={form.openCreate}
+        onCreate={create.openCreate}
       />
 
-      <CreateView
-        open={form.open && form.editing === null}
-        draft={form.draft}
-        formError={form.formError}
-        isDirty={form.isDirty}
-        busy={busy}
+      <PromptFormDrawer
+        open={create.formOpen}
+        editing={null}
+        form={create.form}
+        busy={busy || create.busy}
+        dirty={create.dirty}
         categories={list.categories}
-        onPatch={form.patch}
-        onClose={form.close}
-        onSubmit={() => void submit()}
+        onClose={create.close}
+        onSubmit={create.submit}
       />
 
-      <EditView
-        open={form.open && form.editing !== null}
-        editing={form.editing}
-        draft={form.draft}
-        formError={form.formError}
-        isDirty={form.isDirty}
-        busy={busy}
+      <PromptFormDrawer
+        open={edit.formOpen}
+        editing={edit.editing}
+        form={edit.form}
+        busy={busy || edit.busy}
+        dirty={edit.dirty}
         categories={list.categories}
-        onPatch={form.patch}
-        onClose={form.close}
-        onSubmit={() => void submit()}
+        onClose={edit.close}
+        onSubmit={edit.submit}
       />
 
       <ConfirmDialog

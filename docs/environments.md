@@ -219,20 +219,13 @@ Redis 是否为启动前置条件随档位不同（`start.sh` 的 `ensure_redis`
 
 **收件能力边界**：当前邮件通道用于向用户发送验证码、找回密码、支付成功、工单回复和活动通知，不轮询 IMAP/POP3 收件箱。163 的 IMAP 配置不影响站内发信；若未来需要把用户回信写入工单，应新增独立的收件同步与线程归并流程。
 
-## 第三方登录（`OAUTH_*`）
+## 第三方登录（后台系统设置）
 
 标准 OAuth2 / OIDC 登录。内置 `google` / `github`，另有 `generic` 可接任意合规 provider（`backend/src/auth/oauth/oauth.providers.ts`）。
 
-| 变量 | 开发 | 测试 | 生产 | 说明 |
-|---|---|---|---|---|
-| `OAUTH_ENABLED` | 空 | 空 | 按需 | 逗号分隔白名单。**留空 = 凭据齐全的 provider 自动启用**；填了则只放行列出的 id |
-| `OAUTH_CALLBACK_BASE` | 空 | 空 | 对外域名 | 回调基址，默认 `WEB_BASE_URL` + `/api/v1`（再缺省 `http://localhost:5100/api/v1`）。本地经 Vite 反代可用 |
-| `OAUTH_<PROVIDER>_CLIENT_ID` / `_CLIENT_SECRET` | 空 | 空 | 必填 | 缺任一项该 provider 不启用，登录页不渲染按钮 |
-| `OAUTH_<PROVIDER>_REDIRECT_URI` | 空 | 空 | 按需 | 留空自动拼 `${OAUTH_CALLBACK_BASE}/auth/oauth/<provider>/callback`；**必须与 provider 后台登记的回调完全一致** |
-| `OAUTH_<PROVIDER>_AUTHORIZATION_ENDPOINT` / `_TOKEN_ENDPOINT` / `_USERINFO_ENDPOINT` | 空 | 空 | 按需 | 留空用 Google / GitHub 官方端点；`generic` 三项都必填 |
-| `OAUTH_<PROVIDER>_SCOPES` | 见默认 | 同 | 按需 | Google 默认 `openid,email,profile`；GitHub 默认 `read:user,user:email` |
+OAuth 配置不再使用环境变量，统一在后台「系统设置 → 第三方登录」维护。Client Secret 等敏感字段使用系统设置的加密存储，读取接口只返回配置状态与脱敏提示；保存后运行时自动读取，免重启。
 
-**启用判定**：`clientId` + `clientSecret` + `authorizationEndpoint` + `tokenEndpoint` 四项非空（`redirectUri` 有自动拼接的缺省值），且未被 `OAUTH_ENABLED` 排除。未启用时 `GET /auth/oauth/providers` 返回空数组，登录页整块不渲染——**不要在前端维护 provider 名单**。
+每个 provider 都有独立的启用开关、Client ID、Client Secret、回调地址和 scopes；`generic` 额外配置 provider 名称及 authorization/token/userinfo 三个端点。只有页面开关开启且必填配置完整的 provider 才会出现在登录页。
 
 只有 provider 明确确权（`emailVerified`）的邮箱才会自动绑定同邮箱的既有账号；`accessToken` 不进回调 URL，只下发 60 秒票据由前端 `POST /auth/oauth/complete` 换取。详见 `docs/design/web/login-design.md` §3。
 

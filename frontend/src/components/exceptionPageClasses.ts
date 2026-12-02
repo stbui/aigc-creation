@@ -27,7 +27,7 @@ export const EXC_DESC =
 export const EXC_ACTIONS = 'mb-5 flex flex-wrap items-center justify-center gap-3';
 
 const EXC_BTN_BASE =
-  'inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[var(--radius-control)] border border-transparent px-5 text-sm leading-none no-underline transition-[background,border-color,color] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand)]';
+  'inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[var(--radius-control)] border border-transparent px-5 text-sm leading-none no-underline transition-[background,border-color,color] focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand)]';
 
 export const EXC_BTN = EXC_BTN_BASE;
 
@@ -45,7 +45,7 @@ export const EXC_DETAIL =
 export const EXC_DETAIL_HEAD = 'flex items-center justify-between px-3 py-2';
 
 const EXC_DETAIL_ACTION_BASE =
-  'inline-flex cursor-pointer items-center gap-[5px] border-none bg-transparent p-0 font-[inherit] text-[13px] text-[color:var(--text-muted)] hover:text-[color:var(--brand)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand)]';
+  'inline-flex cursor-pointer items-center gap-[5px] border-none bg-transparent p-0 font-[inherit] text-[13px] text-[color:var(--text-muted)] hover:text-[color:var(--brand)] focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand)]';
 
 export const EXC_DETAIL_TOGGLE = EXC_DETAIL_ACTION_BASE;
 

@@ -95,7 +95,12 @@ export {
   FormMessage,
   useFormField,
 } from '~/admin-ui/components/ui/form';
-export { useForm, useWatch, type UseFormReturn as FormInstance } from 'react-hook-form';
+export {
+  useForm,
+  useFormContext,
+  useWatch,
+  type UseFormReturn as FormInstance,
+} from 'react-hook-form';
 export {
   Dialog,
   DialogClose,

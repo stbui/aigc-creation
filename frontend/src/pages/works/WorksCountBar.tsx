@@ -24,11 +24,11 @@ export function WorksCountBar({ worksCount, pendingCount, video }: WorksCountBar
           <em className={WS_COUNT_EXTRA}>
             {' · 另有 '}
             {pendingCount}
-            {' 个未出图任务'}
+            {' 个生成中任务'}
           </em>
         )}
       </span>
-      <span className={WS_SORT_LABEL}>按创作日期倒序</span>
+      <span className={WS_SORT_LABEL}>按创作时间从新到旧</span>
     </div>
   );
 }

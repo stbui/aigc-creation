@@ -23,7 +23,7 @@ export { formatNumber } from '../../lib/format';
  */
 export function inviteHeroTitle(rule: MyInvites['rule'], enabled: boolean): string {
   if (!enabled) return '邀请好友一起用货觉AI';
-  if (rule.inviterCredits > 0) return `邀请好友立赚 ${rule.inviterCredits} 积分`;
+  if (rule.inviterCredits > 0) return `邀请好友可获得 ${rule.inviterCredits} 积分`;
   return '邀请好友，注册即得积分';
 }
 

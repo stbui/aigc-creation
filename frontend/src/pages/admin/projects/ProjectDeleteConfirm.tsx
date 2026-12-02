@@ -20,7 +20,12 @@ interface ProjectDeleteConfirmProps {
 }
 
 /** 删除项目：有素材时必须选择同一用户的迁移目标，任务历史始终保留。 */
-export function ProjectDeleteConfirm({ target, onCancel, onDeleted, onRemove }: ProjectDeleteConfirmProps) {
+export function ProjectDeleteConfirm({
+  target,
+  onCancel,
+  onDeleted,
+  onRemove,
+}: ProjectDeleteConfirmProps) {
   const [keyword, setKeyword] = useState('');
   const [candidates, setCandidates] = useState<AdminProject[]>([]);
   const [moveTarget, setMoveTarget] = useState('');
@@ -46,7 +51,8 @@ export function ProjectDeleteConfirm({ target, onCancel, onDeleted, onRemove }: 
     const timer = window.setTimeout(() => {
       setLoading(true);
       setError(null);
-      void adminProjectsApi.list({
+      void adminProjectsApi
+        .list({
           ownerId: target.ownerId,
           keyword: keyword.trim() || undefined,
           page: 1,

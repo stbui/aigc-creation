@@ -184,7 +184,7 @@ export function ModelPicker({
         <p className="pk-settings-note" data-testid="model-picker-empty">
           {requiredInputs.includes('mask')
             ? '当前没有支持遮罩重绘的模型，稍后再试。'
-            : '该能力当前没有可用模型，稍后再试。'}
+            : '该创作工具当前暂不可用，请稍后再试。'}
         </p>
       </div>
     );

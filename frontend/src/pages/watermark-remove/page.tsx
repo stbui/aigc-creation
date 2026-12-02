@@ -45,7 +45,7 @@ const PAGE_COLUMNS =
   'grid-cols-[390px_minmax(520px,1fr)_176px]! max-[1367px]:grid-cols-[minmax(340px,420px)_minmax(0,1fr)_192px]! max-[1201px]:grid-cols-[minmax(340px,420px)_minmax(0,1fr)]!';
 
 const PAGE_MOBILE =
-  'max-[901px]:grid-cols-1! max-[901px]:-mx-4! max-[901px]:-mt-4! max-[901px]:-mb-6! max-[901px]:h-auto max-[901px]:max-h-none max-[901px]:gap-3! max-[901px]:grid-rows-[auto]! max-[901px]:content-start max-[901px]:overflow-visible! max-[901px]:p-4 max-[641px]:-mx-3! max-[641px]:-mt-[14px]! max-[641px]:-mb-5! max-[481px]:-mx-2.5! max-[481px]:-mt-3! max-[481px]:-mb-4!';
+  'max-[901px]:grid-cols-1! max-[901px]:mx-0! max-[901px]:mt-0! max-[901px]:mb-0! max-[901px]:h-auto max-[901px]:max-h-none max-[901px]:gap-3! max-[901px]:grid-rows-[auto]! max-[901px]:content-start max-[901px]:overflow-visible! max-[901px]:p-4';
 
 /** 上传区底色 #f6f7f9 / 虚线边 #d9dee8，与局部重绘同源 */
 const DROPZONE =
@@ -257,7 +257,7 @@ export function WatermarkRemovePage() {
         resultTag="手动遮罩"
         resultCompare={
           result?.status === 'succeeded' && result.url && sourceUrl
-            ? { beforeUrl: sourceUrl, beforeLabel: '原图', afterLabel: '去水印后' }
+            ? { beforeUrl: sourceUrl, beforeLabel: '参考图片', afterLabel: '去水印结果' }
             : undefined
         }
         onSubmit={submit}

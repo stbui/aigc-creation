@@ -10,7 +10,7 @@ export function InviteErrorState({ onRetry }: InviteErrorStateProps) {
     <PersonalPage title="邀请有奖" description="邀请好友注册，双方都能获得积分；每天签到也能领积分。">
       <StateError
         title="邀请数据加载失败"
-        desc="请确认已登录，且后端服务正常运行。本页数据全部来自真实接口，加载失败时不展示任何占位数字。"
+        desc="暂时无法获取邀请数据，请重试。"
         onRetry={onRetry}
       />
     </PersonalPage>

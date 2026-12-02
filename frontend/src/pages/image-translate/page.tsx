@@ -77,7 +77,7 @@ export function ImageTranslatePage() {
       resultTag={languageLabelOf(languageOptions(), targetLang)}
       resultCompare={
         result?.status === 'succeeded' && result.url && sourceUrl
-          ? { beforeUrl: sourceUrl, beforeLabel: '原图', afterLabel: '翻译后' }
+          ? { beforeUrl: sourceUrl, beforeLabel: '参考图片', afterLabel: '翻译结果' }
           : undefined
       }
       onSubmit={(inputs, settings) => {

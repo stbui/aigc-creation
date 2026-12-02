@@ -4,7 +4,7 @@ import { LayoutGrid } from 'lucide-react';
 import { ToggleGroup, ToggleGroupItem } from './components';
 import type { GroupBy } from './constants';
 
-/** 分组依据切换：不分组 / 按项目 / 按能力 / 按日期 */
+/** 分组依据切换：不分组 / 按项目 / 按创作工具 / 按日期 */
 export interface LibraryGroupByToggleProps {
   value: GroupBy;
   onChange: (next: GroupBy) => void;
@@ -17,7 +17,7 @@ const GROUP_BY_OPTIONS: Array<{ value: GroupBy; label: string; icon?: ReactNode 
     icon: <LayoutGrid className="size-3.5" />,
   },
   { value: 'project', label: '按项目' },
-  { value: 'capability', label: '按能力' },
+  { value: 'capability', label: '按创作工具' },
   { value: 'date', label: '按日期' },
 ];
 

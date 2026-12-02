@@ -34,7 +34,7 @@ export function WorksEmptyState({ tab, activeFilterCount }: WorksEmptyStateProps
         {filtered
           ? '试试放宽筛选条件，或清除全部筛选。'
           : isVideo
-            ? '视频作品来自「图生视频」能力，完成后会出现在这里。'
+            ? '视频作品来自「图生视频」工具，完成后会出现在这里。'
             : '完成一次创作后，作品会出现在这里。'}
       </p>
       {!filtered && (

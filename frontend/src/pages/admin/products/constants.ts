@@ -2,9 +2,10 @@
  * 商品的表单草稿与下拉选项。
  *
  * 金额在表单里留字符串（避免每次输入都做一次有损转换），
- * 转换只在 `toDraft`（回填）与 `buildProductPayload`（提交）两处发生。
+ * 转换只在 `toDraft`（回填）与 `toProductPayload`（提交）两处发生。
  */
 
+import { z } from 'zod';
 import type { AdminProduct } from './types';
 
 export type ProductCurrency = 'CNY' | 'USD';
@@ -117,3 +118,129 @@ export const GRANT_TYPE_FILTER_OPTIONS = [
   { value: 'immediate', label: '支付即发放' },
   { value: 'manual', label: '人工发放' },
 ];
+
+const moneyPattern = /^\d+(\.\d{1,2})?$/;
+
+function isNonNegativeInt(text: string): boolean {
+  const value = Number(text);
+  return Number.isInteger(value) && value >= 0;
+}
+
+/**
+ * 商品表单校验。校验逐字段落到控件下方，单位换算仍在 `toProductPayload`。
+ *
+ * `creating` 决定 SKU 是否必填（编辑态 SKU 锁定，不参与提交）；上架策略的
+ * 专属字段只在对应策略下校验，避免把 0 当成非法值发给后端 DTO。
+ */
+export function productFormSchema({ creating }: { creating: boolean }) {
+  return z
+    .object({
+      sku: z.string(),
+      name: z.string().trim().min(1, '请填写商品名称').max(80, '商品名称最多 80 个字符'),
+      description: z.string().max(500, '商品描述最多 500 个字符'),
+      currency: z.enum(['CNY', 'USD']),
+      priceYuan: z.string(),
+      originalPriceYuan: z.string(),
+      credits: z.string(),
+      creditsValidDays: z.string(),
+      grantType: z.enum(['immediate', 'manual']),
+      sortOrder: z.string(),
+      saleStrategy: z.enum(['unlimited', 'periodic', 'inventory', 'timed']),
+      periodDays: z.string(),
+      periodPurchaseLimit: z.string(),
+      stockTotal: z.string(),
+      saleStartAt: z.string(),
+      saleEndAt: z.string(),
+    })
+    .superRefine((draft, ctx) => {
+      if (creating && !/^[A-Za-z0-9-]{1,40}$/.test(draft.sku.trim())) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['sku'],
+          message: 'SKU 只能包含字母、数字与连字符，长度 1~40',
+        });
+      }
+
+      if (!moneyPattern.test(draft.priceYuan.trim())) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['priceYuan'],
+          message: '售价格式不正确，请填两位小数的金额，如 9.90',
+        });
+      }
+
+      if (draft.originalPriceYuan.trim() && !moneyPattern.test(draft.originalPriceYuan.trim())) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['originalPriceYuan'],
+          message: '划线价格式不正确',
+        });
+      }
+
+      if (!isNonNegativeInt(draft.credits)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['credits'],
+          message: '赠送积分必须是非负整数',
+        });
+      }
+
+      if (!isNonNegativeInt(draft.creditsValidDays || '0')) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['creditsValidDays'],
+          message: '积分有效期必须是非负整数天',
+        });
+      }
+
+      if (draft.sortOrder.trim() !== '' && !isNonNegativeInt(draft.sortOrder)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['sortOrder'],
+          message: '排序权重必须是非负整数',
+        });
+      }
+
+      if (draft.saleStrategy === 'periodic') {
+        const days = Number(draft.periodDays || '0');
+        if (!Number.isInteger(days) || days < 1 || days > 365) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['periodDays'],
+            message: '周期天数必须在 1–365 之间',
+          });
+        }
+        const limit = Number(draft.periodPurchaseLimit || '0');
+        if (!Number.isInteger(limit) || limit < 1 || limit > 999) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['periodPurchaseLimit'],
+            message: '周期限购次数必须在 1–999 之间',
+          });
+        }
+      } else if (draft.saleStrategy === 'inventory') {
+        const stock = Number(draft.stockTotal || '0');
+        if (!Number.isInteger(stock) || stock < 1) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['stockTotal'],
+            message: '库存商品必须填写大于 0 的库存总量',
+          });
+        }
+      } else if (draft.saleStrategy === 'timed') {
+        if (!draft.saleStartAt || !draft.saleEndAt) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['saleStartAt'],
+            message: '限时商品必须填写开始与结束时间',
+          });
+        } else if (new Date(draft.saleStartAt).getTime() >= new Date(draft.saleEndAt).getTime()) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['saleStartAt'],
+            message: '开售时间必须早于结束时间',
+          });
+        }
+      }
+    });
+}

@@ -136,7 +136,7 @@ export function TextField({
             onEnter();
           }
         }}
-        className="h-8 w-full rounded-[8px] border border-border bg-card px-2.5 text-[13px] text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:bg-surface-muted"
+        className="h-8 w-full rounded-[8px] border border-border bg-card px-2.5 text-[13px] text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:bg-surface-muted"
       />
       {showCount && maxLength !== undefined && (
         <span className="pointer-events-none absolute -bottom-4 right-0 text-[12px] tabular-nums text-muted-foreground">
@@ -186,7 +186,7 @@ export function TextAreaField({
         aria-invalid={ariaInvalid}
         aria-required={ariaRequired}
         onChange={(event) => onChange(event.target.value)}
-        className="w-full resize-none rounded-[8px] border border-border bg-card px-2.5 py-1.5 text-[13px] text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:bg-surface-muted"
+        className="w-full resize-none rounded-[8px] border border-border bg-card px-2.5 py-1.5 text-[13px] text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:bg-surface-muted"
       />
       {showCount && maxLength !== undefined && (
         <span className="pointer-events-none absolute -bottom-4 right-0 text-[12px] tabular-nums text-muted-foreground">
@@ -263,7 +263,7 @@ export function NumberField({
             type="button"
             aria-label="增加"
             onClick={() => step(stepSize)}
-            className="flex h-3.5 cursor-pointer items-center rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex h-3.5 cursor-pointer items-center rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring"
           >
             <ChevronUp className="size-3" aria-hidden />
           </button>
@@ -271,7 +271,7 @@ export function NumberField({
             type="button"
             aria-label="减少"
             onClick={() => step(-stepSize)}
-            className="flex h-3.5 cursor-pointer items-center rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex h-3.5 cursor-pointer items-center rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring"
           >
             <ChevronDown className="size-3" aria-hidden />
           </button>
@@ -333,7 +333,7 @@ export function SelectField({
         aria-invalid={ariaInvalid}
         aria-required={ariaRequired}
         className={cn(
-          'h-8 w-full rounded-[8px] border border-border bg-card text-[13px] text-foreground shadow-none focus-visible:ring-2 focus-visible:ring-ring/30',
+          'h-8 w-full rounded-[8px] border border-border bg-card text-[13px] text-foreground shadow-none focus-visible:ring-1 focus-visible:ring-ring/30',
           !value && 'text-muted-foreground',
           className,
         )}
@@ -420,7 +420,7 @@ export function ClearableField({
           type="button"
           aria-label="清空"
           onClick={() => onChange('')}
-          className="shrink-0 cursor-pointer rounded-sm p-0.5 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        className="shrink-0 cursor-pointer rounded-sm p-0.5 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring"
         >
           <X className="size-3.5" aria-hidden />
         </button>

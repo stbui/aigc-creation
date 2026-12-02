@@ -68,7 +68,7 @@ export function CreditsLedgerPanel({
           disabled={initialLoading || tableLoading}
         >
           <SelectTrigger
-            aria-label={'筛选积分流水'}
+            aria-label={'筛选积分记录'}
             className="w-[148px]"
           >
             <SelectValue placeholder={'请选择'} />
@@ -88,17 +88,17 @@ export function CreditsLedgerPanel({
         <StateSkeleton variant="row" count={5} />
       ) : error ? (
         <StateError
-          title="积分流水加载失败"
-          desc="没能取回当前筛选下的积分流水。可能是后端未启动或网络异常，重试一次即可。"
+          title="积分记录加载失败"
+          desc="暂时无法获取当前筛选下的积分记录，请重试。"
           onRetry={onRetry}
         />
       ) : rows.length === 0 ? (
         <StateEmpty
           compact
-          title={filter === 'all' ? '还没有积分流水' : '当前筛选下没有流水'}
+          title={filter === 'all' ? '还没有积分记录' : '当前筛选下没有记录'}
           desc={
             filter === 'all'
-              ? '购买积分、开通会员或完成签到后，每一笔变动都会记录在这里。'
+              ? '购买积分、开通会员或完成签到后，积分变动都会记录在这里。'
               : '可以切换筛选条件，查看其他类型的积分变动。'
           }
           action={
@@ -147,7 +147,7 @@ export function CreditsLedgerPanel({
             <TableRow>
               <TableHead>时间</TableHead>
               <TableHead>类型</TableHead>
-              <TableHead>关联单据</TableHead>
+            <TableHead>关联记录</TableHead>
               <TableHead className="text-right">变动</TableHead>
               <TableHead className="text-right">变动后余额</TableHead>
               <TableHead>备注</TableHead>

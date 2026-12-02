@@ -40,7 +40,7 @@ export function usePackagesCatalog(token: string | null) {
       setProducts(productResult.value);
     } else {
       // 拉不到价目就如实说, 不用硬编码兜底 —— 那正是本次要消灭的东西
-      setError((productResult.reason as Error)?.message || '商品加载失败');
+      setError((productResult.reason as Error)?.message || '套餐信息加载失败');
     }
     // 会员套餐拉不到不阻断积分包: 两者独立商品, 各自失败各自空
     setPlans(planResult.status === 'fulfilled' ? planResult.value : []);

@@ -124,7 +124,7 @@ export function useImageUpload({ max, noun = '商品图片', initial = [] }: Opt
         setImages((prev) => [...prev, ...uploaded]);
         message.success(`已上传 ${uploaded.length} 张${noun}`);
       } catch (e) {
-        message.error((e as Error).message || '上传失败');
+        message.error('素材上传失败，请重试');
       } finally {
         uploadingRef.current = false;
         setUploading(false);

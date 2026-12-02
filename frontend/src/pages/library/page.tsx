@@ -45,7 +45,7 @@ import type { Asset, MobileUploadAsset } from '../../types/api';
  * 分层约定见 `docs/design/standards/frontend-module-conventions.md`。
  */
 export function LibraryPage() {
-  useDocumentMeta('素材库 · 货觉AI', '管理上传的原图与生成图，支持分组、下载与删除。');
+  useDocumentMeta('素材库 · 货觉AI', '管理上传图片与生成图片，支持分组、下载与删除。');
   const { message } = useApp();
   const { accept, allowedLabel, isSupportedImageFile, validateImageFile } = useUploadLimits();
   const { token, openLogin } = useAuth();
@@ -152,7 +152,7 @@ export function LibraryPage() {
             height: asset.height ?? null,
             createdAt: asset.createdAt,
             meta: [
-              asset.kind === 'generated' ? '生成图' : '原图',
+              asset.kind === 'generated' ? '生成图片' : '上传图片',
               asset.sourceTitle?.trim() || null,
               asset.capability ? capabilityName(asset.capability) : null,
             ].filter((value): value is string => Boolean(value)),

@@ -34,7 +34,7 @@ import { OrdersFilterBar } from './OrdersFilterBar';
  * 常量、接口、hook、纯函数分别走 `constants` / `api` / `hooks` / `utils`。
  */
 export function OrdersPage() {
-  useDocumentMeta('我的订单 · 货觉AI', '查看订单、支付记录与开票进度。');
+  useDocumentMeta('我的订单 · 货觉AI', '查看订单、支付记录与发票进度。');
   const navigate = useNavigate();
   const { modal, message } = useApp();
   const { token, openLogin } = useAuth();
@@ -210,7 +210,7 @@ export function OrdersPage() {
    */
   if (!token) {
     return (
-      <PersonalPage pageHeading="我的订单" title="我的订单" description="查看订单、支付记录与开票进度。">
+      <PersonalPage pageHeading="我的订单" title="我的订单" description="查看订单、支付记录与发票进度。">
         <StateEmpty
           title="登录后查看订单"
           desc="订单与支付记录和账号绑定，登录后可以查看历史订单并继续支付未完成的订单。"
@@ -314,7 +314,7 @@ export function OrdersPage() {
       {!loading && error && (
         <StateError
           title="订单加载失败"
-          desc="没能取回订单列表。可能是后端未启动或网络异常，重试一次即可。"
+          desc="暂时无法获取订单列表，请重试。"
           onRetry={() => void load()}
         />
       )}

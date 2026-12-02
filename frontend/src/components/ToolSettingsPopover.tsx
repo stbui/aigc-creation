@@ -11,7 +11,7 @@ import { Button } from '../ui';
  *
  * 各页差异用 props 表达，而不是各写一份 JSX：
  * - `showRatio` / `showResolution`  —— 线上实拍部分页面只展示其中一组
- * - `resolutionTitle`              —— 分组标题，默认即线上实拍唯一取值（"分辨率（积分/权益消耗）"）
+ * - `resolutionTitle`              —— 分组标题，默认显示输出分辨率与积分消耗
  * - `withHeader`                   —— 线上实拍 free-creation 的浮层带头部与关闭按钮
  */
 
@@ -68,9 +68,8 @@ export function ToolSettingsPopover({
   resolutionValues,
   showRatio = true,
   showResolution = true,
-  // 线上实拍该分组标题的唯一取值（bundle: `resolutionLabel:'分辨率（积分/权益消耗）'`），
-  // 各页不再各自传值 —— 单处定义，避免出现一半页面短标题、一半长标题。
-  resolutionTitle = '分辨率（积分/权益消耗）',
+  // 各页不再各自传值 —— 单处定义，保证术语一致。
+  resolutionTitle = '输出分辨率与积分消耗',
   popoverClassName,
   header,
   popoverRole,

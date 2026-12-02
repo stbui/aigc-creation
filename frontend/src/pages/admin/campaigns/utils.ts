@@ -6,7 +6,7 @@
 
 import type { AdminCampaign, UpsertCampaignPayload } from './types';
 import { formatYuanPlain } from '~/admin-ui/components/admin';
-import type { FormState } from './constants';
+import { parseCampaignTime, type FormState } from './constants';
 
 /** 分 → 元（统一实现在 admin-ui/lib/format.ts） */
 export { formatDate } from '~/admin-ui/components/admin';
@@ -60,36 +60,16 @@ export function emptyForm(): FormState {
 }
 
 /**
- * 表单 → 提交体。校验失败返回文案，成功返回 payload。
- *
- * `payload` 随类型而变，只提交当前类型需要的字段 —— 混着提交会让后端拿到
- * 属于其它类型的字段，后续改动类型时残留数据会意外生效。
+ * 表单 → 提交体。校验已在 `campaignFormSchema` 完成，这里只做单位换算与
+ * 「只提交当前类型需要的字段」—— 混着提交会让后端拿到属于其它类型的字段，
+ * 后续改动类型时残留数据会意外生效。
  */
-export function buildCampaignPayload(form: FormState): UpsertCampaignPayload | string {
-  const name = form.name.trim();
-  if (!name) return '请填写活动名称';
-
-  /*
-   * datetime-local 只到分钟：编辑回填后若用户只改了名称，直接提交会把原有
-   * 秒/毫秒抹成 00，限时活动的边界被悄悄挪动。未改动时间输入时沿用原始 ISO。
-   */
-  const rawStart = form.startAtRaw ? new Date(form.startAtRaw) : null;
-  const rawEnd = form.endAtRaw ? new Date(form.endAtRaw) : null;
-  const typedStart = new Date(form.startAt);
-  const typedEnd = new Date(form.endAt);
-  const start =
-    rawStart && Number.isFinite(rawStart.getTime()) && form.startAt === toLocalInput(form.startAtRaw)
-      ? rawStart
-      : typedStart;
-  const end =
-    rawEnd && Number.isFinite(rawEnd.getTime()) && form.endAt === toLocalInput(form.endAtRaw)
-      ? rawEnd
-      : typedEnd;
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return '时间格式非法';
-  if (end <= start) return '结束时间必须晚于开始时间';
+export function toCampaignPayload(form: FormState): UpsertCampaignPayload {
+  const start = parseCampaignTime(form.startAt, form.startAtRaw);
+  const end = parseCampaignTime(form.endAt, form.endAtRaw);
 
   const payload: UpsertCampaignPayload = {
-    name,
+    name: form.name.trim(),
     type: form.type,
     startAt: start.toISOString(),
     endAt: end.toISOString(),
@@ -99,27 +79,23 @@ export function buildCampaignPayload(form: FormState): UpsertCampaignPayload | s
   };
 
   if (form.type === 'limited_price') {
-    const cents = Math.round(Number(form.priceCents) * 100);
-    if (!form.productId.trim()) return '请填写目标商品 ID';
-    if (!Number.isFinite(cents) || cents < 0) return '活动价必须是非负数';
-    payload.payload = { productId: form.productId.trim(), priceCents: cents };
+    payload.payload = {
+      productId: form.productId.trim(),
+      priceCents: Math.round(Number(form.priceCents) * 100),
+    };
   } else if (form.type === 'limited_free') {
-    const ids = form.capabilityIds.split(',').map((s) => s.trim()).filter(Boolean);
-    if (ids.length === 0) return '请至少填写一项能力 ID';
-    payload.payload = { capabilityIds: ids };
+    payload.payload = {
+      capabilityIds: form.capabilityIds
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean),
+    };
   } else {
-    if (!form.title.trim()) return '请填写弹窗标题';
-    // 站内相对路径：后端限定不接受外链，前端先拦一道给出更友好的提示。
-    // `//evil.com` 虽以 / 开头，但浏览器会当协议相对地址跳站外，C 端会静默兜底成 /packages。
-    const ctaUrl = form.ctaUrl.trim();
-    if (ctaUrl && (!ctaUrl.startsWith('/') || ctaUrl.startsWith('//'))) {
-      return '跳转地址必须是站内相对路径(以 / 开头，不接受 // 开头的站外地址)';
-    }
     payload.payload = {
       title: form.title.trim(),
       body: form.body.trim(),
       ctaText: form.ctaText.trim(),
-      ctaUrl,
+      ctaUrl: form.ctaUrl.trim(),
     };
   }
   return payload;

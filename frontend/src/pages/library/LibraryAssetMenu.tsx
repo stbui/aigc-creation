@@ -3,7 +3,7 @@ import { Download, Eye, Trash2 } from 'lucide-react';
 import { ContextMenuContent, ContextMenuItem, ContextMenuSeparator } from './components';
 
 /**
- * 素材卡右键菜单：查看大图 / 查看原图 / 下载 / 删除。
+ * 素材卡右键菜单：查看大图 / 查看原始图片 / 下载 / 删除。
  *
  * 触屏与精确点选更友好；删除确认仍由页面侧 `modal.confirm` 承担，这里只转发。
  */
@@ -33,7 +33,7 @@ export function LibraryAssetMenu({
       )}
       <ContextMenuItem onSelect={onOpenOriginal}>
         <Eye className="size-3.5" />
-        查看原图
+        查看原始图片
       </ContextMenuItem>
       <ContextMenuItem onSelect={onDownload}>
         <Download className="size-3.5" />

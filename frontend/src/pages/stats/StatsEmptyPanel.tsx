@@ -18,7 +18,7 @@ export function StatsEmptyPanel() {
           从第一次创作开始积累作品
         </h3>
         <p className="m-0 text-[13px] leading-5 text-[color:var(--text-desc)]">
-          去工作台选择一个能力，提交创作后这里会展示你的作品趋势和常用能力。
+          去工作台选择一个创作工具，完成任务后这里会展示你的作品趋势和常用工具。
         </p>
       </div>
       <Button asChild variant="default">

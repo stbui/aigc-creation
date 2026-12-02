@@ -304,7 +304,7 @@ export function ShoppableCarouselPage() {
          * 才可能「已经建单但没拿到响应」，此时重试会复用幂等键。
          */
         if (isUncertainSubmitError(error)) {
-          message.warning('提交结果未确认，请先查看生成记录；重新提交不会重复扣费');
+          message.warning('这次生成的结果还在确认中，请先查看生成记录。重新提交不会重复扣除积分。');
         }
       }
     } finally {
@@ -328,7 +328,7 @@ export function ShoppableCarouselPage() {
       const parent = items.find((item) => Number(item.params?.batchIndex) === 1) ?? items[0];
       modal.confirm({
         title: `删除这次生成的 ${items.length} 张图？`,
-        content: '生成图与本地文件会一并删除，不可恢复。',
+        content: '生成图片与本地文件会一并删除，且无法恢复。',
         okText: '删除',
         danger: true,
         cancelText: '取消',
@@ -374,7 +374,7 @@ export function ShoppableCarouselPage() {
   return (
     <>
       <h1 className="sr-only">带货图文</h1>
-      <div className={SC_WORKSPACE}>
+      <div data-tool-workspace className={SC_WORKSPACE}>
         {/* ── 左: 配置栏 ── */}
         <aside className={SC_INPUT_PANE}>
           <div className={SC_FORM_SCROLL}>

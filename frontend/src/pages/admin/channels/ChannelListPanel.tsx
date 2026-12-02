@@ -236,7 +236,7 @@ export function ChannelListPanel({
                  */
                 className={cn(
                   'h-auto w-full cursor-pointer rounded-lg px-3 py-2.5 text-left whitespace-normal hover:bg-surface-hover',
-                  'outline-none focus-visible:ring-2 focus-visible:ring-ring/40',
+                  'outline-none focus-visible:ring-1 focus-visible:ring-ring/40',
                   active && 'bg-accent ring-1 ring-inset ring-border-strong hover:bg-accent',
                 )}
                 onClick={() => onSelect(row.id)}

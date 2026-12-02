@@ -88,7 +88,7 @@ export function AccountSecurityCard({
               个人数据导出
             </span>
             <span className="max-w-[760px] text-xs leading-relaxed text-muted-foreground">
-              导出账号资料、项目、素材元信息、生成记录、订单、积分流水与消息（JSON）。导出不含密码哈希等内部字段；素材文件本体请到素材库单独下载。
+              导出账号资料、项目、素材信息、生成记录、订单、积分记录与消息（JSON）。导出不含密码等安全信息；素材文件请到素材库单独下载。
             </span>
           </div>
           <Button disabled={exporting} onClick={onExportData}>
@@ -103,7 +103,7 @@ export function AccountSecurityCard({
               注销账号
             </span>
             <span className="max-w-[760px] text-xs leading-relaxed text-muted-foreground">
-              注销后账号不可恢复：作品、素材与积分将被清除，生效中的会员权益同时终止且不退款。依据会计与消费者权益相关法规，订单、支付与积分流水会以匿名化形式保留。
+              注销后账号不可恢复：作品、素材与积分将被清除，生效中的会员权益同时终止且不退款。根据相关规定，订单、支付与积分记录会以匿名化形式保留。
             </span>
           </div>
           <Button variant="destructive" onClick={onDeleteAccount}>

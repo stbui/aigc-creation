@@ -8,10 +8,10 @@
 /** 首屏与滚动加载每次追加的素材数（默认一次加载 50 张，向下滚动自动续加） */
 export const PAGE_SIZE = 50;
 
-/** 素材来源筛选: 全部 / 本地上传 / 生成图 */
+/** 素材来源筛选: 全部 / 本地上传 / 生成图片 */
 export type AssetKind = 'all' | 'original' | 'generated';
 
-/** 默认来源：素材库主路径是管理本地上传的原图，生成结果由用户主动切换查看 */
+/** 默认来源：素材库主路径是管理本地上传的图片，生成结果由用户主动切换查看 */
 export const DEFAULT_ASSET_KIND: AssetKind = 'original';
 
 /** 分组依据。'none' = 不分组，只在面板上给切换入口 */
@@ -29,5 +29,5 @@ export interface AssetGroup {
 export const ASSET_KIND_OPTIONS: Array<{ value: AssetKind; label: string }> = [
   { value: 'all', label: '全部来源' },
   { value: 'original', label: '本地上传' },
-  { value: 'generated', label: '生成图' },
+  { value: 'generated', label: '生成图片' },
 ];

@@ -37,7 +37,7 @@ export function ImageUploadPrompt({
       type="button"
       data-slot="image-upload-prompt"
       className={cn(
-        'flex min-h-[126px] w-full max-w-[238px] cursor-pointer appearance-none flex-col items-center justify-center gap-1 rounded-md border-0 bg-transparent p-0 text-center text-sm leading-[22px] text-foreground focus-visible:ring-[3px] focus-visible:ring-brand/30 focus-visible:outline-none',
+        'flex min-h-[126px] w-full max-w-[238px] cursor-pointer appearance-none flex-col items-center justify-center gap-1 rounded-md border-0 bg-transparent p-0 text-center text-sm leading-[22px] text-foreground focus-visible:ring-1 focus-visible:ring-brand/30 focus-visible:outline-none',
         className,
       )}
       onClick={(event) => {

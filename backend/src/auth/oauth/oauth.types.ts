@@ -2,7 +2,7 @@
  * 通用 OAuth 的类型契约。
  *
  * 设计目标：新增一个 provider 不需要改动 AuthService / AuthController，
- * 只需要在 `oauth.providers.ts` 里登记一个实现，并在环境变量里配凭据。
+ * 只需要在 `oauth.providers.ts` 里登记一个实现，并在后台系统设置里配置凭据。
  */
 
 export type OAuthProviderId = string;

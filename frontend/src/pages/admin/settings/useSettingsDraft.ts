@@ -25,7 +25,7 @@ export function useSettingsDraft() {
 
   const { data: settings, loading, error, reload } = useAdminResource(() => adminSettingsApi.read());
 
-  // 只取本页平铺的三个分区；其余配置域（支付、退款、邮箱、保留期）各有独立工作台。
+  // 只取本页平铺的三个分区；其余配置域（OAuth、支付、退款、邮箱、保留期）各有独立工作台。
   const visibleGroups = useMemo(
     () => settings?.groups.filter((group) => isSettingSectionKey(group.key)) ?? [],
     [settings],

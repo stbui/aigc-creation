@@ -154,7 +154,7 @@ export function TemplateWorkspace({
               type="button"
               onClick={() => onTagFilter(null)}
               aria-label={`清除标签筛选${tagFilter}`}
-              className="cursor-pointer rounded-sm outline-none transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
+            className="cursor-pointer rounded-sm outline-none transition-colors hover:text-primary focus-visible:ring-1 focus-visible:ring-ring"
             >
               标签：{tagFilter}
               <X className="size-3" aria-hidden />
@@ -182,7 +182,7 @@ export function TemplateWorkspace({
             >
               <button
                 type="button"
-                className="relative block aspect-[4/3] w-full cursor-pointer overflow-hidden bg-muted outline-none transition-[filter] hover:brightness-105 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            className="relative block aspect-[4/3] w-full cursor-pointer overflow-hidden bg-muted outline-none transition-[filter] hover:brightness-105 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
                 onClick={() => onPreview(item)}
                 aria-label={`预览模板${item.name}`}
                 title="查看大图与提示词"
@@ -217,7 +217,7 @@ export function TemplateWorkspace({
                     <button
                       type="button"
                       onClick={() => onGroupClick(item.groupId)}
-                      className="shrink-0 cursor-pointer rounded-full border border-border-strong bg-surface-muted px-1.5 py-0.5 text-[12px] leading-4 text-foreground transition-colors hover:border-primary hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="shrink-0 cursor-pointer rounded-full border border-border-strong bg-surface-muted px-1.5 py-0.5 text-[12px] leading-4 text-foreground transition-colors hover:border-primary hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                       aria-label={`只看分组${groupNameById.get(item.groupId) ?? ''}`}
                       title="只看该分组"
                     >

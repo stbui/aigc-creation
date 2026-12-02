@@ -9,8 +9,8 @@ import type { CreditLot } from '../../types/api';
 /** 页面标题与描述（主态 / 访客态两套描述） */
 export const CREDITS_PAGE_META = {
   title: '积分明细',
-  description: '积分按批次发放并可能有有效期；余额由后端账本实时汇总。',
-  guestDescription: '查看余额、批次与每一笔积分流水。',
+  description: '查看积分余额、变动记录与有效期。',
+  guestDescription: '登录后查看积分余额、变动记录与有效期。',
 } as const;
 
 export type Tab = 'ledger' | 'lots';

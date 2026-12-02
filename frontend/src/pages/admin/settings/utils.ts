@@ -15,7 +15,7 @@ export function displayValue(value: AdminSettingValue, type: SettingItem['type']
   return String(value);
 }
 
-/** 只有三个运行时分区进本页；其余（含 `security`）由各自的工作台承载。 */
+/** 本页承载运行配置；OAuth、支付、退款、邮件等由各自工作台承载。 */
 export function isSettingSectionKey(value: string): value is SettingSectionKey {
   return SETTING_SECTIONS.some((section) => section.key === value);
 }
@@ -25,5 +25,6 @@ export function effectForSetting(key: string): string {
   if (key.startsWith('generate.')) return '下一轮自动退回检查时生效（最长约 5 分钟）';
   if (key.startsWith('upload.')) return '下一次上传生效；已上传的图片不受影响';
   if (key.startsWith('backup.')) return '下一次备份检查时生效（最长约 10 分钟）';
+  if (key.startsWith('oauth.')) return '保存后立即生效；登录页按已启用且配置完整的 provider 展示';
   return '保存后由对应业务在下次读取时生效';
 }

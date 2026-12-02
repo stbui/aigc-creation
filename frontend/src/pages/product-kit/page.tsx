@@ -208,7 +208,7 @@ export function ProductKitPage() {
       if (!parent) return;
       modal.confirm({
         title: `删除这次生成的 ${items.length} 张图？`,
-        content: '生成图与本地文件会一并删除，不可恢复。',
+        content: '生成图片与本地文件会一并删除，且无法恢复。',
         okText: '删除',
         danger: true,
         cancelText: '取消',
@@ -251,7 +251,7 @@ export function ProductKitPage() {
         replaceImages(snapshot.images);
         message.success('已带入这次生成的参数，可在左侧调整后重新生成');
       } else {
-        message.warning('原图已不可用，已带入文字参数，请重新上传商品图');
+        message.warning('上传的商品图片已不可用，已保留文字参数，请重新上传商品图片');
       }
     },
     [applySettings, changePlatform, replaceImages, message],

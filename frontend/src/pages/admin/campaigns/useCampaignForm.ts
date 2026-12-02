@@ -1,92 +1,115 @@
 import { useCallback, useState } from 'react';
-import { useUnsavedGuard } from './hooks';
-import { buildCampaignPayload, emptyForm, toLocalInput } from './utils';
-import type { FormState } from './constants';
+import { useAdminForm, useAdminSubmit, useUnsavedGuard } from './hooks';
+import { campaignFormSchema, parseCampaignTime, type FormState } from './constants';
+import { emptyForm, toCampaignPayload, toLocalInput } from './utils';
 import type { AdminCampaign } from './types';
+import type { WriteRun } from './useWriteLock';
+import { useCreate } from './useCreate';
+import { useUpdate } from './useUpdate';
 
 /**
- * 新建 / 编辑共用的活动表单草稿状态机。
+ * 新建 / 编辑共用的活动表单。
  *
- * 草稿与「基线」各存一份：`dirty` 由两者比对得出，`FormDrawer` 靠它决定关闭
- * 要不要二次确认（编辑态无改动时禁用保存，避免成功 toast 让人误以为改了什么）。
- * 回填走 `toLocalInput`、提交走 `buildCampaignPayload`，面额单位随类型而变
- * （折扣是万分比、其余是分），换算只在提交处发生 —— 草稿里始终是用户输入态。
+ * 表单状态由 react-hook-form 持有：抽屉常驻不卸载，`useAdminForm` 在打开与
+ * 切换记录时 `reset`。回填走 `toLocalInput`（时间）与字符串金额，提交走
+ * `toCampaignPayload`：面额单位随类型而变（限时价是元 → 分），换算只在提交处
+ * 发生 —— 草稿里始终是用户输入态。
  *
- * 状态留在 page 层而不是视图内部：视图只在 `open` 为真时渲染内容，把草稿放
- * 进去就得靠 `useEffect` 跟随 `editing` 变化重置，会先渲染上一条记录的残留
- * 值再纠正 —— 表单闪一下旧价格是能被看见的错误。
+ * 校验在 `campaignFormSchema`（只校验当前类型可见的字段），错误按字段落到
+ * 控件下方。`startAtRaw` / `endAtRaw` 保留原始 ISO：用户没动时间输入就原样
+ * 提交，避免编辑一次把秒/毫秒截断。
  */
-export function useCampaignForm() {
+export function useCampaignForm({
+  run,
+  onSaved,
+}: {
+  run: WriteRun;
+  /** 保存后刷新列表；写锁已带 reload 的页面可省略 */
+  onSaved?: () => void | Promise<void>;
+}) {
+  const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<AdminCampaign | null>(null);
-  const [form, setForm] = useState<FormState>(emptyForm());
-  const [formBase, setFormBase] = useState<FormState | null>(null);
-  const [formError, setFormError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  const open = editing !== null;
-  const dirty = Boolean(open && formBase && JSON.stringify(form) !== JSON.stringify(formBase));
-  useUnsavedGuard(dirty);
+  const createHook = useCreate(run);
+  const updateHook = useUpdate(run);
+
+  const form = useAdminForm<FormState>({
+    schema: campaignFormSchema(),
+    values: editing ? toDraftForForm(editing) : emptyForm(),
+    recordKey: editing?.id ?? 'new',
+    open: formOpen,
+  });
+
+  const dirty = formOpen && form.formState.isDirty;
+  useUnsavedGuard(Boolean(dirty));
 
   const openCreate = useCallback(() => {
-    const next = emptyForm();
-    setForm(next);
-    setFormBase(next);
-    setFormError(null);
     setEditing(null);
+    setFormOpen(true);
   }, []);
 
-  const openEdit = useCallback((c: AdminCampaign) => {
-    setEditing(c);
-    const p = c.payload ?? {};
-    const next: FormState = {
-      name: c.name,
-      type: c.type,
-      startAt: toLocalInput(c.startAt),
-      endAt: toLocalInput(c.endAt),
-      startAtRaw: c.startAt,
-      endAtRaw: c.endAt,
-      status: c.status,
-      onlyNewUsers: !!c.audience?.onlyNewUsers,
-      productId: p.productId ?? '',
-      // 表单内统一存「元」，提交时再换算成分 —— 避免编辑回填后又乘一次 100
-      priceCents: p.priceCents !== undefined ? String(p.priceCents / 100) : '',
-      capabilityIds: (p.capabilityIds ?? []).join(','),
-      title: p.title ?? '',
-      body: p.body ?? '',
-      ctaText: p.ctaText ?? '',
-      ctaUrl: p.ctaUrl ?? '',
-    };
-    setForm(next);
-    setFormBase(next);
-    setFormError(null);
+  const openEdit = useCallback((campaign: AdminCampaign) => {
+    setEditing(campaign);
+    setFormOpen(true);
   }, []);
 
-  const close = useCallback(() => {
-    setEditing(null);
-    setFormError(null);
-  }, []);
+  const close = useCallback(() => setFormOpen(false), []);
 
-  const patch = useCallback((next: Partial<FormState>) => {
-    setForm((prev) => ({ ...prev, ...next }));
-  }, []);
-
-  /** 校验失败时把首条错误文案塞进抽屉表单错误态（提交前拦截，不落请求） */
-  const setFormErrorMessage = useCallback((message: string) => {
-    setFormError(message);
-  }, []);
+  const submit = useAdminSubmit<FormState, unknown>({
+    form,
+    submit: async (values) => {
+      if (busy) return null;
+      setBusy(true);
+      try {
+        const payload = toCampaignPayload(values);
+        return editing
+          ? await updateHook.update(editing.id, payload)
+          : await createHook.create(payload);
+      } finally {
+        setBusy(false);
+      }
+    },
+    onDone: async () => {
+      close();
+      await onSaved?.();
+    },
+  });
 
   return {
-    open,
-    editing,
     form,
-    formError,
+    formOpen,
+    editing,
+    busy,
     dirty,
-    patch,
-    setFormError: setFormErrorMessage,
     openCreate,
     openEdit,
     close,
+    submit,
   };
 }
 
-// 重新导出提交校验，供 page 在 save 时复用同一份口径
-export { buildCampaignPayload };
+function toDraftForForm(campaign: AdminCampaign): FormState {
+  const p = campaign.payload ?? {};
+  return {
+    name: campaign.name,
+    type: campaign.type,
+    startAt: toLocalInput(campaign.startAt),
+    endAt: toLocalInput(campaign.endAt),
+    startAtRaw: campaign.startAt,
+    endAtRaw: campaign.endAt,
+    status: campaign.status,
+    onlyNewUsers: !!campaign.audience?.onlyNewUsers,
+    productId: p.productId ?? '',
+    // 表单内统一存「元」，提交时再换算成分 —— 避免编辑回填后又乘一次 100
+    priceCents: p.priceCents !== undefined ? String(p.priceCents / 100) : '',
+    capabilityIds: (p.capabilityIds ?? []).join(','),
+    title: p.title ?? '',
+    body: p.body ?? '',
+    ctaText: p.ctaText ?? '',
+    ctaUrl: p.ctaUrl ?? '',
+  };
+}
+
+// `parseCampaignTime` 被 schema 与 payload 共用；这里转出给测试与页面复用同一口径。
+export { parseCampaignTime };

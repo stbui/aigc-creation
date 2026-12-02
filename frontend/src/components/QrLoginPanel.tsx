@@ -72,16 +72,20 @@ export function QrLoginPanel({ onSuccess }: QrLoginPanelProps) {
       setRemaining(Math.max(0, Math.round((new Date(res.expiresAt).getTime() - Date.now()) / 1000)));
     } catch (e) {
       if (epoch !== epochRef.current) return;
-      setError((e as Error).message || '二维码生成失败');
+      setError('二维码加载失败，请重试');
     } finally {
       if (epoch === epochRef.current) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    void start();
+    // 延迟一个宏任务，兼容 React StrictMode 的开发期 mount → cleanup → mount：
+    // 第一次 effect 会在计时器执行前被清理，只有第二次 effect 真正建码，
+    // 从而避免重复写入 loginSession，同时不误伤第一次请求。
+    const timer = window.setTimeout(() => void start(), 0);
     return () => {
       // 卸载时让在途轮询作废, 避免对已离开的组件 setState
+      window.clearTimeout(timer);
       epochRef.current += 1;
     };
   }, [start]);
@@ -119,7 +123,7 @@ export function QrLoginPanel({ onSuccess }: QrLoginPanelProps) {
       } catch (e) {
         if (stopped || epoch !== epochRef.current) return;
         // 单次失败不打断轮询: 网络抖一下不该让用户重扫
-        setError((e as Error).message || '查询登录状态失败');
+        setError('登录状态查询失败，请重试');
       }
       if (!stopped) timer = window.setTimeout(() => void tick(), view.pollIntervalMs);
     };

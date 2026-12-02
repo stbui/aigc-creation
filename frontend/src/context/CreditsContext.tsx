@@ -57,7 +57,7 @@ export function CreditsProvider({ children }: { children: ReactNode }) {
        * 余额拉取失败**不抛给调用方**: 顶导只是显示, 失败时显示占位即可,
        * 让整个应用崩在「余额取不到」上不成比例。
        */
-      setError((e as Error)?.message ?? '余额加载失败');
+      setError('余额加载失败，请稍后重试');
     } finally {
       setLoading(false);
     }

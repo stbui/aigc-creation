@@ -242,7 +242,7 @@ export function AdminDataTable<T>({
               size="sm"
               onClick={headerColumn.getToggleSortingHandler()}
               className={cn(
-                '-ml-2 h-8 gap-1 px-2 text-[13px] font-semibold',
+                'ml-0 h-8 gap-1 px-2 text-[13px] font-semibold',
                 active && 'text-foreground',
               )}
             >
@@ -437,7 +437,7 @@ export function AdminDataTable<T>({
                       checked && 'bg-surface-muted',
                       onRowClick && 'cursor-pointer',
                       onRowClick &&
-                        'focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring',
+                        'focus-visible:outline-1 focus-visible:outline-offset-[-2px] focus-visible:outline-ring',
                       rowClassName?.(original),
                     )}
                     tabIndex={onRowClick ? 0 : undefined}

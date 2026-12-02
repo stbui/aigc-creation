@@ -94,32 +94,32 @@ export function UserAccountMenu() {
   const isAdminRole = !adminLoading && me !== null;
   const isMember = membership?.isMember === true;
   const planName = membershipLoading && !membership
-    ? '正在获取套餐'
+    ? '正在加载套餐信息'
     : membershipFailed && !membership
-      ? '套餐信息暂不可用'
+      ? '暂时无法获取套餐信息'
       : membership?.planName || '普通用户';
   const planState = membershipLoading && !membership
     ? '加载中'
     : membershipFailed && !membership
-      ? '暂未获取'
+      ? '暂不可用'
       : isMember
         ? '生效中'
         : '未开通';
   const expiry = membershipLoading && !membership
-    ? '正在获取'
+    ? '加载中'
     : membershipFailed && !membership
-      ? '暂未获取'
+      ? '暂不可用'
       : isMember
         ? formatExpiry(membership?.expiresAt)
         : '尚未开通';
   const monthlyCredits = membershipLoading && !membership
-    ? '正在获取'
+    ? '加载中'
     : membershipFailed && !membership
-      ? '暂未获取'
+      ? '暂不可用'
       : isMember && membership?.monthlyCredits
         ? `${formatNumber(membership.monthlyCredits)} 积分`
         : isMember
-          ? '暂无月度赠送'
+          ? '本月暂无赠送积分'
           : '未开通';
   const accountName = email?.split('@')[0] || '用户';
 
@@ -185,12 +185,12 @@ export function UserAccountMenu() {
               <div className={UA_PACKAGE_META}>
                 <span>
                   <CalendarDays size={14} aria-hidden="true" />
-                  到期日期
+                  到期时间
                   <strong>{expiry}</strong>
                 </span>
                 <span>
                   <Coins size={14} aria-hidden="true" />
-                  每月赠送
+                  每月赠送积分
                   <strong>{monthlyCredits}</strong>
                 </span>
               </div>
@@ -241,7 +241,7 @@ export function UserAccountMenu() {
               <DropdownMenuItem asChild>
                 <Link to="/admin">
                   {linkIcon(<ShieldCheck size={16} />)}
-                  {menuLabel('进入运营后台', '管理与运营工作台')}
+                  {menuLabel('进入运营后台', '管理平台与运营内容')}
                 </Link>
               </DropdownMenuItem>
             </>

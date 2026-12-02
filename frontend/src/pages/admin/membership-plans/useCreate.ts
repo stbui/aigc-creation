@@ -6,7 +6,7 @@ import type { CreateAdminMembershipPlanPayload } from './types';
 /**
  * 新建会员套餐。
  *
- * 创建出来一定是下架态（payload 由 `buildPlanPayload` 钉死 `status: 'offline'`），
+ * 创建出来一定是下架态（payload 由 `toPlanPayload` 钉死 `status: 'offline'`），
  * 所以成功文案要把「还需手动上架」说出来 —— 否则运营以为建完就生效，
  * 回头发现 C 端价目表没有这项。
  *

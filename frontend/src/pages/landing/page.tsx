@@ -76,7 +76,7 @@ export function LandingPage() {
   const primaryTo = bizCards[0]?.to ?? '/workbench';
 
   return (
-    <div className="landing-page -mx-6 -mt-6 -mb-8 box-border w-auto max-[900px]:-mx-4 max-[900px]:-mt-4 max-[900px]:-mb-6 max-[640px]:-mx-3 max-[640px]:-mt-[14px] max-[640px]:-mb-5 max-[480px]:-mx-2.5 max-[480px]:-mt-3 max-[480px]:-mb-4" data-route-stage>
+    <div className="landing-page" data-route-stage>
       <LandingHeader />
 
       <LandingHero totalCapabilities={totalCapabilities} primaryTo={primaryTo} />
@@ -85,9 +85,6 @@ export function LandingPage() {
         <div className="landing-marquee-track">
           {['商品主图', '详情长图', '爆款复刻', '局部重绘', '一键抠图', '产品精修', '智能扩图', '商品换色'].map((item) => (
             <span key={item}>{item}</span>
-          ))}
-          {['商品主图', '详情长图', '爆款复刻', '局部重绘', '一键抠图', '产品精修', '智能扩图', '商品换色'].map((item) => (
-            <span key={`repeat-${item}`}>{item}</span>
           ))}
         </div>
       </div>

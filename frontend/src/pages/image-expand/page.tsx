@@ -181,7 +181,7 @@ export function ImageExpandPage() {
           </label>
         </div>
         {!occupyValid && (
-          <p className="mx-0 -mt-1 mb-0 text-xs leading-4 text-[color:var(--tool-text-danger)]" role="alert">
+          <p className="mx-0 mt-0 mb-0 text-xs leading-4 text-[color:var(--tool-text-danger)]" role="alert">
             请输入 1-99 之间的整数占比
           </p>
         )}

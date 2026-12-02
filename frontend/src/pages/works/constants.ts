@@ -30,6 +30,6 @@ export const DATE_PRESET_SHORTCUTS: ReadonlyArray<{
 
 /** 状态筛选档位 */
 export const WORK_STATUS_OPTIONS: ReadonlyArray<{ value: WorkStatus; label: string }> = [
-  { value: 'succeeded', label: '成功' },
+  { value: 'succeeded', label: '已完成' },
   { value: 'running', label: '生成中' },
 ];

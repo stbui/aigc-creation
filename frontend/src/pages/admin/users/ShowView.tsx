@@ -356,7 +356,7 @@ export function ShowView({
                 {d.recentTasks.map((t) => (
                   <li key={t.id}>
                     <Link
-                      className="flex items-center gap-3 rounded-md px-1.5 py-2 transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                      className="flex items-center gap-3 rounded-md px-1.5 py-2 transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/50"
                       to={adminTaskHref(t.id)}
                       aria-label={`查看任务详情：${t.capabilityName} ${t.id.slice(-8)}`}
                     >
@@ -400,7 +400,7 @@ export function ShowView({
                 {d.recentAssets.map((a) => (
                   <Link
                     key={a.id}
-                    className="block overflow-hidden rounded-md border border-border transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                    className="block overflow-hidden rounded-md border border-border transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/50"
                     to={adminAssetHref(a.id)}
                     aria-label={`在素材库查看素材 ${a.id.slice(-8)}`}
                   >

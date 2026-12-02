@@ -82,7 +82,7 @@ body {
 }
 
 .skip-to-content:focus-visible {
-  outline: 2px solid var(--card-bg);
+  outline: 1px solid var(--card-bg);
   outline-offset: 2px;
   transform: translateY(0);
 }
@@ -100,7 +100,7 @@ body {
  *   3. 不包含 input / select / textarea —— 表单控件自带 focus 边框，叠加会出现双环。
  */
 :where(a, button, [role='button'], summary):focus-visible {
-  outline: 2px solid var(--brand);
+  outline: 1px solid var(--brand);
   outline-offset: 2px;
 }
 

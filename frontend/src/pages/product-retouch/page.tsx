@@ -70,7 +70,7 @@ export function ProductRetouchPage() {
       resultTag={MODE_LABEL[mode]}
       resultCompare={
         result?.status === 'succeeded' && result.url && sourceUrl
-          ? { beforeUrl: sourceUrl, beforeLabel: '原图', afterLabel: '精修后' }
+          ? { beforeUrl: sourceUrl, beforeLabel: '参考图片', afterLabel: '精修结果' }
           : undefined
       }
       onSubmit={(inputs, settings) => {

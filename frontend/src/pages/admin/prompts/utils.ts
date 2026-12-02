@@ -46,20 +46,12 @@ export function splitTags(raw: string): string[] {
 }
 
 /**
- * 表单 → 提交体。校验失败返回文案，成功返回 payload。
+ * 表单 → 提交体。校验已在 `promptFormSchema` 完成，这里只做裁剪与拆分。
  *
  * 全量提交而非只传改动项：编辑时用户可能清空某个字段（如分类、反向提示词），
  * 只传改动的字段会让「清空」变成「不修改」。
  */
-export function buildPromptPayload(
-  draft: PromptDraft,
-): { ok: true; body: CreatePromptPayload } | { ok: false; error: string } {
-  const content = draft.content.trim();
-  if (!content) return { ok: false, error: '请填写提示词内容' };
-
-  const sortOrder = Number(draft.sortOrder);
-  if (!Number.isInteger(sortOrder)) return { ok: false, error: '排序必须是整数' };
-
+export function toPromptPayload(draft: PromptDraft): CreatePromptPayload {
   const images = draft.images.map((image) => ({
     ref: image.ref,
     ...(image.assetId ? { assetId: image.assetId } : {}),
@@ -67,18 +59,15 @@ export function buildPromptPayload(
   }));
 
   return {
-    ok: true,
-    body: {
-      title: draft.title.trim(),
-      category: draft.category.trim(),
-      content,
-      negativePrompt: draft.negativePrompt.trim(),
-      modality: draft.modality,
-      tags: splitTags(draft.tags),
-      images,
-      sortOrder,
-      enabled: draft.enabled,
-    },
+    title: draft.title.trim(),
+    category: draft.category.trim(),
+    content: draft.content.trim(),
+    negativePrompt: draft.negativePrompt.trim(),
+    modality: draft.modality,
+    tags: splitTags(draft.tags),
+    images,
+    sortOrder: Number(draft.sortOrder) || 0,
+    enabled: draft.enabled,
   };
 }
 

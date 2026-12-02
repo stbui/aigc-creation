@@ -218,7 +218,7 @@ export function TemplatePage() {
     (item: GalleryItem) => {
       modal.confirm({
         title: '删除这张写真？',
-        content: '生成图与本地文件会一并删除，不可恢复。',
+        content: '生成图片与本地文件会一并删除，且无法恢复。',
         okText: '删除',
         danger: true,
         cancelText: '取消',
@@ -248,7 +248,7 @@ export function TemplatePage() {
         两列网格：432px 左配置栏 + 右模板区。
         桌面锁死工作区高度、两栏各自内部滚动；≤900 改为单列文档流自然滚动。
       */}
-      <div className="-mx-6 -mt-6 -mb-8 box-border grid h-[calc(100vh-var(--workspace-topbar-height))] min-h-[620px] grid-cols-[432px_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] items-stretch gap-4 pr-6 pt-4 pb-4 pl-4 max-[900px]:m-0 max-[900px]:h-auto max-[900px]:min-h-[calc(100vh-var(--workspace-topbar-height))] max-[900px]:grid-cols-1 max-[900px]:grid-rows-[auto_auto] max-[900px]:px-4 max-[900px]:pt-3 max-[900px]:pb-4">
+      <div data-tool-workspace className="box-border grid h-[calc(100vh-var(--workspace-topbar-height))] min-h-[620px] w-full grid-cols-[432px_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] items-stretch gap-4 pr-6 pt-4 pb-4 pl-4 max-[900px]:m-0 max-[900px]:h-auto max-[900px]:min-h-[calc(100vh-var(--workspace-topbar-height))] max-[900px]:grid-cols-1 max-[900px]:grid-rows-[auto_auto] max-[900px]:px-4 max-[900px]:pt-3 max-[900px]:pb-4">
         {/* ── 左: 配置栏 ── */}
         <TemplateInputPane
           images={images}

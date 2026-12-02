@@ -169,7 +169,7 @@ export function HelpTip({ tip, children }: { tip: ReactNode; children: ReactNode
           <button
             type="button"
             aria-label="查看说明"
-            className="inline-flex cursor-help items-center rounded border-0 bg-transparent p-0 text-inherit outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+            className="inline-flex cursor-help items-center rounded border-0 bg-transparent p-0 text-inherit outline-none focus-visible:ring-1 focus-visible:ring-ring/40"
           >
             {children}
           </button>

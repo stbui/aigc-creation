@@ -265,7 +265,7 @@ export class PaypalAdapter implements PaymentAdapter {
      * purchase_unit 的 custom_id。验签通过后反查该 Order，才能拿到本地 orderNo；
      * 反查失败时拒绝 ack，让 PayPal 重试，绝不能按「同订单最新 Payment」猜测。
      */
-    if (!parsed.orderNo && parsed.providerRef && parsed.kind !== 'ignored') {
+    if (!parsed.orderNo && parsed.providerRef) {
       try {
         const order = await this.request(
           input.config,
