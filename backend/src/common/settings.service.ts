@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { CACHE_MANAGER, type Cache } from '@nestjs/cache-manager';
 import { ConfigService } from '@nestjs/config';
 import type { AppConfigValues } from '../config/env.validation';
@@ -47,7 +47,9 @@ interface SettingsSnapshot {
 }
 
 @Injectable()
-export class SettingsService {
+export class SettingsService implements OnModuleInit {
+  /** 最近一次数据库快照，供启动期已装配的模型组件同步读取热配置。 */
+  private static runtimeValues = new Map<string, SettingValue>();
   private readonly logger = new Logger(SettingsService.name);
 
   constructor(
@@ -57,9 +59,20 @@ export class SettingsService {
     @Inject(CACHE_MANAGER) private readonly cache: Cache,
   ) {}
 
+  async onModuleInit(): Promise<void> {
+    await this.refresh();
+  }
+
   /** 后台改设置后立即失效缓存。不调也能等 TTL，但改设置应即时生效 */
   async invalidate(): Promise<void> {
     await this.cache.del(SETTINGS_CACHE_KEY);
+    await this.refresh();
+  }
+
+  /** 启动期装配的同步运行时配置读取入口；未加载时返回调用方默认值。 */
+  static runtime<T extends SettingValue>(key: string, fallback: T): T {
+    const value = SettingsService.runtimeValues.get(key);
+    return (value === undefined ? fallback : value) as T;
   }
 
   /**
@@ -310,6 +323,14 @@ export class SettingsService {
     }
 
     const snapshot: SettingsSnapshot = { values, actors };
+    for (const def of SETTING_DEFS) {
+      if (def.sensitive) continue;
+      const raw = values.get(def.key);
+      SettingsService.runtimeValues.set(
+        def.key,
+        raw === undefined ? def.default : parseSettingValue(raw, def),
+      );
+    }
     await this.cache.set(SETTINGS_CACHE_KEY, snapshot, CACHE_TTL_MS);
     return snapshot;
   }

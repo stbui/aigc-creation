@@ -66,13 +66,16 @@ export interface SettingDef {
 export type SettingGroup =
   | 'upload'
   | 'generate'
+  | 'model'
   | 'refund'
   | 'payment'
   | 'email'
   | 'sms'
   | 'oauth'
   | 'backup'
-  | 'retention';
+  | 'retention'
+  | 'scheduler'
+  | 'model';
 
 export const SETTING_DEFS: SettingDef[] = [
   // ── 上传 ────────────────────────────────────────────────────────────
@@ -128,6 +131,23 @@ export const SETTING_DEFS: SettingDef[] = [
     default: false,
     group: 'generate',
   },
+
+  // ── 模型运行 ───────────────────────────────────────────────────────
+  { key: 'model.activeTaskLimit', label: '任务并发上限', description: '本进程同时执行的生成任务数，范围 1–64。', type: 'number', default: 64, min: 1, max: 64, integer: true, group: 'model' },
+  { key: 'model.httpTimeoutMs', label: '上游请求超时（毫秒）', description: '模型创建与轮询请求的超时时间。', type: 'number', default: 120000, min: 1000, max: 3600000, integer: true, group: 'model' },
+  { key: 'model.mediaTimeoutMs', label: '素材下载超时（毫秒）', description: '输入素材上传与产出素材下载的超时时间。', type: 'number', default: 180000, min: 1000, max: 3600000, integer: true, group: 'model' },
+  { key: 'model.slotWaitMs', label: '渠道槽位等待上限（毫秒）', description: '渠道并发已满时的最大等待时间，超时后切换线路或返回忙碌。', type: 'number', default: 60000, min: 0, max: 600000, integer: true, group: 'model' },
+  { key: 'model.allowPrivateUpstreams', label: '允许私网上游', description: '仅用于内网网关联调；生产环境建议关闭。', type: 'boolean', default: false, group: 'model' },
+  { key: 'model.allowedPrivateUpstreamHosts', label: '允许的私网上游主机', description: '逐行或逗号分隔的主机名白名单；留空表示不额外放行。', type: 'string', default: '', maxLength: 4000, group: 'model' },
+  { key: 'model.proxy.enabled', label: '启用模型中转', description: '关闭后系统渠道与自定义渠道中转均不可用。', type: 'boolean', default: true, group: 'model' },
+  { key: 'model.proxy.systemRequestMb', label: '系统中转请求上限（MB）', description: '系统渠道单次请求体内存上限。', type: 'number', default: 32, min: 1, max: 512, integer: true, group: 'model' },
+  { key: 'model.proxy.systemResponseMb', label: '系统中转响应上限（MB）', description: '系统渠道单次响应体内存上限。', type: 'number', default: 64, min: 1, max: 1024, integer: true, group: 'model' },
+  { key: 'model.proxy.systemTimeoutMs', label: '系统中转超时（毫秒）', description: '系统渠道中转请求超时时间。', type: 'number', default: 600000, min: 1000, max: 3600000, integer: true, group: 'model' },
+  { key: 'model.proxy.customRequestMb', label: '自定义中转请求上限（MB）', description: '自定义渠道单次请求体内存上限。', type: 'number', default: 32, min: 1, max: 512, integer: true, group: 'model' },
+  { key: 'model.proxy.customResponseMb', label: '自定义中转响应上限（MB）', description: '自定义渠道单次响应体内存上限。', type: 'number', default: 64, min: 1, max: 1024, integer: true, group: 'model' },
+  { key: 'model.proxy.customTimeoutMs', label: '自定义中转超时（毫秒）', description: '自定义渠道中转请求超时时间。', type: 'number', default: 600000, min: 1000, max: 3600000, integer: true, group: 'model' },
+  { key: 'model.proxy.customConcurrency', label: '自定义中转并发', description: '单个用户同时使用自定义渠道中转的请求数，0 表示不限。', type: 'number', default: 2, min: 0, max: 100, integer: true, group: 'model' },
+  { key: 'model.billingSweepEnabled', label: '启用账单兜底清扫', description: '自动处理超时预留账单；关闭后挂账只能人工核对。', type: 'boolean', default: true, group: 'model' },
 
   // ── 支付 ────────────────────────────────────────────────────────────
   {
@@ -880,6 +900,36 @@ export const SETTING_DEFS: SettingDef[] = [
     enum: [1, 7, 30],
     group: 'backup',
   },
+  // ── 定时任务 ────────────────────────────────────────────────────────
+  ...[
+    ['order-expire', '订单超时关闭', 5, 5],
+    ['credit-expire', '积分到期回收', 10, 10],
+    ['credit-audit', '积分账实核对', 1440, 60],
+    ['membership', '会员到期与月度积分', 30, 30],
+    ['campaign-expire', '活动到期收尾', 10, 5],
+    ['task-recover', '中断任务补偿', 5, 5],
+    ['cleanup', '数据保留期清理', 1440, 1440],
+  ] as const).flatMap(([name, label, defaultMinutes, min]) => [
+    {
+      key: `scheduler.${name}.enabled`,
+      label: `${label}：启用自动执行`,
+      description: `关闭后不再自动执行，仍可使用定时任务页的“立即执行”。`,
+      type: 'boolean' as const,
+      default: true,
+      group: 'scheduler' as const,
+    },
+    {
+      key: `scheduler.${name}.intervalMinutes`,
+      label: `${label}：执行间隔（分钟）`,
+      description: `自动执行的最小间隔，不能低于 ${min} 分钟。`,
+      type: 'number' as const,
+      default: defaultMinutes,
+      min,
+      max: 10080,
+      integer: true,
+      group: 'scheduler' as const,
+    },
+  ]),
 ];
 
 export const SETTING_KEYS = SETTING_DEFS.map((d) => d.key);
@@ -891,6 +941,7 @@ export function findSettingDef(key: string): SettingDef | undefined {
 export const SETTING_GROUP_LABELS: Record<SettingGroup, string> = {
   upload: '上传限制',
   generate: '运行与生成',
+  model: '模型运行',
   refund: '退款',
   payment: '支付',
   email: '邮件',
@@ -898,6 +949,7 @@ export const SETTING_GROUP_LABELS: Record<SettingGroup, string> = {
   oauth: '第三方登录',
   backup: '备份',
   retention: '保留期',
+  scheduler: '定时任务',
 };
 
 /** 可下发 C 端的设置项（`GET /api/v1/settings` 只返回这些） */

@@ -17,9 +17,8 @@
  */
 
 import { Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import type { AppConfigValues } from '../../config/env.validation';
 import { ChannelUnavailableError } from '../channels/channel-runtime.service';
+import { SettingsService } from '../../common/settings.service';
 
 /** 等槽位的上限兜底值（`MODEL_SLOT_WAIT_MS` 覆盖）；超过即按「渠道忙」切线，不无限排队 */
 const SLOT_WAIT_MS = 60_000;
@@ -31,7 +30,7 @@ export class ChannelSlotService {
   /** channelId → 已占用的槽位数 */
   private readonly used = new Map<string, number>();
 
-  constructor(private readonly config: ConfigService<AppConfigValues, true>) {}
+  constructor() {}
 
   /**
    * 等槽位上限。
@@ -40,7 +39,7 @@ export class ChannelSlotService {
    * 否则一次断言要等满 60 秒；生产默认值不变。
    */
   private get waitMs(): number {
-    const value = this.config.get<number>('model.slotWaitMs');
+    const value = SettingsService.runtime('model.slotWaitMs', SLOT_WAIT_MS);
     return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : SLOT_WAIT_MS;
   }
 

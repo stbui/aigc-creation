@@ -15,6 +15,11 @@ import type { SettingSectionMeta } from './types';
  */
 export const SETTING_SECTIONS: readonly SettingSectionMeta[] = [
   {
+    key: 'model',
+    title: '模型运行配置',
+    note: '模型任务、中转、超时与账单清扫参数，保存后运行时生效。',
+  },
+  {
     key: 'generate',
     title: '冻结积分退回',
     note: '确定没有交付的任务，冻结积分是否自动退回。',

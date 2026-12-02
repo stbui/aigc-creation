@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react';
 import { FRESHNESS_STYLE } from './constants';
 import { since, freshness } from './utils';
 import { useAdmin, useToast, useAdminResource } from './hooks';
-import { AlertTriangle, Play } from 'lucide-react';
+import { AlertTriangle, Play, Save } from 'lucide-react';
 
 import { adminSchedulerApi } from './api';
+import { adminSettingsApi } from '../../../lib/api-admin-settings';
 
 import {
   AdminPage,
@@ -18,6 +19,8 @@ import {
   StaleError,
   ToneBadge,
   cn,
+  NumberField,
+  SwitchField,
 } from '~/admin-ui/components/admin';
 import type { AdminSchedulerTask } from '../../../types/api';
 
@@ -45,12 +48,32 @@ export function AdminSchedulerPage() {
   const writable = can('setting.write');
 
   const [busy, setBusy] = useState(false);
+  const [config, setConfig] = useState<Record<string, boolean | number>>({});
+  const [configBusy, setConfigBusy] = useState(false);
 
   /*
    * 手动刷新的反馈与竞态保护都由 `useAdminResource` 提供 ——
    * 手写 load 容易漏掉「开始时置 loading」，失败后点重试就没反应。
    */
   const { data, loading, error, reload } = useAdminResource(() => adminSchedulerApi.status());
+  const { data: settings } = useAdminResource(() => adminSettingsApi.read());
+
+  useEffect(() => {
+    const items = settings?.groups.find((group) => group.key === 'scheduler')?.items ?? [];
+    if (items.length) setConfig(Object.fromEntries(items.map((item) => [item.key, item.value as boolean | number])));
+  }, [settings]);
+
+  const saveConfig = async () => {
+    setConfigBusy(true);
+    try {
+      await adminSettingsApi.update({ settings: config });
+      toast.success('定时任务配置已保存');
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setConfigBusy(false);
+    }
+  };
 
   useEffect(() => {
     /*
@@ -66,8 +89,14 @@ export function AdminSchedulerPage() {
   const runNow = async (target: AdminSchedulerTask) => {
     setBusy(true);
     try {
-      await adminSchedulerApi.run(target.name);
-      toast.success(`「${target.label}」已手动执行`);
+      const result = await adminSchedulerApi.run(target.name);
+      if (result.status === 'skipped') {
+        toast.error(result.reason ?? `「${target.label}」未执行`);
+      } else if (result.status === 'failed') {
+        toast.error(result.reason ?? `「${target.label}」执行失败`);
+      } else {
+        toast.success(`「${target.label}」已手动执行`);
+      }
       await reload();
     } catch (e) {
       toast.error((e as Error).message);
@@ -177,6 +206,43 @@ export function AdminSchedulerPage() {
                     <span className="text-[12px] text-muted-foreground">仅查看</span>
                   )}
                 </div>
+              </div>
+            );
+          })}
+        </div>
+      </Panel>
+
+      <Panel
+        title="自动执行配置"
+        note="停用只影响自动执行，仍可使用每行的“立即执行”；间隔不能低于任务安全下限。"
+        actions={writable ? <ActionButton icon={Save} disabled={configBusy} onClick={() => void saveConfig()}>保存配置</ActionButton> : undefined}
+      >
+        <div className="flex flex-col gap-2">
+          {data.tasks.map((task) => {
+            const enabledKey = `scheduler.${task.name}.enabled`;
+            const intervalKey = `scheduler.${task.name}.intervalMinutes`;
+            return (
+              <div key={task.name} className="flex items-center gap-4 rounded-lg border border-border px-3.5 py-2.5">
+                <div className="min-w-0 flex-1">
+                  <div className="text-sm font-medium text-foreground">{task.label}</div>
+                  <div className="text-[12px] text-muted-foreground">自动执行开关与最小执行间隔</div>
+                </div>
+                <SwitchField
+                  checked={config[enabledKey] !== false}
+                  disabled={!writable || config[enabledKey] === undefined}
+                  onChange={(value) => setConfig((current) => ({ ...current, [enabledKey]: value }))}
+                  ariaLabel={`${task.label}自动执行`}
+                />
+                <NumberField
+                  value={typeof config[intervalKey] === 'number' ? config[intervalKey] : undefined}
+                  min={1}
+                  max={10080}
+                  disabled={!writable || config[intervalKey] === undefined}
+                  onChange={(value) => value !== undefined && setConfig((current) => ({ ...current, [intervalKey]: value }))}
+                  ariaLabel={`${task.label}执行间隔（分钟）`}
+                  className="w-32"
+                />
+                <span className="text-xs text-muted-foreground">分钟</span>
               </div>
             );
           })}

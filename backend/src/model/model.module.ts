@@ -64,6 +64,7 @@ import { FinanceAnalyticsService } from './billing/finance-analytics.service';
 import { ModelCommerceController } from './billing/model-commerce.controller';
 import { ModelCommerceService } from './billing/model-commerce.service';
 import { BillingSweeperService } from './billing/billing-sweeper.service';
+import { SettingsService } from '../common/settings.service';
 
 /** 启动期把配置层策略注入出站模块（避免两处各读一次环境变量） */
 @Injectable()
@@ -77,8 +78,9 @@ export class ModelBootstrapService implements OnModuleInit {
 
   async onModuleInit(): Promise<void> {
     configureOutboundPolicy({
-      allowPrivateUpstreams: this.config.get<boolean>('model.allowPrivateUpstreams') ?? false,
-      allowedPrivateUpstreamHosts: this.config.get<string[]>('model.allowedPrivateUpstreamHosts') ?? [],
+      allowPrivateUpstreams: SettingsService.runtime('model.allowPrivateUpstreams', false),
+      allowedPrivateUpstreamHosts: String(SettingsService.runtime('model.allowedPrivateUpstreamHosts', ''))
+        .split(/[\n,]/).map((host) => host.trim()).filter(Boolean),
     });
     if (!String(this.config.get<string>('model.secretKey') ?? '').trim()) {
       this.log.warn('未配置 MODEL_SECRET_KEY：渠道凭证将使用本地文件密钥加密，生产环境必须显式配置');

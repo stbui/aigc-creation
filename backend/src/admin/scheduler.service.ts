@@ -11,7 +11,7 @@ import { PaymentOrderService } from '../payments/payment-order.service';
 import { AdminRetentionService } from './retention.service';
 
 /** 调度检查间隔: 10 分钟 */
-const TICK_MS = 10 * 60 * 1000;
+const TICK_MS = 60 * 1000;
 /** 首轮延迟: 等所有模块完成初始化, 避免与数据库首次连接竞争 */
 const FIRST_TICK_DELAY_MS = 5_000;
 
@@ -184,18 +184,46 @@ export class SchedulerService {
     this.taskStates.set(name, rec);
   }
 
+  private async enabled(name: string): Promise<boolean> {
+    try {
+      return await this.settings.get<boolean>(`scheduler.${name}.enabled`);
+    } catch {
+      return true;
+    }
+  }
+
+  private async interval(name: string, fallback: number): Promise<number> {
+    try {
+      return Number(await this.settings.get<number>(`scheduler.${name}.intervalMinutes`)) * 60_000;
+    } catch {
+      return fallback;
+    }
+  }
+
   /** 各任务最近执行状态, 供后台 B-90 可观测 */
   taskStatus() {
-    return [...this.taskStates.values()].map((t) => ({
-      name: t.name,
-      label: TASK_LABELS[t.name] ?? t.name,
-      lastRunAt: t.lastRunAt,
-      lastDurationMs: t.lastDurationMs,
-      lastSuccess: t.lastSuccess,
-      lastError: t.lastError,
-      consecutiveFailures: t.consecutiveFailures,
-      totalRuns: t.totalRuns,
-    }));
+    // 页面必须在首轮调度前也能看到完整任务目录；执行状态仍允许为空。
+    return Object.keys(TASK_LABELS).map((name) => {
+      const t = this.taskStates.get(name) ?? {
+        name,
+        lastRunAt: null,
+        lastDurationMs: null,
+        lastSuccess: null,
+        lastError: null,
+        consecutiveFailures: 0,
+        totalRuns: 0,
+      };
+      return {
+        name: t.name,
+        label: TASK_LABELS[t.name] ?? t.name,
+        lastRunAt: t.lastRunAt,
+        lastDurationMs: t.lastDurationMs,
+        lastSuccess: t.lastSuccess,
+        lastError: t.lastError,
+        consecutiveFailures: t.consecutiveFailures,
+        totalRuns: t.totalRuns,
+      };
+    });
   }
 
   /**
@@ -204,9 +232,13 @@ export class SchedulerService {
    * ⚠ **忽略"是否到期"的判定**: 手动触发就是想立刻执行,
    * 让运维能验证"这个任务到底能不能跑通"。
    */
-  async runNow(name: string): Promise<{ name: string; skipped?: boolean; reason?: string }> {
+  async runNow(name: string): Promise<{
+    name: string;
+    status: 'succeeded' | 'failed' | 'skipped';
+    reason?: string;
+  }> {
     if (this.running) {
-      return { name, skipped: true, reason: '上一轮调度尚未结束, 请稍后重试' };
+      return { name, status: 'skipped', reason: '上一轮调度尚未结束, 请稍后重试' };
     }
     this.running = true;
     try {
@@ -236,7 +268,10 @@ export class SchedulerService {
     } finally {
       this.running = false;
     }
-    return { name };
+    const state = this.taskStates.get(name);
+    return state?.lastSuccess
+      ? { name, status: 'succeeded' }
+      : { name, status: 'failed', reason: state?.lastError ?? '任务执行失败' };
   }
 
   // ── B-90 任务一: 订单超时关闭 ─────────────────────────────────────
@@ -251,7 +286,7 @@ export class SchedulerService {
    * 节流: 每 5 分钟最多一次。订单超时是 30 分钟粒度, 5 分钟足够及时。
    */
   private async maybeCancelExpiredOrders(): Promise<boolean> {
-    if (!this.shouldRun('order-expire', 5 * 60 * 1000)) return false;
+    if (!(await this.enabled('order-expire')) || !this.shouldRun('order-expire', await this.interval('order-expire', 5 * 60_000))) return false;
     await this.doCancelExpiredOrders();
     return true;
   }
@@ -272,7 +307,7 @@ export class SchedulerService {
    * 且回收涉及多次写, 不必过于频繁。
    */
   private async maybeExpireCredits(): Promise<boolean> {
-    if (!this.shouldRun('credit-expire', 10 * 60 * 1000)) return false;
+    if (!(await this.enabled('credit-expire')) || !this.shouldRun('credit-expire', await this.interval('credit-expire', 10 * 60_000))) return false;
     await this.doExpireCredits();
     return true;
   }
@@ -288,7 +323,7 @@ export class SchedulerService {
 
   /** 每日全量核对账户可用余额与批次剩余；发现差额只告警，不自动修数。 */
   private async maybeAuditCredits(): Promise<boolean> {
-    if (!this.shouldRun('credit-audit', 24 * 60 * 60 * 1000)) return false;
+    if (!(await this.enabled('credit-audit')) || !this.shouldRun('credit-audit', await this.interval('credit-audit', 24 * 60 * 60 * 1000))) return false;
     await this.doAuditCredits();
     return true;
   }
@@ -314,7 +349,7 @@ export class SchedulerService {
    * 会员数放大后这个频率也不会成为瓶颈。
    */
   private async maybeRunMembership(): Promise<boolean> {
-    if (!this.shouldRun('membership', 30 * 60 * 1000)) return false;
+    if (!(await this.enabled('membership')) || !this.shouldRun('membership', await this.interval('membership', 30 * 60_000))) return false;
     await this.membership.runSchedulerTasks();
     return true;
   }
@@ -334,7 +369,7 @@ export class SchedulerService {
    * @param force 手动触发时跳过节流 —— 运维点「立即执行」就是想马上看到结果
    */
   private async maybeRecoverInterrupted(force = false): Promise<boolean> {
-    if (!force && !this.shouldRun('task-recover', 5 * 60 * 1000)) return false;
+    if (!force && (!(await this.enabled('task-recover')) || !this.shouldRun('task-recover', await this.interval('task-recover', 5 * 60_000)))) return false;
     /*
      * 三项补偿各自独立：队列对账在 Redis 不可达时会抛错，而会员补发与邀请奖励
      * 重试只依赖数据库 —— 串起来写会让一次队列故障连带跳过两项本来能完成的补偿。
@@ -395,6 +430,7 @@ export class SchedulerService {
    * 保留天数取各目标默认值，与后台清理页的默认口径同源。
    */
   private async maybeCleanup(): Promise<boolean> {
+    if (!(await this.enabled('cleanup')) || !this.shouldRun('cleanup', await this.interval('cleanup', 24 * 60 * 60 * 1000))) return false;
     const result = await this.retention.runScheduled();
     if (result.skipped) return false;
 

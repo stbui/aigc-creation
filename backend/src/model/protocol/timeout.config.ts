@@ -22,8 +22,7 @@
  * `config.get('model.*')`，否则回落规则会散落多处。
  */
 
-import type { ConfigService } from '@nestjs/config';
-import type { AppConfigValues } from '../../config/env.validation';
+import { SettingsService } from '../../common/settings.service';
 
 /**
  * 单次上游请求超时的回落值，与 `ENV_SPECS` 的 `model.httpTimeoutMs` 同数。
@@ -58,9 +57,9 @@ export interface ChannelTimeouts {
  * 正常启动路径拿到的恒是合法值。留兜底是为了让不完整的注入（单测里的假
  * ConfigService）退回可用默认值，而不是 `undefined` 传进出站层变成 60s。
  */
-export function readChannelTimeouts(config: ConfigService<AppConfigValues, true>): ChannelTimeouts {
-  const positiveMs = (key: keyof AppConfigValues, fallback: number): number => {
-    const value = config.get<number>(key);
+export function readChannelTimeouts(_config?: unknown): ChannelTimeouts {
+  const positiveMs = (key: 'model.httpTimeoutMs' | 'model.mediaTimeoutMs', fallback: number): number => {
+    const value = SettingsService.runtime(key, fallback);
     return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : fallback;
   };
   return {

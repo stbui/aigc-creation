@@ -21,8 +21,6 @@
 
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { Interval } from '@nestjs/schedule';
-import { ConfigService } from '@nestjs/config';
-import type { AppConfigValues } from '../../config/env.validation';
 import { PrismaService } from '../../prisma/prisma.service';
 import { SettingsService } from '../../common/settings.service';
 import { BillingService, REVIEW_RUNNING_STALE_MS } from './billing.service';
@@ -59,14 +57,13 @@ export class BillingSweeperService implements OnModuleInit {
   private enabled = true;
 
   constructor(
-    private readonly config: ConfigService<AppConfigValues, true>,
     private readonly prisma: PrismaService,
     private readonly billing: BillingService,
     private readonly settings: SettingsService,
   ) {}
 
   onModuleInit(): void {
-    this.enabled = this.config.get<boolean>('model.billingSweepEnabled') ?? true;
+    this.enabled = SettingsService.runtime('model.billingSweepEnabled', true);
     if (!this.enabled) {
       this.log.warn('账单兜底清扫已关闭（MODEL_BILLING_SWEEP_ENABLED=false），挂账只能人工处理');
     }
@@ -75,6 +72,7 @@ export class BillingSweeperService implements OnModuleInit {
   /** 周期清扫；由 `@nestjs/schedule` 挂载，关闭应用时统一清理 */
   @Interval('billing-sweeper:sweep', SWEEP_INTERVAL_MS)
   private async scheduledSweep(): Promise<void> {
+    this.enabled = SettingsService.runtime('model.billingSweepEnabled', this.enabled);
     if (!this.enabled) return;
     try {
       await this.sweep();

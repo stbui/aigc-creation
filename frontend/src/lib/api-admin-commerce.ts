@@ -179,14 +179,14 @@ export const myMarketingApi = {
 /**
  * 定时任务 (B-90)。
  *
- * 手动触发只开放幂等任务 (超时订单关闭/ 积分回收) —— 后端白名单控制,
+ * 手动触发只开放低风险任务 —— 后端白名单控制,
  * 前端不自行判断哪些能跑。
  */
 export const adminSchedulerApi = {
   status: () => request<AdminSchedulerStatus>("/admin/scheduler/status"),
 
   run: (task: string) =>
-    request<{ name: string; skipped?: boolean; reason?: string }>(
+    request<{ name: string; status: "succeeded" | "failed" | "skipped"; reason?: string }>(
       `/admin/scheduler/run?task=${task}`,
       { method: "POST" },
     ),

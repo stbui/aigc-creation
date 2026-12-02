@@ -1,10 +1,9 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { OnApplicationBootstrap } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { DelayedError, type Job } from 'bullmq';
-import type { AppConfigValues } from '../../config/env.validation';
 import { GENERATION_QUEUE, type GenerationJobData } from './task-queue.constants';
 import { TaskWorkerService } from './task-worker.service';
+import { SettingsService } from '../../common/settings.service';
 
 /** `@Processor` 需要一个静态值；实际并发在 onApplicationBootstrap 用配置覆盖。 */
 const DEFAULT_WORKER_CONCURRENCY = 64;
@@ -19,13 +18,12 @@ const DEFAULT_WORKER_CONCURRENCY = 64;
 export class TaskProcessor extends WorkerHost implements OnApplicationBootstrap {
   constructor(
     private readonly tasks: TaskWorkerService,
-    private readonly config: ConfigService<AppConfigValues, true>,
   ) {
     super();
   }
 
   onApplicationBootstrap(): void {
-    const configured = this.config.get<number>('model.activeTaskLimit');
+    const configured = SettingsService.runtime('model.activeTaskLimit', DEFAULT_WORKER_CONCURRENCY);
     if (typeof configured === 'number' && Number.isFinite(configured) && configured > 0) {
       this.worker.concurrency = Math.trunc(configured);
     }

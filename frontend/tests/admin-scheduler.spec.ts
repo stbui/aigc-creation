@@ -42,17 +42,17 @@ test.describe('定时任务', () => {
 
     /*
      * 行数必须与 `backend/src/admin/scheduler.service.ts` 的 TASK_LABELS 一致。
-     * 这里曾写死 5 —— 后来补了 campaign-expire / membership / task-recover 三项,
-     * 页面渲染 7 行而断言仍要 5, 红的是断言不是产品。新增任务时同步改这里。
+     * 任务目录由后端返回；这里覆盖完整目录，避免新增任务静默不展示。
      */
     const TASKS = [
       '订单超时关闭',
       '积分到期回收',
+      '积分账实核对',
       '数据备份',
       '数据保留期清理',
       '活动到期收尾',
       '会员到期与月度积分',
-      '中断任务与会员补发',
+      '中断任务、会员与邀请奖励补发',
     ];
     await expect(taskRows(page)).toHaveCount(TASKS.length, { timeout: 10000 });
     // B-90 的三项必须都在, 其余任务同样不得漏渲染
@@ -97,7 +97,7 @@ test.describe('定时任务', () => {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({ code: 0, data: { name: 'order-expire' }, message: '' }),
+        body: JSON.stringify({ code: 0, data: { name: 'order-expire', status: 'succeeded' }, message: '' }),
       });
     });
 

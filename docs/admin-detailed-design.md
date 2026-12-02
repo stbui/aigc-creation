@@ -393,13 +393,14 @@ C 端读取接口在 `marketing.controller.ts`（公开的 `/marketing/campaigns
 
 ## 14. 系统设置 `/admin/settings`
 
-`GET|PATCH /admin/settings`（`setting.read` / `setting.write`）。默认值与键名只在 `backend/src/common/setting-defs.ts` 的 `SETTING_DEFS` 定义。页面单页平铺，不分页签：运行时配置按分区连续展示，避免运营每改一项都要切一次。第三方登录配置也在本页维护，敏感凭据加密落库。五个分区自上而下排列：
+`GET|PATCH /admin/settings`（`setting.read` / `setting.write`）。默认值与键名只在 `backend/src/common/setting-defs.ts` 的 `SETTING_DEFS` 定义。页面单页平铺，不分页签：运行时配置按分区连续展示，避免运营每改一项都要切一次。第三方登录配置也在本页维护，敏感凭据加密落库。六个分区自上而下排列：
 
 | 分区 | 运行时配置 |
 | --- | --- |
 | 冻结积分退回 | `generate.billingAutoRefund`：系统每 5 分钟读取一次；关闭时待核对队列的账单不自动退回 |
 | 图片上传限制 | `upload.maxSizeMb` / `upload.maxPixels` / `upload.allowedTypes`：下一次上传请求起生效，后端与网页端使用同一份快照 |
 | 自动备份周期 | `backup.frequencyDays`：系统每 10 分钟检查一次，按最近一次成功备份判断是否到期 |
+| 定时任务配置 | 在 `/admin/scheduler` 配置 `scheduler.<task>.enabled` 与 `scheduler.<task>.intervalMinutes`；停用不影响“立即执行” |
 | 安全策略 | 只读说明：令牌有效期由 `JWT_TTL` 控制，密码最小长度由发布版本中的后端校验；不提供运行时编辑 |
 
 系统信息不在本页：它是总览组下的独立只读页 `/admin/performance`（旧地址 `/admin/settings/performance` 重定向），内容为只读系统快照（`GET /admin/system-performance`，`setting.read`），全部平铺不分页签，每条「标签：值」独占一行：宿主机（主机名 / 操作系统 / 内核版本 / 架构 / CPU 型号与核数 / 内存总量 / 负载均值）、运行时（运行环境 / 版本 / 已运行 / 常驻内存 RSS / 堆内存与堆使用率 / 堆外内存 / 事件循环延迟 / CPU 累计）、数据库（引擎 / 版本 / 库位置 / 库体积 / 表数量 / 迁移进度 / 查询延迟）、存储（后端 / 连通 / 检查结果 / 结果来源）、近 24 小时任务与调用（成功率 / P95 / 状态与类型分布 / 线路冷却与解封时间）；枚举取值（环境、平台、架构、存储后端、任务状态、调用类型、冷却键）在页面统一映射为中文，缺项回退原值；阈值类读数（事件循环延迟、堆使用率、任务成功率）同时给文字结论，不单靠颜色；没有样本时显示「—」并说明原因（如「窗口内没有任务」），不写 0；打开时采集一次、不轮询，新数据靠「刷新」；定时任务改由 `/admin/scheduler` 承载；无写接口。
@@ -457,6 +458,7 @@ C 端读取接口在 `marketing.controller.ts`（公开的 `/marketing/campaigns
 | --- | --- |
 | `order-expire` | 未支付订单超时关闭 |
 | `credit-expire` | 积分批次到期回收 |
+| `credit-audit` | 积分账实核对 |
 | `membership` | 会员到期失效与月度积分发放 |
 | `backup` | 定时备份 |
 | `cleanup` | 保留期清理 |
