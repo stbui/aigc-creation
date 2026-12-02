@@ -70,7 +70,7 @@ const PAGE_COLUMNS_COLLAPSED =
   'grid-cols-[432px_minmax(560px,1fr)_192px]! max-[1367px]:grid-cols-[216px_minmax(0,1fr)_192px]! max-[1201px]:grid-cols-[minmax(340px,420px)_minmax(0,1fr)]!';
 
 const PAGE_MOBILE =
-  'max-[901px]:grid-cols-1! max-[901px]:-mx-2.5! max-[901px]:-mt-4! max-[901px]:-mb-6! max-[901px]:h-auto max-[901px]:max-h-none max-[901px]:gap-3! max-[901px]:grid-rows-[auto]! max-[901px]:content-start max-[901px]:overflow-visible! max-[901px]:p-4';
+  'max-[901px]:grid-cols-1! max-[901px]:-mx-4! max-[901px]:-mt-4! max-[901px]:-mb-6! max-[901px]:h-auto max-[901px]:max-h-none max-[901px]:gap-3! max-[901px]:grid-rows-[auto]! max-[901px]:content-start max-[901px]:overflow-visible! max-[901px]:p-4 max-[641px]:-mx-3! max-[641px]:-mt-[14px]! max-[641px]:-mb-5! max-[481px]:-mx-2.5! max-[481px]:-mt-3! max-[481px]:-mb-4!';
 
 /** 上传区线上实拍底色 #f6f7f9 / 虚线边 #d9dee8；已上传时收成 160px 的居中预览框 */
 const DROPZONE =

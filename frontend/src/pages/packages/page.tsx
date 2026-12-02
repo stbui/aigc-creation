@@ -80,7 +80,7 @@ export function PackagesPage() {
   };
 
   return (
-    <div className="px-6 pt-6 pb-10 max-[900px]:px-4 max-[900px]:pt-4 max-[900px]:pb-8 max-[640px]:px-2.5 max-[640px]:pt-3 max-[640px]:pb-7">
+    <div className="px-6 pt-6 pb-10 max-[900px]:px-4 max-[900px]:pt-4 max-[900px]:pb-8 max-[640px]:px-3 max-[640px]:pt-3 max-[640px]:pb-7">
       <PackagesHero loggedIn={Boolean(token)} balance={balance?.balance ?? null} />
 
       {/*

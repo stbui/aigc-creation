@@ -199,7 +199,12 @@ export function ListView({
         error={rows.length === 0 ? error : null}
         onRetry={onRetry}
         minWidth={1180}
-        emptyText={hasFilter ? '没有符合条件的开票申请。' : '还没有开票申请。'}
+        emptyText={hasFilter ? '暂无匹配的开票申请' : '暂无开票申请'}
+        emptyDescription={
+          hasFilter
+            ? '没有匹配当前条件的申请，可以清除筛选后重新查看。'
+            : '用户提交开票申请后会出现在这里。'
+        }
         emptyAction={
           hasFilter ? (
             <ActionButton variant="secondary" size="sm" onClick={onResetFilters}>

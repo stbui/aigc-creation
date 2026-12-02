@@ -50,14 +50,9 @@ export function ListView({
   return (
     <>
       {/* 批量条贴在表头上方: 勾选后要立即看到「能动多少笔」 */}
-      <BatchBar count={selected.length} unit="单">
+      <BatchBar count={selected.length} unit="单" className="mb-3">
         {canMarkPaid && (
-          <ActionButton
-            variant="default"
-            size="sm"
-            disabled={busy}
-            onClick={onBatchMarkPaid}
-          >
+          <ActionButton variant="default" size="sm" disabled={busy} onClick={onBatchMarkPaid}>
             批量核销
           </ActionButton>
         )}

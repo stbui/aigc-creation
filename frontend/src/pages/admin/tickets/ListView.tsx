@@ -53,7 +53,9 @@ export function ListView({
       key: 'ticketNo',
       title: '工单号',
       width: 140,
-      render: (row) => <code className="font-mono text-[12px] text-muted-foreground">{row.ticketNo}</code>,
+      render: (row) => (
+        <code className="font-mono text-[12px] text-muted-foreground">{row.ticketNo}</code>
+      ),
     },
     {
       key: 'subject',
@@ -118,7 +120,11 @@ export function ListView({
       title: '状态',
       width: 100,
       render: (row) => (
-        <StatusTag status={row.status} label={STATUS_LABELS[row.status]} tone={STATUS_TONE[row.status]} />
+        <StatusTag
+          status={row.status}
+          label={STATUS_LABELS[row.status]}
+          tone={STATUS_TONE[row.status]}
+        />
       ),
     },
     {
@@ -179,10 +185,11 @@ export function ListView({
       error={error}
       onRetry={onRetry}
       minWidth={1530}
-      emptyText={
+      emptyText={hasFilter ? '暂无匹配的工单' : '暂无工单'}
+      emptyDescription={
         hasFilter
-          ? '当前筛选下没有工单。清除筛选后可查看全部工单。'
-          : '还没有工单。用户提交问题后会出现在这里。'
+          ? '没有匹配当前条件的工单，可以清除筛选后重新查看。'
+          : '用户提交问题后，工单会出现在这里。'
       }
       emptyAction={
         hasFilter ? (

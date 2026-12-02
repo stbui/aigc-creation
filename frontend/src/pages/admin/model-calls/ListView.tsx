@@ -192,10 +192,11 @@ export function ListView({
         onRetry={onRefresh}
         /* 整行可点开详情：只有最右侧「详情」链接时，横向滚动后入口容易被裁掉 */
         onRowClick={(row) => onOpenDetail(row.id)}
-        emptyText={
+        emptyText={hasFilter ? '暂无匹配的调用记录' : '暂无调用记录'}
+        emptyDescription={
           hasFilter
-            ? '没有符合条件的调用记录。清除筛选或换个条件试试。'
-            : '没有调用记录。生成任务或执行连通性测试后才会产生记录。'
+            ? '没有匹配当前条件的记录，可以清除筛选后重新查看。'
+            : '生成任务或执行连通性测试后，调用记录会出现在这里。'
         }
         emptyAction={
           hasFilter ? (

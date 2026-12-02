@@ -53,6 +53,21 @@ export function FiltersView({
 }: TaskFiltersProps) {
   return (
     <FilterBar>
+      <DateRangeField
+        className="w-56"
+        ariaLabel="按创建时间筛选"
+        from={from}
+        to={to}
+        onChange={onRangeChange}
+      />
+      <ClearableField
+        className="w-40"
+        ariaLabel="按用户邮箱筛选"
+        placeholder="用户邮箱"
+        value={owner}
+        onChange={onOwnerChange}
+        onEnter={onApply}
+      />
       <SelectField
         className="w-28"
         ariaLabel="按状态筛选"
@@ -70,21 +85,6 @@ export function FiltersView({
         value={capability}
         onChange={onCapabilityChange}
         options={capabilityOptions}
-      />
-      <DateRangeField
-        className="w-56"
-        ariaLabel="按创建时间筛选"
-        from={from}
-        to={to}
-        onChange={onRangeChange}
-      />
-      <ClearableField
-        className="w-40"
-        ariaLabel="按用户邮箱筛选"
-        placeholder="用户邮箱"
-        value={owner}
-        onChange={onOwnerChange}
-        onEnter={onApply}
       />
       <ClearableField
         className="w-32"

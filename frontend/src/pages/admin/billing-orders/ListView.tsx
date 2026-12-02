@@ -61,7 +61,7 @@ export function ListView({
       {error && rows.length > 0 && <StaleError error={error} onRetry={onRetry} />}
 
       <Card className="mb-4 gap-0 overflow-hidden py-0 shadow-none">
-        <CardHeader className="flex-row flex-wrap items-center gap-x-3 gap-y-2 border-b px-4 py-2.5">
+        <CardHeader className="flex-row flex-wrap items-center gap-x-3 gap-y-1.5 border-b px-4 py-2">
           <div className="min-w-0 flex-1">
             <CardTitle className="text-[13px] font-semibold leading-5">账单列表</CardTitle>
             <CardDescription className="text-xs leading-5">
@@ -74,12 +74,7 @@ export function ListView({
               unit="条"
               className="mb-0 h-8 rounded-md border-0 bg-surface-muted px-2.5 py-0"
             >
-              <ActionButton
-                variant="secondary"
-                size="sm"
-                disabled={busy}
-                onClick={onBatchResolve}
-              >
+              <ActionButton variant="secondary" size="sm" disabled={busy} onClick={onBatchResolve}>
                 批量核对
               </ActionButton>
               <ActionButton variant="ghost" size="sm" onClick={() => onSelectedChange([])}>
