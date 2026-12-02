@@ -60,7 +60,7 @@ export class PaymentConfigService implements OnModuleInit {
   ) {}
 
   async onModuleInit(): Promise<void> {
-    await this.admin.bootstrapFromEnv();
+    // 支付渠道凭据只允许从后台页面写入加密版本配置。
   }
 
   // ── 读取 ────────────────────────────────────────────────────────
@@ -203,8 +203,4 @@ export class PaymentConfigService implements OnModuleInit {
     return this.admin.reorderInstances(providerId, instanceIds, actorId);
   }
 
-  /** env → v1；仅当库内完全没有该渠道配置时生效。 */
-  bootstrapFromEnv(): Promise<void> {
-    return this.admin.bootstrapFromEnv();
-  }
 }

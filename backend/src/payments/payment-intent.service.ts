@@ -69,21 +69,18 @@ export class PaymentIntentService {
    * 直接拒绝发起支付，不生成一个没有接收方的地址。沙箱同样不在表内，
    * 但发起支付时根本不会调用本方法（它没有渠道回调，由站内模拟端点确认）。
    *
-   * 优先使用渠道配置里保存的 `publicBaseUrl`；没配才回落到全局
-   * `PAYMENT_NOTIFY_BASE`。这样多域名/反代部署时，每个渠道可以指向自己的
-   * 公网入口，不必重启改环境变量。
+   * 回调公网地址必须在后台实例配置中维护，避免渠道配置与部署环境变量并存。
    */
   notifyUrl(providerId: PaymentProviderId, publicBaseUrl?: string): string {
     const canonicalPath = CANONICAL_NOTIFY_PATHS[providerId];
     if (!canonicalPath) {
       throw new AppError(50301, `支付渠道 ${providerId} 没有规范回调地址，暂不支持发起支付`, 503);
     }
-    const configuredBase =
-      publicBaseUrl?.trim() || (this.config.get<string>('payment.notifyBase') ?? '').trim();
+    const configuredBase = publicBaseUrl?.trim();
     if (!configuredBase) {
       throw new AppError(
         50301,
-        '真实支付渠道缺少回调公网地址，请配置渠道 publicBaseUrl 或 PAYMENT_NOTIFY_BASE',
+        '真实支付渠道缺少回调公网地址，请在后台支付实例配置中填写 publicBaseUrl',
         503,
       );
     }

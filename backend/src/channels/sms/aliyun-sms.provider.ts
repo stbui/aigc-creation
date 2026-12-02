@@ -9,8 +9,8 @@ import { buildRpcRequest, parseRpcResult } from '../aliyun-signature';
  * 为什么不复用 `HttpSmsProvider`：阿里云的签名是 RPC 签名（HMAC-SHA1 over
  * canonical query），通用网关契约（Bearer + JSON）对它完全无效。两者只能并存。
  *
- * 模板短信的三件必填：签名（`ALIYUN_SMS_SIGN_NAME`）、模板号
- * （`ALIYUN_SMS_TEMPLATE_CODE`）、模板变量（这里是 `{"code":"123456"}`）。
+ * 模板短信的三件必填：后台配置的签名、模板号、模板变量（这里是
+ * `{"code":"123456"}`）。
  * 文档默认模板变量名是 `code`；换成 `verifyCode` 之类的模板时，
  * 短信内容会以「变量缺失」失败 —— 那属于模板配置错，不在这里猜。
  *

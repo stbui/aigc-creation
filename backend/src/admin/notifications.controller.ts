@@ -5,6 +5,7 @@ import {
   IsIn,
   IsNotEmpty,
   IsOptional,
+  Matches,
   IsString,
   MaxLength,
 } from 'class-validator';
@@ -40,6 +41,12 @@ class BroadcastDto {
 class TestEmailDto {
   @IsEmail({}, { message: '请输入有效的邮箱地址' })
   @MaxLength(200)
+  to: string;
+}
+
+class TestSmsDto {
+  @IsString()
+  @Matches(/^\+?[0-9]{5,20}$/, { message: '请输入有效的手机号码' })
   to: string;
 }
 
@@ -94,7 +101,7 @@ export class AdminNotificationsController {
   @Get('channels')
   @RequirePermission(PERMISSIONS.messageWrite)
   async channels() {
-    return { email: await this.email.status(), sms: this.sms.status() };
+    return { email: await this.email.status(), sms: await this.sms.status() };
   }
 
   @Post('broadcast')
@@ -108,6 +115,13 @@ export class AdminNotificationsController {
   @RequirePermission(PERMISSIONS.messageWrite)
   testEmail(@Body() dto: TestEmailDto) {
     return this.email.sendTestEmail(dto.to);
+  }
+
+  /** 用当前运行时配置发送测试短信，验证签名、模板与服务商凭据。 */
+  @Post('sms/test')
+  @RequirePermission(PERMISSIONS.messageWrite)
+  testSms(@Body() dto: TestSmsDto) {
+    return this.sms.sendTestSms(dto.to);
   }
 
   @Get('templates')

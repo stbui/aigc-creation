@@ -27,6 +27,7 @@ export const AdminPerformancePage = lazyAdminPage(
   'AdminPerformancePage',
 );
 export const AdminEmailPage = lazyAdminPage(() => import('./email'), 'AdminEmailPage');
+export const AdminSmsPage = lazyAdminPage(() => import('./sms'), 'AdminSmsPage');
 export const AdminBackupPage = lazyAdminPage(() => import('./backups'), 'AdminBackupPage');
 export const AdminAssetsPage = lazyAdminPage(() => import('./assets'), 'AdminAssetsPage');
 export const AdminProjectsPage = lazyAdminPage(() => import('./projects'), 'AdminProjectsPage');
@@ -78,13 +79,7 @@ export const AdminNotificationsPage = lazyAdminPage(
   () => import('./notifications'),
   'AdminNotificationsPage',
 );
-export const AdminAigcLabelPage = lazyAdminPage(
-  () => import('./aigc-label'),
-  'AdminAigcLabelPage',
-);
-export const AdminTemplatesPage = lazyAdminPage(
-  () => import('./templates'),
-  'AdminTemplatesPage',
-);
+export const AdminAigcLabelPage = lazyAdminPage(() => import('./aigc-label'), 'AdminAigcLabelPage');
+export const AdminTemplatesPage = lazyAdminPage(() => import('./templates'), 'AdminTemplatesPage');
 export const AdminPromptsPage = lazyAdminPage(() => import('./prompts'), 'AdminPromptsPage');
 export const AdminAlertsPage = lazyAdminPage(() => import('./alerts'), 'AdminAlertsPage');

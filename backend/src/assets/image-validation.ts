@@ -2,12 +2,8 @@ import { AppError } from '../common/app.exception';
 import type { JimpInstance } from 'jimp';
 import {
   DEPLOYMENT_UPLOAD_MAX_BYTES,
-  DEPLOYMENT_UPLOAD_MAX_PIXELS,
   MIME_TO_EXT,
-  SUPPORTED_IMAGE_MIMES,
-  allowedTypeLabels,
   deploymentUploadMaxBytes,
-  deploymentUploadMaxPixels,
   type SupportedImageMime,
 } from '../common/image-formats';
 
@@ -31,9 +27,7 @@ export interface UploadedImageInfo {
 
 export {
   DEPLOYMENT_UPLOAD_MAX_BYTES as DEPLOYMENT_MAX_UPLOAD_BYTES,
-  DEPLOYMENT_UPLOAD_MAX_PIXELS as DEPLOYMENT_MAX_UPLOAD_PIXELS,
   deploymentUploadMaxBytes,
-  deploymentUploadMaxPixels,
 };
 
 /** 受支持图片的真实格式；无法识别时返回 null，不做“按 JPEG 猜”的兜底。 */
@@ -145,13 +139,9 @@ export function inspectUploadedImage(
   buf: Buffer,
   opts: {
     maxBytes?: number;
-    maxPixels?: number;
-    allowedMimes?: readonly SupportedImageMime[];
   } = {},
 ): UploadedImageInfo {
   const maxBytes = boundedUploadLimit(opts.maxBytes, deploymentUploadMaxBytes());
-  const maxPixels = boundedUploadLimit(opts.maxPixels, deploymentUploadMaxPixels());
-  const allowedMimes = opts.allowedMimes ?? SUPPORTED_IMAGE_MIMES;
 
   if (!buf.length) throw new AppError(40001, '上传文件为空', 400);
 
@@ -159,10 +149,6 @@ export function inspectUploadedImage(
   const mime = detectImageMime(buf);
   if (!mime) {
     throw new AppError(40001, '文件内容不是有效的 PNG、JPG 或 WebP 图片', 400);
-  }
-  if (!allowedMimes.includes(mime)) {
-    const labels = allowedTypeLabels(allowedMimes);
-    throw new AppError(40001, `当前仅允许上传 ${labels.join(' / ')} 图片`, 400);
   }
   if (buf.length > maxBytes) {
     throw new AppError(40001, `图片不能超过 ${Math.floor(maxBytes / 1024 / 1024)} MB`, 400);
@@ -173,13 +159,6 @@ export function inspectUploadedImage(
     throw new AppError(40001, '图片文件头损坏或缺少有效尺寸', 400);
   }
   const pixels = dims.width * dims.height;
-  if (!Number.isSafeInteger(pixels) || pixels > maxPixels) {
-    throw new AppError(
-      40001,
-      `图片像素总量超过限制（${dims.width}×${dims.height}，最多 ${maxPixels.toLocaleString('en-US')} 像素）`,
-      400,
-    );
-  }
   return {
     mime,
     ext: MIME_TO_EXT[mime] as UploadedImageInfo['ext'],
@@ -196,8 +175,6 @@ export function inspectMaskImage(
 ): UploadedImageInfo {
   const info = inspectUploadedImage(buf, {
     maxBytes: deploymentUploadMaxBytes(),
-    maxPixels: deploymentUploadMaxPixels(),
-    allowedMimes: ['image/png'],
   });
   if (info.width !== expected.width || info.height !== expected.height) {
     throw new AppError(

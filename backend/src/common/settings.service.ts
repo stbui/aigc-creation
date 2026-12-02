@@ -276,9 +276,7 @@ export class SettingsService {
       loadBalancingStrategy:
         loadBalancingStrategy === 'least-amount' ? 'least-amount' : 'round-robin',
       alipayMobilePrecreateDeepLink:
-        alipayMobilePrecreateDeepLink ||
-        this.config.get<string>('payment.alipay.mobilePrecreateDeepLink')?.trim().toLowerCase() ===
-          'true',
+        alipayMobilePrecreateDeepLink,
       helpImage,
       helpText,
     };

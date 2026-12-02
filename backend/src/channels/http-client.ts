@@ -2,7 +2,7 @@
  * 通道 HTTP 客户端 —— 邮件 / 短信共用的 POST 调用。
  *
  * 两种请求体：
- *   - `postJson` —— 通用 HTTP 通道（邮件页面配置或 `SMS_PROVIDER=http`）
+ *   - `postJson` —— 通用 HTTP 通道（邮件或短信页面配置）
  *   - `postForm` —— `application/x-www-form-urlencoded`，阿里云 RPC 类接口用
  * 重试与超时策略只在 `postRaw` 里维护一份。
  *

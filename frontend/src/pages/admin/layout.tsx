@@ -39,6 +39,7 @@ import {
   AdminRolesPage,
   AdminSchedulerPage,
   AdminSettingsPage,
+  AdminSmsPage,
   AdminStoragePage,
   AdminTasksPage,
   AdminTemplatesPage,
@@ -84,9 +85,7 @@ export function AdminLayout() {
   const location = useLocation();
 
   if (!token) {
-    const redirect = encodeURIComponent(
-      `${location.pathname}${location.search}${location.hash}`,
-    );
+    const redirect = encodeURIComponent(`${location.pathname}${location.search}${location.hash}`);
     return <Navigate to={`/login?redirect=${redirect}`} replace />;
   }
   if (loading) return <NoAdminLayoutLoading />;
@@ -106,99 +105,112 @@ export function AdminLayout() {
       <AdminWorkbenchProvider>
         <AdminBoardLayout>
           <ErrorBoundary resetKeys={[`${location.pathname}${location.search}`]}>
-          {/* 页面级授权：按 pathname + search 判定，拒绝页渲染在布局壳之内 */}
-          <AdminRouteGuard>
-          <Suspense fallback={<AdminLoading tip="加载页面…" />}>
-            <Routes>
-              <Route index element={<AdminDashboardContent />} />
-              <Route path="alerts" element={<AdminAlertsPage />} />
-              <Route path="users" element={<AdminUsersPage />} />
-              <Route path="roles" element={<AdminRolesPage />} />
-              <Route path="email" element={<AdminEmailPage />} />
-              {/*
-               * 系统设置单页平铺，不再分页签。旧页签深链（generate / upload / backup /
-               * security）保留为重定向，书签与外部链接不落 404；路由表本身不变，
-               * `adminRouteAccess` 仍按「系统设置」菜单项的 setting.read 判定。
-               */}
-              <Route path="settings" element={<AdminSettingsPage />} />
-              <Route path="oauth" element={<AdminOAuthPage />} />
-              <Route path="settings/generate" element={<Navigate to="/admin/settings" replace />} />
-              <Route path="settings/upload" element={<Navigate to="/admin/settings" replace />} />
-              <Route path="settings/backup" element={<Navigate to="/admin/settings" replace />} />
-              <Route path="settings/security" element={<Navigate to="/admin/settings" replace />} />
-              {/*
-               * 系统信息已拆为独立页。旧地址重定向到 /admin/performance。它仍作为
-               * /admin/settings 的子路径命中「系统设置」菜单项，守卫照常按 setting.read 判定。
-               */}
-              <Route
-                path="settings/performance"
-                element={<Navigate to="/admin/performance" replace />}
-              />
-              {/* 系统信息：总览组下的独立只读页 */}
-              <Route path="performance" element={<AdminPerformancePage />} />
-              <Route path="backups" element={<AdminBackupPage />} />
-              <Route path="assets" element={<AdminAssetsPage />} />
-              <Route path="projects" element={<AdminProjectsPage />} />
-              <Route path="storage" element={<AdminStoragePage />} />
-              <Route path="coupons" element={<AdminCouponsPage />} />
-              <Route path="campaigns" element={<AdminCampaignsPage />} />
-              <Route path="marketing-rules" element={<AdminMarketingRulesPage />} />
-              <Route path="scheduler" element={<AdminSchedulerPage />} />
-              {/* 模型层：渠道 → 能力与模型 → 分组 → 插件 → 账单 */}
-              <Route path="channels" element={<AdminChannelsPage />} />
-              <Route path="user-groups" element={<AdminUserGroupsPage />} />
-              <Route path="plugins" element={<AdminPluginsPage />} />
-              <Route path="billing-orders" element={<AdminBillingOrdersPage />} />
-              <Route path="finance" element={<AdminFinancePage />} />
-              <Route path="model-calls" element={<AdminModelCallsPage />} />
-              {/* 能力与模型：能力上下线与所属前台模型同一工作台 */}
-              <Route path="capabilities" element={<AdminCapabilitiesPage />} />
-              {/* 任务监控：与调用记录同组（模型与能力的排障入口） */}
-              <Route path="tasks" element={<AdminTasksPage />} />
-              {/* 工单处理：客服队列 */}
-              <Route path="tickets" element={<AdminTicketsPage />} />
-              {/* 能力消耗价已并入能力与模型，保留旧地址深链 */}
-              <Route
-                path="credit-prices"
-                element={<Navigate to="/admin/capabilities?tab=pricing" replace />}
-              />
-              {/* 交易后台：商品 / 订单 / 积分账本 / 保留期清理 */}
-              <Route path="products" element={<AdminProductsPage />} />
-              <Route path="membership-plans" element={<AdminMembershipPlansPage />} />
-              <Route path="orders" element={<AdminOrdersPage />} />
-              <Route path="credits" element={<AdminCreditsPage />} />
-              <Route path="retention" element={<AdminRetentionPage />} />
-              {/* 支付：收款 / 核对 / 异常在侧栏各有独立入口，共用支付工作台 */}
-              <Route path="payments" element={<AdminPaymentsPage />} />
-              <Route path="payment-rules" element={<AdminPaymentRulesPage />} />
-              {/* 财务：发票审核 */}
-              <Route path="invoices" element={<AdminInvoicesPage />} />
-              {/*
-               * 旧路由重定向到新页面的对应标签。
-               *
-               * 后端支付域重构后旧控制器已删除，旧页面必然报错；旧书签与
-               * 告警深链还在用这两个路径，重定向比 404 友好 —— 直接把用户
-               * 送到对应标签，而不是让他们自己找。
-               */}
-              <Route
-                path="payment-channels"
-                element={<Navigate to="/admin/payments?tab=providers" replace />}
-              />
-              <Route
-                path="reconciliation"
-                element={<Navigate to="/admin/payments?tab=reconciliation" replace />}
-              />
-              <Route path="notifications" element={<AdminNotificationsPage />} />
-              <Route path="templates" element={<AdminTemplatesPage />} />
-              <Route path="prompts" element={<AdminPromptsPage />} />
-              {/* AI 标识样式 */}
-              <Route path="aigc-label" element={<AdminAigcLabelPage />} />
-              {/* 未实现的模块：显式提示而非静默跳回概览 */}
-              <Route path="*" element={<NotImplementedPage />} />
-            </Routes>
-          </Suspense>
-          </AdminRouteGuard>
-        </ErrorBoundary>
+            {/* 页面级授权：按 pathname + search 判定，拒绝页渲染在布局壳之内 */}
+            <AdminRouteGuard>
+              <Suspense fallback={<AdminLoading tip="加载页面…" />}>
+                <Routes>
+                  <Route index element={<AdminDashboardContent />} />
+                  <Route path="alerts" element={<AdminAlertsPage />} />
+                  <Route path="users" element={<AdminUsersPage />} />
+                  <Route path="roles" element={<AdminRolesPage />} />
+                  <Route path="email" element={<AdminEmailPage />} />
+                  <Route path="sms" element={<AdminSmsPage />} />
+                  {/*
+                   * 系统设置单页平铺，不再分页签。旧页签深链（generate / upload / backup /
+                   * security）保留为重定向，书签与外部链接不落 404；路由表本身不变，
+                   * `adminRouteAccess` 仍按「系统设置」菜单项的 setting.read 判定。
+                   */}
+                  <Route path="settings" element={<AdminSettingsPage />} />
+                  <Route path="oauth" element={<AdminOAuthPage />} />
+                  <Route
+                    path="settings/generate"
+                    element={<Navigate to="/admin/settings" replace />}
+                  />
+                  <Route
+                    path="settings/upload"
+                    element={<Navigate to="/admin/settings" replace />}
+                  />
+                  <Route
+                    path="settings/backup"
+                    element={<Navigate to="/admin/settings" replace />}
+                  />
+                  <Route
+                    path="settings/security"
+                    element={<Navigate to="/admin/settings" replace />}
+                  />
+                  {/*
+                   * 系统信息已拆为独立页。旧地址重定向到 /admin/performance。它仍作为
+                   * /admin/settings 的子路径命中「系统设置」菜单项，守卫照常按 setting.read 判定。
+                   */}
+                  <Route
+                    path="settings/performance"
+                    element={<Navigate to="/admin/performance" replace />}
+                  />
+                  {/* 系统信息：总览组下的独立只读页 */}
+                  <Route path="performance" element={<AdminPerformancePage />} />
+                  <Route path="backups" element={<AdminBackupPage />} />
+                  <Route path="assets" element={<AdminAssetsPage />} />
+                  <Route path="projects" element={<AdminProjectsPage />} />
+                  <Route path="storage" element={<AdminStoragePage />} />
+                  <Route path="coupons" element={<AdminCouponsPage />} />
+                  <Route path="campaigns" element={<AdminCampaignsPage />} />
+                  <Route path="marketing-rules" element={<AdminMarketingRulesPage />} />
+                  <Route path="scheduler" element={<AdminSchedulerPage />} />
+                  {/* 模型层：渠道 → 能力与模型 → 分组 → 插件 → 账单 */}
+                  <Route path="channels" element={<AdminChannelsPage />} />
+                  <Route path="user-groups" element={<AdminUserGroupsPage />} />
+                  <Route path="plugins" element={<AdminPluginsPage />} />
+                  <Route path="billing-orders" element={<AdminBillingOrdersPage />} />
+                  <Route path="finance" element={<AdminFinancePage />} />
+                  <Route path="model-calls" element={<AdminModelCallsPage />} />
+                  {/* 能力与模型：能力上下线与所属前台模型同一工作台 */}
+                  <Route path="capabilities" element={<AdminCapabilitiesPage />} />
+                  {/* 任务监控：与调用记录同组（模型与能力的排障入口） */}
+                  <Route path="tasks" element={<AdminTasksPage />} />
+                  {/* 工单处理：客服队列 */}
+                  <Route path="tickets" element={<AdminTicketsPage />} />
+                  {/* 能力消耗价已并入能力与模型，保留旧地址深链 */}
+                  <Route
+                    path="credit-prices"
+                    element={<Navigate to="/admin/capabilities?tab=pricing" replace />}
+                  />
+                  {/* 交易后台：商品 / 订单 / 积分账本 / 保留期清理 */}
+                  <Route path="products" element={<AdminProductsPage />} />
+                  <Route path="membership-plans" element={<AdminMembershipPlansPage />} />
+                  <Route path="orders" element={<AdminOrdersPage />} />
+                  <Route path="credits" element={<AdminCreditsPage />} />
+                  <Route path="retention" element={<AdminRetentionPage />} />
+                  {/* 支付：收款 / 核对 / 异常在侧栏各有独立入口，共用支付工作台 */}
+                  <Route path="payments" element={<AdminPaymentsPage />} />
+                  <Route path="payment-rules" element={<AdminPaymentRulesPage />} />
+                  {/* 财务：发票审核 */}
+                  <Route path="invoices" element={<AdminInvoicesPage />} />
+                  {/*
+                   * 旧路由重定向到新页面的对应标签。
+                   *
+                   * 后端支付域重构后旧控制器已删除，旧页面必然报错；旧书签与
+                   * 告警深链还在用这两个路径，重定向比 404 友好 —— 直接把用户
+                   * 送到对应标签，而不是让他们自己找。
+                   */}
+                  <Route
+                    path="payment-channels"
+                    element={<Navigate to="/admin/payments?tab=providers" replace />}
+                  />
+                  <Route
+                    path="reconciliation"
+                    element={<Navigate to="/admin/payments?tab=reconciliation" replace />}
+                  />
+                  <Route path="notifications" element={<AdminNotificationsPage />} />
+                  <Route path="templates" element={<AdminTemplatesPage />} />
+                  <Route path="prompts" element={<AdminPromptsPage />} />
+                  {/* AI 标识样式 */}
+                  <Route path="aigc-label" element={<AdminAigcLabelPage />} />
+                  {/* 未实现的模块：显式提示而非静默跳回概览 */}
+                  <Route path="*" element={<NotImplementedPage />} />
+                </Routes>
+              </Suspense>
+            </AdminRouteGuard>
+          </ErrorBoundary>
         </AdminBoardLayout>
       </AdminWorkbenchProvider>
     </AdminUIProvider>

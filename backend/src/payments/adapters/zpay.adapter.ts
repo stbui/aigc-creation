@@ -124,7 +124,7 @@ export class ZpayAdapter implements PaymentAdapter {
         type: 'url',
         required: false,
         default: '',
-        description: '例如 https://pay.example.com；留空使用 PAYMENT_NOTIFY_BASE',
+        description: '例如 https://pay.example.com；请填写实例配置中的 publicBaseUrl',
       },
     ],
   };

@@ -8,8 +8,8 @@ import { writeOutbox, type OutboxOptions } from '../console-outbox';
  * 控制台短信实现 —— 把验证码写进 `logs/outbox/sms-<日期>.log` 并打一条日志。
  *
  * 控制台日志里**完整打印验证码**（手机号仍打码）：这是开发/测试环境唯一
- * 能拿到验证码的途径，否则短信登录在本地完全无法自测。真实投递由
- * `SMS_PROVIDER=http` 负责，那时不会有任何验证码进入日志。
+ * 能拿到验证码的途径，否则短信登录在本地完全无法自测。真实投递由后台短信
+ * 通道配置负责，那时不会有任何验证码进入日志。
  */
 export class ConsoleSmsProvider implements SmsProvider {
   readonly name = 'console';

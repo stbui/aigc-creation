@@ -5,8 +5,8 @@ import { postJson } from '../http-client';
 /**
  * HTTP 短信实现 —— 与服务商网关的中转契约。
  *
- *   POST {SMS_API_URL}
- *   Authorization: Bearer {SMS_API_KEY}
+ *   POST 后台「短信通道」中的接口地址
+ *   Authorization: Bearer 后台保存的接口访问密钥
  *   { "phone", "code", "sign", "content", "template" }
  *
  * 为什么把 `code` 和 `content` 都传：模板短信要 code，普通短信要 content；
@@ -48,6 +48,11 @@ export class HttpSmsProvider implements SmsProvider {
       // 非 JSON 的 2xx 仍视为受理
     }
 
-    return { ok: true, provider: this.name, delivered: true, messageId: messageId && String(messageId) };
+    return {
+      ok: true,
+      provider: this.name,
+      delivered: true,
+      messageId: messageId && String(messageId),
+    };
   }
 }

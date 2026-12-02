@@ -450,23 +450,9 @@ AdminModule ──→ PaymentsModule ──→ OrdersModule ──→ PaymentCor
 - 取消订单的控制器虽然路由是 `/orders/:id/cancel`，但声明在 `PaymentsModule`，因此可以使用 `OrdersService` 与支付查单，而不产生反向模块依赖。
 - 后台商品控制器注入 `AdminCommerceService`；支付模块不导入 `AdminModule`。
 
-### 4.6 首次启动引导
+### 4.6 支付渠道配置
 
-`PaymentConfigService implements OnModuleInit`，只在**数据库没有任何 `PaymentProviderConfig`** 时执行一次：
-
-1. 读取 `PAYMENT_PROVIDER`，非法值按 `sandbox` 处理并告警。
-2. 按下表从现有 env 组装 v1 `values`；只创建该渠道，不为其它渠道造空配置。
-3. `enabled = (providerId === PAYMENT_PROVIDER)`；真实渠道缺必填字段时仍创建版本但 `enabled=false`，启动日志 `error` 提示缺项，不自动降级沙箱。
-4. `createdBy = 'bootstrap'`，`version=1`，`configDigest` 按完整配置计算。
-5. 之后所有读写只看数据库；除 `PAYMENT_NOTIFY_BASE` 外不再从 env 读凭据。
-
-| 适配器 | env → 配置字段 |
-| --- | --- |
-| `alipay` | `ALIPAY_APP_ID→appId`、`ALIPAY_PRIVATE_KEY→merchantPrivateKey`、`ALIPAY_PUBLIC_KEY→alipayPublicKey`、`ALIPAY_GATEWAY→gateway` |
-| `wechat` | `WECHAT_APP_ID→appId`、`WECHAT_MCH_ID→mchId`、`WECHAT_SERIAL_NO→merchantSerialNo`、`WECHAT_PRIVATE_KEY→merchantPrivateKey`、`WECHAT_API_V3_KEY→apiV3Key`、`WECHAT_PLATFORM_PUBLIC_KEY→wechatPayPublicKey`、`WECHAT_PLATFORM_PUBLIC_KEY_ID→wechatPayPublicKeyId` |
-| `sandbox` | 无 |
-
-引导完成后再改 env 不生效；部署文档必须明确“改渠道请到后台保存新版本”。`PAYMENT_NOTIFY_BASE` 仍是部署配置，不进入后台可编辑字段，避免把回调地址改到不可达域名。
+支付渠道配置仅通过后台页面创建和保存。每次保存生成新的加密版本，订单固定使用下单时的配置版本；环境变量不再承载渠道凭据、网关或回调地址。
 
 ---
 
@@ -693,7 +679,6 @@ export class PaymentConfigService implements OnModuleInit {
   available(currency: PaymentCurrency): Promise<AvailableProviderView[]>;
 
   /** env → v1；只执行一次 */
-  bootstrapFromEnv(): Promise<void>;
 }
 ```
 

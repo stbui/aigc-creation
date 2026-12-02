@@ -1,6 +1,7 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { AppConfigValues } from '../../config/env.validation';
+import { SettingsService } from '../../common/settings.service';
 import type { DeliveryResult } from '../channel.types';
 import type { SmsProvider } from './sms.provider';
 import { ConsoleSmsProvider } from './console-sms.provider';
@@ -27,13 +28,13 @@ function aliyunSmsEndpoint(region: string): string {
   if (!region || region === 'cn-hangzhou') return 'https://dysmsapi.aliyuncs.com/';
   // 只认地域 id（ap-southeast-1 这类），不认任意字符串 —— 防止把验证码发去别处
   if (!/^[a-z0-9-]+$/.test(region)) {
-    throw new Error(`ALIYUN_SMS_REGION 取值非法（应为地域 id，如 ap-southeast-1）：${region}`);
+    throw new Error(`短信地域 ID 取值非法（应为地域 id，如 ap-southeast-1）：${region}`);
   }
   return `https://dysmsapi.${region}.aliyuncs.com/`;
 }
 
 /**
- * 短信门面 —— 依据 `SMS_PROVIDER` 选实现：
+ * 短信门面 —— 依据后台 `sms.provider` 设置选实现：
  *   console（默认）/ http（通用网关）/ aliyun（阿里云 SendSms）。
  *
  * 与 EmailService 同构：填了 `http` 但缺 URL、或填了 `aliyun` 但缺
@@ -43,85 +44,35 @@ function aliyunSmsEndpoint(region: string): string {
 @Injectable()
 export class SmsService implements OnModuleInit {
   private readonly logger = new Logger(SmsService.name);
-  private readonly provider: SmsProvider;
   private readonly outboxOptions: OutboxOptions;
-  private misconfigured = false;
 
-  constructor(private readonly config: ConfigService<AppConfigValues, true>) {
+  constructor(
+    private readonly settings: SettingsService,
+    private readonly config: ConfigService<AppConfigValues, true>,
+  ) {
     this.outboxOptions = {
       isProduction: this.config.get<string>('app.env') === 'production',
       logDir: this.config.get<string>('log.dir') || 'logs',
     };
-    const cfg = (key: keyof AppConfigValues, fallback = ''): string =>
-      (this.config.get<string>(key) || fallback).trim();
-    const sign = cfg('channel.sms.sign', '货觉AI');
-    const wanted = (this.config.get<string>('channel.sms.provider') || 'console').toLowerCase();
-    const apiUrl = cfg('channel.sms.apiUrl');
-    const apiKey = cfg('channel.sms.apiKey');
-    const template = cfg('channel.sms.template');
+  }
 
-    if (wanted === 'http' && apiUrl) {
-      this.provider = new HttpSmsProvider(apiUrl, apiKey, sign, template);
-      if (!apiKey) this.logger.warn('SMS_PROVIDER=http 但 SMS_API_KEY 为空：请求将不带鉴权头');
-    } else if (wanted === 'aliyun') {
-      const accessKeyId = cfg('channel.aliyun.accessKeyId');
-      const accessKeySecret = cfg('channel.aliyun.accessKeySecret');
-      const signName = cfg('channel.aliyun.smsSignName');
-      const templateCode = cfg('channel.aliyun.smsTemplateCode');
-      const region = cfg('channel.aliyun.smsRegion');
-      if (accessKeyId && accessKeySecret && templateCode) {
-        this.provider = new AliyunSmsProvider(
-          accessKeyId,
-          accessKeySecret,
-          signName || sign,
-          templateCode,
-          aliyunSmsEndpoint(region),
-          region || undefined,
-        );
-        if (!signName) this.logger.warn('SMS_PROVIDER=aliyun 但 ALIYUN_SMS_SIGN_NAME 为空：使用默认签名「' + sign + '」');
-      } else {
-        this.provider = new ConsoleSmsProvider(
-          sign,
-          this.outboxOptions,
-          !this.outboxOptions.isProduction,
-        );
-        this.misconfigured = true;
-        this.logger.warn(
-          'SMS_PROVIDER=aliyun 但缺少 ALIYUN_ACCESS_KEY_ID / ALIYUN_ACCESS_KEY_SECRET / ALIYUN_SMS_TEMPLATE_CODE，' +
-            '已回落控制台通道（不会真实投递）',
-        );
-      }
-    } else {
-      this.provider = new ConsoleSmsProvider(
-        sign,
-        this.outboxOptions,
-        !this.outboxOptions.isProduction,
-      );
-      if (wanted === 'http') {
-        this.misconfigured = true;
-        this.logger.warn('SMS_PROVIDER=http 但 SMS_API_URL 为空，已回落控制台通道（不会真实投递）');
-      }
+  async onModuleInit(): Promise<void> {
+    try {
+      const status = await this.status();
+      if (status.delivers) this.logger.log(`短信通道: ${status.provider}（真实投递）`);
+      else this.logger.warn(`短信通道: ${status.provider}（不会真实投递）`);
+    } catch (error) {
+      this.logger.warn(`短信通道状态读取失败: ${(error as Error).message}`);
     }
   }
 
-  onModuleInit(): void {
-    if (this.provider.delivers) {
-      this.logger.log(`短信通道: ${this.provider.name}（真实投递）`);
-    } else {
-      this.logger.warn(
-        '短信通道: console（**不会真实投递**，验证码写入 logs/outbox/sms-*.log）。' +
-          '生产环境请配置 SMS_PROVIDER=aliyun + ALIYUN_ACCESS_KEY_ID/SECRET + ALIYUN_SMS_SIGN_NAME + ALIYUN_SMS_TEMPLATE_CODE，' +
-          '或 SMS_PROVIDER=http + SMS_API_URL + SMS_API_KEY',
-      );
-    }
-  }
-
-  status(): SmsChannelStatus {
+  async status(): Promise<SmsChannelStatus> {
+    const { provider, misconfigured } = await this.resolveConfig();
     return {
-      provider: this.provider.name,
-      delivers: this.provider.delivers,
-      sign: this.provider.sign,
-      configured: !this.misconfigured,
+      provider: provider.name,
+      delivers: provider.delivers,
+      sign: provider.sign,
+      configured: !misconfigured,
     };
   }
 
@@ -131,13 +82,14 @@ export class SmsService implements OnModuleInit {
      * 填了真实通道但凭据不全时构造函数会回落 console —— 开发档保留这层便利
      * (验证码落 logs/outbox 可查), 生产档则直接判投递失败, 让调用方如实报错。
      */
-    if (this.misconfigured && this.config.get<string>('app.env') === 'production') {
+    const { provider, misconfigured } = await this.resolveConfig();
+    if (misconfigured && this.config.get<string>('app.env') === 'production') {
       const error = '短信通道配置不完整（已回落 console），生产环境拒绝假装投递';
       this.logger.error(`${error}: ${message.to.slice(0, 3)}****`);
-      return { ok: false, provider: this.provider.name, delivered: false, error };
+      return { ok: false, provider: provider.name, delivered: false, error };
     }
     try {
-      const result = await this.provider.send(message);
+      const result = await provider.send(message);
       if (!result.ok) {
         this.logger.error(
           `短信投递失败 provider=${result.provider} to=${message.to.slice(0, 3)}**** error=${result.error}`,
@@ -145,18 +97,28 @@ export class SmsService implements OnModuleInit {
       }
       return result;
     } catch (err) {
-      this.logger.error(`短信通道异常 provider=${this.provider.name}: ${(err as Error).message}`);
+      this.logger.error(`短信通道异常 provider=${provider.name}: ${(err as Error).message}`);
       return {
         ok: false,
-        provider: this.provider.name,
+        provider: provider.name,
         delivered: false,
         error: (err as Error).message,
       };
     }
   }
 
+  /** 后台测试短信。使用固定测试码，避免把业务验证码写入测试请求。 */
+  async sendTestSms(to: string): Promise<DeliveryResult> {
+    const { provider } = await this.resolveConfig();
+    return this.send({
+      to,
+      code: '123456',
+      text: `【${provider.sign}】这是一条来自货觉AI后台的测试短信，验证码 123456。`,
+    });
+  }
+
   /** 登录验证码短信。正文不带任何账号信息，只说明用途与时效 */
-  sendLoginCode(params: {
+  async sendLoginCode(params: {
     to: string;
     code: string;
     expiresMinutes: number;
@@ -165,8 +127,57 @@ export class SmsService implements OnModuleInit {
       to: params.to,
       code: params.code,
       text:
-        `【${this.provider.sign}】验证码 ${params.code}，${params.expiresMinutes} 分钟内有效。` +
+        `【${(await this.resolveConfig()).provider.sign}】验证码 ${params.code}，${params.expiresMinutes} 分钟内有效。` +
         '请勿转告他人，如非本人操作请忽略。',
     });
+  }
+
+  private async resolveConfig(): Promise<{ provider: SmsProvider; misconfigured: boolean }> {
+    const all = await this.settings.getAll();
+    const text = (value: unknown, fallback = '') => String(value ?? fallback).trim();
+    const sign = text(all['sms.sign'], '货觉AI');
+    const wanted = text(all['sms.provider'], 'console').toLowerCase();
+    const apiUrl = text(all['sms.apiUrl']);
+    const apiKey = await this.settings.getSecret('sms.apiKey');
+    const template = text(all['sms.template']);
+
+    if (wanted === 'http' && apiUrl) {
+      return {
+        provider: new HttpSmsProvider(apiUrl, apiKey, sign, template),
+        misconfigured: false,
+      };
+    }
+    if (wanted === 'aliyun') {
+      const accessKeyId = await this.settings.getSecret('sms.aliyunAccessKeyId');
+      const accessKeySecret = await this.settings.getSecret('sms.aliyunAccessKeySecret');
+      const signName = text(all['sms.aliyunSignName']);
+      const templateCode = text(all['sms.aliyunTemplateCode']) || template;
+      const region = text(all['sms.aliyunRegion']);
+      if (accessKeyId && accessKeySecret && templateCode) {
+        return {
+          provider: new AliyunSmsProvider(
+            accessKeyId,
+            accessKeySecret,
+            signName || sign,
+            templateCode,
+            aliyunSmsEndpoint(region),
+            region || undefined,
+          ),
+          misconfigured: false,
+        };
+      }
+      return {
+        provider: new ConsoleSmsProvider(
+          sign,
+          this.outboxOptions,
+          !this.outboxOptions.isProduction,
+        ),
+        misconfigured: true,
+      };
+    }
+    return {
+      provider: new ConsoleSmsProvider(sign, this.outboxOptions, !this.outboxOptions.isProduction),
+      misconfigured: wanted === 'http',
+    };
   }
 }

@@ -35,17 +35,13 @@ function verdict(granted: string[], path: string): 'allow' | string {
 
 describe('后台路由授权：四条指定场景', () => {
   it('① finance 进 /admin/capabilities 被拒（T-043 后无 product.price）', () => {
-    expect(verdict(finance, '/admin/capabilities')).toBe(
-      'capability.read|logical_model.read',
-    );
+    expect(verdict(finance, '/admin/capabilities')).toBe('capability.read|logical_model.read');
     // 带定价页签同样被拒：财务没有入口，也没有读取能力的权限
     expect(verdict(finance, '/admin/capabilities?tab=pricing')).toBe(
       'capability.read|logical_model.read',
     );
     // 旧深链重定向壳也必须拦住，否则等于绕过
-    expect(verdict(finance, '/admin/credit-prices')).toBe(
-      'capability.read|logical_model.read',
-    );
+    expect(verdict(finance, '/admin/credit-prices')).toBe('capability.read|logical_model.read');
   });
 
   it('①b 旧授权残留（financeLegacy 仍带 product.price）也进不了能力页', () => {
@@ -183,6 +179,7 @@ const ALL_ADMIN_ROUTES: string[] = [
   '/admin/users',
   '/admin/roles',
   '/admin/email',
+  '/admin/sms',
   '/admin/settings',
   '/admin/oauth',
   '/admin/settings/generate',
@@ -226,8 +223,8 @@ const ALL_ADMIN_ROUTES: string[] = [
 ];
 
 describe('后台路由解析表（对账 layout.tsx 源码）', () => {
-  it('源码解析出 45 条页面路由 + 1 条 catch-all', () => {
-    expect(REGISTERED_PAGES).toHaveLength(45);
+  it('源码解析出 46 条页面路由 + 1 条 catch-all', () => {
+    expect(REGISTERED_PAGES).toHaveLength(46);
     expect(REGISTERED_ROUTES).toContain('*');
   });
 

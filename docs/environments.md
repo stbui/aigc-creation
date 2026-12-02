@@ -50,28 +50,6 @@ PayPal、Stripe、易支付、ZPay。真实渠道在后台「支付配置 → �
 |---|---|---|---|---|
 | `PAYMENT_SECRET_KEY` | 空 | 空 | **必填** | base64 编码的 32 字节密钥，AES-256-GCM 加密渠道凭据。开发留空会在 `data/.payment-secret-key` 生成持久化密钥；生产留空会拒绝加解密 |
 | `PAYMENT_WORKER_ENABLED` | `true` | `true` | `true` | 支付后台任务开关；仅测试/排障时设 `false` |
-| `PAYMENT_NOTIFY_BASE` | 空 | 空 | **必填** | 渠道异步通知的公网基址。支付宝 / 微信 / 易支付 / Stripe 拼成固定地址 `{base}/api/v1/payment/webhook/{channel}`；没有规范回调地址的 PayPal / ZPay 拒绝发起支付并返回 503。也可在单个渠道配置 `publicBaseUrl`；真实渠道两者都为空时发起支付返回 503 |
-| `ALIPAY_APP_ID` / `ALIPAY_PRIVATE_KEY` / `ALIPAY_PUBLIC_KEY` | 空 | 空 | 按需 | RSA2。私钥是**应用私钥**，公钥是**支付宝公钥**（不是应用公钥，填反表现为回调一律验签失败） |
-| `ALIPAY_GATEWAY` | 空 | 空 | 按需 | 空则用正式网关；沙箱联调用 `https://openapi-sandbox.dl.alipaydev.com/gateway.do` |
-| `ALIPAY_SELLER_ID` | 空 | 空 | 可选 | 支付宝收款账号 PID（`seller_id`） |
-| `ALIPAY_MOBILE_PRECREATE_DEEP_LINK` | 空 | 空 | 可选 | 设为 `true` 可强制开启支付宝移动端当面付唤起；未设置时使用后台 `payment.alipayMobilePrecreateDeepLink`。仅对路由到支付宝官方的移动端订单生效，且应用需开通当面付 / 扫码支付 |
-| `WECHAT_MCH_ID` / `WECHAT_APP_ID` / `WECHAT_API_V3_KEY` / `WECHAT_SERIAL_NO` / `WECHAT_PRIVATE_KEY` / `WECHAT_PLATFORM_PUBLIC_KEY` / `WECHAT_PLATFORM_PUBLIC_KEY_ID` | 空 | 空 | 按需 | API v3。`API_V3_KEY` 必须 **32 字节**；`PLATFORM_PUBLIC_KEY` 用于验回调，`PLATFORM_PUBLIC_KEY_ID` 必须与回调/响应头 `Wechatpay-Serial` 完全一致 |
-| `WECHAT_API_BASE` | 空 | 空 | 可选 | 微信 API 基址覆盖；留空使用官方地址 |
-| `PAYPAL_CLIENT_ID` / `PAYPAL_CLIENT_SECRET` | 空 | 空 | 按需 | PayPal REST App 凭据。生产用 Live App，联调可用 Sandbox App |
-| `PAYPAL_WEBHOOK_ID` | 空 | 空 | 按需 | PayPal 开发者后台 Webhook 的 ID，不是 URL；回调通过 PayPal 官方 `verify-webhook-signature` 验签 |
-| `PAYPAL_API_BASE` | 空 | 空 | 按需 | 留空用 `https://api-m.paypal.com`；Sandbox 显式填 `https://api-m.sandbox.paypal.com` |
-| `STRIPE_SECRET_KEY` | 空 | 空 | 按需 | `sk_live_...` 为生产，`sk_test_...` 为测试模式 |
-| `STRIPE_PUBLISHABLE_KEY` | 空 | 空 | 按需 | `pk_live_...` / `pk_test_...`，与 Secret Key 同模式；Payment Element 初始化必需 |
-| `STRIPE_WEBHOOK_SECRET` | 空 | 空 | 按需 | Stripe Webhook Endpoint 的 `whsec_...`，用于本地 HMAC 验签 |
-| `STRIPE_API_BASE` | 空 | 空 | 按需 | 留空使用 `https://api.stripe.com`；测试/生产模式由 Secret Key 决定，不靠切换域名 |
-| `EPAY_API_BASE` | `https://epay.jylt.cc` | 同开发 | 同开发 | 易支付 API 基址；适配器自动拼接 `/api/createOrder` 与 `/api/getOrder` |
-| `EPAY_MCH_ID` / `EPAY_KEY` | 空 | 空 | 按需 | 易支付商户 ID 与通讯密钥；密钥用于创建订单和回调的 MD5 签名 |
-| `EPAY_TYPE` | `2` | 同开发 | 同开发 | 易支付支付类型：`1` 微信、`2` 支付宝。后续可在后台渠道配置中修改 |
-| `ZPAY_API_BASE` | `https://zpayz.cn` | 同开发 | 同开发 | ZPay API 基址；适配器自动拼接 `/mapi.php` 与 `/api.php` |
-| `ZPAY_PID` / `ZPAY_KEY` | 空 | 空 | 按需 | ZPay 商户 ID 与商户密钥；密钥用于下单、回调验签以及查单/退款认证 |
-| `ZPAY_TYPE` | `alipay` | 同开发 | 同开发 | ZPay 支付方式：`alipay` 支付宝、`wxpay` 微信支付。后续可在后台渠道配置中修改 |
-| `ZPAY_CID` | 空 | 空 | 空 | ZPay 支付渠道 ID（可选），多个用英文逗号隔开；留空由渠道随机选择 |
-
 三条必须记住的规则（以及一条操作规则）：
 
 1. **凭据或真实回调地址缺失返回 503，绝不静默降级为沙箱**。否则「生产漏配」会表现为「支付一直成功但一分钱没收到」。
@@ -81,34 +59,9 @@ PayPal、Stripe、易支付、ZPay。真实渠道在后台「支付配置 → �
 
 示例：
 
-```bash
-PAYMENT_SECRET_KEY=<base64-32-bytes>
-PAYMENT_NOTIFY_BASE=https://api.example.com
-
-ALIPAY_APP_ID=2021000000000001
-ALIPAY_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\nMIIEv...\n-----END PRIVATE KEY-----"
-ALIPAY_PUBLIC_KEY="-----BEGIN PUBLIC KEY-----\nMIIBI...\n-----END PUBLIC KEY-----"
-
-PAYPAL_CLIENT_ID=<paypal-client-id>
-PAYPAL_CLIENT_SECRET=<paypal-client-secret>
-PAYPAL_WEBHOOK_ID=<paypal-webhook-id>
-PAYPAL_API_BASE=https://api-m.paypal.com
-
-STRIPE_SECRET_KEY=sk_live_...
-STRIPE_PUBLISHABLE_KEY=pk_live_...
-STRIPE_WEBHOOK_SECRET=whsec_...
-STRIPE_API_BASE=https://api.stripe.com
-
-EPAY_API_BASE=https://epay.jylt.cc
-EPAY_MCH_ID=1001
-EPAY_KEY=<epay-communication-key>
-EPAY_TYPE=2
-
-ZPAY_API_BASE=https://zpayz.cn
-ZPAY_PID=<zpay-pid>
-ZPAY_KEY=<zpay-merchant-key>
-ZPAY_TYPE=alipay
-ZPAY_CID=
+```text
+支付渠道配置请在后台「支付配置 → 收款设置」中填写并保存。
+不要把支付凭据或回调地址写入 `.env`。
 ```
 
 ### 回调地址与渠道后台配置
@@ -182,23 +135,18 @@ Redis 是否为启动前置条件随档位不同（`start.sh` 的 `ensure_redis`
 
 同支付一样是「适配器 + 控制台兜底」：默认 `console` **不真实投递**，正文写入
 `backend/logs/outbox/{email,sms}-*.log`，冒烟脚本据此校验验证码 / 重置链接。
-邮件通道、发件身份和凭据统一在后台「邮箱配置」页面维护，保存后运行时即时读取；短信仍由部署环境变量配置。
+邮件与短信通道、发件身份、签名和凭据统一在后台配置页面维护，保存后运行时即时读取。
 
 | 变量 | 开发 | 测试 | 生产 | 说明 |
 |---|---|---|---|---|
-| `SMS_PROVIDER` | `console` | `console` | `http` / `aliyun` | `aliyun` 走短信服务 `SendSms` |
-| `SMS_API_URL` / `SMS_API_KEY` | 空 | 空 | 按需 | 短信服务商接口 |
-| `SMS_SIGN` | `货觉AI` | 同 | 已备案签名 | 短信签名（`aliyun` 下 `ALIYUN_SMS_SIGN_NAME` 优先） |
-| `SMS_TEMPLATE` | 空 | 空 | 模板 ID | 服务商侧模板；留空用默认文案 |
+| 后台「短信通道」 | 本地记录 | 本地记录 | 按需 | 选择 `console` / `http` / `aliyun`，保存后即时生效 |
 
-短信 `aliyun` 通道的专用变量（建议使用只授权 Dysms 的子账号）：
+短信 `aliyun` 通道的专用配置（建议使用只授权 Dysms 的子账号）：
 
 | 变量 | 说明 |
 |---|---|
-| `ALIYUN_ACCESS_KEY_ID` / `ALIYUN_ACCESS_KEY_SECRET` | 短信使用时必填；缺失时**告警并回落 console**（`delivers: false`），不阻止启动 |
-| `ALIYUN_SMS_SIGN_NAME` | 控制台已审核通过的短信签名；留空回落 `SMS_SIGN` 并告警 |
-| `ALIYUN_SMS_TEMPLATE_CODE` | 模板号 `SMS_xxx`；模板变量名必须是 `code` |
-| `ALIYUN_SMS_REGION` | 地域 id（如 `ap-southeast-1`）；留空或 `cn-hangzhou` 走中心域名。**只接受地域 id**，不接受任意 URL —— 一个可写的端点等于「把验证码发到别人的服务器」 |
+| 后台「短信通道」 | 阿里云 AccessKey、签名、模板号与地域均在页面维护；缺失时**告警并回落 console**（`delivers: false`），不阻止启动 |
+
 邮件的阿里云 AccessKey、发信地址和地址类型请在后台「邮箱配置」页面填写。
 
 **回退语义与支付相反**：支付通道凭据缺失一律 503、绝不降级沙箱；邮件/短信不是核心链路（忘记密码仍可走另一条通道或联系客服），因此 `aliyun` 缺凭据时**告警 + 回落 console**，由 `status()` 的 `delivers: false` 与 `/health` 的 channels 分项暴露「其实没在发」。`/admin/notifications` 页顶部的通道状态读同一份 `status()`。

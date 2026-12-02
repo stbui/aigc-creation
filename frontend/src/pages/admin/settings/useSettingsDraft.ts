@@ -23,9 +23,14 @@ export function useSettingsDraft() {
   const [clears, setClears] = useState<Set<string>>(new Set());
   const [confirming, setConfirming] = useState(false);
 
-  const { data: settings, loading, error, reload } = useAdminResource(() => adminSettingsApi.read());
+  const {
+    data: settings,
+    loading,
+    error,
+    reload,
+  } = useAdminResource(() => adminSettingsApi.read());
 
-  // 只取本页平铺的三个分区；其余配置域（OAuth、支付、退款、邮箱、保留期）各有独立工作台。
+  // 只取本页平铺的三个运行配置分区；OAuth、支付、退款、邮箱、短信、保留期各有独立工作台。
   const visibleGroups = useMemo(
     () => settings?.groups.filter((group) => isSettingSectionKey(group.key)) ?? [],
     [settings],
@@ -110,9 +115,7 @@ export function useSettingsDraft() {
     const uploadChanged = changedKeys.some((key) => key.startsWith('upload.'));
     try {
       const result = await adminSettingsApi.update({
-        settings: Object.fromEntries(
-          Object.entries(draft).filter(([key]) => !clears.has(key)),
-        ),
+        settings: Object.fromEntries(Object.entries(draft).filter(([key]) => !clears.has(key))),
         clears: [...clears],
       });
       setDraft({});

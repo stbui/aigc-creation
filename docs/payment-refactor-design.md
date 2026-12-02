@@ -340,10 +340,8 @@ interface PaymentAdapter {
 
 ### 7.2 环境变量
 
-- `PAYMENT_PROVIDER` 保留为**首次启动的引导值**：若数据库没有任何 `PaymentProviderConfig`，启动时按该值生成 v1 配置（凭据从 env 读取一次），之后以数据库为准。
-- `ALIPAY_*` / `WECHAT_*` 保留为引导凭据；后台保存后不再读取。
-- `PAYMENT_NOTIFY_BASE` 保留（回调基址），配置页可展示但不在界面修改（避免把回调地址改到不可达域名）。
-- `backend/.env.example` 与 `docs/environments.md` 注明：引导完成后以数据库配置为准；`MODEL_SECRET_KEY` 同时保护模型与支付凭证。
+- 支付渠道凭据、网关、回调地址和支付方式统一由后台页面维护并加密版本化保存。
+- `PAYMENT_SECRET_KEY` 仅用于加密数据库中的支付凭据；`PAYMENT_WORKER_ENABLED` 仅用于进程开关。
 
 ### 7.3 前端路由
 

@@ -29,13 +29,12 @@ export function paymentConfigWarnings(
     row?.enabled &&
     descriptor.id !== 'sandbox' &&
     missing.length === 0 &&
-    !values.publicBaseUrl?.trim() &&
-    !config.get<string>('payment.notifyBase')?.trim()
+    !values.publicBaseUrl?.trim()
   ) {
     warnings.push({
       level: 'danger',
       message:
-        '实例已启用但未配置回调公网地址：请在实例配置填写 publicBaseUrl，或设置 PAYMENT_NOTIFY_BASE；否则发起支付会返回 503。',
+        '实例已启用但未配置回调公网地址：请在后台实例配置填写 publicBaseUrl，否则发起支付会返回 503。',
     });
   }
   if (

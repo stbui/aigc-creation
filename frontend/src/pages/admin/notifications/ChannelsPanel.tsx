@@ -47,7 +47,7 @@ export function ChannelsPanel({
   return (
     <Panel
       title="投递通道"
-      note="邮箱配置保存后立即生效；短信通道由部署环境配置决定"
+      note="邮箱与短信配置保存后立即生效"
       extra={
         <ActionButton variant="ghost" size="xs" onClick={onReload}>
           刷新状态

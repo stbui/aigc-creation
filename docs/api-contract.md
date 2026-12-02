@@ -182,6 +182,7 @@
 | GET/POST/PATCH/DELETE | `/api/v1/admin/prompts`、`/api/v1/admin/prompts/:id` | 提示词库 CRUD；标题可空、正文必填；列表支持 `keyword` / `category` / `modality` / `enabled` 筛选与分页，响应附带全量已有分类。读需 `prompt.read`，写需 `prompt.write` |
 | POST | `/api/v1/admin/prompts/upload` | 提示词配图批量上传（multipart 字段 `files`，最多 9 张），返回稳定引用 `storage://<backend>/<key>` 与预览地址；`prompt.write`。配图亦可从素材库多选后提交 `images: [{ ref, assetId?, name? }]` |
 | GET | `/api/v1/admin/notifications/channels` | 邮件 / 短信**实际生效实现**（`enabled` / `provider` / `delivers` / `configured` / `message`，不含凭据；`message.write`） |
+| POST | `/api/v1/admin/notifications/sms/test` | 使用当前短信配置发送测试短信（`{ to }`；`message.write`） |
 | GET/POST | `/api/v1/admin/{storage,scheduler,backups,roles,settings}*` | 系统管理 |
 
 #### 任务全链路查询口径
