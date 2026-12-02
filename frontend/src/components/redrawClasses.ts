@@ -116,7 +116,7 @@ export const RD_RESULT_IMAGE = 'block h-full w-full object-contain';
 
 /** 下载按钮：悬浮在结果右下角，暗底白边 */
 export const RD_RESULT_DOWNLOAD =
-  'absolute right-[10px] bottom-[10px] z-[6] grid size-[34px] place-items-center rounded-full border border-[rgba(255,255,255,0.58)] bg-[rgba(22,25,33,0.76)] text-[color:var(--on-brand)] no-underline shadow-[var(--shadow-2)] transition-[background,transform] duration-[0.16s] hover:bg-[var(--brand)] hover:translate-y-[-1px] hover:text-[color:var(--on-brand)] hover:outline-none focus-visible:bg-[var(--brand)] focus-visible:outline-none';
+  'absolute right-[10px] bottom-[10px] z-[6] grid size-[34px] place-items-center rounded-full border border-[var(--media-overlay-control-border)] bg-[var(--media-overlay-control-strong)] text-[color:var(--on-brand)] no-underline shadow-[var(--shadow-2)] transition-[background,transform] duration-[0.16s] hover:bg-[var(--brand)] hover:translate-y-[-1px] hover:text-[color:var(--on-brand)] hover:outline-none focus-visible:bg-[var(--brand)] focus-visible:outline-none';
 
 /* ── 底部缩放读数 / 快捷键提示 ────────────────────────────────────────── */
 

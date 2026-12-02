@@ -29,7 +29,7 @@ const TOOL_BTN = [
   'h-[30px] min-w-0 flex-none gap-1 rounded-[6px] px-1 text-xs font-normal',
   'text-[color:var(--wb-text)] hover:bg-[var(--brand-bg)] hover:text-[color:var(--brand)]',
   'aria-pressed:bg-[var(--wb-flow-income-bg)] aria-pressed:text-[color:var(--brand)]',
-  'aria-pressed:shadow-[inset_0_0_0_1px_rgba(85,70,216,0.1)]',
+  'aria-pressed:shadow-[inset_0_0_0_1px_var(--brand-inset-soft)]',
   'disabled:opacity-50 disabled:cursor-wait',
 ].join(' ');
 

@@ -404,7 +404,7 @@ export function MattingResultEditor({
       >
         {/* 画布必须常驻：加载 effect 的首轮就要拿 canvasRef 写入像素，不能用加载态把它卸载。 */}
         <div
-          className={`relative flex items-center justify-center overflow-hidden bg-[var(--card-bg)] bg-[linear-gradient(45deg,rgba(200,205,214,0.35)_25%,transparent_25%),linear-gradient(-45deg,rgba(200,205,214,0.35)_25%,transparent_25%),linear-gradient(45deg,transparent_75%,rgba(200,205,214,0.35)_75%),linear-gradient(-45deg,transparent_75%,rgba(200,205,214,0.35)_75%)] bg-[length:24px_24px] bg-[position:0_0,0_12px,12px_-12px,-12px_0] transition-transform duration-160 [transform-origin:50%] overscroll-contain w-[min(680px,calc(100%-80px))] h-[min(520px,calc(100%-150px))] max-[640px]:h-[calc(100%-190px)] max-[640px]:w-[calc(100%-24px)] ${
+          className={`relative flex items-center justify-center overflow-hidden bg-[var(--card-bg)] bg-[linear-gradient(45deg,var(--media-checker-mark)_25%,transparent_25%),linear-gradient(-45deg,var(--media-checker-mark)_25%,transparent_25%),linear-gradient(45deg,transparent_75%,var(--media-checker-mark)_75%),linear-gradient(-45deg,transparent_75%,var(--media-checker-mark)_75%)] bg-[length:24px_24px] bg-[position:0_0,0_12px,12px_-12px,-12px_0] transition-transform duration-160 [transform-origin:50%] overscroll-contain w-[min(680px,calc(100%-80px))] h-[min(520px,calc(100%-150px))] max-[640px]:h-[calc(100%-190px)] max-[640px]:w-[calc(100%-24px)] ${
             compare || tool === 'hand'
               ? 'cursor-grab touch-none select-none active:cursor-grabbing'
               : tool === 'eraser' || tool === 'repair'
@@ -461,7 +461,7 @@ export function MattingResultEditor({
 
         {loading && (
           <div
-            className="absolute inset-0 z-7 flex flex-col items-center justify-center gap-2.5 bg-[rgba(255,255,255,0.92)] text-center text-xs text-[color:var(--text-desc)]"
+            className="absolute inset-0 z-7 flex flex-col items-center justify-center gap-2.5 bg-[var(--media-loading-surface)] text-center text-xs text-[color:var(--text-desc)]"
             role="status"
           >
             <Spinner />
@@ -470,7 +470,7 @@ export function MattingResultEditor({
         )}
         {!loading && loadError && (
           <div
-            className="absolute inset-0 z-7 flex flex-col items-center justify-center gap-2.5 bg-[rgba(255,255,255,0.92)] text-center text-xs text-[color:var(--text-desc)]"
+            className="absolute inset-0 z-7 flex flex-col items-center justify-center gap-2.5 bg-[var(--media-loading-surface)] text-center text-xs text-[color:var(--text-desc)]"
             role="alert"
           >
             <strong className="text-sm text-[color:var(--wb-text)]">结果载入失败</strong>

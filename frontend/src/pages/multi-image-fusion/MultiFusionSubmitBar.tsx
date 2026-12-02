@@ -66,7 +66,7 @@ export function MultiFusionSubmitBar({
                 此时不显示任何价格占位 —— "加载中…"放在价格位上会被读成价格文案,
                 且用户点下按钮前看不到扣费提示。空着即可, 清单到达后会补上。 */}
             {creditLabel && (
-              <small className="text-xs font-normal whitespace-nowrap text-[color:rgba(255,255,255,0.8)]">
+              <small className="text-xs font-normal whitespace-nowrap text-[color:var(--viewer-text-soft)]">
                 {creditLabel}
               </small>
             )}

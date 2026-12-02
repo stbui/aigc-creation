@@ -32,6 +32,6 @@ export const RF_GRID =
   'grid grid-cols-[repeat(3,minmax(0,1fr))] gap-4 max-[900px]:grid-cols-2 max-[640px]:grid-cols-1 max-[640px]:gap-3';
 
 export const RF_CARD =
-  'block min-h-[168px] rounded-[var(--radius-card)] bg-[linear-gradient(100deg,var(--surface-1)_20%,var(--surface-6)_38%,var(--surface-1)_56%)] bg-[length:220%_100%] shadow-[inset_0_0_0_1px_rgba(23,26,43,0.025)] animate-[route-shimmer_1.35s_ease-in-out_infinite] max-[640px]:min-h-[120px]';
+  'block min-h-[168px] rounded-[var(--radius-card)] bg-[linear-gradient(100deg,var(--surface-1)_20%,var(--surface-6)_38%,var(--surface-1)_56%)] bg-[length:220%_100%] shadow-[var(--shadow-skeleton-inset)] animate-[route-shimmer_1.35s_ease-in-out_infinite] max-[640px]:min-h-[120px]';
 
 export const RF_TIP = 'm-0 text-[color:var(--text-muted)] text-[13px] text-center';

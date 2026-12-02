@@ -27,7 +27,7 @@ export const UA_DROPDOWN =
 
 /* ── 面板头部 ─────────────────────────────────────────────────────── */
 export const UA_MENU_HEAD =
-  'border-b border-[var(--border-soft)] bg-[radial-gradient(circle_at_90%_0%,rgba(85,70,216,0.1),transparent_42%),linear-gradient(180deg,var(--surface-gradient-top)_0%,var(--card-bg)_100%)] px-4 pt-4 pb-[14px] [&+[data-slot=dropdown-menu-item]]:mt-2';
+  'border-b border-[var(--border-soft)] bg-[radial-gradient(circle_at_90%_0%,var(--media-brand-glow),transparent_42%),linear-gradient(180deg,var(--surface-gradient-top)_0%,var(--card-bg)_100%)] px-4 pt-4 pb-[14px] [&+[data-slot=dropdown-menu-item]]:mt-2';
 
 export const UA_IDENTITY = 'flex items-center gap-[11px]';
 
@@ -42,7 +42,7 @@ export const UA_BALANCE =
 
 /* ── 套餐卡 ───────────────────────────────────────────────────────── */
 export const UA_PACKAGE =
-  'mt-[14px] rounded-[14px] border border-[rgba(85,70,216,0.15)] bg-[rgba(255,255,255,0.88)] p-3 shadow-[var(--shadow-brand-3)]';
+  'mt-[14px] rounded-[14px] border border-[var(--media-brand-border-soft)] bg-[var(--media-glass-surface)] p-3 shadow-[var(--shadow-brand-3)]';
 
 export const UA_PACKAGE_MAIN = 'flex items-center gap-[9px]';
 
@@ -64,7 +64,7 @@ export const UA_PACKAGE_NOTE =
   'mt-[9px] mb-0 text-xs leading-[17px] text-[color:var(--warning-solid-text)]';
 
 export const UA_PACKAGE_ACTION =
-  'mt-2.5 inline-flex h-8 w-full cursor-pointer items-center justify-center gap-[5px] rounded-[9px] border border-[rgba(85,70,216,0.18)] bg-[var(--brand-bg)] text-xs font-bold no-underline text-[color:var(--brand)] transition-[background,border-color] duration-[180ms] hover:border-[var(--brand)] hover:bg-[var(--brand-chip-bg)]';
+  'mt-2.5 inline-flex h-8 w-full cursor-pointer items-center justify-center gap-[5px] rounded-[9px] border border-[var(--media-brand-border)] bg-[var(--brand-bg)] text-xs font-bold no-underline text-[color:var(--brand)] transition-[background,border-color] duration-[180ms] hover:border-[var(--brand)] hover:bg-[var(--brand-chip-bg)]';
 
 /* ── 菜单条目 ─────────────────────────────────────────────────────── */
 export const UA_LINK_ICON =

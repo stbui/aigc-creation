@@ -65,7 +65,7 @@ body {
   font-size: 13px;
   font-weight: 600;
   text-decoration: none;
-  box-shadow: 0 8px 24px rgba(31, 41, 55, 0.18);
+  box-shadow: var(--shadow-skip-link);
   transform: translateY(-160%);
   transition: transform 0.18s ease;
 }

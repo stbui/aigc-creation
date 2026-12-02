@@ -31,6 +31,19 @@
   --shadow-brand-1: 0 2px 6px rgba(85, 70, 216, 0.16); /* 品牌光晕·轻 */
   --shadow-brand-2: 0 6px 16px rgba(85, 70, 216, 0.22); /* 品牌光晕·中 */
   --shadow-brand-3: 0 12px 34px rgba(85, 70, 216, 0.2); /* 品牌光晕·重 */
+  --shadow-auth-card: 0 20px 60px rgba(0, 0, 0, 0.18);
+  --shadow-auth-result: 0 20px 60px rgba(0, 0, 0, 0.12);
+  --auth-benefit-highlight: rgba(255, 255, 255, 0.95);
+  --auth-benefit-glass: rgba(255, 255, 255, 0.48);
+  --auth-benefit-tint: rgba(228, 219, 255, 0.42);
+  --auth-benefit-shadow: rgba(85, 70, 216, 0.24);
+  --auth-benefit-inset: rgba(255, 255, 255, 0.7);
+  --auth-qr-overlay: rgba(255, 255, 255, 0.72);
+  --shadow-tool-popover: rgba(61, 66, 86, 0.2) 0 8px 24px;
+  --shadow-tool-primary: 0 14px 30px rgba(85, 70, 216, 0.3);
+  --shadow-skip-link: 0 8px 24px rgba(31, 41, 55, 0.18);
+  --shadow-media-compare: 0 0 0 1px rgba(38, 42, 52, 0.14), 0 0 10px rgba(0, 0, 0, 0.22);
+  --shadow-skeleton-inset: inset 0 0 0 1px rgba(23, 26, 43, 0.025);
   /* 描边 / 光环档位（focus ring / 选中态 / danger 描边）。box-shadow 无偏移无模糊，
      是描边不是投影，故单列不混入 --shadow-*。 */
   --ring-brand: 0 0 0 2px var(--brand-bg); /* 品牌 focus ring（浅底） */
@@ -147,6 +160,42 @@
   --media-action-light-bg: rgba(255, 255, 255, 0.74);
   --media-action-light-hover: rgba(255, 255, 255, 0.96);
   --media-selection-bg: rgba(38, 43, 65, 0.24);
+  /* 图片 / 视频上的通用遮罩与标签层；组件只引用语义名，不重复维护透明黑。 */
+  --media-overlay-bg: rgba(23, 26, 43, 0.72);
+  --media-overlay-soft: rgba(23, 26, 43, 0.32);
+  --media-overlay-label: rgba(23, 26, 43, 0.62);
+  --media-overlay-label-strong: rgba(23, 26, 43, 0.66);
+  --media-overlay-chip: rgba(38, 42, 52, 0.72);
+  --media-overlay-chip-soft: rgba(38, 42, 52, 0.58);
+  --media-overlay-video: rgba(17, 24, 39, 0.68);
+  --media-overlay-control: rgba(22, 25, 33, 0.55);
+  --media-overlay-control-strong: rgba(22, 25, 33, 0.76);
+  --media-overlay-control-border: rgba(255, 255, 255, 0.58);
+  --media-control-dark-bg: rgba(20, 18, 30, 0.7);
+  --media-control-dark-bg-soft: rgba(20, 18, 30, 0.72);
+  --media-control-thumb-bg: rgba(29, 33, 41, 0.66);
+  --media-control-remove-bg: rgba(51, 51, 51, 0.78);
+  --media-control-remove-hover: rgba(31, 35, 41, 0.92);
+  --media-fusion-overlay: rgba(17, 24, 39, 0.65);
+  --media-fusion-badge: rgba(17, 24, 39, 0.55);
+  --media-fusion-replace: rgba(17, 24, 39, 0.7);
+  --media-fusion-replace-hover: rgba(17, 24, 39, 0.85);
+  --media-control-border-light: rgba(255, 255, 255, 0.4);
+  --media-preview-scrim: rgba(17, 24, 39, 0.35);
+  --media-checker-mark: rgba(200, 205, 214, 0.35);
+  --media-loading-surface: rgba(255, 255, 255, 0.92);
+  --media-brand-scrollbar: rgba(85, 70, 216, 0.32);
+  --media-brand-border-soft: rgba(85, 70, 216, 0.15);
+  --media-brand-border: rgba(85, 70, 216, 0.18);
+  --media-glass-surface: rgba(255, 255, 255, 0.88);
+  --media-brand-glow: rgba(85, 70, 216, 0.1);
+  --media-swatch-border: rgba(17, 24, 39, 0.14);
+  --mask-mark-border: rgba(128, 100, 246, 0.85);
+  --mask-mark-bg: rgba(128, 100, 246, 0.28);
+  --mask-cursor-border: rgba(85, 70, 216, 0.95);
+  --mask-cursor-bg: rgba(128, 100, 246, 0.18);
+  --mask-selection-bg: rgba(85, 70, 216, 0.06);
+  --brand-inset-soft: rgba(85, 70, 216, 0.1);
   --viewer-bg: rgba(10, 12, 20, 0.92);
   --viewer-control-bg: rgba(255, 255, 255, 0.12);
   --viewer-control-hover: rgba(255, 255, 255, 0.22);
@@ -161,6 +210,8 @@
   --viewer-focus: rgba(255, 255, 255, 0.78);
   --viewer-danger-bg: rgba(239, 68, 68, 0.22);
   --viewer-danger-border: rgba(248, 113, 113, 0.5);
+  --mobile-upload-card-bg: rgba(255, 255, 255, 0.95);
+  --mobile-upload-card-border: rgba(255, 255, 255, 0.8);
   /* ── 历史裸 hex 收口 (2026-11-02) ──────────────────────────────────────
        此前 :root 之外有 800+ 处裸 hex。下面按「作用域 + 用途 + 明度」编号建 token：
        编号一律由暗到亮 (-1 最深)，页面族令牌只服务该族，共享值提升为全局令牌。 */

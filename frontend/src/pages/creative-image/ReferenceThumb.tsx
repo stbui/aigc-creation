@@ -14,7 +14,7 @@ interface ReferenceThumbProps {
 
 /** 半透明深底小圆钮（排序箭头 / 移除共用） */
 const FLOATING =
-  'grid size-[18px] cursor-pointer place-items-center rounded-full border-0 bg-[rgba(29,33,41,0.66)] p-0 text-card';
+  'grid size-[18px] cursor-pointer place-items-center rounded-full border-0 bg-[var(--media-control-thumb-bg)] p-0 text-card';
 
 /** 单张参考图缩略图：排序箭头 + 移除入口，边界箭头置灰。 */
 export function ReferenceThumb({

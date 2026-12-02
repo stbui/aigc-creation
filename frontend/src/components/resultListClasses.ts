@@ -95,14 +95,14 @@ export const FC_RESULT_ITEM_LOADING =
 export const FC_RESULT_ITEM_LOADING_TIP = 'text-xs leading-[18px]';
 
 export const FC_RESULT_ITEM_MASK =
-  'pointer-events-none absolute inset-0 grid place-items-center bg-[rgba(23,26,43,0.32)] text-[color:var(--card-bg)] opacity-0 transition-opacity duration-[150ms] ease-[ease] group-hover/item:opacity-100 group-focus-visible/item:opacity-100';
+  'pointer-events-none absolute inset-0 grid place-items-center bg-[var(--media-overlay-soft)] text-[color:var(--card-bg)] opacity-0 transition-opacity duration-[150ms] ease-[ease] group-hover/item:opacity-100 group-focus-visible/item:opacity-100';
 
 /** 缩略图左上角的变体标签；不参与 hover 遮罩，层级压在 mask 之上 */
 export const FC_RESULT_ITEM_CAPTION =
-  'pointer-events-none absolute top-[8px] left-[8px] z-[1] select-none rounded-[var(--radius-tag)] bg-[rgba(23,26,43,0.62)] px-[7px] py-px text-xs leading-[18px] text-[color:var(--card-bg)]';
+  'pointer-events-none absolute top-[8px] left-[8px] z-[1] select-none rounded-[var(--radius-tag)] bg-[var(--media-overlay-label)] px-[7px] py-px text-xs leading-[18px] text-[color:var(--card-bg)]';
 
 export const FC_RESULT_ITEM_PROMPT =
-  'pointer-events-none absolute top-[8px] right-[8px] z-[1] inline-flex select-none items-center gap-[3px] rounded-[var(--radius-tag)] bg-[rgba(23,26,43,0.62)] px-[7px] py-px text-xs leading-[18px] text-[color:var(--card-bg)] [@media(max-width:640px)]:bottom-[6px]! [@media(max-width:640px)]:top-auto! [@media(max-width:640px)]:right-[6px]! [@media(max-width:640px)]:px-[var(--space-4)]! [@media(max-width:640px)]:py-[var(--space-2)]!';
+  'pointer-events-none absolute top-[8px] right-[8px] z-[1] inline-flex select-none items-center gap-[3px] rounded-[var(--radius-tag)] bg-[var(--media-overlay-label)] px-[7px] py-px text-xs leading-[18px] text-[color:var(--card-bg)] [@media(max-width:640px)]:bottom-[6px]! [@media(max-width:640px)]:top-auto! [@media(max-width:640px)]:right-[6px]! [@media(max-width:640px)]:px-[var(--space-4)]! [@media(max-width:640px)]:py-[var(--space-2)]!';
 
 export const FC_RESULT_ITEM_PROMPT_TEXT = '[@media(max-width:640px)]:hidden!';
 

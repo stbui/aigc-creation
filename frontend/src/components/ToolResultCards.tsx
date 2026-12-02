@@ -80,7 +80,7 @@ export function ProductCardResult({
               alt={`${title}结果`}
               className="block size-full object-contain object-center"
             />
-            <span className="absolute top-3 left-3 w-max rounded-[var(--radius-card)] bg-[rgba(38,42,52,0.72)] px-[9px] py-1 text-xs leading-[17.5px] text-card">
+            <span className="absolute top-3 left-3 w-max rounded-[var(--radius-card)] bg-[var(--media-overlay-chip)] px-[9px] py-1 text-xs leading-[17.5px] text-card">
               {badge}
             </span>
           </button>

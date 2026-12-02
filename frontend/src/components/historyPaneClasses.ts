@@ -48,12 +48,12 @@ export const HP_META_ACTIONS =
   'absolute top-[6px] right-[6px] z-[2] flex items-center gap-[var(--space-2)] opacity-0 pointer-events-none transition-opacity duration-[0.16s] group-hover/item:opacity-100 group-hover/item:pointer-events-auto group-focus-within/item:opacity-100 group-focus-within/item:pointer-events-auto [@media(hover:none)]:opacity-100 [@media(hover:none)]:pointer-events-auto';
 
 export const HP_META_ACTIONS_BTN =
-  'flex-none grid place-items-center w-6 h-6 p-0 border-0 rounded-[5px] bg-[rgba(22,25,33,0.55)] text-[color:var(--card-bg)] cursor-pointer hover:not-disabled:bg-[var(--brand)] hover:not-disabled:text-[color:var(--card-bg)] hover:not-disabled:outline-none';
+  'flex-none grid place-items-center w-6 h-6 p-0 border-0 rounded-[5px] bg-[var(--media-overlay-control)] text-[color:var(--card-bg)] cursor-pointer hover:not-disabled:bg-[var(--brand)] hover:not-disabled:text-[color:var(--card-bg)] hover:not-disabled:outline-none';
 
 export const HP_META_ACTION_DISABLED = 'cursor-wait opacity-55';
 
 export const HP_HISTORY_DOWNLOAD =
-  'flex-none grid place-items-center w-6 h-6 p-0 border-0 rounded-[5px] bg-[rgba(22,25,33,0.55)] text-[color:var(--card-bg)] cursor-pointer hover:bg-[var(--brand)] hover:text-[color:var(--card-bg)] hover:outline-none no-underline';
+  'flex-none grid place-items-center w-6 h-6 p-0 border-0 rounded-[5px] bg-[var(--media-overlay-control)] text-[color:var(--card-bg)] cursor-pointer hover:bg-[var(--brand)] hover:text-[color:var(--card-bg)] hover:outline-none no-underline';
 
 /* ── 预览 ──────────────────────────────────────────────────────── */
 

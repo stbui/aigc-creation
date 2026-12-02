@@ -190,7 +190,7 @@ export function MultiFusionResultStage({
             className="size-full cursor-zoom-in object-contain"
           />
           {activeResult.width && activeResult.height && (
-            <Badge className="absolute right-3 bottom-3 h-6.25 gap-1 rounded-full bg-[rgba(17,24,39,0.55)] px-2 text-xs font-normal backdrop-blur-sm">
+            <Badge className="absolute right-3 bottom-3 h-6.25 gap-1 rounded-full bg-[var(--media-fusion-badge)] px-2 text-xs font-normal backdrop-blur-sm">
               {activeResult.width}×{activeResult.height}
             </Badge>
           )}
@@ -221,7 +221,7 @@ export function MultiFusionResultStage({
               decoding="async"
               className="size-full object-contain"
             />
-            <Badge className="absolute right-1 bottom-1 size-4.25 justify-center rounded-md bg-[rgba(17,24,39,0.65)] p-0 text-xs font-normal">
+            <Badge className="absolute right-1 bottom-1 size-4.25 justify-center rounded-md bg-[var(--media-fusion-overlay)] p-0 text-xs font-normal">
               {index + 1}
             </Badge>
           </ToggleGroupItem>

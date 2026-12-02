@@ -9,7 +9,7 @@ export const MASK_LAYER = 'pointer-events-none absolute inset-0 z-2';
 
 /** 矩形 / 椭圆 / 画笔标记的公共外观 */
 export const MASK_MARK_BASE =
-  'absolute box-border cursor-move rounded-full border-2 border-[rgba(128,100,246,0.85)] bg-[rgba(128,100,246,0.28)] pointer-events-auto touch-none -translate-x-1/2 -translate-y-1/2';
+  'absolute box-border cursor-move rounded-full border-2 border-[var(--mask-mark-border)] bg-[var(--mask-mark-bg)] pointer-events-auto touch-none -translate-x-1/2 -translate-y-1/2';
 
 export const MASK_MARK_SELECTED = 'z-12 shadow-[var(--ring-brand-strong)]';
 
@@ -46,4 +46,4 @@ export function resizeHandleClass(handle: string): string {
 
 /** 画笔光标：跟随指针的笔径预览圈 */
 export const BRUSH_CURSOR =
-  'absolute z-8 aspect-square rounded-full border border-[rgba(85,70,216,0.95)] bg-[rgba(128,100,246,0.18)] pointer-events-none -translate-x-1/2 -translate-y-1/2';
+  'absolute z-8 aspect-square rounded-full border border-[var(--mask-cursor-border)] bg-[var(--mask-cursor-bg)] pointer-events-none -translate-x-1/2 -translate-y-1/2';

@@ -11,7 +11,7 @@ interface MobileUploadPreviewProps {
 }
 
 /** 半透明黑底小圆钮（序号 / 删除 / 排序共用） */
-const FLOATING = 'bg-[rgba(20,18,30,0.7)] text-card';
+const FLOATING = 'bg-[var(--media-control-dark-bg)] text-card';
 
 /** 单张已选图片：序号、删除与左右排序。 */
 export function MobileUploadPreview({
@@ -37,7 +37,7 @@ export function MobileUploadPreview({
       >
         ×
       </button>
-      <div className="absolute right-1.5 bottom-1.5 flex overflow-hidden rounded-[7px] bg-[rgba(20,18,30,0.72)]">
+      <div className="absolute right-1.5 bottom-1.5 flex overflow-hidden rounded-[7px] bg-[var(--media-control-dark-bg-soft)]">
         <button
           type="button"
           className="grid h-[27px] w-[29px] cursor-pointer place-items-center border-0 bg-transparent p-0 text-card disabled:cursor-not-allowed disabled:opacity-30"

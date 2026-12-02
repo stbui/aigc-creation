@@ -23,7 +23,7 @@ export function WatermarkRemoveUploadPreview({
   return (
     <div className="source-row relative flex h-40 w-full items-center justify-center gap-3">
       {uploading && (
-        <span className="pointer-events-none absolute inset-0 z-2 flex items-center justify-center rounded-[var(--radius-control)] bg-[rgba(17,24,39,0.35)] text-xs text-card">
+        <span className="pointer-events-none absolute inset-0 z-2 flex items-center justify-center rounded-[var(--radius-control)] bg-[var(--media-preview-scrim)] text-xs text-card">
           处理中…
         </span>
       )}

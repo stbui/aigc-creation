@@ -40,7 +40,7 @@ const PREVIEW_BTN =
 
 /** 封面上浮的选用提示 */
 const HOVER_LABEL =
-  'pointer-events-none absolute bottom-3 left-1/2 inline-flex -translate-x-1/2 translate-y-1.5 items-center rounded-full bg-[rgba(23,26,43,0.72)] px-3.5 py-1.5 text-[13px] font-semibold whitespace-nowrap text-primary-foreground opacity-0 transition-[opacity,transform] group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100';
+  'pointer-events-none absolute bottom-3 left-1/2 inline-flex -translate-x-1/2 translate-y-1.5 items-center rounded-full bg-[var(--media-overlay-bg)] px-3.5 py-1.5 text-[13px] font-semibold whitespace-nowrap text-primary-foreground opacity-0 transition-[opacity,transform] group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100';
 
 export interface TemplateGalleryProps {
   templates: TemplateEntry[];

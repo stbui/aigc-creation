@@ -21,7 +21,7 @@ interface ToolButtonProps {
 
 function toolButtonClass({ active, className }: ToolButtonProps): string {
   const state = active
-    ? 'text-brand! bg-[var(--wb-flow-income-bg)]! shadow-[inset_0_0_0_1px_rgba(85,70,216,0.1)]!'
+    ? 'text-brand! bg-[var(--wb-flow-income-bg)]! shadow-[inset_0_0_0_1px_var(--brand-inset-soft)]!'
     : '';
   return `${TOOL_BTN} ${state}${className ? ` ${className}` : ''}`;
 }

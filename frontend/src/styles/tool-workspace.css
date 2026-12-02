@@ -357,7 +357,7 @@
   background: var(--card-bg);
   border-radius: var(--radius-panel);
   padding: 17px var(--space-16);
-  box-shadow: rgba(61, 66, 86, 0.2) 0 8px 24px;
+  box-shadow: var(--shadow-tool-popover);
   display: grid;
   /* 线上实拍头部与分组分属两层: head margin-bottom 16 + settings gap 19。
      等价为 row-gap:0 + 相邻分组 margin-top:19，避免头部下方多出 19px。 */
@@ -570,7 +570,7 @@
 
 .pk-primary-btn:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 14px 30px rgba(85, 70, 216, 0.3);
+  box-shadow: var(--shadow-tool-primary);
 }
 
 .pk-primary-btn:disabled {

@@ -20,7 +20,7 @@ export const SB_NAV =
   'box-border flex h-full flex-col overflow-visible border-r border-[var(--border-soft)] bg-[var(--card-bg)] py-4 pr-3 pb-6 pl-6 max-[1366px]:p-2 max-[1366px]:pb-5 max-[901px]:w-full! max-[901px]:h-auto! max-[901px]:min-h-full! max-[901px]:border-r-0! max-[901px]:p-2!';
 
 const SB_SECTIONS_SCROLL =
-  'min-h-0 grid flex-auto grid-rows-[repeat(auto,max-content)] content-start gap-4 overflow-hidden overflow-y-auto pt-2 pr-1.5 [scrollbar-width:thin] [scrollbar-color:rgb(85_70_216/0.32)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-[var(--radius-pill)] [&::-webkit-scrollbar-thumb]:bg-[rgb(85_70_216/0.32)]';
+  'min-h-0 grid flex-auto grid-rows-[repeat(auto,max-content)] content-start gap-4 overflow-hidden overflow-y-auto pt-2 pr-1.5 [scrollbar-width:thin] [scrollbar-color:var(--media-brand-scrollbar)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-[var(--radius-pill)] [&::-webkit-scrollbar-thumb]:bg-[var(--media-brand-scrollbar)]';
 
 export const SB_SECTIONS = SB_SECTIONS_SCROLL;
 

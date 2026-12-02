@@ -50,7 +50,7 @@ export function VideoUploadPreview({
           draggable={false}
           className="block size-full object-contain"
         />
-        <span className="absolute bottom-2 left-2 rounded-full bg-[rgba(17,24,39,0.68)] px-1.75 py-0.5 text-xs leading-[18px] text-[color:var(--on-brand)]">
+        <span className="absolute bottom-2 left-2 rounded-full bg-[var(--media-overlay-video)] px-1.75 py-0.5 text-xs leading-[18px] text-[color:var(--on-brand)]">
           首帧
         </span>
       </button>

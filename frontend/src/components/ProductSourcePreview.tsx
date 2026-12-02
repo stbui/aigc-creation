@@ -108,7 +108,7 @@ export function ProductSourceResult({ image, alt, className }: ProductSourceResu
                 }
               }}
             />
-            <span className="absolute top-3 right-3 rounded-[var(--radius-card)] bg-[rgba(38,42,52,0.72)] px-[9px] py-1 text-xs leading-[17.5px] text-card">
+            <span className="absolute top-3 right-3 rounded-[var(--radius-card)] bg-[var(--media-overlay-chip)] px-[9px] py-1 text-xs leading-[17.5px] text-card">
               原图
             </span>
           </button>

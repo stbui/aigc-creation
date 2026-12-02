@@ -49,7 +49,7 @@ export const CS_PRESETS =
   'grid grid-cols-[repeat(12,minmax(0,1fr))] gap-[5px] [@media(max-width:480px)]:grid-cols-[repeat(6,minmax(0,1fr))]';
 
 export const CS_PRESET_BTN =
-  'aspect-square min-w-0 border border-[rgba(17,24,39,0.14)] rounded-full p-0 cursor-pointer';
+  'aspect-square min-w-0 border border-[var(--media-swatch-border)] rounded-full p-0 cursor-pointer';
 
 export const CS_PRESET_BTN_ACTIVE =
   'shadow-[0_0_0_2px_var(--brand-bg),0_0_0_3px_var(--brand)]';

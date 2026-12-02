@@ -77,7 +77,7 @@ export const ANNOTATION_REFERENCE =
 export const ANNOTATION_REFERENCE_FILLED = 'relative border-solid';
 
 export const ANNOTATION_REFERENCE_REMOVE =
-  'absolute top-0.5 right-0.5 z-2 grid size-4 cursor-pointer place-items-center rounded-full border-0 bg-[rgba(51,51,51,0.78)] p-0 text-card';
+  'absolute top-0.5 right-0.5 z-2 grid size-4 cursor-pointer place-items-center rounded-full border-0 bg-[var(--media-control-remove-bg)] p-0 text-card';
 
 /** 画布对外的动作 */
 export interface MaskPainterHandle {

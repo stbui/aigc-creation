@@ -37,7 +37,7 @@ export function WatermarkRemoveAnnotationRow({
           />
           <button
             type="button"
-            className="absolute top-0.5 right-0.5 z-3 grid size-[18px] cursor-pointer place-items-center rounded-full border-0 bg-[rgba(51,51,51,0.78)] p-0 text-card hover:bg-[rgba(31,35,41,0.92)] focus-visible:bg-[rgba(31,35,41,0.92)] focus-visible:outline-none"
+            className="absolute top-0.5 right-0.5 z-3 grid size-[18px] cursor-pointer place-items-center rounded-full border-0 bg-[var(--media-control-remove-bg)] p-0 text-card hover:bg-[var(--media-control-remove-hover)] focus-visible:bg-[var(--media-control-remove-hover)] focus-visible:outline-none"
             aria-label={`删除${label}`}
             title={`删除${label}`}
             onClick={() => onRemove(region.id)}

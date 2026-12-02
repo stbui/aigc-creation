@@ -103,7 +103,7 @@ export const VC_COMPARE_OPEN = [
 ].join(' ');
 export const VC_COMPARE_OPEN_MASK = [
   'absolute inset-0 grid place-items-center text-[color:var(--card-bg)]',
-  'bg-[rgba(23,26,43,0.32)] opacity-0 transition-opacity duration-150 ease-out',
+  'bg-[var(--media-overlay-soft)] opacity-0 transition-opacity duration-150 ease-out',
   'group-hover/cmp:opacity-100 group-focus-visible/cmp:opacity-100',
 ].join(' ');
 export const VC_PRODUCT_GALLERY = 'size-full flex flex-col gap-[var(--space-4)] p-[var(--space-4)] box-border';
@@ -125,7 +125,7 @@ export const VC_COMPARE_PLACEHOLDER_STATE = [
 ].join(' ');
 export const VC_SOURCE_COUNT = [
   'absolute top-[7px] right-[7px] z-2 px-px py-0.5 rounded-[var(--radius-pill)]',
-  'bg-[rgba(23,26,43,0.66)] text-[color:var(--card-bg)] text-xs leading-[18px] pointer-events-none',
+  'bg-[var(--media-overlay-label-strong)] text-[color:var(--card-bg)] text-xs leading-[18px] pointer-events-none',
 ].join(' ');
 /** data-slot=float-actions 挂在浮层容器；hover 源为 group/media */
 export const VC_FLOAT_ACTIONS = [
@@ -140,7 +140,7 @@ export const VC_FLOAT_ACTIONS = [
 ].join(' ');
 export const VC_FLOAT_ACTION_BTN = [
   'size-[26px] inline-grid place-items-center p-0 rounded-[7px]',
-  'border border-[rgba(255,255,255,0.55)] bg-[rgba(23,26,43,0.72)]',
+  'border border-[var(--media-action-border)] bg-[var(--media-overlay-bg)]',
   'text-[color:var(--card-bg)] cursor-pointer [backdrop-filter:blur(6px)]',
   'hover:bg-[var(--brand)]',
 ].join(' ');
