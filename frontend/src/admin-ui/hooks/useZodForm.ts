@@ -78,6 +78,10 @@ export function useAdminForm<T extends FieldValues>({
  * `submit` 自己不能制造 Promise —— 它会被 `onSubmit={() => void submit()}` 或
  * `<form onSubmit>` 调用，且 `FormDrawer` 的提交按钮本身就是 `type=submit`；
  * 落库成功后再由 `onDone`（通常是关闭抽屉）收尾，失败不改表单状态。
+ *
+ * 写钩子失败时返回 `false`（`useWriteLock` 的约定），所以 `false` 与
+ * `null` / `undefined` 一样视为未落库，不触发 `onDone` —— 否则请求失败也会
+ * 关掉抽屉、丢掉用户刚填的内容。
  */
 export function useAdminSubmit<T extends FieldValues, R>({
   form,
