@@ -6,8 +6,15 @@
  */
 
 import { cn } from '../../lib/cn';
-import { Button } from '../ui/button';
-import { PaginationContent, PaginationItem, Pagination as PaginationRoot } from '../ui/pagination';
+import {
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  Pagination as PaginationRoot,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from '../ui/pagination';
 import {
   Select,
   SelectContent,
@@ -167,6 +174,15 @@ export function TableSkeleton({
   );
 }
 
+/** 生成 shadcn 分页链接：页数较多时保留首尾与当前页附近的定位。 */
+function getPageItems(current: number, total: number): Array<number | 'ellipsis'> {
+  if (total <= 7) return Array.from({ length: total }, (_, index) => index + 1);
+  if (current <= 4) return [1, 2, 3, 4, 5, 'ellipsis', total];
+  if (current >= total - 3)
+    return [1, 'ellipsis', total - 4, total - 3, total - 2, total - 1, total];
+  return [1, 'ellipsis', current - 1, current, current + 1, 'ellipsis', total];
+}
+
 /** 分页条：总数 + 每页条数 + 上一页 / 下一页。翻页动作由调用方回传后端。 */
 export function TablePager({
   pagination,
@@ -183,21 +199,21 @@ export function TablePager({
   onPrevious: () => void;
   onNext: () => void;
 }) {
+  const current = Math.min(pagination.current, totalPages);
+  const start = pagination.total === 0 ? 0 : (current - 1) * pagination.pageSize + 1;
+  const end = Math.min(current * pagination.pageSize, pagination.total);
+  const pages = getPageItems(current, totalPages);
+
   return (
-    <div className="flex flex-col gap-3 px-1">
+    <div className="flex flex-col gap-3 px-4 pb-3 pt-3">
       <Separator className="bg-border-row" />
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs text-muted-foreground">
-          共 {pagination.total} {pagination.unit ?? '条'}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <span className="text-xs text-muted-foreground tabular-nums">
+          显示 {start}–{end}，共 {pagination.total} {pagination.unit ?? '条'}
         </span>
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
             每页
-            {/*
-             * 用 shadcn `Select` 而不是原生 `<select>`：原生控件的下拉面板
-             * 由浏览器绘制，深色模式与圆角/间距都不受项目令牌控制，与紧邻的
-             * 分页按钮拼在一起风格割裂。
-             */}
             <Select
               value={String(pagination.pageSize)}
               onValueChange={(next) => pagination.onChange(1, Number(next))}
@@ -216,34 +232,50 @@ export function TablePager({
               </SelectContent>
             </Select>
           </div>
-          <PaginationRoot className="mx-0 w-auto justify-start" aria-label="分页">
-            <PaginationContent className="gap-2">
+          <PaginationRoot aria-label="分页">
+            <PaginationContent>
               <PaginationItem>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={!canPrevious}
-                  onClick={onPrevious}
-                >
-                  上一页
-                </Button>
+                <PaginationPrevious
+                  href="#"
+                  aria-label="上一页"
+                  aria-disabled={!canPrevious}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    if (canPrevious) onPrevious();
+                  }}
+                />
               </PaginationItem>
+              {pages.map((page, index) =>
+                page === 'ellipsis' ? (
+                  <PaginationItem key={`ellipsis-${index}`}>
+                    <PaginationEllipsis />
+                  </PaginationItem>
+                ) : (
+                  <PaginationItem key={page}>
+                    <PaginationLink
+                      href="#"
+                      isActive={page === current}
+                      aria-label={`第 ${page} 页`}
+                      onClick={(event) => {
+                        event.preventDefault();
+                        if (page !== current) pagination.onChange(page, pagination.pageSize);
+                      }}
+                    >
+                      {page}
+                    </PaginationLink>
+                  </PaginationItem>
+                ),
+              )}
               <PaginationItem>
-                <span className="text-xs text-muted-foreground tabular-nums">
-                  {Math.min(pagination.current, totalPages)} / {totalPages}
-                </span>
-              </PaginationItem>
-              <PaginationItem>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={!canNext}
-                  onClick={onNext}
-                >
-                  下一页
-                </Button>
+                <PaginationNext
+                  href="#"
+                  aria-label="下一页"
+                  aria-disabled={!canNext}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    if (canNext) onNext();
+                  }}
+                />
               </PaginationItem>
             </PaginationContent>
           </PaginationRoot>

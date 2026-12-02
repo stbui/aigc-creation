@@ -74,6 +74,8 @@ export function useTargetedAssetPicker<T>({ onLibraryPick, onMobileReceive }: Op
       loading: library.loading,
       items: library.items,
       error: library.error,
+      /** 失败态重试沿用当前目标位，不重新猜测模板图 / 参考图。 */
+      openLibrary: library.openLibrary,
       closeLibrary,
       pick: library.pick,
     },

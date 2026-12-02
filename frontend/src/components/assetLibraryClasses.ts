@@ -89,7 +89,7 @@ export const ALP_CARD =
   'relative flex flex-col min-w-0 p-0 h-auto text-left text-[color:var(--alp-text-3)] bg-[var(--card-bg)] border border-[var(--alp-border-6)] rounded-[var(--radius-card)] cursor-pointer overflow-hidden transition-[border-color_box-shadow_transform] duration-[0.18s] hover:not-disabled:border-[var(--alp-border-brand-5)] hover:not-disabled:-translate-y-0.5 hover:not-disabled:shadow-[var(--shadow-brand-2)] disabled:opacity-45 disabled:cursor-default disabled:hover:border-[var(--alp-border-6)] disabled:hover:shadow-none disabled:hover:transform-none';
 
 export const ALP_CARD_SELECTED =
-  'border-2 border-[var(--brand)] shadow-[var(--ring-brand-soft)]';
+  'border-[var(--brand)] ring-1 ring-[var(--brand)] shadow-[var(--ring-brand-soft)]';
 
 export const ALP_COVER =
   'relative block w-full aspect-square bg-[var(--surface-4)] overflow-hidden';

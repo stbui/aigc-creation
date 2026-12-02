@@ -104,4 +104,19 @@ describe('ImageLightbox 浏览与缩放', () => {
     fireEvent.keyDown(window, { key: 'r' });
     expect(img.style.transform).toContain('rotate(180deg)');
   });
+
+  it('Tab 焦点在查看器内循环，不穿透到背后的页面', () => {
+    renderGallery();
+
+    const close = screen.getByRole('button', { name: '关闭预览' });
+    const download = screen.getByRole('link', { name: '下载原图' });
+
+    download.focus();
+    fireEvent.keyDown(download, { key: 'Tab' });
+    expect(document.activeElement).toBe(close);
+
+    close.focus();
+    fireEvent.keyDown(close, { key: 'Tab', shiftKey: true });
+    expect(document.activeElement).toBe(download);
+  });
 });

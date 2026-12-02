@@ -1,4 +1,4 @@
-import { Bookmark, CircleAlert, Plus, X } from 'lucide-react';
+import { CircleAlert, Plus, X } from 'lucide-react';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
 import {
@@ -31,6 +31,7 @@ export function SavedViewBar({
   onApply,
   onApplyDraft,
   className,
+  viewCounts,
 }: {
   pageKey: string;
   /** 已生效、正在决定列表结果的筛选；活动视图与保存都以它为准。 */
@@ -40,6 +41,7 @@ export function SavedViewBar({
   onApply: (filters: AdminViewFilters) => void;
   onApplyDraft?: () => void;
   className?: string;
+  viewCounts?: Record<string, number | undefined>;
 }) {
   const {
     items,
@@ -62,10 +64,6 @@ export function SavedViewBar({
       className={cn('flex flex-wrap items-center gap-x-1.5 gap-y-1 py-1.5', className)}
       data-testid="admin-saved-views"
     >
-      <span className="inline-flex items-center gap-1 text-[13px] text-muted-foreground">
-        <Bookmark className="size-3.5" aria-hidden />
-        视图
-      </span>
       <RadioGroup
         value={activeId ?? ''}
         onValueChange={(id) => {
@@ -92,13 +90,16 @@ export function SavedViewBar({
               <Badge
                 variant={active ? 'default' : 'outline'}
                 className={cn(
-                  'gap-1 rounded-[8px] px-2.5 py-1 text-[13px] font-normal',
+                  'gap-1 px-2 py-1 text-[13px] font-normal',
                   active
                     ? 'border-primary'
                     : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
                 )}
               >
                 {view.name}
+                {viewCounts?.[view.id] !== undefined && (
+                  <span className="tabular-nums text-[12px] opacity-75">{viewCounts[view.id]}</span>
+                )}
               </Badge>
             </label>
             {!view.builtin && (
@@ -119,7 +120,7 @@ export function SavedViewBar({
           variant="outline"
           role="status"
           data-testid="admin-saved-view-draft"
-          className="gap-1 rounded-[8px] border-warn-border bg-warn-soft px-2.5 py-1 text-[13px] font-normal text-warn-text"
+          className="gap-1 border-warn-border bg-warn-soft px-2 py-1 text-[13px] font-normal text-warn-text"
         >
           <CircleAlert className="size-3.5" aria-hidden />
           筛选有未应用修改
@@ -161,10 +162,10 @@ export function SavedViewBar({
             autoFocus
           />
           <DialogFooter>
-            <Button variant="outline" size="sm" onClick={closeSave}>
+            <Button variant="outline" onClick={closeSave}>
               取消
             </Button>
-            <Button size="sm" disabled={!name.trim()} onClick={save}>
+            <Button disabled={!name.trim()} onClick={save}>
               保存
             </Button>
           </DialogFooter>

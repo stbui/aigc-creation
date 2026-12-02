@@ -90,6 +90,13 @@ describe('StateSkeleton', () => {
     expect(root.style.getPropertyValue('--skeleton-columns')).toBe('4');
   });
 
+  it('关键加载区域可向读屏播报，但视觉占位仍保持隐藏', () => {
+    render(<StateSkeleton count={1} loadingLabel="正在加载作品…" />);
+
+    expect(screen.getByRole('status')).toHaveAttribute('aria-label', '正在加载作品…');
+    expect(screen.getByRole('status').querySelector('.state-skeleton')).toHaveAttribute('aria-hidden');
+  });
+
   it('block 变体渲染可见占位块，而不是空容器', () => {
     const { container } = render(<StateSkeleton variant="block" count={1} />);
 

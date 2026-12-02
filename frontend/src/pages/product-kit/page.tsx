@@ -309,6 +309,7 @@ export function ProductKitPage() {
             loading={libraryLoading}
             items={libraryItems}
             error={libraryError}
+            onRetry={openLibrary}
             onCancel={closeLibrary}
             onPick={pick}
             maxSelectable={maxImages}

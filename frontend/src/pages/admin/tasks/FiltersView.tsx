@@ -71,11 +71,13 @@ export function FiltersView({
         onChange={onCapabilityChange}
         options={capabilityOptions}
       />
-      {/*
-       * 用户按邮箱、项目按 id 直填而非下拉：
-       * 后台用户可能有成千上万，下拉搜索反而不如粘贴快；邮箱与表格
-       * 「用户」列展示口径一致，运营从工单里复制的也是邮箱。
-       */}
+      <DateRangeField
+        className="w-56"
+        ariaLabel="按创建时间筛选"
+        from={from}
+        to={to}
+        onChange={onRangeChange}
+      />
       <ClearableField
         className="w-40"
         ariaLabel="按用户邮箱筛选"
@@ -99,13 +101,6 @@ export function FiltersView({
         value={errorCode}
         onChange={onErrorCodeChange}
         onEnter={onApply}
-      />
-      <DateRangeField
-        className="w-56"
-        ariaLabel="按创建时间筛选"
-        from={from}
-        to={to}
-        onChange={onRangeChange}
       />
       <FilterActions>
         <ActionButton variant="default" size="sm" onClick={onApply}>

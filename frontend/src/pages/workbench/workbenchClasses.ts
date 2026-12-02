@@ -12,7 +12,7 @@
 
 /* ── 页面根 ─────────────────────────────────────────────────────────── */
 export const WB_CONTENT =
-  '-mx-6 -mt-6 -mb-8 box-border w-auto p-6 pb-8 text-base text-[color:var(--wb-text)] max-[900px]:-mx-4 max-[900px]:-mt-4 max-[900px]:-mb-6 max-[900px]:p-4 max-[900px]:pb-6 max-[640px]:-mx-3 max-[640px]:-mt-[14px] max-[640px]:-mb-5 max-[640px]:p-[14px_12px_20px] max-[480px]:-mx-3 max-[480px]:-mt-3 max-[480px]:-mb-4 max-[480px]:p-[12px_10px_16px]';
+  '-mx-6 -mt-6 -mb-8 box-border w-auto p-6 pb-8 text-base text-[color:var(--wb-text)] max-[900px]:-mx-4 max-[900px]:-mt-4 max-[900px]:-mb-6 max-[900px]:p-4 max-[900px]:pb-6 max-[640px]:-mx-3 max-[640px]:-mt-[14px] max-[640px]:-mb-5 max-[640px]:p-[14px_12px_20px] max-[480px]:-mx-2.5 max-[480px]:-mt-3 max-[480px]:-mb-4 max-[480px]:p-[12px_10px_16px]';
 
 /* ── Hero ───────────────────────────────────────────────────────────── */
 export const WB_BANNER =

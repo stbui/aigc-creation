@@ -22,7 +22,7 @@ export function AppSidebar({ groups, items, mobileOpen, onCloseMobile }: Props) 
 
   return (
     <>
-      {/* 宽度由 CSS 管理，别用内联宽度覆盖媒体查询 */}
+      {/* 宽度由 CSS 管理，桌面侧栏与移动抽屉不共享尺寸。 */}
       <div className={SB_SIDER_WRAP} data-testid="app-sider-wrap">
         <SideRail groups={groups} items={items} activePath={activePath} />
       </div>
@@ -31,7 +31,6 @@ export function AppSidebar({ groups, items, mobileOpen, onCloseMobile }: Props) 
         <SheetContent
           side="left"
           className={SB_MOBILE_DRAWER}
-          style={{ width: 280 }}
           showCloseButton={false}
         >
           <SheetHeader>

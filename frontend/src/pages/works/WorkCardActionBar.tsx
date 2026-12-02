@@ -51,23 +51,23 @@ export function WorkCardActionBar({
       {canReuse && reuseTo && (
         <span className={WK_HOVER_TOP}>
           <WorkCardAction to={reuseTo}>
-            <Sparkles size={12} /> 再来一张
+            <Sparkles size={12} data-icon="inline-start" aria-hidden="true" /> 再来一张
           </WorkCardAction>
         </span>
       )}
       <span className={`${WK_HOVER_BOTTOM}${video ? ` ${WK_HOVER_BOTTOM_VIDEO}` : ''}`}>
         {canPreview && (
           <WorkCardAction onActivate={onPreview}>
-            <Eye size={12} /> 查看
+            <Eye size={12} data-icon="inline-start" aria-hidden="true" /> 查看
           </WorkCardAction>
         )}
         {canDownload && (
           <WorkCardAction onActivate={onDownload}>
-            <Download size={12} /> 下载
+            <Download size={12} data-icon="inline-start" aria-hidden="true" /> 下载
           </WorkCardAction>
         )}
         <WorkCardAction danger onActivate={onRemove}>
-          <Trash2 size={12} /> 删除
+          <Trash2 size={12} data-icon="inline-start" aria-hidden="true" /> 删除
         </WorkCardAction>
       </span>
     </span>

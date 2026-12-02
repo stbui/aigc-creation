@@ -99,6 +99,7 @@ export function ImageLightbox({
   const [promptOpen, setPromptOpen] = useState(false);
   const [promptCopied, setPromptCopied] = useState(false);
 
+  const rootRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
 
   /*
@@ -113,14 +114,44 @@ export function ImageLightbox({
 
   /*
    * 打开时把焦点交给关闭按钮，关闭时还给打开前的元素。
-   * 不做焦点陷阱（整屏查看器本身没有其它可跳出的焦点目标），但至少让键盘
-   * 用户一进来就能 Esc 关闭，而不是按 Tab 一路穿过背后的页面。
+   * 查看器虽然全屏，但底部操作、翻页和提示词面板都会产生多个焦点目标，不能
+   * 让 Tab 穿透到背后的页面；关闭时仍恢复打开前的焦点。
    */
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     closeRef.current?.focus();
     return () => previous?.focus?.();
   }, []);
+
+  // Tab / Shift+Tab 只在查看器内部循环，避免键盘用户误操作背后的页面。
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab') return;
+      const focusable = Array.from(
+        root.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      );
+      if (focusable.length === 0) {
+        event.preventDefault();
+        closeRef.current?.focus();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    root.addEventListener('keydown', onKeyDown);
+    return () => root.removeEventListener('keydown', onKeyDown);
+  }, [promptOpen]);
 
   // 打开期间锁住页面滚动；弹层宽度补偿由共享 hook 处理。
   useBodyScrollLock(Boolean(item));
@@ -141,6 +172,7 @@ export function ImageLightbox({
 
   return (
     <div
+      ref={rootRef}
       className={IV_ROOT}
       role="dialog"
       aria-modal="true"

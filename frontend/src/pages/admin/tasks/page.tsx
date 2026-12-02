@@ -89,10 +89,17 @@ function GenerationTasksTab() {
 
       <SavedViewBar
         pageKey="tasks"
+        className="mb-2"
         appliedFilters={filters.appliedFilters}
         draftFilters={filters.draftFilters}
         onApplyDraft={filters.applyFilters}
         onApply={filters.applyView}
+        viewCounts={{
+          'task-failed-24h': filters.data?.congestion.failedLastHour,
+          'task-running': filters.data?.congestion.running,
+          'task-uncertain': filters.data?.failureGroups.find((group) => group.errorCode === '42206')
+            ?.count,
+        }}
       />
 
       <ListView
@@ -157,7 +164,8 @@ export function AdminTasksPage() {
   return (
     <AdminPage
       title="任务监控"
-      description="生成任务的生命周期、失败重试与终止；同步文字调用（如 AI 分析）见「调用记录」。"
+      description="查看生成任务状态，处理失败、积压和结果不明任务。"
+      hideHeader
     >
       <GenerationTasksTab />
     </AdminPage>

@@ -118,7 +118,7 @@ export function LibraryProjectManagerDialog({
         <DialogHeader>
           <DialogTitle>项目管理</DialogTitle>
         </DialogHeader>
-        <div className="space-y-5">
+        <div className="flex flex-col gap-5">
           <section className="rounded-xl border border-border bg-muted/30 p-4">
             <div className="mb-3">
               <h3 className="text-sm font-semibold text-foreground">新建项目</h3>
@@ -165,7 +165,7 @@ export function LibraryProjectManagerDialog({
                   const editing = editingId === project.id;
                   const deleting = deleteTarget?.id === project.id;
                   return (
-                    <li key={project.id} className="space-y-3 bg-background px-4 py-3">
+                    <li key={project.id} className="flex flex-col gap-3 bg-background px-4 py-3">
                       <div className="flex flex-wrap items-center gap-3">
                         <div className="min-w-0 flex-1">
                           {editing ? (
@@ -246,7 +246,7 @@ export function LibraryProjectManagerDialog({
                             项目将软删除，素材与文件不会物理删除；{project.taskCount} 个历史任务仍保留原项目归属。
                           </p>
                           {project.assetCount > 0 && (
-                            <div className="mt-3 space-y-1.5">
+                            <div className="mt-3 flex flex-col gap-1.5">
                               <label className="text-xs font-medium text-foreground">
                                 将 {project.assetCount} 个素材迁移到
                               </label>

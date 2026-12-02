@@ -102,7 +102,7 @@ export function LibraryAssetCard({
         >
           <CardContent className="p-0">
             <div
-              className="relative overflow-hidden bg-muted"
+              className="relative aspect-[4/3] overflow-hidden bg-muted"
               ref={coverRef}
               style={coverRatio ? { aspectRatio: coverRatio } : undefined}
             >
@@ -134,7 +134,7 @@ export function LibraryAssetCard({
               <Checkbox
                 checked={selected}
                 onCheckedChange={() => onToggle(asset.id)}
-                className="absolute top-2.5 left-2.5 z-[2] size-[22px] rounded-[7px] border-2 border-card bg-[rgba(38,43,65,0.24)] text-card shadow-[var(--shadow-1)] data-[state=checked]:border-brand data-[state=checked]:bg-brand"
+                className="absolute top-2.5 left-2.5 z-[2] size-[22px] rounded-[7px] border-2 border-card bg-[var(--media-selection-bg)] text-card shadow-[var(--shadow-1)] data-[state=checked]:border-brand data-[state=checked]:bg-brand"
                 aria-label={selected ? '取消选择' : '选择该素材'}
               />
               {asset.kind === 'original' && (

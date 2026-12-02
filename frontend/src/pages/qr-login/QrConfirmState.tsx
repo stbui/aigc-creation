@@ -34,7 +34,7 @@ export function QrConfirmState({ scan, scanError, busy, onDecide }: QrConfirmSta
         <p className={`${DESC} text-danger-text`}>{scanError}</p>
       ) : (
         <>
-          <div className="mb-3.5 w-full space-y-1.5 rounded-md bg-muted px-3.5 py-3 text-left">
+          <div className="mb-3.5 flex w-full flex-col gap-1.5 rounded-md bg-muted px-3.5 py-3 text-left">
             <div className="flex justify-between gap-3 text-xs leading-5 text-[color:var(--text-desc)]">
               <span>IP 地址</span>
               <strong className="font-semibold text-[color:var(--text-body)]">

@@ -101,6 +101,8 @@ export interface AssetLibraryModalProps {
   items: Asset[];
   /** 加载失败信息; 非空则渲染失败态 (而非「暂无素材」空态) */
   error?: string | null;
+  /** 失败态重新拉取素材库；不传时保留只读失败态，便于特殊嵌入场景兼容。 */
+  onRetry?: () => void;
   onCancel: () => void;
   /**
    * 点选回填回调。
@@ -127,6 +129,7 @@ export function AssetLibraryModal({
   loading,
   items,
   error = null,
+  onRetry,
   onCancel,
   onPick,
   maxSelectable,
@@ -391,6 +394,7 @@ export function AssetLibraryModal({
                       compact
                       title="素材库加载失败"
                       desc="素材库加载失败，请稍后重试。"
+                      onRetry={onRetry}
                     />
                   </div>
                 ) : visible.length === 0 ? (

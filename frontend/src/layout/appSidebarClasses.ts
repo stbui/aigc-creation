@@ -64,7 +64,7 @@ export const SB_FOOTER_ITEM =
   'flex h-11 w-full min-w-0 cursor-pointer items-center justify-start gap-3 rounded-[var(--radius-control)] border-0 bg-none px-1 py-2 text-left text-sm leading-5 no-underline text-[color:var(--wb-text)] transition-[background,color] duration-[180ms] hover:bg-[var(--surface-brand-5)] hover:text-[color:var(--brand)] max-[1366px]:h-[60px]! max-[1366px]:flex-col! max-[1366px]:justify-center! max-[1366px]:gap-0.5! max-[1366px]:px-0.5! max-[1366px]:py-[5px]! max-[1366px]:text-center! max-[1366px]:text-xs! max-[1366px]:leading-[14px]! max-[901px]:h-11! max-[901px]:flex-row! max-[901px]:justify-start! max-[901px]:gap-3! max-[901px]:px-1! max-[901px]:py-2! max-[901px]:text-left! max-[901px]:text-sm! max-[901px]:leading-5!';
 
 /* ── 移动抽屉（AppSidebar.tsx）───────────────────────────────────── */
-export const SB_MOBILE_DRAWER = 'w-full!';
+export const SB_MOBILE_DRAWER = 'w-[280px]! max-w-[calc(100vw-16px)]!';
 
 /** 抽屉顶部补桌面顶导里的三个入口（首页/套餐/邀请） */
 export const SB_MOBILE_LINKS =

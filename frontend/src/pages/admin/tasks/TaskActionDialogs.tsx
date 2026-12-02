@@ -103,6 +103,7 @@ function ActionConfirm({
 }) {
   return (
     <ConfirmDialog
+      open
       testId="admin-confirm-action"
       title={title}
       description={description}
@@ -137,6 +138,7 @@ export function TaskActionDialogs({
     <>
       {confirm?.kind === 'delete' && (
         <ConfirmDialog
+          open
           testId="admin-delete-dialog"
           title="删除"
           description="删除后无法恢复。"

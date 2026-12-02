@@ -81,6 +81,7 @@ export interface AdminTableDataState<T> {
   error?: string | null;
   onRetry?: () => void;
   emptyText?: string;
+  emptyDescription?: ReactNode;
   emptyAction?: ReactNode;
   /** `field:asc` / `field:desc`；与后端排序参数同形 */
   sort?: string | null;
@@ -160,6 +161,7 @@ export function AdminDataTable<T>({
   error = null,
   onRetry,
   emptyText = '当前没有可显示的记录。请调整筛选条件或清除筛选。',
+  emptyDescription,
   emptyAction,
   sort = null,
   onSortChange,
@@ -337,7 +339,7 @@ export function AdminDataTable<T>({
   }
 
   if (!loading && rows.length === 0) {
-    return <EmptyState title={emptyText} action={emptyAction} />;
+    return <EmptyState title={emptyText} description={emptyDescription} action={emptyAction} />;
   }
 
   const selectableKeys = table

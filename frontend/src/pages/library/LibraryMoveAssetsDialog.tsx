@@ -61,13 +61,13 @@ export function LibraryMoveAssetsDialog({ open, count, projects, onCancel, onCon
             将选中的 {count} 个素材移动到另一个项目。只修改素材归属，不改变任务历史。
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-4">
+        <div className="flex flex-col gap-4">
           {projects.length === 0 ? (
             <div className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
               暂无可迁移项目，请先在项目管理中新建一个项目。
             </div>
           ) : (
-            <div className="space-y-1.5">
+            <div className="flex flex-col gap-1.5">
               <label className="text-xs font-medium text-foreground">
                 目标项目
               </label>

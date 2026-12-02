@@ -41,14 +41,19 @@
      页面盒才落在容器内。写成 20px 时左右各多出 4px，.app-content 变成可横向
      滚动的容器，素材库 / 我的作品 / 各工具页底部会多一条横向滚动条。 */
   padding: var(--space-24) var(--space-24) var(--space-32);
-  overflow: auto;
+  /* 横向滚动必须由具体表格、画布或工具栏自己声明；外壳不能因为一个长词
+     或路由进场动画把整个页面变成双向滚动容器。 */
+  overflow-x: clip;
+  overflow-y: auto;
 }
 
 .app-content-state {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: calc(100vh - 140px);
+  min-height: calc(
+    100vh - var(--workspace-topbar-height, 64px) - var(--space-24) - var(--space-32)
+  );
 }
 
 @media (min-width: 901px) {
@@ -94,6 +99,10 @@
     margin-left: 0;
     padding: var(--space-16) var(--space-16) var(--space-24);
   }
+
+  .app-content-state {
+    min-height: calc(100vh - var(--workspace-topbar-height) - var(--space-16) - var(--space-24));
+  }
 }
 
 @media (max-width: 640px) {
@@ -106,6 +115,10 @@
   .app-content {
     padding: 14px 12px 20px;
   }
+
+  .app-content-state {
+    min-height: calc(100vh - var(--workspace-topbar-height) - 14px - 20px);
+  }
 }
 
 @media (max-width: 480px) {
@@ -116,6 +129,10 @@
 
   .app-content {
     padding: 12px 10px 16px;
+  }
+
+  .app-content-state {
+    min-height: calc(100vh - var(--workspace-topbar-height) - 12px - 16px);
   }
 }
 

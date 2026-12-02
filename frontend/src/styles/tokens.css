@@ -138,6 +138,29 @@
   --border-hover: #c9cddb;
   --surface-soft: #f7f8fa; /* 胶囊 (筛选器/状态) */
   --surface-tint: #fafbfd; /* 表头底 / 表格行悬停底 (比 --surface 更浅一档) */
+  /* 媒体操作层 / 大图查看器：深色媒体表面统一从语义令牌取值，避免
+     作品卡、素材卡和全屏查看器各自维护一套半透明白色。 */
+  --media-action-bg: rgba(24, 29, 52, 0.77);
+  --media-action-hover: rgba(78, 64, 207, 0.9);
+  --media-action-border: rgba(255, 255, 255, 0.55);
+  --media-action-border-soft: rgba(23, 26, 43, 0.14);
+  --media-action-light-bg: rgba(255, 255, 255, 0.74);
+  --media-action-light-hover: rgba(255, 255, 255, 0.96);
+  --media-selection-bg: rgba(38, 43, 65, 0.24);
+  --viewer-bg: rgba(10, 12, 20, 0.92);
+  --viewer-control-bg: rgba(255, 255, 255, 0.12);
+  --viewer-control-hover: rgba(255, 255, 255, 0.22);
+  --viewer-control-muted: rgba(255, 255, 255, 0.06);
+  --viewer-control-muted-hover: rgba(255, 255, 255, 0.14);
+  --viewer-control-border: rgba(255, 255, 255, 0.16);
+  --viewer-control-border-hover: rgba(255, 255, 255, 0.3);
+  --viewer-text: rgba(255, 255, 255, 0.9);
+  --viewer-text-muted: rgba(255, 255, 255, 0.72);
+  --viewer-text-soft: rgba(255, 255, 255, 0.8);
+  --viewer-surface: rgba(23, 26, 43, 0.92);
+  --viewer-focus: rgba(255, 255, 255, 0.78);
+  --viewer-danger-bg: rgba(239, 68, 68, 0.22);
+  --viewer-danger-border: rgba(248, 113, 113, 0.5);
   /* ── 历史裸 hex 收口 (2026-11-02) ──────────────────────────────────────
        此前 :root 之外有 800+ 处裸 hex。下面按「作用域 + 用途 + 明度」编号建 token：
        编号一律由暗到亮 (-1 最深)，页面族令牌只服务该族，共享值提升为全局令牌。 */

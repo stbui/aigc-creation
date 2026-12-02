@@ -38,6 +38,26 @@ function asset(over: Partial<Asset> & Pick<Asset, 'id' | 'kind' | 'sourceUrl'>):
 }
 
 describe('AssetLibraryModal', () => {
+  it('素材库失败态提供重新加载入口', () => {
+    const onRetry = vi.fn();
+    render(
+      <UiProvider>
+        <AssetLibraryModal
+          open
+          loading={false}
+          items={[]}
+          error="network"
+          onRetry={onRetry}
+          onCancel={vi.fn()}
+          onPick={vi.fn()}
+        />
+      </UiProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /重试/ }));
+    expect(onRetry).toHaveBeenCalledOnce();
+  });
+
   it('在缩略图上标出用户上传与 AI 生成素材', () => {
     render(
       <UiProvider>

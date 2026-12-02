@@ -76,6 +76,7 @@ export function StateSkeleton({
   count = 6,
   columns,
   className,
+  loadingLabel,
 }: {
   variant?: 'card' | 'row' | 'panel' | 'block';
   count?: number;
@@ -83,8 +84,10 @@ export function StateSkeleton({
   columns?: number;
   /** 调用方附加/覆盖根类串（如生成中卡的 flex 撑满） */
   className?: string;
+  /** 为需要读屏播报的关键加载区域提供状态文案；视觉骨架仍保持 aria-hidden。 */
+  loadingLabel?: string;
 }) {
-  return (
+  const skeleton = (
     <div
       className={cn(
         'state-skeleton',
@@ -108,6 +111,14 @@ export function StateSkeleton({
         </div>
       ))}
     </div>
+  );
+
+  return loadingLabel ? (
+    <div role="status" aria-live="polite" aria-label={loadingLabel}>
+      {skeleton}
+    </div>
+  ) : (
+    skeleton
   );
 }
 

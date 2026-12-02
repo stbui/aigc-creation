@@ -63,38 +63,54 @@ export function ListView({
       {error && data && <StaleError error={error} onRetry={onRetry} />}
 
       <Card className="gap-0 overflow-hidden py-0 shadow-none">
-        <CardHeader className="flex-row flex-wrap items-center gap-x-3 gap-y-2 border-b px-4 py-2.5">
-          <CardTitle className="min-w-0 flex-1 text-[13px] font-semibold leading-5">
-            任务列表
-          </CardTitle>
+        <CardHeader className="flex-row flex-wrap items-center gap-x-3 gap-y-1.5 border-b px-4 py-2">
+          <div className="min-w-0 flex-1">
+            <CardTitle className="text-[13px] font-semibold leading-5">任务列表</CardTitle>
+          </div>
           <CardAction className="col-auto row-auto flex flex-wrap items-center justify-end gap-2 self-center justify-self-end">
-            <BatchBar count={selected.length} unit="项" className="mb-0 h-8 rounded-md border-0 bg-surface-muted px-2.5 py-0">
-              {canRetry && (
-                <ActionButton variant="secondary" size="sm" disabled={busy} onClick={() => onBatchAction('retry')}>
-                  批量重试
+            {selected.length > 0 && (
+              <BatchBar
+                count={selected.length}
+                unit="项"
+                className="m-0 h-8 rounded-md border-border bg-surface-muted px-2 py-0"
+              >
+                {canRetry && (
+                  <ActionButton
+                    variant="secondary"
+                    size="sm"
+                    disabled={busy}
+                    onClick={() => onBatchAction('retry')}
+                  >
+                    批量重试
+                  </ActionButton>
+                )}
+                {canCancel && (
+                  <ActionButton
+                    variant="ghost"
+                    size="sm"
+                    className="text-destructive hover:text-destructive"
+                    disabled={busy}
+                    onClick={() => onBatchAction('cancel')}
+                  >
+                    批量终止
+                  </ActionButton>
+                )}
+                {canDelete && (
+                  <ActionButton
+                    variant="ghost"
+                    size="sm"
+                    className="text-destructive hover:text-destructive"
+                    disabled={busy}
+                    onClick={() => onBatchAction('delete')}
+                  >
+                    批量删除
+                  </ActionButton>
+                )}
+                <ActionButton variant="ghost" size="sm" onClick={() => onSelectedChange([])}>
+                  清空选择
                 </ActionButton>
-              )}
-              {canCancel && (
-                <ActionButton variant="destructive" size="sm" disabled={busy} onClick={() => onBatchAction('cancel')}>
-                  批量终止
-                </ActionButton>
-              )}
-              {canDelete && (
-                <ActionButton
-                  variant="ghost"
-                  size="sm"
-                  className="text-destructive hover:text-destructive"
-                  disabled={busy}
-                  onClick={() => onBatchAction('delete')}
-                >
-                  批量删除
-                </ActionButton>
-              )}
-              <ActionButton variant="ghost" size="sm" onClick={() => onSelectedChange([])}>
-                清空选择
-              </ActionButton>
-            </BatchBar>
-            {selected.length > 0 && <span className="h-5 w-px bg-border" aria-hidden />}
+              </BatchBar>
+            )}
             <RefreshButton loading={loading} onRefresh={onRetry} />
           </CardAction>
         </CardHeader>
@@ -121,10 +137,11 @@ export function ListView({
              * 而它恰好是被横向裁掉的那一列。
              */
             onRowClick={(row) => onOpenDetail(row.id)}
-            emptyText={
+            emptyText={hasFilter ? '暂无匹配任务' : '暂无任务'}
+            emptyDescription={
               hasFilter
-                ? '没有符合条件的任务。清除筛选或换一个条件试试。'
-                : '还没有任务。在前台任意生成一次，这里就会出现记录。'
+                ? '没有匹配当前条件的任务，可以清除筛选后重新查看。'
+                : '前台创建生成任务后，任务会出现在这里。'
             }
             emptyAction={
               hasFilter ? (

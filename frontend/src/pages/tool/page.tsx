@@ -146,6 +146,7 @@ function ToolPageContent({ def }: { def: CapabilityDef }) {
         loading={state.library.loading}
         items={state.library.items}
         error={state.library.error}
+        onRetry={state.library.openLibrary}
         onCancel={state.library.closeLibrary}
         onPick={state.library.pick}
         maxSelectable={Math.max(0, state.inputs - state.assets.length)}

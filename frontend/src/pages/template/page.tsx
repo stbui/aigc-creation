@@ -303,6 +303,7 @@ export function TemplatePage() {
         loading={libraryLoading}
         items={libraryItems}
         error={libraryError}
+        onRetry={openLibrary}
         onCancel={closeLibrary}
         onPick={pick}
         maxSelectable={MAX_IMAGES}

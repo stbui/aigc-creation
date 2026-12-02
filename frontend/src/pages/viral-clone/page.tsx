@@ -389,6 +389,7 @@ export function ViralClonePage() {
         loading={library.loading}
         items={library.items}
         error={library.error}
+        onRetry={library.openLibrary}
         onCancel={library.closeLibrary}
         onPick={library.pick}
         maxSelectable={libraryMaxSelectable}

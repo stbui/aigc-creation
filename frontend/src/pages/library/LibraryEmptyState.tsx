@@ -26,7 +26,7 @@ export interface LibraryEmptyStateProps {
 
 export function LibraryEmptyState({ copy, primary, onAction }: LibraryEmptyStateProps) {
   return (
-    <Empty className="min-h-[300px] gap-2 rounded-[14px] border border-dashed border-border bg-[rgba(255,255,255,0.66)]">
+    <Empty className="min-h-[300px] gap-2 rounded-[14px] border border-dashed border-border bg-surface">
       <EmptyMedia>
         <img src="/asset-library/empty.svg" alt="" width={160} height={160} className="size-40 object-contain" />
       </EmptyMedia>

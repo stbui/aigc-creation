@@ -1,3 +1,5 @@
+import { MEDIA_ACTION, MEDIA_ACTION_DANGER } from '../../components/mediaActionClasses';
+
 /**
  * 我的作品页的骨架与卡片类串 —— 原 `./style.css`（1103 行）逐条转为 Tailwind。
  *
@@ -15,7 +17,7 @@
 
 /* ── 页面根与页头 ──────────────────────────────────────────────────── */
 export const WS_PAGE =
-  'box-border flex w-auto -mx-6 -mt-6 -mb-8 min-h-[calc(100vh_-_64px)] flex-col p-6 pb-14 max-[900px]:-mx-4 max-[900px]:-mt-4 max-[900px]:-mb-6 max-[900px]:p-4 max-[900px]:pb-[52px] max-[640px]:-mx-3 max-[640px]:-mt-[14px] max-[640px]:-mb-5 max-[480px]:-mx-2.5 max-[480px]:-mt-3 max-[480px]:-mb-4';
+  'box-border flex w-auto -mx-6 -mt-6 -mb-8 min-h-[calc(100vh_-_64px)] flex-col p-6 pb-14 max-[900px]:-mx-4 max-[900px]:-mt-4 max-[900px]:-mb-6 max-[900px]:p-4 max-[900px]:pb-14 max-[640px]:-mx-3 max-[640px]:-mt-[14px] max-[640px]:-mb-5 max-[480px]:-mx-2.5 max-[480px]:-mt-3 max-[480px]:-mb-4';
 
 export const WS_HEAD = 'mb-[18px] flex items-start justify-between gap-4';
 
@@ -189,19 +191,16 @@ export const WK_HOVER_BOTTOM = 'pointer-events-none mt-auto flex justify-end gap
 
 export const WK_HOVER_BOTTOM_VIDEO = 'mt-0!';
 
-const WK_ACTION_BASE =
-  'pointer-events-auto inline-flex h-[26px] cursor-pointer items-center gap-[5px] rounded-[var(--radius-pill)] bg-[rgba(255,255,255,0.94)] px-[9px] text-xs whitespace-nowrap text-[color:var(--text-body)] no-underline shadow-[var(--shadow-1)] hover:bg-[var(--card-bg)] hover:text-[color:var(--brand)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand)]';
+export const WK_ACTION = MEDIA_ACTION;
 
-export const WK_ACTION = WK_ACTION_BASE;
-
-export const WK_ACTION_DANGER = 'hover:text-[color:var(--danger-text)]!';
+export const WK_ACTION_DANGER = MEDIA_ACTION_DANGER;
 
 export const WK_CHECK = 'absolute top-2 right-2 z-[8] cursor-pointer';
 
 export const WK_CHECK_INPUT = 'peer absolute size-0 opacity-0';
 
 export const WK_CHECK_SPAN =
-  'grid size-[18px] place-items-center rounded-[5px] border border-[rgba(23,26,43,0.14)] bg-[rgba(255,255,255,0.74)] text-[color:var(--on-brand)] backdrop-blur-[2px] transition-[background,border-color] group-hover:border-[rgba(23,26,43,0.22)] group-hover:bg-[rgba(255,255,255,0.96)] hover:border-[rgba(23,26,43,0.22)] hover:bg-[rgba(255,255,255,0.96)] peer-checked:border-[var(--brand)] peer-checked:bg-[var(--brand)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--brand)] group-hover:peer-checked:border-[var(--brand)] group-hover:peer-checked:bg-[var(--brand)]';
+  'grid size-[18px] place-items-center rounded-[5px] border border-[var(--media-action-border-soft)] bg-[var(--media-action-light-bg)] text-[color:var(--on-brand)] backdrop-blur-[2px] transition-[background,border-color] group-hover:border-[var(--media-action-border-soft)] group-hover:bg-[var(--media-action-light-hover)] hover:border-[var(--media-action-border-soft)] hover:bg-[var(--media-action-light-hover)] peer-checked:border-[var(--brand)] peer-checked:bg-[var(--brand)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--brand)] group-hover:peer-checked:border-[var(--brand)] group-hover:peer-checked:bg-[var(--brand)]';
 
 export const WK_CAPTION =
   'pointer-events-none flex flex-col gap-0.5 border-t border-[var(--border-row)] bg-[var(--card-bg)] px-2.5 pt-2 pb-[9px]';

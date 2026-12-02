@@ -334,7 +334,13 @@ export function WorksPage() {
 
       {loading ? (
         /* 骨架屏占住卡片网格的形状 —— 内容到达时零位移 */
-        <StateSkeleton variant="card" count={12} columns={6} />
+        <StateSkeleton
+          variant="card"
+          count={12}
+          columns={6}
+          loadingLabel="正在加载作品…"
+          className="max-[900px]:grid-cols-3! max-[640px]:grid-cols-2! max-[480px]:grid-cols-1!"
+        />
       ) : error ? (
         /* 失败态与空态必须分开: 「没连上」不是「没有作品」 */
         <StateError

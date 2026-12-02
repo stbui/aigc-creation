@@ -286,6 +286,7 @@ export function ToolShell(props: Props) {
         loading={library.loading}
         items={library.items}
         error={library.error}
+        onRetry={library.openLibrary}
         onCancel={library.closeLibrary}
         onPick={pickFromLibrary}
         maxSelectable={

@@ -11,6 +11,7 @@ export function AdminPage({
   actions,
   tabs,
   className,
+  hideHeader = false,
   children,
 }: {
   title: string;
@@ -18,13 +19,14 @@ export function AdminPage({
   actions?: ReactNode;
   tabs?: ReactNode;
   className?: string;
+  hideHeader?: boolean;
   children: ReactNode;
 }) {
   // 页面起手式的节奏由本组件持有：页头自带 pb-4，页签区与内容同为 16px ——
   // 三段等距，页面不必再自己调 margin。
   return (
     <AdminPageRoot className={className}>
-      <PageHeader title={title} description={description} actions={actions} />
+      {!hideHeader && <PageHeader title={title} description={description} actions={actions} />}
       {tabs && <div className="mb-4">{tabs}</div>}
       {children}
     </AdminPageRoot>
@@ -48,7 +50,10 @@ export function AdminTabs({
 }) {
   return (
     <Tabs value={value} onValueChange={onValueChange} className={cn('gap-3', className)}>
-      <TabsList aria-label={ariaLabel} className="h-9 w-fit gap-1 rounded-[8px] border border-border bg-card p-1">
+      <TabsList
+        aria-label={ariaLabel}
+        className="h-9 w-fit gap-1 rounded-[8px] border border-border bg-card p-1"
+      >
         {items.map((item) => (
           <TabsTrigger
             key={item.value}
