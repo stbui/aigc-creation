@@ -14,7 +14,7 @@ import {
   useForm,
 } from '../ui';
 import { Link } from 'react-router-dom';
-import { Mail, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Mail, ShieldCheck } from 'lucide-react';
 import { authApi } from '../lib/api';
 import { useDocumentMeta } from '../hooks/useDocumentMeta';
 
@@ -49,81 +49,108 @@ export function ForgotPasswordPage() {
   };
 
   return (
-    <div className="login-page">
-      <div className="auth-plain-card">
-        {sentTo ? (
-          <>
-            <h1>请查收邮件</h1>
-            <p className="auth-plain-desc">
-              如果该邮箱已注册，我们已向它发送了一封包含重置链接的邮件，链接 30 分钟内有效。
-            </p>
-            <div className="auth-plain-result">
-              <ShieldCheck size={18} style={{ flex: '0 0 auto', marginTop: 2 }} />
-              <span>
-                已提交：{sentTo}
-                <br />
-                没收到？请检查垃圾邮件文件夹，或 30 分钟后重新申请。
-              </span>
-            </div>
-            <div className="auth-plain-actions">
-              <Link to="/login">返回登录</Link>
-            </div>
-          </>
-        ) : (
-          <>
-            <h1>找回密码</h1>
-            <p className="auth-plain-desc">
-              输入注册时使用的邮箱，我们会发送一封包含重置链接的邮件。
-            </p>
-            <Form {...form}>
-              <form
-                onSubmit={form.handleSubmit(onSubmit)}
-                aria-label="找回密码"
-                className="login-form"
-                noValidate
-              >
-                <FormField
-                  control={form.control}
-                  name="email"
-                  rules={{
-                    required: '请输入邮箱',
-                    pattern: {
-                      value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-                      message: '邮箱格式不正确',
-                    },
-                  }}
-                  render={({ field }) => (
-                    <FormItem className="login-field">
-                      <FormLabel>邮箱</FormLabel>
-                      <FormControl>
-                        <IconInput
-                          {...field}
-                          icon={<Mail size={15} />}
-                          placeholder="账号（邮箱）"
-                          autoComplete="username"
-                          autoFocus
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <Button
-                  disabled={submitting}
-                  variant="default"
-                  type="submit"
-                  className="w-full login-submit"
+    <div className="login-page auth-recovery-page">
+      <div className="auth-recovery-shell">
+        <Link className="auth-recovery-brand" to="/login">
+          <span className="auth-recovery-brand-mark">货觉AI</span>
+          <span className="auth-recovery-brand-note">账号安全中心</span>
+        </Link>
+        <div className="auth-plain-card">
+          <div className="auth-recovery-meta">
+            <span>账号恢复</span>
+            <span>01 / 01</span>
+          </div>
+          {sentTo ? (
+            <>
+              <div className="auth-recovery-title-row">
+                <span className="auth-recovery-icon is-success" aria-hidden>
+                  <ShieldCheck />
+                </span>
+                <h1>请查收邮件</h1>
+              </div>
+              <p className="auth-plain-desc">
+                如果该邮箱已注册，我们已向它发送了一封包含重置链接的邮件，链接 30 分钟内有效。
+              </p>
+              <div className="auth-plain-result">
+                <ShieldCheck size={18} aria-hidden />
+                <span>
+                  已提交：{sentTo}
+                  <br />
+                  没收到？请检查垃圾邮件文件夹，或 30 分钟后重新申请。
+                </span>
+              </div>
+              <div className="auth-plain-actions">
+                <Link to="/login">
+                  <ArrowLeft data-icon="inline-start" />
+                  返回登录
+                </Link>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="auth-recovery-title-row">
+                <span className="auth-recovery-icon" aria-hidden>
+                  <Mail />
+                </span>
+                <h1>找回密码</h1>
+              </div>
+              <p className="auth-plain-desc">
+                输入注册时使用的邮箱，我们会发送一封包含重置链接的邮件。
+              </p>
+              <Form {...form}>
+                <form
+                  onSubmit={form.handleSubmit(onSubmit)}
+                  aria-label="找回密码"
+                  className="login-form"
+                  noValidate
                 >
-                  <span className={STATE_SPINNER_SMALL_ALL} aria-hidden />
-                  发送重置链接
-                </Button>
-              </form>
-            </Form>
-            <div className="auth-plain-actions">
-              想起来了？<Link to="/login">返回登录</Link>
-            </div>
-          </>
-        )}
+                  <FormField
+                    control={form.control}
+                    name="email"
+                    rules={{
+                      required: '请输入邮箱',
+                      pattern: {
+                        value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+                        message: '邮箱格式不正确',
+                      },
+                    }}
+                    render={({ field }) => (
+                      <FormItem className="login-field">
+                        <FormLabel>邮箱</FormLabel>
+                        <FormControl>
+                          <IconInput
+                            {...field}
+                            icon={<Mail size={15} />}
+                            placeholder="账号（邮箱）"
+                            autoComplete="username"
+                            autoFocus
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <Button
+                    disabled={submitting}
+                    variant="default"
+                    type="submit"
+                    className="w-full login-submit"
+                  >
+                    {submitting && <span className={STATE_SPINNER_SMALL_ALL} aria-hidden />}
+                    发送重置链接
+                  </Button>
+                </form>
+              </Form>
+              <div className="auth-plain-actions">
+                <Link to="/login">
+                  <ArrowLeft data-icon="inline-start" />
+                  返回登录
+                </Link>
+              </div>
+            </>
+          )}
+        </div>
+        <p className="auth-recovery-footnote">你的邮箱仅用于身份验证，我们不会公开展示。</p>
       </div>
     </div>
   );

@@ -1,7 +1,7 @@
 import '../styles/auth.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Form, useApp, useForm, useWatch } from '../ui';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { authApi, type OAuthProviderInfo } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
@@ -65,11 +65,21 @@ export interface AuthCardProps {
   onSuccess: () => void;
   /** 关闭/取消回调 */
   onCancel?: () => void;
+  /** 弹框使用纯 CSS 品牌展示，不渲染装饰插画 */
+  showShowcaseArt?: boolean;
+  /** 跳转到找回密码前关闭弹框；独立登录页不应触发返回上一页 */
+  closeOnNavigate?: boolean;
 }
 
-export function AuthCard({ onSuccess, onCancel }: AuthCardProps) {
+export function AuthCard({
+  onSuccess,
+  onCancel,
+  showShowcaseArt = true,
+  closeOnNavigate = false,
+}: AuthCardProps) {
   const { message } = useApp();
   const { login } = useAuth();
+  const navigate = useNavigate();
   const [mode, setMode] = useState<Mode>('login');
   const [submitting, setSubmitting] = useState(false);
   const form = useForm<AuthForm>();
@@ -272,7 +282,7 @@ export function AuthCard({ onSuccess, onCancel }: AuthCardProps) {
     // 840x478 双栏卡: 线上实拍 .auth-card-split (radius 32 / grid 420 420 / shadow 0 20px 60px)
     <section className="login-split">
       {/* ── 左栏: 礼宾面板 (线上实拍 .auth-showcase) ── */}
-      <AuthShowcase />
+      <AuthShowcase showArt={showShowcaseArt} />
 
       {/* ── 右栏: 表单面板 (线上实拍 .auth-form-panel, padding 32px 40px) ── */}
       <div className="login-form-panel">
@@ -345,7 +355,15 @@ export function AuthCard({ onSuccess, onCancel }: AuthCardProps) {
                 只跳转的话找回页已经在下面加载了，但登录弹窗仍盖着，
                 用户看到的是「点了没反应」。
               */}
-              <Link to="/forgot-password" onClick={onCancel}>
+              <Link
+                to="/forgot-password"
+                onClick={(event) => {
+                  if (!closeOnNavigate) return;
+                  event.preventDefault();
+                  onCancel?.();
+                  navigate('/forgot-password');
+                }}
+              >
                 忘记密码？
               </Link>
             </div>

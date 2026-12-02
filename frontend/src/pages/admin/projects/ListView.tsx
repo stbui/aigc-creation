@@ -13,6 +13,8 @@ export function ListView({
   pageSize,
   total,
   onPageChange,
+  selected,
+  onSelectedChange,
 }: {
   rows: AdminProject[];
   columns: Array<AdminColumn<AdminProject>>;
@@ -24,6 +26,8 @@ export function ListView({
   pageSize: number;
   total: number;
   onPageChange: (page: number, pageSize: number) => void;
+  selected: string[];
+  onSelectedChange: (keys: string[]) => void;
 }) {
   return (
     <>
@@ -33,6 +37,9 @@ export function ListView({
           rows={rows}
           columns={columns}
           rowKey={(project) => project.id}
+          selectable
+          selected={selected}
+          onSelectedChange={onSelectedChange}
           loading={loading}
           error={error}
           onRetry={onRetry}

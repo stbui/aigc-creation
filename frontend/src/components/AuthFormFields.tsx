@@ -187,7 +187,7 @@ export function AuthFormFields({
 
       {/* 线上实拍 .auth-submit: 340x48 / linear-gradient(90deg,#8064f6,#5546d8) / 14px 600 / radius 8 */}
       <Button disabled={submitting} variant="default" type="submit" className="w-full login-submit">
-        <span className={STATE_SPINNER_SMALL_ALL} aria-hidden />
+        {submitting && <span className={STATE_SPINNER_SMALL_ALL} aria-hidden />}
         {mode === 'login' ? '登录' : mode === 'sms' ? '登录' : '注册并登录'}
       </Button>
     </>

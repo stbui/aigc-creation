@@ -16,7 +16,6 @@ import { NAV_ICONS } from './constants';
 import { useAuth, useCapabilities } from './hooks';
 import { isCapabilityVisible, toolPath } from './utils';
 import {
-  Badge,
   Button,
   DropdownMenu,
   DropdownMenuContent,
@@ -27,13 +26,7 @@ import {
   SheetContent,
   SheetHeader,
   SheetTitle,
-  cn,
 } from './components';
-
-/** 顶导文字项密度：32px 高、13px/700、8px 圆角，选中与展开都是品牌淡底 */
-const NAV_ITEM =
-  'h-8 shrink-0 gap-1 rounded-md px-3.5 text-[13px] font-bold text-muted-foreground hover:bg-brand-bg hover:text-brand data-[state=open]:bg-brand-bg data-[state=open]:text-brand';
-const NAV_ITEM_ACTIVE = 'bg-brand-bg text-brand hover:bg-brand-bg hover:text-brand';
 
 const MOBILE_ITEM =
   'h-9 w-full justify-start gap-2 rounded-[9px] px-2 text-xs font-normal text-foreground hover:bg-brand-bg hover:text-brand';
@@ -67,29 +60,29 @@ export function LandingHeader() {
   const closeMenu = () => setMenuOpen(false);
 
   return (
-    <header className="relative z-10 grid h-16 grid-cols-[266px_minmax(0,1fr)_182px] items-center bg-card px-8 shadow-[0_1px_var(--border-soft)] max-[900px]:grid-cols-[266px_minmax(0,1fr)_max-content] max-[900px]:flex max-[900px]:h-[54px] max-[900px]:items-center max-[900px]:justify-between max-[900px]:gap-2.5 max-[900px]:px-3.5">
+    <header className="landing-header">
       <Link
         to="/"
-        className="flex h-9.5 w-[266px] items-center gap-2.5 px-1.5 text-foreground no-underline max-[900px]:h-[34px] max-[900px]:w-auto max-[900px]:gap-2"
+        className="landing-brand flex items-center gap-2.5 no-underline"
       >
         <img
           src="/brand/huojue-mark.svg"
           alt="货觉AI"
-          className="block size-9 max-[900px]:size-8"
+          className="landing-brand-mark block size-9 max-[900px]:size-8"
         />
         <span className="text-base font-bold whitespace-nowrap max-[900px]:text-sm">
           货觉<span className="text-brand">AI</span>
         </span>
       </Link>
 
-      <nav className="flex min-w-0 items-center gap-2.5 overflow-x-auto py-3.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden max-[900px]:hidden">
-        <Button asChild variant="ghost" className={cn(NAV_ITEM, NAV_ITEM_ACTIVE)}>
+      <nav className="landing-nav">
+        <Button asChild variant="ghost" className="landing-nav-link" data-active="true">
           <Link to="/">首页</Link>
         </Button>
         {navGroups.map((group) => (
           <DropdownMenu key={group.id}>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className={NAV_ITEM}>
+              <Button variant="ghost" className="landing-nav-link">
                 {group.name}
                 <ChevronDown aria-hidden className="size-[13px]" />
               </Button>
@@ -122,25 +115,19 @@ export function LandingHeader() {
             </DropdownMenuContent>
           </DropdownMenu>
         ))}
-        <Button asChild variant="ghost" className={NAV_ITEM}>
+        <Button asChild variant="ghost" className="landing-nav-link">
           <Link to="/workbench">工作台</Link>
         </Button>
       </nav>
 
-      <div className="flex items-center gap-6 justify-self-end max-[900px]:gap-3 max-[900px]:hidden">
-        <Badge
-          variant="outline"
-          className="h-8 rounded-full border-[var(--border-brand)] bg-brand-bg px-3 text-[13px] font-bold text-brand max-[900px]:hidden"
-        >
-          AI 创作 · 按能力计费
-        </Badge>
-        <Button asChild variant="ghost" className={NAV_ITEM}>
+      <div className="flex items-center gap-3 max-[900px]:hidden">
+        <Button asChild variant="ghost" className="landing-nav-link">
           <Link to="/works">我的作品</Link>
         </Button>
-        <Button asChild variant="ghost" className={NAV_ITEM}>
+        <Button asChild variant="ghost" className="landing-nav-link">
           <Link to="/stats">数据中心</Link>
         </Button>
-        <Button asChild variant="ghost" className="h-8 rounded-md px-2 text-[13px] font-bold">
+        <Button asChild variant="ghost" className="landing-header-action">
           <Link to={token ? '/workbench' : '/login'}>{token ? '进入工作台' : '登录/注册'}</Link>
         </Button>
       </div>
@@ -150,7 +137,7 @@ export function LandingHeader() {
         type="button"
         variant="ghost"
         size="icon"
-        className="hidden size-8 text-foreground max-[900px]:inline-flex"
+        className="hidden size-8 text-[color:var(--on-brand)] max-[900px]:inline-flex"
         aria-label={menuOpen ? '关闭导航菜单' : '打开导航菜单'}
         aria-expanded={menuOpen}
         onClick={() => setMenuOpen((value) => !value)}

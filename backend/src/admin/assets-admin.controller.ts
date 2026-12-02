@@ -24,9 +24,6 @@ import { AppError } from "../common/app.exception";
 // Object/Function, ValidationPipe 无法转换 pageSize, 分页会静默退回默认 20。
 import {
   AssetListQueryDto,
-  CreateAdminProjectDto,
-  ProjectListQueryDto,
-  UpdateAdminProjectDto,
 } from "./dto/asset.dto";
 
 /** 下架/恢复 */
@@ -69,39 +66,6 @@ export class AdminAssetsController {
     private readonly assets: AdminAssetsService,
     private readonly roles: AdminRoleService,
   ) {}
-
-  // ── 项目 ──────────────────────────────────────────────────────────
-
-  @Get("projects")
-  @RequirePermission(PERMISSIONS.projectRead)
-  listProjects(@Query() query: ProjectListQueryDto) {
-    return this.assets.listProjects(query);
-  }
-
-  @Post("projects")
-  @RequirePermission(PERMISSIONS.projectWrite)
-  createProject(@Body() dto: CreateAdminProjectDto) {
-    return this.assets.createProject(dto.name, dto.ownerId);
-  }
-
-  @Patch("projects/:id")
-  @RequirePermission(PERMISSIONS.projectWrite)
-  updateProject(@Param("id") id: string, @Body() dto: UpdateAdminProjectDto) {
-    return this.assets.updateProject(id, dto.name);
-  }
-
-  /**
-   * 删除项目 (B-22)：软删除，不物理删除素材、任务与文件。
-   * 有素材时必须用 `moveAssetsTo` 指定同一用户的迁移目标。
-   */
-  @Delete("projects/:id")
-  @RequirePermission(PERMISSIONS.projectDelete)
-  removeProject(
-    @Param("id") id: string,
-    @Query("moveAssetsTo") moveAssetsTo?: string,
-  ) {
-    return this.assets.removeProject(id, moveAssetsTo);
-  }
 
   // ── 素材 ──────────────────────────────────────────────────────────
 

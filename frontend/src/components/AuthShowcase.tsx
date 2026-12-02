@@ -26,13 +26,21 @@ function benefitValue(group: string, item: string): string {
 }
 
 /** 登录卡左栏礼宾面板 (线上实拍 .auth-showcase)，纯展示，不参与表单。 */
-export function AuthShowcase() {
+export function AuthShowcase({ showArt = true }: { showArt?: boolean }) {
   return (
     <aside className="login-showcase" aria-hidden>
       <div className="login-showcase-bg" />
-      <LoginGiftArt />
+      {showArt && <LoginGiftArt />}
+      <div className="login-showcase-brand">
+        <span className="login-showcase-brand-mark">货觉AI</span>
+        <span className="login-showcase-brand-note">AI 视觉创作工作台</span>
+      </div>
       <div className="login-showcase-content">
-        <h1 className="login-showcase-title">登录即享好礼</h1>
+        <p className="login-showcase-eyebrow">让每一次创作，都更接近灵感</p>
+        <h1 className="login-showcase-title">把想法，变成<br />好作品</h1>
+        <p className="login-showcase-description">
+          一站式完成生图、修图与视觉素材创作，<br />让好内容更快被看见。
+        </p>
         <div className="login-showcase-benefits">
           {BENEFIT_GROUPS.map((g) => (
             <div key={g.key} className="login-benefit">

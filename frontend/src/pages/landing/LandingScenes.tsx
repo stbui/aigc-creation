@@ -1,67 +1,28 @@
+import { ArrowUpRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
-
 import { A, type BizCard } from './constants';
-import { Card, CardContent, TextAction } from './components';
 import { LandingHeading, LandingKicker, LandingLede, LandingSection } from './LandingSection';
 
-interface LandingScenesProps {
-  cards: BizCard[];
-}
-
-/**
- * 核心场景：商品主图 / 商品详情 / 爆款复刻三张入口卡。
- *
- * 卡片壳换 shadcn `Card`（悬停只改边框与投影，不自己写过渡），
- * 底部入口换 `TextAction asChild` 指向工具页 —— 语义是链接，密度与其它
- * 文字入口一致。
- */
-export function LandingScenes({ cards }: LandingScenesProps) {
+export function LandingScenes({ cards }: { cards: BizCard[] }) {
   return (
     <LandingSection id="scenes">
-      <header className="max-w-[640px]">
-        <LandingKicker>核心场景</LandingKicker>
-        <LandingHeading>从一张商品图，到一整套视觉</LandingHeading>
-        <LandingLede>主图、详情、爆款复刻三条主线，覆盖上新与投放的主要构图需求。</LandingLede>
-      </header>
-
-      <div className="mt-8 grid grid-cols-3 gap-5 max-[900px]:grid-cols-1">
+      <div className="landing-section-heading">
+        <div>
+          <LandingKicker>核心场景</LandingKicker>
+          <LandingHeading>一张商品图，展开完整生意</LandingHeading>
+          <LandingLede>主图、详情、爆款复刻，从上新到投放都能在同一个工作台完成。</LandingLede>
+        </div>
+        <Link className="landing-text-link" to="/workbench">查看全部能力 <ArrowUpRight size={15} aria-hidden /></Link>
+      </div>
+      <div className="landing-scenes-grid">
         {cards.map((card) => (
-          <Card
-            key={card.title}
-            className="group gap-0 overflow-hidden rounded-2xl border-border bg-card py-0 transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-1 hover:border-brand hover:shadow-2"
-          >
-            <div className="aspect-[1712/800] overflow-hidden bg-muted">
-              <img
-                src={card.img}
-                alt=""
-                width={1712}
-                height={800}
-                loading="lazy"
-                className="block size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-              />
+          <Link key={card.title} className="landing-scene-card" to={card.to}>
+            <div className="landing-scene-image"><img src={card.img} alt="" width="1712" height="800" loading="lazy" /></div>
+            <div className="landing-scene-content">
+              <h3 className="landing-scene-title"><img src={`${A}/icons/${card.icon}.svg`} alt="" aria-hidden loading="lazy" />{card.title}</h3>
+              <p className="landing-scene-desc">{card.desc}</p>
             </div>
-            <CardContent className="flex flex-1 flex-col gap-1.5 px-[22px] pt-5 pb-4.5">
-              <h3 className="m-0 flex items-center gap-2 text-[17px] font-semibold text-foreground">
-                <img
-                  className="size-[22px] object-contain"
-                  src={`${A}/icons/${card.icon}.svg`}
-                  alt=""
-                  aria-hidden
-                  loading="lazy"
-                  decoding="async"
-                />
-                {card.title}
-              </h3>
-              <p className="m-0 text-[13.5px] leading-[1.7] text-muted-foreground">{card.desc}</p>
-              <TextAction asChild className="mt-3 self-start font-semibold">
-                <Link to={card.to}>
-                  开始生成
-                  <ArrowRight size={14} aria-hidden />
-                </Link>
-              </TextAction>
-            </CardContent>
-          </Card>
+          </Link>
         ))}
       </div>
     </LandingSection>

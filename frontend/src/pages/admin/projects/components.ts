@@ -36,8 +36,6 @@ export {
   Pagination,
   Panel,
   RefreshButton,
-  RowMenu,
-  type RowMenuItem,
   SegmentedGroup,
   SegmentedTabs,
   SelectField,

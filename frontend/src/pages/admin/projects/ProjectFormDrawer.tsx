@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { FolderPlus, Save } from 'lucide-react';
 import { FormDrawer } from './components';
-import { adminAssetsApi } from './api';
 import { ProjectFormFields, type ProjectFormValues } from './ProjectFormFields';
 import { useProjectUsers } from './useProjectUsers';
 import type { AdminProject, Project } from './types';
@@ -12,6 +11,7 @@ interface ProjectFormDrawerProps {
   editing: AdminProject | null;
   onClose: () => void;
   onSaved: (project: Project, mode: 'create' | 'update') => void;
+  onSubmit: (values: ProjectFormValues, editing: AdminProject | null) => Promise<Project | null>;
 }
 
 /**
@@ -21,7 +21,7 @@ interface ProjectFormDrawerProps {
  * 脱节。用户列表按关键词查询，默认加载前 100 个正常账号，保证大账号量下仍
  * 能通过邮箱或名称找到目标用户。
  */
-export function ProjectFormDrawer({ open, editing, onClose, onSaved }: ProjectFormDrawerProps) {
+export function ProjectFormDrawer({ open, editing, onClose, onSaved, onSubmit }: ProjectFormDrawerProps) {
   const {
     control,
     formState: { errors, isDirty, isSubmitting },
@@ -81,15 +81,13 @@ export function ProjectFormDrawer({ open, editing, onClose, onSaved }: ProjectFo
   const save = async (values: ProjectFormValues) => {
     if (isSubmitting) return;
     setFormError(null);
-    try {
-      const project = editing
-        ? await adminAssetsApi.updateProject(editing.id, values.name.trim())
-        : await adminAssetsApi.createProject({ name: values.name.trim(), ownerId: values.ownerId });
-      onSaved(project, editing ? 'update' : 'create');
-      onClose();
-    } catch (error) {
-      setFormError(error instanceof Error ? error.message : '保存失败，请重试');
+    const project = await onSubmit(values, editing);
+    if (!project) {
+      setFormError('保存失败，请检查填写内容后重试');
+      return;
     }
+    onSaved(project, editing ? 'update' : 'create');
+    onClose();
   };
 
   return (

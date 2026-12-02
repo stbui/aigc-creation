@@ -17,12 +17,7 @@ export function LandingSection({
   id?: string;
 }) {
   return (
-    <section
-      id={id}
-      className={`mx-auto max-w-[1200px] scroll-mt-[72px] px-6 max-[900px]:px-5 ${
-        tight ? 'pt-16 max-[900px]:pt-12' : 'pt-24 max-[900px]:pt-18'
-      }`}
-    >
+    <section id={id} className={`landing-shell landing-section ${tight ? 'landing-section--tight' : ''}`}>
       {children}
     </section>
   );
@@ -31,22 +26,18 @@ export function LandingSection({
 /** 段落眉标：12.5px / 700 / 0.14em 字距的品牌紫小标题 */
 export function LandingKicker({ children }: { children: ReactNode }) {
   return (
-    <span className="inline-block text-[12.5px] font-bold tracking-[0.14em] text-brand">
-      {children}
-    </span>
+    <span className="landing-section-kicker">{children}</span>
   );
 }
 
 /** 段落标题：30px / 700 */
 export function LandingHeading({ children }: { children: ReactNode }) {
   return (
-    <h2 className="mt-2.5 text-[30px] leading-[1.3] font-bold tracking-[-0.6px] text-foreground">
-      {children}
-    </h2>
+    <h2>{children}</h2>
   );
 }
 
 /** 段落说明：14.5px / 1.75 */
 export function LandingLede({ children }: { children: ReactNode }) {
-  return <p className="mt-2.5 text-[14.5px] leading-[1.75] text-muted-foreground">{children}</p>;
+  return <p className="landing-section-lede">{children}</p>;
 }

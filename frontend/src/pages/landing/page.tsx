@@ -13,20 +13,14 @@ import { LandingHero } from './LandingHero';
 import { LandingPackages } from './LandingPackages';
 import { LandingScenes } from './LandingScenes';
 import { LandingTools } from './LandingTools';
+import './style.css';
 
 /**
  * 营销首页。
  *
- * 结构 (2026-10-31 改版; 2026-11-21 组件层重构, 控件改用 shadcn 组合件,
- * 不再保留 `lp-` 类名前缀):
- *   1 首屏   左文案 + 双 CTA + 三条保障, 右 2x2 真实产出拼贴
- *   2 核心场景  商品主图 / 商品详情 / 爆款复刻 三张入口卡
- *   3 修图工具  8 个常用工具, 一屏内完成选择
- *   4 使用流程  上传 → 选能力 → 下载, 三步说明
- *   5 优秀案例  7 个分类平铺长式依次陈列, 每个分类 5 张, 不切页签
- *   6 套餐与积分 订阅 / 加油包 / 限时活动三个页签, 数据全部读接口
- *   7 产品特性  宽卡 + 两张补充卡
- *   8 底部行动区
+ * 结构：深色首屏与能力胶片 → 核心场景 → 修图工具 → 三步流程 → 案例墙
+ * → 套餐与积分 → 产品特性 → 底部行动区。商业数据仍全部走后端接口，
+ * 页面只负责视觉编排与能力可见性过滤。
  *
  * 与线上实拍的关系: 版面不再是逐像素复刻, 但商业内容 (套餐价目 / 案例图 / 客户 logo)
  * 仍来自 `frontend/public/landing/` 自托管资源; 价目、能力清单、活动一律读后端接口,
@@ -82,13 +76,21 @@ export function LandingPage() {
   const primaryTo = bizCards[0]?.to ?? '/workbench';
 
   return (
-    <div
-      className="landing-page -mx-6 -mt-6 -mb-8 box-border w-auto max-[900px]:-mx-4 max-[900px]:-mt-4 max-[900px]:-mb-6 max-[640px]:-mx-3 max-[640px]:-mt-[14px] max-[640px]:-mb-5 max-[480px]:-mx-2.5 max-[480px]:-mt-3 max-[480px]:-mb-4"
-      data-route-stage
-    >
+    <div className="landing-page -mx-6 -mt-6 -mb-8 box-border w-auto max-[900px]:-mx-4 max-[900px]:-mt-4 max-[900px]:-mb-6 max-[640px]:-mx-3 max-[640px]:-mt-[14px] max-[640px]:-mb-5 max-[480px]:-mx-2.5 max-[480px]:-mt-3 max-[480px]:-mb-4" data-route-stage>
       <LandingHeader />
 
       <LandingHero totalCapabilities={totalCapabilities} primaryTo={primaryTo} />
+
+      <div className="landing-marquee" aria-hidden="true">
+        <div className="landing-marquee-track">
+          {['商品主图', '详情长图', '爆款复刻', '局部重绘', '一键抠图', '产品精修', '智能扩图', '商品换色'].map((item) => (
+            <span key={item}>{item}</span>
+          ))}
+          {['商品主图', '详情长图', '爆款复刻', '局部重绘', '一键抠图', '产品精修', '智能扩图', '商品换色'].map((item) => (
+            <span key={`repeat-${item}`}>{item}</span>
+          ))}
+        </div>
+      </div>
 
       <LandingScenes cards={bizCards} />
 

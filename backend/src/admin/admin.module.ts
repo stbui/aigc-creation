@@ -10,6 +10,7 @@ import { AdminUsersController } from './users.controller';
 import { AdminRolesController, AdminSettingsController } from './roles.controller';
 import { AdminBackupController } from './backup.controller';
 import { AdminAssetsController } from './assets-admin.controller';
+import { ProjectsAdminController } from './projects/projects-admin.controller';
 import { AdminStorageController } from './storage.controller';
 import { AdminCommerceController } from './commerce.controller';
 import { AdminMembershipPlansController } from './membership-plans.controller';
@@ -60,6 +61,7 @@ import { AdminUsersService } from './users.service';
 import { AdminSettingsService } from './settings.service';
 import { BackupService } from './backup.service';
 import { AdminAssetsService } from './assets-admin.service';
+import { ProjectsAdminService } from './projects/projects-admin.service';
 import { TasksAdminService } from './tasks-admin.service';
 import { MarketingCoreModule } from '../marketing/marketing-core.module';
 import { GenerateModule } from '../generate/generate.module';
@@ -118,6 +120,7 @@ import { SchedulerService } from './scheduler.service';
     SystemPerformanceController,
     AdminBackupController,
     AdminAssetsController,
+    ProjectsAdminController,
     AdminStorageController,
     AdminCommerceController,
     // 会员套餐：C 端价目表的唯一写入入口
@@ -162,6 +165,7 @@ import { SchedulerService } from './scheduler.service';
     SystemPerformanceService,
     BackupService,
     AdminAssetsService,
+    ProjectsAdminService,
     AdminCommerceProductService,
     AdminCommerceOrderService,
     AdminCommercePaymentService,

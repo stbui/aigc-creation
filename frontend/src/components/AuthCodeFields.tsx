@@ -44,7 +44,7 @@ export function SmsCodeField({
               onClick={() => onSend(purpose)}
               disabled={countdown > 0 || sending}
             >
-              <span className={STATE_SPINNER_SMALL_ALL} aria-hidden />
+              {sending && <span className={STATE_SPINNER_SMALL_ALL} aria-hidden />}
               {countdown > 0 ? `${countdown}s` : '获取验证码'}
             </Button>
           </div>
@@ -96,7 +96,7 @@ export function EmailCodeField({
               onClick={onSend}
               disabled={countdown > 0 || disabled || sending}
             >
-              <span className={STATE_SPINNER_SMALL_ALL} aria-hidden />
+              {sending && <span className={STATE_SPINNER_SMALL_ALL} aria-hidden />}
               {countdown > 0 ? `${countdown}s` : '获取验证码'}
             </Button>
           </div>

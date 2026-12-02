@@ -8,6 +8,17 @@
   box-sizing: border-box;
 }
 
+/* 全局移除浏览器默认焦点轮廓；组件自己的 focus-visible 样式仍可覆盖。 */
+:where(:focus) {
+  outline: none;
+}
+
+/* 全局统一 InputGroup 聚焦态：1px 品牌边框，不使用默认 3px 光圈。 */
+[data-slot='input-group']:has([data-slot='input-group-control']:focus-visible) {
+  border: 1px solid var(--brand);
+  box-shadow: none;
+}
+
 html,
   body,
   #root {

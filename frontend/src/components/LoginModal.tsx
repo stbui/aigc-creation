@@ -23,7 +23,7 @@ export function LoginModal({ open, onClose, authEpoch }: Props) {
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       <DialogContent
-        className="login-modal gap-0 p-0 sm:max-w-[840px]"
+        className="login-modal gap-0 p-0 sm:max-w-[920px]"
         showCloseButton={false}
       >
         <DialogTitle className="sr-only">登录 / 注册</DialogTitle>
@@ -31,7 +31,13 @@ export function LoginModal({ open, onClose, authEpoch }: Props) {
           登录或注册货觉AI账号，支持账号、短信与扫码登录。
         </DialogDescription>
         {/* key 绑定身份版本: 每次登录成功都重建卡片, 清空内部表单态 */}
-        <AuthCard key={authEpoch} onSuccess={onClose} />
+        <AuthCard
+          key={authEpoch}
+          onSuccess={onClose}
+          onCancel={onClose}
+          showShowcaseArt={false}
+          closeOnNavigate
+        />
       </DialogContent>
     </Dialog>
   );
