@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -83,4 +83,60 @@ describe('BackupService', () => {
     expect(create).toHaveBeenCalledTimes(2);
     expect(second.filename).not.toBe(first.filename);
   });
+
+  it('保留份数清理会处理未验证的旧成功备份', async () => {
+    const old = {
+      id: 'backup-old',
+      filename: 'old.sql',
+      sizeBytes: 10,
+      status: 'succeeded',
+      verified: false,
+      createdAt: new Date('2026-11-01T00:00:00.000Z'),
+    };
+    const latest = {
+      id: 'backup-latest',
+      filename: 'latest.sql',
+      sizeBytes: 20,
+      status: 'succeeded',
+      verified: false,
+      createdAt: new Date('2026-11-02T00:00:00.000Z'),
+    };
+    const deleteMany = vi.fn(async ({ where }: { where: { id: { in: string[] } } }) => ({
+      count: where.id.in.length,
+    }));
+    const findMany = vi.fn(
+      async ({ where, skip }: { where: { status: string; verified?: boolean }; skip: number }) =>
+        [latest, old]
+          .filter(
+            (row) =>
+              row.status === where.status &&
+              (where.verified === undefined || row.verified === where.verified),
+          )
+          .slice(skip),
+    );
+    const pruneService = new BackupService(
+      { backupRecord: { findMany, deleteMany } } as never,
+      {
+        get: (key: string) => {
+          if (key === 'path.backups') return join(dir, 'backups');
+          if (key === 'db.url') return 'postgresql://huojue:huojue@127.0.0.1:5432/huojue_test?schema=public';
+          return undefined;
+        },
+      } as never,
+    );
+    const backupDir = join(dir, 'backups');
+    mkdirSync(backupDir, { recursive: true });
+    writeFileSync(join(backupDir, old.filename), 'old');
+    writeFileSync(join(backupDir, latest.filename), 'latest');
+
+    await expect(pruneService.prune(1)).resolves.toEqual({ removed: 1, freedBytes: 10 });
+    expect(findMany).toHaveBeenCalledWith({
+      where: { status: 'succeeded' },
+      orderBy: { createdAt: 'desc' },
+      skip: 1,
+    });
+    expect(deleteMany).toHaveBeenCalledWith({ where: { id: { in: [old.id] } } });
+    expect(() => unlinkSync(join(backupDir, old.filename))).toThrow();
+  });
+
 });

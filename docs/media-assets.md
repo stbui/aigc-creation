@@ -124,7 +124,7 @@ npm --prefix backend install --no-save minio     # S3 / MinIO
 
 规则：
 
-- **缩略图默认关闭**（`ASSET_THUMBNAIL_ENABLED=false`，三档 env 均如此）；关闭时前端仍可带 `?w=`，后端忽略并返回原图。素材库首屏性能依赖该开关，生产应按需开启。
+- **缩略图默认关闭**（后台「系统设置 → 上传」中的 `asset.thumbnailEnabled`）；关闭时前端仍可带 `?w=`，后端忽略并返回原图。素材库首屏性能依赖该开关，生产应按需开启；修改后重启服务使静态中间件重新装配。
 - 缩略图只读本地文件；云端后端不经过该中间件，前端对云端 URL 不追加 `w/h`，避免破坏签名。
 - 删除素材必须同时清理全部尺寸变体。
 
@@ -144,7 +144,7 @@ npm --prefix backend install --no-save minio     # S3 / MinIO
 
 - 预热变体固定为前端实际请求的两种：`480×480`（素材库导入弹窗 / 工具页历史）、`640` 保留比例（`/library` 网格）。**改了前端尺寸必须同步 `WARM_THUMB_SPECS`**，否则预热了也用不上。
 - 预热是 fire-and-forget：不影响上传 / 落库的成败与响应时间。
-- 仅在 `ASSET_THUMBNAIL_ENABLED=true` 且本地存储时执行；开关关闭时缓存没有消费者，不做无谓解码。
+- 仅在 `asset.thumbnailEnabled=true` 且本地存储时执行；开关关闭时缓存没有消费者，不做无谓解码。
 - 存量素材一次性回填：`npm --prefix backend run backfill:thumbs`（纯文件系统遍历，`--dir=` 指定目录，`--force` 强制重算）。新素材不再需要它。
 
 前端侧只请求**视口附近**的缩略图（`useNearViewport`，预载 300px）——浏览器原生

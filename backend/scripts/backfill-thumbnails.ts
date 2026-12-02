@@ -74,16 +74,6 @@ async function main(): Promise<void> {
   }
 
   const jobs = await collect(dir);
-  // 与中间件同一开关：关闭时运行时不会消费缩略图，缓存文件永远读不到
-  const enabled = ['true', '1'].includes(
-    (process.env.ASSET_THUMBNAIL_ENABLED ?? '').trim().toLowerCase(),
-  );
-  if (!enabled) {
-    console.warn(
-      '提示：ASSET_THUMBNAIL_ENABLED 当前不是 true —— 缩略图中间件处于关闭态，' +
-        '回填出的缓存不会被请求。回填前请先在后端环境变量里打开该开关。',
-    );
-  }
   console.log(`待检查素材 ${jobs.length} 个 · 目录 ${dir} · 变体 ${WARM_THUMB_SPECS.map((s) => `${s.w}x${s.h ?? 'auto'}`).join(' / ')}`);
 
   const started = Date.now();

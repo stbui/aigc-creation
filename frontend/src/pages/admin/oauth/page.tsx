@@ -43,7 +43,11 @@ export function AdminOAuthPage() {
             <ActionButton
               onClick={() => model.open()}
               disabled={model.providers.length > 0}
-              title={model.providers.length > 0 ? '只能配置一个 OAuth 服务商，请编辑现有配置' : undefined}
+              ariaLabel={
+                model.providers.length > 0
+                  ? '只能配置一个 OAuth 服务商，请编辑现有配置'
+                  : '新增服务商'
+              }
             >
               新增服务商
             </ActionButton>

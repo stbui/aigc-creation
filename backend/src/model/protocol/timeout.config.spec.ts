@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { ENV_SPECS } from '../../config/env.validation';
+import { SETTING_DEFS } from '../../common/setting-defs';
 import {
   DEFAULT_HTTP_TIMEOUT_MS,
   DEFAULT_MEDIA_TIMEOUT_MS,
@@ -12,10 +12,9 @@ function fakeConfig(values: Record<string, unknown>) {
   return { get: (key: string) => values[key] } as never;
 }
 
-/** 按 key 取 ENV_SPECS 的声明默认值 */
+/** 按 key 取系统设置的声明默认值 */
 function specDefault(key: string): number | undefined {
-  const entries = ENV_SPECS as unknown as Array<{ key: string; def: unknown }>;
-  return entries.find((item) => item.key === key)?.def as number | undefined;
+  return SETTING_DEFS.find((item) => item.key === key)?.default as number | undefined;
 }
 
 describe('readChannelTimeouts', () => {
@@ -40,10 +39,9 @@ describe('readChannelTimeouts', () => {
   });
 
   /*
-   * 本 bug 的根因是「一份写死的常量 + 一份没人读的声明」。回落值与 ENV_SPECS
-   * 的 def 必须同数，否则 env 缺省时又会回到两份事实源。
+   * 回落值与 SETTING_DEFS 的 default 必须同数，否则页面展示的基准线与运行时会漂移。
    */
-  it('回落值与 ENV_SPECS 声明的默认值逐字一致', () => {
+  it('回落值与系统设置声明的默认值逐字一致', () => {
     expect(DEFAULT_HTTP_TIMEOUT_MS).toBe(specDefault('model.httpTimeoutMs'));
     expect(DEFAULT_MEDIA_TIMEOUT_MS).toBe(specDefault('model.mediaTimeoutMs'));
   });

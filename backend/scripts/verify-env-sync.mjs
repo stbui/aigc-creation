@@ -4,8 +4,8 @@
  *
  * 为什么需要这个脚本
  * ------------------
- * T-001 审计发现：ENV_SPECS 有 123 个变量，而 `.env.example` / 三档 env
- * 少了十几到几十个；`verify:conventions` 不覆盖这一项，于是漂移只能靠人工数。
+ * 环境迁移审计发现：`.env.example` / 三档 env 曾与 ENV_SPECS 发生漂移；
+ * `verify:conventions` 不覆盖这一项，于是漂移只能靠人工数。
  * 这里把「ENV_SPECS 的每个变量名必须能在每个 env 文件里找到，或属于
  * 请求期读取的例外清单」固化成一条命令。
  *

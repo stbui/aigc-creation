@@ -8,6 +8,7 @@ import { join, resolve } from 'path';
 import * as fs from 'fs';
 import { AppModule } from './app.module';
 import { buildCorsAllowList } from './common/cors-allow-list';
+import { SettingsService } from './common/settings.service';
 import { AppFileLogger } from './common/logger/file-logger';
 import { requestContextMiddleware } from './common/request-context';
 import { createSignedAssetMiddleware } from './common/signed-asset.middleware';
@@ -145,13 +146,14 @@ async function bootstrap(): Promise<void> {
   /*
    * 缩略图中间件同样必须在静态服务之前: 带 `?w=` 的请求若先被静态命中,
    * 拿到的还是原图。未带参数 / 非图片时它直接放行, 回落静态服务。
-   * 是否启用由后台配置 `asset.thumbnailEnabled`（ASSET_THUMBNAIL_ENABLED）决定，
-   * 关闭时中间件直接放行，静态服务返回原图。
+   * 是否启用由后台配置 `asset.thumbnailEnabled` 决定，启动时读取一次；
+   * 关闭时中间件直接放行，静态服务返回原图。保存后重启服务使读取中间件生效。
    */
+  const settings = app.get(SettingsService);
   app.use(
     createAssetThumbnailMiddleware(
       uploadsDir,
-      config.get<boolean>('asset.thumbnailEnabled') ?? true,
+      await settings.getBoolean('asset.thumbnailEnabled'),
     ),
   );
 

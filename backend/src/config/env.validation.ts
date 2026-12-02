@@ -61,8 +61,7 @@ interface Spec {
  * 另有一类不经过 `ConfigService` 的读取：键仍在本表内、值同源，只是调用点不在
  * DI 上下文里 —— `UPLOAD_DIR`（`env-files.ts` 的 `resolveUploadsDir()`，被
  * `assets.module` 的 multer destination 与 `assets.service` / `task-media.service`
- * / `generate.service` 重建路径共用）、`ASSET_THUMBNAIL_ENABLED`
- * （assets/thumb-render.ts 的纯函数）、支付适配器里的 `NODE_ENV`。
+ * / `generate.service` 重建路径共用）、支付适配器里的 `NODE_ENV`。
  *
  * `UPLOAD_DIR` 刻意不改成注入 ConfigService：落盘目录（multer）与读取目录
  * （service 重建临时路径、thumb-render 定位缓存）必须是同一个函数的同一个结果，
@@ -169,11 +168,6 @@ export const ENV_SPECS = [
   { key: 'rateLimit.trustProxy', env: 'RATE_LIMIT_TRUST_PROXY', type: 'boolean', def: false },
   // 素材签名密钥。留空 = /uploads 保持公开（默认行为）；设置后要求 HMAC 签名。
   { key: 'asset.signingSecret', env: 'ASSET_SIGNING_SECRET', type: 'string', def: '' },
-  // 本地缩略图中间件开关。默认关闭：带 ?w= 的请求直接回落静态服务返回原图，
-  // 不再做解码 / 缩放 / JPEG 编码与落盘缓存。需要缩略图时置
-  // ASSET_THUMBNAIL_ENABLED=true（例如前端首屏大量原图拖慢加载的场景）。
-  // 属「后台可配」：改环境变量即可，无需改码。
-  { key: 'asset.thumbnailEnabled', env: 'ASSET_THUMBNAIL_ENABLED', type: 'boolean', def: false },
   // 未处理异常的告警 webhook（可选）。留空则只落盘，不发外部请求。
   { key: 'observability.errorWebhookUrl', env: 'ERROR_WEBHOOK_URL', type: 'string', def: '' },
 
@@ -299,7 +293,7 @@ export interface AppConfigTree {
     console: boolean;
     errorFile: boolean;
   };
-  asset: { publicBase: string; signingSecret: string; thumbnailEnabled: boolean };
+  asset: { publicBase: string; signingSecret: string };
   rateLimit: { enabled: boolean; trustProxy: boolean };
   observability: { errorWebhookUrl: string };
   model: {

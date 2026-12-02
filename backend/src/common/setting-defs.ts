@@ -77,6 +77,19 @@ export type SettingGroup =
   | 'scheduler'
   | 'model';
 
+const SCHEDULER_DEFS: SettingDef[] = [
+  ['order-expire', '订单超时关闭', 5, 5],
+  ['credit-expire', '积分到期回收', 10, 10],
+  ['credit-audit', '积分账实核对', 1440, 60],
+  ['membership', '会员到期与月度积分', 30, 30],
+  ['campaign-expire', '活动到期收尾', 10, 5],
+  ['task-recover', '中断任务补偿', 5, 5],
+  ['cleanup', '数据保留期清理', 1440, 1440],
+].flatMap(([name, label, defaultMinutes, min]) => [
+  { key: `scheduler.${name}.enabled`, label: `${label}：启用自动执行`, description: '关闭后不再自动执行，仍可使用定时任务页的“立即执行”。', type: 'boolean', default: true, group: 'scheduler' },
+  { key: `scheduler.${name}.intervalMinutes`, label: `${label}：执行间隔（分钟）`, description: `自动执行的最小间隔，不能低于 ${min} 分钟。`, type: 'number', default: defaultMinutes, min, max: 10080, integer: true, group: 'scheduler' },
+]) as SettingDef[];
+
 export const SETTING_DEFS: SettingDef[] = [
   // ── 上传 ────────────────────────────────────────────────────────────
   {
@@ -113,6 +126,14 @@ export const SETTING_DEFS: SettingDef[] = [
     control: 'image-formats',
     group: 'upload',
     public: true,
+  },
+  {
+    key: 'asset.thumbnailEnabled',
+    label: '启用本地缩略图',
+    description: '开启后为本地素材生成并缓存缩略图；云端对象存储不使用本地缩略图中间件。',
+    type: 'boolean',
+    default: false,
+    group: 'upload',
   },
 
   // ── 生成 ────────────────────────────────────────────────────────────
@@ -901,35 +922,7 @@ export const SETTING_DEFS: SettingDef[] = [
     group: 'backup',
   },
   // ── 定时任务 ────────────────────────────────────────────────────────
-  ...[
-    ['order-expire', '订单超时关闭', 5, 5],
-    ['credit-expire', '积分到期回收', 10, 10],
-    ['credit-audit', '积分账实核对', 1440, 60],
-    ['membership', '会员到期与月度积分', 30, 30],
-    ['campaign-expire', '活动到期收尾', 10, 5],
-    ['task-recover', '中断任务补偿', 5, 5],
-    ['cleanup', '数据保留期清理', 1440, 1440],
-  ] as const).flatMap(([name, label, defaultMinutes, min]) => [
-    {
-      key: `scheduler.${name}.enabled`,
-      label: `${label}：启用自动执行`,
-      description: `关闭后不再自动执行，仍可使用定时任务页的“立即执行”。`,
-      type: 'boolean' as const,
-      default: true,
-      group: 'scheduler' as const,
-    },
-    {
-      key: `scheduler.${name}.intervalMinutes`,
-      label: `${label}：执行间隔（分钟）`,
-      description: `自动执行的最小间隔，不能低于 ${min} 分钟。`,
-      type: 'number' as const,
-      default: defaultMinutes,
-      min,
-      max: 10080,
-      integer: true,
-      group: 'scheduler' as const,
-    },
-  ]),
+  ...SCHEDULER_DEFS,
 ];
 
 export const SETTING_KEYS = SETTING_DEFS.map((d) => d.key);

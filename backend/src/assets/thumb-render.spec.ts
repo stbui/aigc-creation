@@ -2,7 +2,7 @@ import { mkdtemp, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Jimp, JimpMime } from 'jimp';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   BROWSE_THUMB,
@@ -14,6 +14,7 @@ import {
   warmThumbnails,
 } from './thumb-render';
 import { detectImageMime, readImageDimensions } from './image-validation';
+import { SettingsService } from '../common/settings.service';
 
 /**
  * 预热是「素材库不再卡住」的关键：浏览时缩略图必须**全部命中磁盘缓存**。
@@ -22,11 +23,12 @@ import { detectImageMime, readImageDimensions } from './image-validation';
 describe('缩略图预热', () => {
   let root = '';
   let source: Buffer;
-  /** 预热受 `ASSET_THUMBNAIL_ENABLED` 约束（默认关闭），测试里显式打开 */
-  const originalFlag = process.env.ASSET_THUMBNAIL_ENABLED;
+  /** 预热受后台系统设置约束（默认关闭），测试里显式打开 */
+  let runtimeSetting: ReturnType<typeof vi.spyOn>;
 
   beforeEach(async () => {
-    process.env.ASSET_THUMBNAIL_ENABLED = 'true';
+    runtimeSetting = vi.spyOn(SettingsService, 'runtime');
+    runtimeSetting.mockReturnValue(true);
     root = await mkdtemp(join(tmpdir(), 'thumb-warm-'));
     await mkdir(join(root, 'original'), { recursive: true });
     // 320×180 的真实可解码图片（PNG，Jimp 编码）
@@ -36,8 +38,7 @@ describe('缩略图预热', () => {
   });
 
   afterEach(async () => {
-    if (originalFlag === undefined) delete process.env.ASSET_THUMBNAIL_ENABLED;
-    else process.env.ASSET_THUMBNAIL_ENABLED = originalFlag;
+    runtimeSetting.mockRestore();
     await rm(root, { recursive: true, force: true });
   });
 
@@ -79,7 +80,7 @@ describe('缩略图预热', () => {
   });
 
   it('开关关闭时不预热（关闭态下缩略图没有消费者）', async () => {
-    process.env.ASSET_THUMBNAIL_ENABLED = 'false';
+    runtimeSetting.mockReturnValue(false);
     await warmThumbnails({ uploadsDir: root, key: 'original/photo.png', source });
     expect(await readThumbCache(thumbCacheFile(root, 'original/photo.png', PICKER_THUMB))).toBeNull();
   });

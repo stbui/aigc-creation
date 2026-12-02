@@ -14,11 +14,17 @@ const MB = 1024 * 1024;
 /** 从配置树读取中转上限；缺失或非法时回落默认值（`ENV_SPECS` 已做类型校验） */
 export function readProxyLimits(_config?: unknown): ProxyLimits {
   const bool = (key: string, fallback: boolean): boolean => {
-    const value = SettingsService.runtime(key, fallback);
+    const configValue = typeof (_config as { get?: unknown })?.get === 'function'
+      ? (_config as { get: (name: string) => unknown }).get(key)
+      : undefined;
+    const value = SettingsService.runtime(key, typeof configValue === 'boolean' ? configValue : fallback);
     return typeof value === 'boolean' ? value : fallback;
   };
   const num = (key: string, fallback: number): number => {
-    const value = SettingsService.runtime(key, fallback);
+    const configValue = typeof (_config as { get?: unknown })?.get === 'function'
+      ? (_config as { get: (name: string) => unknown }).get(key)
+      : undefined;
+    const value = SettingsService.runtime(key, typeof configValue === 'number' ? configValue : fallback);
     return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : fallback;
   };
   return {

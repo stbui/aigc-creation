@@ -1,8 +1,8 @@
 /**
- * 上游超时的唯一读取入口（`MODEL_HTTP_TIMEOUT_MS` / `MODEL_MEDIA_TIMEOUT_MS`）。
+ * 上游超时的唯一读取入口（后台系统设置 `model.httpTimeoutMs` / `model.mediaTimeoutMs`）。
  *
  * 此前 `protocol/executor.ts` 把 5 分钟写进常量，`ENV_SPECS` 里的
- * `MODEL_HTTP_TIMEOUT_MS` / `MODEL_MEDIA_TIMEOUT_MS` 因此**完全没有消费点**：
+ * 旧环境变量曾因此**完全没有消费点**：
  * 改了环境变量不报错也不生效，文档与四份 env 写的 120s / 180s 与实际跑的 300s
  * 长期不一致。超时是「钱」相关配置 —— 一次同步生图超过上限会被判 `42206`
  * 结果不明、账单要人工核对，所以这个开关必须真实可用。
@@ -31,7 +31,7 @@ import { SettingsService } from '../../common/settings.service';
  * 原 `PROVIDER_HTTP_TIMEOUT_MS` 的 300s；本文件生效后按配置取值（四份 env 都显式
  * 写了值：开发 / 生产 120s、测试 30s，缺省回落本变量）。同步生图一旦超过上限会被
  * 判 `42206` 结果不明、账单要人工核对，因此慢厂商应在 `backend/.env.production`
- * **显式调大 `MODEL_HTTP_TIMEOUT_MS`**（或直接写回 300000 保持原行为），而不是把
+ * **在后台系统设置中显式调大请求超时**，而不是把
  * 这里改回 300s —— 那只会重新造出第二份事实源。
  */
 export const DEFAULT_HTTP_TIMEOUT_MS = 120_000;
@@ -59,7 +59,10 @@ export interface ChannelTimeouts {
  */
 export function readChannelTimeouts(_config?: unknown): ChannelTimeouts {
   const positiveMs = (key: 'model.httpTimeoutMs' | 'model.mediaTimeoutMs', fallback: number): number => {
-    const value = SettingsService.runtime(key, fallback);
+    const configValue = typeof (_config as { get?: unknown })?.get === 'function'
+      ? (_config as { get: (name: string) => unknown }).get(key)
+      : undefined;
+    const value = SettingsService.runtime(key, typeof configValue === 'number' ? configValue : fallback);
     return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : fallback;
   };
   return {

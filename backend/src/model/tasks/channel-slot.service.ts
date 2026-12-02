@@ -20,7 +20,7 @@ import { Injectable } from '@nestjs/common';
 import { ChannelUnavailableError } from '../channels/channel-runtime.service';
 import { SettingsService } from '../../common/settings.service';
 
-/** 等槽位的上限兜底值（`MODEL_SLOT_WAIT_MS` 覆盖）；超过即按「渠道忙」切线，不无限排队 */
+/** 等槽位的上限兜底值（后台 `model.slotWaitMs` 覆盖）；超过即按「渠道忙」切线，不无限排队 */
 const SLOT_WAIT_MS = 60_000;
 const BACKOFF_START_MS = 200;
 const BACKOFF_MAX_MS = 2_000;

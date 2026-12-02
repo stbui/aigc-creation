@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { FRESHNESS_STYLE } from './constants';
 import { since, freshness } from './utils';
 import { useAdmin, useToast, useAdminResource } from './hooks';
-import { AlertTriangle, Play, Save } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, CircleDashed, Play, Save } from 'lucide-react';
 
 import { adminSchedulerApi } from './api';
 import { adminSettingsApi } from '../../../lib/api-admin-settings';
@@ -129,6 +129,9 @@ export function AdminSchedulerPage() {
     .filter((task) => failing.includes(task.name))
     .map((task) => `${task.label}（${task.consecutiveFailures} 次）`)
     .join('、');
+  const failedCount = data.tasks.filter((task) => task.consecutiveFailures > 0).length;
+  const succeededCount = data.tasks.filter((task) => task.lastSuccess === true).length;
+  const pendingCount = data.tasks.filter((task) => task.lastRunAt === null).length;
 
   return (
     <AdminPage
@@ -143,6 +146,27 @@ export function AdminSchedulerPage() {
        */}
       {error && <StaleError error={error} onRetry={() => void reload()} />}
 
+      <div className="grid gap-3 md:grid-cols-3" data-testid="admin-scheduler-summary">
+        <Panel title="正常运行" note="最近一次执行成功">
+          <div className="flex items-center gap-2 text-2xl font-semibold text-success-text">
+            <CheckCircle2 className="size-5" aria-hidden />
+            {succeededCount}<span className="text-sm font-normal text-muted-foreground">个任务</span>
+          </div>
+        </Panel>
+        <Panel title="需要关注" note="存在连续失败">
+          <div className={cn('flex items-center gap-2 text-2xl font-semibold', failedCount > 0 ? 'text-danger-text' : 'text-foreground')}>
+            <AlertTriangle className="size-5" aria-hidden />
+            {failedCount}<span className="text-sm font-normal text-muted-foreground">个任务</span>
+          </div>
+        </Panel>
+        <Panel title="尚未执行" note="通常发生在服务刚启动时">
+          <div className="flex items-center gap-2 text-2xl font-semibold text-muted-foreground">
+            <CircleDashed className="size-5" aria-hidden />
+            {pendingCount}<span className="text-sm font-normal text-muted-foreground">个任务</span>
+          </div>
+        </Panel>
+      </div>
+
       {/* 连续失败置顶告警：这正是「没人看出调度已挂」的解药 */}
       {failing.length > 0 && (
         <Notice
@@ -151,12 +175,16 @@ export function AdminSchedulerPage() {
           icon={<AlertTriangle className="size-4 shrink-0" aria-hidden />}
         >
           <p>涉及：{failingLabels}</p>
-          <p>调度器不会因为单个任务失败而停止其它任务，但该任务已停止生效。</p>
+          <p>调度器不会因为单个任务失败而停止其它任务；请检查该任务的错误详情和依赖服务。</p>
         </Notice>
       )}
 
-      <Panel title="任务列表" note="每 10 分钟检查一次；单个任务失败不影响其它任务">
-        <div className="flex flex-col gap-2">
+      <Panel
+        title="任务列表"
+        note="调度器每分钟检查一次，各任务按自身间隔执行；单个任务失败不影响其它任务"
+        extra={writable ? <ActionButton icon={Save} disabled={configBusy} onClick={() => void saveConfig()}>保存配置</ActionButton> : undefined}
+      >
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {data.tasks.map((task) => {
             const style = FRESHNESS_STYLE[freshness(task)];
             const Icon = style.Icon;
@@ -165,33 +193,34 @@ export function AdminSchedulerPage() {
                 key={task.name}
                 data-testid="admin-task-row"
                 data-task={task.name}
-                className={cn('flex items-center gap-3 rounded-lg border px-3.5 py-2.5', style.row)}
+                className={cn('flex min-h-48 flex-col gap-4 rounded-xl border p-4 shadow-sm', style.row)}
               >
-                <span className={cn('shrink-0', style.icon)}>
-                  <Icon className="size-[18px]" aria-hidden />
-                </span>
-
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-baseline gap-2">
+                <div className="flex items-start gap-3">
+                  <span className={cn('mt-0.5 shrink-0', style.icon)}>
+                    <Icon className="size-[18px]" aria-hidden />
+                  </span>
+                  <div className="min-w-0 flex-1">
                     <span className="text-sm font-medium text-foreground">{task.label}</span>
-                    <code className="font-mono text-[12px] text-muted-foreground">{task.name}</code>
+                    <code className="mt-1 block font-mono text-[12px] text-muted-foreground">{task.name}</code>
                   </div>
-                  <div className="mt-0.5 text-[12px] leading-4 text-muted-foreground">
+                  {task.consecutiveFailures > 0 && <ToneBadge tone="danger">连续失败 {task.consecutiveFailures}</ToneBadge>}
+                </div>
+
+                <div className="min-w-0 text-[12px] leading-4 text-muted-foreground">
+                  <div>
                     上次执行：{since(task.lastRunAt)}
                     {task.lastDurationMs !== null && ` · 耗时 ${task.lastDurationMs}ms`}
-                    {task.totalRuns > 0 && ` · 累计 ${task.totalRuns} 次`}
                   </div>
+                  {task.totalRuns > 0 && <div className="mt-1">累计执行：{task.totalRuns} 次</div>}
                   {task.lastError && (
-                    <div className="mt-1 truncate font-mono text-[12px] text-danger-text" title={task.lastError}>
+                    <div className="mt-2 break-words rounded-md bg-danger-soft px-2 py-1.5 font-mono text-danger-text" title={task.lastError}>
                       {task.lastError}
                     </div>
                   )}
                 </div>
 
-                <div className="flex shrink-0 items-center gap-2">
-                  {task.consecutiveFailures > 0 && (
-                    <ToneBadge tone="danger">连续失败 {task.consecutiveFailures}</ToneBadge>
-                  )}
+                <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-3">
+                  <div className="flex items-center gap-2">
                   {/*
                    * 有些任务按设计不可手动触发（备份 / 清理会写库）。什么都不显示
                    * 会让人以为「按钮丢了」，补一句「定时执行」把空位说明白。
@@ -205,44 +234,27 @@ export function AdminSchedulerPage() {
                   ) : (
                     <span className="text-[12px] text-muted-foreground">仅查看</span>
                   )}
+                  </div>
                 </div>
-              </div>
-            );
-          })}
-        </div>
-      </Panel>
 
-      <Panel
-        title="自动执行配置"
-        note="停用只影响自动执行，仍可使用每行的“立即执行”；间隔不能低于任务安全下限。"
-        actions={writable ? <ActionButton icon={Save} disabled={configBusy} onClick={() => void saveConfig()}>保存配置</ActionButton> : undefined}
-      >
-        <div className="flex flex-col gap-2">
-          {data.tasks.map((task) => {
-            const enabledKey = `scheduler.${task.name}.enabled`;
-            const intervalKey = `scheduler.${task.name}.intervalMinutes`;
-            return (
-              <div key={task.name} className="flex items-center gap-4 rounded-lg border border-border px-3.5 py-2.5">
-                <div className="min-w-0 flex-1">
-                  <div className="text-sm font-medium text-foreground">{task.label}</div>
-                  <div className="text-[12px] text-muted-foreground">自动执行开关与最小执行间隔</div>
+                <div className="flex items-center gap-2">
+                  <SwitchField
+                    checked={config[`scheduler.${task.name}.enabled`] !== false}
+                    disabled={!writable || config[`scheduler.${task.name}.enabled`] === undefined}
+                    onChange={(value) => setConfig((current) => ({ ...current, [`scheduler.${task.name}.enabled`]: value }))}
+                    ariaLabel={`${task.label}自动执行`}
+                  />
+                  <NumberField
+                    value={typeof config[`scheduler.${task.name}.intervalMinutes`] === 'number' ? config[`scheduler.${task.name}.intervalMinutes`] : undefined}
+                    min={1}
+                    max={10080}
+                    disabled={!writable || config[`scheduler.${task.name}.intervalMinutes`] === undefined}
+                    onChange={(value) => value !== undefined && setConfig((current) => ({ ...current, [`scheduler.${task.name}.intervalMinutes`]: value }))}
+                    ariaLabel={`${task.label}执行间隔（分钟）`}
+                    className="w-24"
+                  />
+                  <span className="text-[12px] text-muted-foreground">自动执行 · 分钟</span>
                 </div>
-                <SwitchField
-                  checked={config[enabledKey] !== false}
-                  disabled={!writable || config[enabledKey] === undefined}
-                  onChange={(value) => setConfig((current) => ({ ...current, [enabledKey]: value }))}
-                  ariaLabel={`${task.label}自动执行`}
-                />
-                <NumberField
-                  value={typeof config[intervalKey] === 'number' ? config[intervalKey] : undefined}
-                  min={1}
-                  max={10080}
-                  disabled={!writable || config[intervalKey] === undefined}
-                  onChange={(value) => value !== undefined && setConfig((current) => ({ ...current, [intervalKey]: value }))}
-                  ariaLabel={`${task.label}执行间隔（分钟）`}
-                  className="w-32"
-                />
-                <span className="text-xs text-muted-foreground">分钟</span>
               </div>
             );
           })}

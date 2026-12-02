@@ -344,8 +344,8 @@ export class BackupService {
   /**
    * 保留份数清理。
    *
-   * 只清理「成功且已验证」的旧备份 —— 失败的留着没有意义,
-   * 未验证的留着反而会误导 (UI 上标着未验证, 但磁盘被占着)。
+   * 只清理成功的旧备份 —— 失败记录保留，便于排障；验证状态不影响
+   * 保留份数，因为新备份默认尚未验证，否则清理会对未验证备份完全无效。
    *
    * 返回被清理的数量, 供定时器记日志。
    */
@@ -356,7 +356,7 @@ export class BackupService {
 
     // 按创建时间倒序, 跳过前 keepCount 份
     const candidates = await this.prisma.backupRecord.findMany({
-      where: { status: 'succeeded', verified: true },
+      where: { status: 'succeeded' },
       orderBy: { createdAt: 'desc' },
       skip: keepCount,
     });

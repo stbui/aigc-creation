@@ -26,6 +26,7 @@ import { Jimp, JimpMime } from 'jimp';
 import type { JimpInstance } from 'jimp';
 import { deploymentUploadMaxPixels } from '../common/image-formats';
 import { detectImageMime, readImageDimensions } from './image-validation';
+import { SettingsService } from '../common/settings.service';
 
 const JPEG_QUALITY = 78;
 /** 只限宽时的额外高度上限：避免极端长图生成超大位图 */
@@ -152,17 +153,14 @@ export async function saveThumbCache(file: string, body: Buffer): Promise<void> 
 const warming = new Set<string>();
 
 /**
- * 本地缩略图开关 —— 与 `main.ts` 注册中间件时读的是同一个环境变量
- * （`ASSET_THUMBNAIL_ENABLED`，默认关闭）。
+ * 本地缩略图开关 —— 由系统设置页维护，进程启动期由 SettingsService 加载。
  *
  * 预热必须在开关关闭时**跳过**：关闭态下带 `?w=` 的请求由静态服务直接返回原图，
  * 缓存没有人消费，预热等于为不存在的读者白解码一遍（一张 9MP 照片 1s+）。
- * 这里直接读 `process.env`：@nestjs/config 启动时已把 .env 写进 process.env，
- * 而该键是「改环境变量即生效」的部署级配置，不在后台动态设置里。
+ * 设置未加载时使用关闭态，避免在启动异常时意外生成大量缩略图。
  */
 function thumbnailsEnabled(): boolean {
-  const raw = (process.env.ASSET_THUMBNAIL_ENABLED ?? '').trim().toLowerCase();
-  return raw === 'true' || raw === '1';
+  return SettingsService.runtime('asset.thumbnailEnabled', false);
 }
 
 /**
