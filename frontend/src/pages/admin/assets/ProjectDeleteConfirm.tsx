@@ -1,18 +1,6 @@
 import { useEffect, useState } from 'react';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  Notice,
-  SelectField,
-  TextField,
-} from './components';
 import { adminAssetsApi } from './api';
+import { ConfirmDialog, Notice, SelectField, TextField } from './components';
 import type { AdminProject } from './types';
 
 export interface ProjectDeleteResult {
@@ -39,6 +27,8 @@ export function ProjectDeleteConfirm({ target, onCancel, onDeleted }: ProjectDel
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // target.id 是显式的切换边界：切换项目时清空上一个项目的迁移草稿。
+  // biome-ignore lint/correctness/useExhaustiveDependencies: target.id intentionally resets form state when the target changes
   useEffect(() => {
     setKeyword('');
     setCandidates([]);
@@ -91,11 +81,6 @@ export function ProjectDeleteConfirm({ target, onCancel, onDeleted }: ProjectDel
 
   const needsMove = target.assetCount > 0;
   const confirmDisabled = (needsMove && !moveTarget) || loading;
-  const impact = [
-    needsMove ? `${target.assetCount} 个素材将迁移到所选目标项目` : '当前项目没有素材，无需迁移',
-    `${target.taskCount} 个历史任务保留原项目归属，不会随素材迁移`,
-    `所属用户：${target.ownerEmail}`,
-  ];
 
   const remove = async () => {
     if (confirmDisabled || submitting) return;
@@ -112,28 +97,19 @@ export function ProjectDeleteConfirm({ target, onCancel, onDeleted }: ProjectDel
   };
 
   return (
-    <AlertDialog
+    <ConfirmDialog
       open
-      onOpenChange={(next) => {
-        if (!next && !submitting) onCancel();
-      }}
-    >
-      <AlertDialogContent data-testid="admin-confirm-action">
-        <AlertDialogHeader>
-          <AlertDialogTitle>删除项目「{target.name}」</AlertDialogTitle>
-          <AlertDialogDescription asChild>
-            <div>
-              <p>项目执行软删除，素材、任务和对象存储文件都不会被物理删除。</p>
-              <ul className="mt-1.5 list-disc pl-4">
-                {impact.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </div>
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-
-        {needsMove ? (
+      testId="admin-confirm-action"
+      title="删除"
+      description="删除后无法恢复。"
+      danger
+      confirmText="删除"
+      loading={submitting}
+      confirmDisabled={confirmDisabled}
+      onCancel={onCancel}
+      onConfirm={() => void remove()}
+      extra={
+        needsMove ? (
           <div className="flex flex-col gap-3">
             <Notice tone="warn" className="mb-0 text-xs leading-5">
               有素材的项目不能直接删除，请选择一个同用户的未删除项目接收素材。
@@ -171,23 +147,8 @@ export function ProjectDeleteConfirm({ target, onCancel, onDeleted }: ProjectDel
           </div>
         ) : (
           error && <Notice tone="danger">{error}</Notice>
-        )}
-
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={submitting}>取消</AlertDialogCancel>
-          <AlertDialogAction
-            variant="destructive"
-            disabled={confirmDisabled || submitting}
-            onClick={(event) => {
-              // 请求结束后再由父级关闭，避免加载期间弹框提前消失。
-              event.preventDefault();
-              void remove();
-            }}
-          >
-            删除项目
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+        )
+      }
+    />
   );
 }

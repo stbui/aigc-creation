@@ -107,7 +107,7 @@ const { data, total, loading, error, reload, setPage, setFilters } = useAdminLis
 
 ### 0.6 高危操作确认
 
-`ConfirmDialog`（由 `admin-ui/components/admin` 公开的 shadcn `AlertDialog` 组合壳）用于删除、退款、重置密码、手动调整积分、渠道 / 能力绑定写入、角色与系统设置写入、备份。文案必须写明**影响量**（`impact` 数组，如「将删除 12 个素材」），不能只写「确定删除吗」。业务原因输入只用于确有业务依据要求的动作（如退款、发票驳回、能力下架）；普通管理写操作不要求填写原因。2026-10-30 起不再要求输入确认词（`requireTyping` / `typingText` 仅保留入参兼容）。
+`ConfirmDialog`（由 `admin-ui/components/admin` 公开的 shadcn `AlertDialog` 组合壳）用于删除、退款、重置密码、手动调整积分、渠道 / 能力绑定写入、角色与系统设置写入、备份。文案必须写明**影响量**（`impact` 数组，如「将删除 12 个素材」），不能只写「确定删除吗」。 后台批量删除统一使用 `BatchDeleteDialog`，仅显示选中项数和不可恢复提示，超过上限时按[按钮与弹窗交互规范](design/standards/button-and-dialog.md)提示分批。业务原因输入只用于确有业务依据要求的动作（如退款、发票驳回、能力下架）；普通管理写操作不要求填写原因。2026-10-30 起不再要求输入确认词（`requireTyping` / `typingText` 仅保留入参兼容）。
 
 ### 0.7 批量动作
 

@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AdminPage, BatchDeleteUsersDialog, RefreshButton } from './components';
+import { AdminPage, BatchDeleteUsersDialog, ConfirmDialog, RefreshButton } from './components';
 
 import { useAdmin, useAdminDetailParam } from './hooks';
 import { useUserActions } from './useUserActions';
 import { useList } from './useList';
 import { ShowView } from './ShowView';
-import { UserDeleteConfirm } from './UserDeleteConfirm';
 import { FiltersView } from './FiltersView';
 import { ListView, type ListViewMode } from './ListView';
 import { UserLogoutConfirm } from './UserLogoutConfirm';
@@ -153,8 +152,13 @@ export function AdminUsersPage() {
       )}
 
       {actions.deleteTarget && (
-        <UserDeleteConfirm
-          target={actions.deleteTarget}
+        <ConfirmDialog
+          open
+          testId="admin-delete-dialog"
+          title="删除"
+          description="删除后无法恢复。"
+          danger
+          confirmText={actions.busy ? '删除中…' : '删除'}
           loading={actions.busy}
           onCancel={actions.closeDelete}
           onConfirm={() => void actions.confirmDelete()}
@@ -163,7 +167,7 @@ export function AdminUsersPage() {
 
       {actions.batchDeleteTarget && (
         <BatchDeleteUsersDialog
-          targets={actions.batchDeleteTarget}
+          count={actions.batchDeleteTarget.length}
           loading={actions.busy}
           onCancel={actions.closeBatchDelete}
           onConfirm={() => void actions.confirmBatchDelete()}

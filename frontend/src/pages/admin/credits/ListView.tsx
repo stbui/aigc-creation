@@ -163,9 +163,7 @@ export function ListView({
 
       {deleteTargets && (
         <BatchDeleteUsersDialog
-          mode={purging ? 'purge' : 'soft'}
-          showImpact={false}
-          targets={deleteTargets.map((row) => ({ id: row.userId, email: row.email }))}
+          count={deleteTargets.length}
           loading={deleting}
           onCancel={onCancelDelete}
           onConfirm={onConfirmDelete}

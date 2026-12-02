@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import { FormField, SelectField, TextField } from './forms';
+import { FormField, NumberField, SelectField, TextField } from './forms';
 import { SegmentedGroup } from './choice-fields';
 
 describe('Admin FormField', () => {
@@ -120,5 +120,16 @@ describe('Admin SelectField', () => {
     );
 
     expect(screen.getByRole('combobox', { name: '模型类型' })).toHaveTextContent('请选择模型类型');
+  });
+});
+
+describe('Admin NumberField', () => {
+  it('加减按钮可通过键盘聚焦', async () => {
+    render(<NumberField value={1} onChange={vi.fn()} />);
+
+    const increase = screen.getByRole('button', { name: '增加' });
+    const decrease = screen.getByRole('button', { name: '减少' });
+    expect(increase).not.toHaveAttribute('tabindex', '-1');
+    expect(decrease).not.toHaveAttribute('tabindex', '-1');
   });
 });

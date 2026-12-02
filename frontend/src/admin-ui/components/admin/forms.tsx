@@ -15,18 +15,10 @@ import { Checkbox } from '../ui/checkbox';
 import { Slider } from '../ui/slider';
 import { Tabs, TabsList, TabsTrigger } from '../ui/tabs';
 import { ToggleGroup, ToggleGroupItem } from '../ui/toggle-group';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '../ui/tooltip';
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldLabel,
-} from '../ui/field';
+import { Input } from '../ui/input';
+import { Textarea } from '../ui/textarea';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
+import { Field, FieldDescription, FieldError, FieldLabel } from '../ui/field';
 
 export type Tone = 'neutral' | 'brand' | 'success' | 'warn' | 'danger';
 
@@ -125,7 +117,7 @@ export function TextField({
 } & AriaAttributes) {
   return (
     <div className={cn('relative', className)}>
-      <input
+      <Input
         id={id}
         type={type}
         value={value}
@@ -182,7 +174,7 @@ export function TextAreaField({
 } & AriaAttributes) {
   return (
     <div className={cn('relative', className)}>
-      <textarea
+      <Textarea
         id={id}
         value={value}
         rows={rows}
@@ -270,7 +262,6 @@ export function NumberField({
           <button
             type="button"
             aria-label="增加"
-            tabIndex={-1}
             onClick={() => step(stepSize)}
             className="flex h-3.5 cursor-pointer items-center rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           >
@@ -279,7 +270,6 @@ export function NumberField({
           <button
             type="button"
             aria-label="减少"
-            tabIndex={-1}
             onClick={() => step(-stepSize)}
             className="flex h-3.5 cursor-pointer items-center rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           >
@@ -323,13 +313,17 @@ export function SelectField({
   disabled?: boolean;
   className?: string;
 } & AriaAttributes) {
-  const ALL = '__all__';
+  const clearValue = (() => {
+    let candidate = '__admin_clear__';
+    while (options.some((option) => option.value === candidate)) candidate += '_';
+    return candidate;
+  })();
   const placeholderText = placeholder ?? (allowClear ? clearLabel : '请选择');
   return (
     <Select
-      value={value ?? (allowClear ? ALL : undefined)}
+      value={value ?? (allowClear ? clearValue : undefined)}
       disabled={disabled}
-      onValueChange={(next) => onChange(next === ALL ? undefined : next)}
+      onValueChange={(next) => onChange(next === clearValue ? undefined : next)}
     >
       <SelectTrigger
         id={id}
@@ -357,7 +351,7 @@ export function SelectField({
       {/* 门户挂在 body 下，拿不到内容区的 `.admin-scope`，必须显式带上 */}
       <SelectContent className="admin-portal admin-scope rounded-[8px] border border-border bg-card shadow-none [&_[data-slot=select-item]]:text-[13px]">
         <SelectGroup>
-          {allowClear && <SelectItem value={ALL}>{clearLabel}</SelectItem>}
+          {allowClear && <SelectItem value={clearValue}>{clearLabel}</SelectItem>}
           {options.map((option) => (
             <SelectItem key={option.value} value={option.value}>
               {option.label}
@@ -434,4 +428,3 @@ export function ClearableField({
     </div>
   );
 }
-

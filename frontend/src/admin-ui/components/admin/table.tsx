@@ -1,37 +1,37 @@
-import { Fragment, useMemo, type ReactNode } from 'react';
 import {
-  FlexRender,
-  columnVisibilityFeature,
-  createColumnHelper,
-  rowPaginationFeature,
-  rowSelectionFeature,
-  rowSortingFeature,
-  tableFeatures,
-  useTable,
   type ColumnDef,
   type ColumnVisibilityState,
+  columnVisibilityFeature,
+  createColumnHelper,
+  FlexRender,
   type OnChangeFn,
   type PaginationState,
   type RowData,
   type RowSelectionState,
+  rowPaginationFeature,
+  rowSelectionFeature,
+  rowSortingFeature,
   type SortingState,
+  tableFeatures,
+  useTable,
 } from '@tanstack/react-table';
 import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react';
+import { Fragment, type ReactNode, useMemo } from 'react';
 
 import { cn } from '../../lib/cn';
+import { type Density, useDensity } from '../../lib/density';
 import { Button } from '../ui/button';
 import { Checkbox } from '../ui/checkbox';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
+import { EmptyState, ListError, StaleError } from './states';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '../ui/table';
-import { useDensity, type Density } from '../../lib/density';
-import { EmptyState, ListError } from './states';
-import { ALIGN_CLASS, TablePager, TableSkeleton, parseSort, type AdminPagination } from './tableParts';
+  type AdminPagination,
+  ALIGN_CLASS,
+  getFixedRightOffsets,
+  parseSort,
+  TablePager,
+  TableSkeleton,
+} from './tableParts';
 
 /**
  * 后台数据表格（TanStack Table v9）。
@@ -72,7 +72,8 @@ export interface AdminColumn<T> {
   cellTitle?: (row: T) => string | undefined;
 }
 
-export interface AdminDataTableProps<T> {
+/** 表格数据管线：分页、排序和错误均由调用方持有，表格只投影当前快照。 */
+export interface AdminTableDataState<T> {
   rows: T[];
   columns: Array<AdminColumn<T>>;
   rowKey: (row: T) => string;
@@ -84,6 +85,10 @@ export interface AdminDataTableProps<T> {
   /** `field:asc` / `field:desc`；与后端排序参数同形 */
   sort?: string | null;
   onSortChange?: (sort: string | null) => void;
+}
+
+/** 表格交互：选择、行点击和展开都保持受控，避免跨页状态藏在表格内部。 */
+export interface AdminTableInteraction<T> {
   selectable?: boolean;
   selected?: string[];
   onSelectedChange?: (keys: string[]) => void;
@@ -97,7 +102,10 @@ export interface AdminDataTableProps<T> {
   rowClassName?: (row: T) => string | undefined;
   renderExpanded?: (row: T) => ReactNode;
   expandedKeys?: string[];
-  onExpandedChange?: (keys: string[]) => void;
+}
+
+/** 表格布局：这些配置只影响投影，不改变数据和交互语义。 */
+export interface AdminTableLayout {
   /**
    * 隐藏的列（按列 key）。传了才生效 —— 表头与表体共用同一份可见列集，
    * 不会出现「表头少一列、表体多一列」。
@@ -111,6 +119,17 @@ export interface AdminDataTableProps<T> {
    */
   hideSelectionSummary?: boolean;
 }
+
+/**
+ * 后台表格的兼容入口。
+ *
+ * 类型按数据、交互、布局三组组织，调用方仍可使用原有平铺 props；这样既保留
+ * 现有页面的低迁移成本，也让新调用方能按职责阅读和封装配置。
+ */
+export interface AdminDataTableProps<T>
+  extends AdminTableDataState<T>,
+    AdminTableInteraction<T>,
+    AdminTableLayout {}
 
 /** 批量上限。与后端 `common/batch.ts` 的 MAX_BATCH 对齐，超出直接拒绝。 */
 const SELECT_LIMIT = 100;
@@ -157,7 +176,6 @@ export function AdminDataTable<T>({
   rowClassName,
   renderExpanded,
   expandedKeys = [],
-  onExpandedChange,
   hiddenColumns,
   hideSelectionSummary = false,
 }: AdminDataTableProps<T>) {
@@ -198,6 +216,12 @@ export function AdminDataTable<T>({
     () => new Map(columns.map((column) => [column.key, column])),
     [columns],
   );
+
+  const visibleColumns = useMemo(
+    () => columns.filter((column) => columnVisibility[column.key] !== false),
+    [columns, columnVisibility],
+  );
+  const fixedRightOffsets = useMemo(() => getFixedRightOffsets(visibleColumns), [visibleColumns]);
 
   const columnDefs = useMemo<Array<ColumnDef<AdminTableFeatures, RowData>>>(() => {
     const helper = createColumnHelper<AdminTableFeatures, RowData>();
@@ -275,7 +299,12 @@ export function AdminDataTable<T>({
     data: rows as unknown as RowData[],
     columns: columnDefs,
     getRowId: (row) => rowKey(row as unknown as T),
-    state: { sorting, pagination: paginationState, rowSelection, columnVisibility },
+    state: {
+      sorting,
+      pagination: paginationState,
+      rowSelection,
+      columnVisibility,
+    },
     manualSorting: true,
     manualPagination: true,
     rowCount: pagination?.total ?? rows.length,
@@ -289,11 +318,6 @@ export function AdminDataTable<T>({
     onPaginationChange: handlePaginationChange,
     onRowSelectionChange: handleRowSelectionChange,
   });
-
-  const visibleColumns = useMemo(
-    () => columns.filter((column) => columnVisibility[column.key] !== false),
-    [columns, columnVisibility],
-  );
 
   if (loading && rows.length === 0) {
     return (
@@ -328,7 +352,8 @@ export function AdminDataTable<T>({
     : 1;
 
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col" aria-busy={loading || undefined}>
+      {error && rows.length > 0 && <StaleError error={error} onRetry={onRetry} />}
       <div
         data-testid="admin-table-scroll"
         className={cn('relative overflow-x-auto', loading && rows.length > 0 && 'opacity-60')}
@@ -359,7 +384,6 @@ export function AdminDataTable<T>({
                     <TableHead
                       key={header.id}
                       scope="col"
-                      style={column.width ? { width: column.width } : undefined}
                       aria-sort={
                         sorted === 'asc'
                           ? 'ascending'
@@ -371,8 +395,18 @@ export function AdminDataTable<T>({
                         // 表头统一实心浅底：吸附列与滚动列同色，横向滚动时不露出深浅断层
                         'h-9 whitespace-nowrap bg-surface-muted px-3 text-[13px] font-semibold text-foreground',
                         ALIGN_CLASS[column.align ?? 'left'],
-                        column.fixed === 'right' && 'sticky right-0',
+                        column.fixed === 'right' && 'sticky',
                       )}
+                      {...(column.fixed === 'right'
+                        ? {
+                            style: {
+                              width: column.width,
+                              right: fixedRightOffsets.get(column.key) ?? 0,
+                            },
+                          }
+                        : {
+                            style: column.width ? { width: column.width } : undefined,
+                          })}
                     >
                       {header.isPlaceholder ? null : <FlexRender header={header} />}
                     </TableHead>
@@ -400,14 +434,28 @@ export function AdminDataTable<T>({
                       rowH,
                       checked && 'bg-surface-muted',
                       onRowClick && 'cursor-pointer',
+                      onRowClick &&
+                        'focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring',
                       rowClassName?.(original),
                     )}
+                    tabIndex={onRowClick ? 0 : undefined}
                     onClick={
                       onRowClick
                         ? (event) => {
                             // 勾选框与操作列里的按钮不该触发「打开详情」
                             const target = event.target as HTMLElement;
                             if (target.closest('button, a, input, label')) return;
+                            onRowClick(original);
+                          }
+                        : undefined
+                    }
+                    onKeyDown={
+                      onRowClick
+                        ? (event) => {
+                            if (event.key !== 'Enter' && event.key !== ' ') return;
+                            const target = event.target as HTMLElement;
+                            if (target.closest('button, a, input, label')) return;
+                            event.preventDefault();
                             onRowClick(original);
                           }
                         : undefined
@@ -437,8 +485,16 @@ export function AdminDataTable<T>({
                             'px-3 align-middle text-foreground',
                             cellY,
                             ALIGN_CLASS[column.align ?? 'left'],
-                            column.fixed === 'right' && 'sticky right-0 bg-card',
+                            column.fixed === 'right' && 'sticky bg-card',
                           )}
+                          style={
+                            column.fixed === 'right'
+                              ? {
+                                  right: fixedRightOffsets.get(column.key) ?? 0,
+                                  width: column.width,
+                                }
+                              : undefined
+                          }
                         >
                           <FlexRender cell={cell} />
                         </TableCell>

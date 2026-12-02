@@ -75,49 +75,43 @@ export function SavedViewBar({
         className="flex flex-wrap items-center gap-1.5"
       >
         {items.map(({ view, active }) => (
-          <label
+          <div
             key={view.id}
             className={cn(
-              'relative inline-flex cursor-pointer rounded-[8px] transition-[color,box-shadow]',
+              'relative inline-flex items-center rounded-[8px] transition-[color,box-shadow]',
               'focus-within:ring-[3px] focus-within:ring-ring/50',
             )}
           >
-            <RadioGroupItem value={view.id} className="sr-only" />
-            <Badge
-              variant={active ? 'default' : 'outline'}
-              className={cn(
-                'gap-1 rounded-[8px] px-2.5 py-1 text-[13px] font-normal',
-                active
-                  ? 'border-primary'
-                  : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-              )}
-            >
-              {view.name}
-              {!view.builtin && (
-                <span
-                  role="button"
-                  tabIndex={0}
-                  aria-label={`删除视图 ${view.name}`}
-                  className="-mr-0.5 ml-0.5 rounded-full p-0.5 transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
-                  onClick={(event) => {
-                    // 点删除时不要触发外层 label 的选中。
-                    event.preventDefault();
-                    event.stopPropagation();
-                    remove(view.id);
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter' || event.key === ' ') {
-                      event.preventDefault();
-                      event.stopPropagation();
-                      remove(view.id);
-                    }
-                  }}
-                >
-                  <X className="size-3" aria-hidden />
-                </span>
-              )}
-            </Badge>
-          </label>
+            <RadioGroupItem
+              id={`admin-view-${view.id}`}
+              value={view.id}
+              className="sr-only"
+              aria-label={view.name}
+            />
+            <label htmlFor={`admin-view-${view.id}`} className="cursor-pointer">
+              <Badge
+                variant={active ? 'default' : 'outline'}
+                className={cn(
+                  'gap-1 rounded-[8px] px-2.5 py-1 text-[13px] font-normal',
+                  active
+                    ? 'border-primary'
+                    : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+                )}
+              >
+                {view.name}
+              </Badge>
+            </label>
+            {!view.builtin && (
+              <button
+                type="button"
+                aria-label={`删除视图 ${view.name}`}
+                className="-ml-6 mr-0.5 rounded-full p-0.5 transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+                onClick={() => remove(view.id)}
+              >
+                <X className="size-3" aria-hidden />
+              </button>
+            )}
+          </div>
         ))}
       </RadioGroup>
       {hasUnappliedChanges && (

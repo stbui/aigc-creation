@@ -1,5 +1,4 @@
 import { ConfirmDialog } from './components';
-import { OrderDeleteConfirm } from './OrderDeleteConfirm';
 import {
   BatchMarkPaidDialog,
   BatchMarkPaidResultDialog,
@@ -61,8 +60,12 @@ export function OrderActionDialogs({ actions }: { actions: OrderActions }) {
         onConfirm={() => void actions.runPayAction()}
       />
 
-      <OrderDeleteConfirm
-        target={actions.deleteTarget}
+      <ConfirmDialog
+        open={actions.deleteTarget !== null}
+        title="删除"
+        description="删除后无法恢复。"
+        danger
+        confirmText="删除"
         loading={actions.busy}
         onCancel={() => actions.setDeleteTarget(null)}
         onConfirm={() => void actions.runDelete()}

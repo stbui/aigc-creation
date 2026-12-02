@@ -223,6 +223,70 @@ export function ListView({
                 }}
                 options={SORT_OPTIONS}
               />
+              {canSelect && selectedRows.length > 0 && (
+                <div
+                  data-testid="admin-user-batch-bar"
+                  className="flex flex-wrap items-center gap-1.5"
+                >
+                  <span className="text-xs font-medium text-foreground">
+                    已选 {selectedRows.length} 位用户
+                  </span>
+                  <span
+                    className={cn(
+                      'text-xs',
+                      canBatchDelete && deleteOverLimit
+                        ? 'text-destructive'
+                        : 'text-muted-foreground',
+                    )}
+                  >
+                    {canBatchDelete && deleteOverLimit
+                      ? `删除单次最多 ${BATCH_DELETE_LIMIT} 个账号，请分批处理`
+                      : batchHint}
+                  </span>
+                  {canBatch && (
+                    <>
+                      <ActionButton
+                        size="sm"
+                        variant="secondary"
+                        disabled={batchBusy}
+                        onClick={() =>
+                          onBatch('enable', selectedRows.map((row) => row.id))
+                        }
+                      >
+                        批量启用
+                      </ActionButton>
+                      <ActionButton
+                        size="sm"
+                        variant="secondary"
+                        disabled={batchBusy}
+                        onClick={() =>
+                          onBatch('disable', selectedRows.map((row) => row.id))
+                        }
+                      >
+                        批量禁用
+                      </ActionButton>
+                    </>
+                  )}
+                  {canBatchDelete && (
+                    <ActionButton
+                      size="sm"
+                      variant="destructive"
+                      icon={Trash2}
+                      disabled={batchBusy || deleteOverLimit}
+                      onClick={() => onBatchDelete(selectedRows)}
+                    >
+                      批量删除
+                    </ActionButton>
+                  )}
+                  <ActionButton
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => onSelectedChange([])}
+                  >
+                    清除选择
+                  </ActionButton>
+                </div>
+              )}
               <span className="mx-1.5 h-4 w-px bg-border" aria-hidden />
               <SegmentedGroup
                 ariaLabel="切换视图"
@@ -251,73 +315,6 @@ export function ListView({
               />
             </div>
           </div>
-
-          {canSelect && selectedRows.length > 0 && (
-            <div
-              data-testid="admin-user-batch-bar"
-              className="mb-2 flex flex-wrap items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2"
-            >
-              <span className="text-xs font-medium text-foreground">
-                已选 {selectedRows.length} 位用户
-              </span>
-              <span
-                className={cn(
-                  'text-xs',
-                  canBatchDelete && deleteOverLimit
-                    ? 'text-destructive'
-                    : 'text-muted-foreground',
-                )}
-              >
-                {canBatchDelete && deleteOverLimit
-                  ? `删除单次最多 ${BATCH_DELETE_LIMIT} 个账号，请分批处理`
-                  : batchHint}
-              </span>
-              <div className="ml-auto flex items-center gap-1.5">
-                {canBatch && (
-                  <>
-                    <ActionButton
-                      size="sm"
-                      variant="secondary"
-                      disabled={batchBusy}
-                      onClick={() =>
-                        onBatch('enable', selectedRows.map((row) => row.id))
-                      }
-                    >
-                      批量启用
-                    </ActionButton>
-                    <ActionButton
-                      size="sm"
-                      variant="secondary"
-                      disabled={batchBusy}
-                      onClick={() =>
-                        onBatch('disable', selectedRows.map((row) => row.id))
-                      }
-                    >
-                      批量禁用
-                    </ActionButton>
-                  </>
-                )}
-                {canBatchDelete && (
-                  <ActionButton
-                    size="sm"
-                    variant="destructive"
-                    icon={Trash2}
-                    disabled={batchBusy || deleteOverLimit}
-                    onClick={() => onBatchDelete(selectedRows)}
-                  >
-                    批量删除
-                  </ActionButton>
-                )}
-                <ActionButton
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => onSelectedChange([])}
-                >
-                  清除选择
-                </ActionButton>
-              </div>
-            </div>
-          )}
 
           {view === 'cards' ? (
             <div

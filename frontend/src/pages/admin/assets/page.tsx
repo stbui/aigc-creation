@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { AdminPage, SegmentedTabs, StaleError } from './components';
+import { BatchDeleteDialog, ConfirmDialog, AdminPage, SegmentedTabs, StaleError } from './components';
 import { adminAssetsApi } from './api';
 import { useAdmin, useSelectionPrune, useToast } from './hooks';
 import { GRID_PAGE_SIZE, TABLE_PAGE_SIZE, type AssetDeleteTarget, type AssetRow } from './constants';
 import { FiltersView } from './FiltersView';
 import { ListView } from './ListView';
 import { AssetPreview } from './AssetPreview';
-import { AssetDeleteConfirm } from './AssetDeleteConfirm';
 import { ProjectsPanel } from './ProjectsPanel';
 import { useList } from './useList';
 import type { AssetStatus } from './types';
@@ -29,8 +28,8 @@ import type { AssetStatus } from './types';
  *
  * ## 删除必须二次确认
  *
- * 删除会同步移除对象存储文件且不可恢复。单张删除先展示影响（大小、关联任务、
- * 存储后端），批量删除展示条数；「下架」仍是即时动作，可恢复。
+ * 删除会同步移除对象存储文件且不可恢复。确认弹窗统一只展示通用删除提示；「下架」
+ * 仍是即时动作，可恢复。
  *
  * ## 生成信息由产出任务反查
  *
@@ -303,12 +302,26 @@ export function AdminAssetsPage() {
           )}
 
           {deleteTarget && (
-            <AssetDeleteConfirm
-              target={deleteTarget}
-              loading={busy}
-              onCancel={() => setDeleteTarget(null)}
-              onConfirm={() => void confirmDelete()}
-            />
+            deleteTarget.kind === 'batch' ? (
+              <BatchDeleteDialog
+                open
+                count={deleteTarget.count}
+                loading={busy}
+                onCancel={() => setDeleteTarget(null)}
+                onConfirm={() => void confirmDelete()}
+              />
+            ) : (
+              <ConfirmDialog
+                open
+                title="删除"
+                description="删除后无法恢复。"
+                danger
+                confirmText="删除"
+                loading={busy}
+                onCancel={() => setDeleteTarget(null)}
+                onConfirm={() => void confirmDelete()}
+              />
+            )
           )}
         </>
       )}

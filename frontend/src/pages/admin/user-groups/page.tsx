@@ -1,8 +1,7 @@
 import { Plus } from 'lucide-react';
-import { AdminPage, ActionButton, RefreshButton, StaleError } from './components';
+import { AdminPage, ActionButton, ConfirmDialog, RefreshButton, StaleError } from './components';
 import { useAdmin, useToast } from './hooks';
 import { CreateView } from './CreateView';
-import { DeleteConfirm } from './DeleteConfirm';
 import { EditView } from './EditView';
 import { ListView } from './ListView';
 import { useUserGroupColumns } from './UserGroupColumns';
@@ -120,9 +119,13 @@ export function AdminUserGroupsPage() {
         onSubmit={() => void submit()}
       />
 
-      <DeleteConfirm
-        target={del.target ? { name: del.target.name, userCount: del.target.userCount } : null}
-        saving={busy}
+      <ConfirmDialog
+        open={del.target !== null}
+        title="删除"
+        description="删除后无法恢复。"
+        danger
+        confirmText="删除"
+        loading={busy}
         onCancel={del.cancel}
         onConfirm={() => void del.remove()}
       />

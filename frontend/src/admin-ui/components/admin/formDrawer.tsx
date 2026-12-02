@@ -1,4 +1,4 @@
-import type { ComponentType, ReactNode } from 'react';
+import { useId, type ComponentType, type ReactNode } from 'react';
 import { useDiscardConfirm } from '../../hooks/useUnsavedGuard';
 import { ActionButton } from './action-bits';
 import { Drawer, type DrawerSize } from './Drawer';
@@ -38,6 +38,7 @@ export function FormDrawer({
   children: ReactNode;
 }) {
   const confirmDiscard = useDiscardConfirm(dirty && !busy, onClose);
+  const formId = useId();
 
   const requestClose = () => {
     if (busy) return;
@@ -70,7 +71,8 @@ export function FormDrawer({
             <ActionButton
               icon={submitIcon}
               disabled={busy || submitDisabled}
-              onClick={onSubmit}
+              type="submit"
+              form={formId}
             >
               {busy ? '保存中…' : submitLabel}
             </ActionButton>
@@ -78,14 +80,22 @@ export function FormDrawer({
         </>
       }
     >
-      <div className="flex flex-col gap-4">
+      <form
+        id={formId}
+        data-testid="admin-form-drawer"
+        className="flex flex-col gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!busy && !submitDisabled) onSubmit?.();
+        }}
+      >
         {formError && (
           <Notice tone="danger" className="mb-0">
             {formError}
           </Notice>
         )}
         {children}
-      </div>
+      </form>
     </Drawer>
   );
 }

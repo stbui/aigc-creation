@@ -1,17 +1,5 @@
 import { useState } from 'react';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  FormField,
-  SelectField,
-  StatusTag,
-} from './components';
+import { ConfirmDialog, FormField, SelectField, StatusTag } from './components';
 import { ROLE_OPTIONS } from './constants';
 import type { AdminUserRole, AdminUserRow } from './types';
 
@@ -35,21 +23,21 @@ export function UserRoleConfirm({
   const [next, setNext] = useState<AdminUserRole>(target.role);
 
   return (
-    <AlertDialog
+    <ConfirmDialog
       open
-      onOpenChange={(open) => {
-        if (!open && !loading) onCancel();
-      }}
-    >
-      <AlertDialogContent data-testid="admin-role-dialog">
-        <AlertDialogHeader>
-          <AlertDialogTitle>变更角色</AlertDialogTitle>
-          <AlertDialogDescription asChild>
-            <p>
-              确定要变更 <strong>{target.email}</strong> 的角色吗？变更后立即生效。
-            </p>
-          </AlertDialogDescription>
-        </AlertDialogHeader>
+      testId="admin-role-dialog"
+      title="变更角色"
+      description={
+        <p>
+          确定要变更 <strong>{target.email}</strong> 的角色吗？变更后立即生效。
+        </p>
+      }
+      confirmText={loading ? '变更中…' : '确认变更'}
+      loading={loading}
+      confirmDisabled={next === target.role}
+      onCancel={onCancel}
+      onConfirm={() => onConfirm(next)}
+      extra={
         <div className="flex flex-col gap-4">
           <div className="flex items-center gap-2 text-[13px]">
             <span className="text-muted-foreground">当前角色</span>
@@ -68,19 +56,7 @@ export function UserRoleConfirm({
             />
           </FormField>
         </div>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={loading}>取消</AlertDialogCancel>
-          <AlertDialogAction
-            disabled={loading || next === target.role}
-            onClick={(event) => {
-              event.preventDefault();
-              onConfirm(next);
-            }}
-          >
-            {loading ? '变更中…' : '确认变更'}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+      }
+    />
   );
 }

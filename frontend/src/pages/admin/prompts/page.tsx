@@ -6,6 +6,7 @@ import { adminPromptsApi } from './api';
 import {
   AdminPage,
   ActionButton,
+  ConfirmDialog,
   Notice,
   Panel,
   StaleError,
@@ -13,7 +14,6 @@ import {
 import { useAdmin, useToast } from './hooks';
 import { DEFAULT_SORT } from './constants';
 import { CreateView } from './CreateView';
-import { DeleteConfirm } from './DeleteConfirm';
 import { EditView } from './EditView';
 import { FiltersView } from './FiltersView';
 import { ListView } from './ListView';
@@ -186,9 +186,13 @@ export function AdminPromptsPage() {
         onSubmit={() => void submit()}
       />
 
-      <DeleteConfirm
-        target={del.target}
-        saving={busy}
+      <ConfirmDialog
+        open={del.target !== null}
+        title="删除"
+        description="删除后无法恢复。"
+        danger
+        confirmText="删除"
+        loading={busy}
         onCancel={del.cancel}
         onConfirm={() => void del.remove()}
       />

@@ -4,12 +4,10 @@
  * 从 `table.tsx` 拆出 —— 表格本体已经是「状态投影 + 行渲染」的长函数，
  * 骨架与分页条只是同一份列定义的两处投影，放在一起读不动。
  */
+
+import { cn } from '../../lib/cn';
 import { Button } from '../ui/button';
-import {
-  Pagination as PaginationRoot,
-  PaginationContent,
-  PaginationItem,
-} from '../ui/pagination';
+import { PaginationContent, PaginationItem, Pagination as PaginationRoot } from '../ui/pagination';
 import {
   Select,
   SelectContent,
@@ -18,17 +16,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../ui/select';
-import { Skeleton } from '../ui/skeleton';
 import { Separator } from '../ui/separator';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '../ui/table';
-import { cn } from '../../lib/cn';
+import { Skeleton } from '../ui/skeleton';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 import type { AdminColumn } from './table';
 
 /** 列对齐：表头与表体共用。 */
@@ -37,6 +27,26 @@ export const ALIGN_CLASS = {
   right: 'text-right',
   center: 'text-center',
 } as const;
+
+/**
+ * 计算右侧固定列的吸附位置。
+ *
+ * 固定列必须从最右侧开始累加，而且只能计算“当前可见”的列；如果把隐藏列
+ * 也算进去，滚动表格会在固定列之间留下不可见的空隙。骨架与真实表格共用
+ * 这个函数，避免两个投影各自维护一套偏移算法。
+ */
+export function getFixedRightOffsets<T extends { fixed?: 'right'; key: string; width?: number }>(
+  columns: T[],
+): Map<string, number> {
+  let offset = 0;
+  const result = new Map<string, number>();
+  for (const column of [...columns].reverse()) {
+    if (column.fixed !== 'right') continue;
+    result.set(column.key, offset);
+    offset += column.width ?? 0;
+  }
+  return result;
+}
 
 /** 分页契约；`AdminDataTable` 直接把它挂到 `pagination` 属性上。 */
 export interface AdminPagination {
@@ -77,6 +87,9 @@ export function TableSkeleton({
   fixedLayout: boolean;
   rowH: string;
 }) {
+  const fixedRightOffsets = getFixedRightOffsets(columns);
+  const skeletonRows = Array.from({ length: rows }, (_, rowIndex) => `skeleton-row-${rowIndex}`);
+
   return (
     <div className="py-3" data-testid="admin-page-loading">
       <div data-testid="admin-table-scroll" className="relative overflow-x-auto">
@@ -95,13 +108,22 @@ export function TableSkeleton({
                 <TableHead
                   key={column.key}
                   scope="col"
-                  style={column.width ? { width: column.width } : undefined}
                   className={cn(
                     // 与真实表头同一份底色（table.tsx）：骨架切到实数据时不跳色
                     'h-9 whitespace-nowrap bg-surface-muted px-3 text-[13px] font-semibold text-foreground',
                     ALIGN_CLASS[column.align ?? 'left'],
-                    column.fixed === 'right' && 'sticky right-0',
+                    column.fixed === 'right' && 'sticky',
                   )}
+                  style={
+                    column.fixed === 'right'
+                      ? {
+                          width: column.width,
+                          right: fixedRightOffsets.get(column.key) ?? 0,
+                        }
+                      : column.width
+                        ? { width: column.width }
+                        : undefined
+                  }
                 >
                   <Skeleton className="h-3" style={{ width: '60%' }} />
                 </TableHead>
@@ -109,8 +131,8 @@ export function TableSkeleton({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {Array.from({ length: rows }).map((_, rowIndex) => (
-              <TableRow key={rowIndex} className={cn('border-border-row hover:bg-transparent', rowH)}>
+            {skeletonRows.map((rowKey) => (
+              <TableRow key={rowKey} className={cn('border-border-row hover:bg-transparent', rowH)}>
                 {selectable && (
                   <TableCell className="px-2">
                     <Skeleton className="size-3.5" />
@@ -121,8 +143,16 @@ export function TableSkeleton({
                     key={column.key}
                     className={cn(
                       'px-3 align-middle',
-                      column.fixed === 'right' && 'sticky right-0 bg-card',
+                      column.fixed === 'right' && 'sticky bg-card',
                     )}
+                    style={
+                      column.fixed === 'right'
+                        ? {
+                            right: fixedRightOffsets.get(column.key) ?? 0,
+                            width: column.width,
+                          }
+                        : undefined
+                    }
                   >
                     <Skeleton className="h-3.5" style={{ width: '70%' }} />
                   </TableCell>
@@ -178,7 +208,9 @@ export function TablePager({
               <SelectContent className="admin-portal admin-scope rounded-[8px] border-border bg-card shadow-none [&_[data-slot=select-item]]:text-[13px]">
                 <SelectGroup>
                   {[20, 50, 100].map((size) => (
-                    <SelectItem key={size} value={String(size)}>{size}</SelectItem>
+                    <SelectItem key={size} value={String(size)}>
+                      {size}
+                    </SelectItem>
                   ))}
                 </SelectGroup>
               </SelectContent>
@@ -187,7 +219,13 @@ export function TablePager({
           <PaginationRoot className="mx-0 w-auto justify-start" aria-label="分页">
             <PaginationContent className="gap-2">
               <PaginationItem>
-                <Button variant="outline" size="sm" disabled={!canPrevious} onClick={onPrevious}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={!canPrevious}
+                  onClick={onPrevious}
+                >
                   上一页
                 </Button>
               </PaginationItem>
@@ -197,7 +235,13 @@ export function TablePager({
                 </span>
               </PaginationItem>
               <PaginationItem>
-                <Button variant="outline" size="sm" disabled={!canNext} onClick={onNext}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={!canNext}
+                  onClick={onNext}
+                >
                   下一页
                 </Button>
               </PaginationItem>

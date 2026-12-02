@@ -131,17 +131,11 @@ export function AdminTicketsPage() {
       {actions.detail && (
         <ConfirmDialog
           open={actions.deleteOpen}
-          title={`删除工单 ${actions.detail.ticketNo}`}
+          title="删除"
           confirmText="删除"
           danger
           loading={actions.busy}
-          description="删除后工单与全部回复将从列表消失，无法恢复。订单、积分与退款记录不受影响。"
-          impact={[
-            `工单号：${actions.detail.ticketNo}`,
-            `标题：${actions.detail.subject}`,
-            `提交人：${actions.detail.user.email}`,
-            `回复数：${actions.detail.replies.length + 1} 条（含首条描述）`,
-          ]}
+          description="删除后无法恢复。"
           onCancel={() => actions.setDeleteOpen(false)}
           onConfirm={() => void actions.removeTicket()}
         />

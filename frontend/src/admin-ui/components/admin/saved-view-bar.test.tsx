@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../../context/AdminContext', () => ({
+vi.mock('../../../context/AdminContext', () => ({
   useAdmin: () => ({ me: { id: 'admin-1' } }),
 }));
 
@@ -48,13 +48,7 @@ describe('SavedViewBar', () => {
   });
 
   it('内置视图不显示删除入口', () => {
-    render(
-      <SavedViewBar
-        pageKey="tickets"
-        appliedFilters={{}}
-        onApply={vi.fn()}
-      />,
-    );
+    render(<SavedViewBar pageKey="tickets" appliedFilters={{}} onApply={vi.fn()} />);
 
     expect(screen.queryByRole('button', { name: /删除视图/ })).not.toBeInTheDocument();
   });
@@ -62,13 +56,7 @@ describe('SavedViewBar', () => {
   it('应用视图时传出解析后的筛选条件', async () => {
     const user = userEvent.setup();
     const onApply = vi.fn();
-    render(
-      <SavedViewBar
-        pageKey="tickets"
-        appliedFilters={{}}
-        onApply={onApply}
-      />,
-    );
+    render(<SavedViewBar pageKey="tickets" appliedFilters={{}} onApply={onApply} />);
 
     await user.click(screen.getByRole('radio', { name: '我处理中' }));
     expect(onApply).toHaveBeenCalledWith({

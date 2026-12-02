@@ -58,7 +58,7 @@ export {
   Segmented,
   type StatCardItem,
 } from './blocks';
-export { EmptyState, ListError, StaleError } from './states';
+export { AdminAsyncState, EmptyState, ListError, StaleError } from './states';
 export { WorkQueue, WorkQueueSection } from './workQueue';
 export { AdminPage, AdminTabs } from './page';
 export { SaveBar, DetailSection, BatchBar } from './layout';
@@ -118,7 +118,7 @@ export {
   type ModalSize,
   type RowMenuItem,
 } from './overlays';
-export { ConfirmAlert } from './ConfirmAlert';
+export { BatchDeleteDialog } from './confirm-dialog';
 export { FormDrawer } from './formDrawer';
 export { AdminDrawer, AdminModal } from './DetailDialog';
 export { SavedViewBar } from './SavedViewBar';

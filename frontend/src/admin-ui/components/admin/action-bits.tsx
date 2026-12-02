@@ -1,14 +1,9 @@
-import type { ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 
 import { cn } from '../../lib/cn';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '../ui/tooltip';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
 
 /* 动作与说明件：动作按钮、图标按钮、色调徽标、悬停说明。 */
 
@@ -59,18 +54,29 @@ export function ActionButton({
    */
   const v: 'default' | 'secondary' | 'outline' | 'ghost' | 'destructive' =
     variant === 'outline' ? 'secondary' : variant;
+  const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
+    if (asChild && disabled) {
+      // Slot 不能接收原生 disabled 属性；同时拦截鼠标和键盘触发的 click，
+      // 否则“禁用”的 Link 仍然会导航。
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    onClick?.();
+  };
   return (
     <Button
       {...nativeProps}
       variant={v}
       size={s}
-      onClick={onClick}
       aria-label={ariaLabel}
       aria-pressed={ariaPressed}
       aria-expanded={ariaExpanded}
       aria-disabled={asChild && disabled ? true : undefined}
+      tabIndex={asChild && disabled ? -1 : undefined}
       asChild={asChild}
       className={cn(asChild && disabled && 'pointer-events-none opacity-60', className)}
+      onClick={handleClick}
     >
       {asChild ? (
         children
@@ -114,7 +120,11 @@ export function IconButton({
       aria-label={label}
       title={title ?? label}
       onClick={onClick}
-      className={cn('text-muted-foreground hover:bg-surface-muted hover:text-foreground', sizes[size], className)}
+      className={cn(
+        'text-muted-foreground hover:bg-surface-muted hover:text-foreground',
+        sizes[size],
+        className,
+      )}
     >
       <Icon aria-hidden />
     </Button>
@@ -156,12 +166,13 @@ export function HelpTip({ tip, children }: { tip: ReactNode; children: ReactNode
     <TooltipProvider delayDuration={120}>
       <Tooltip>
         <TooltipTrigger asChild>
-          <span
-            tabIndex={0}
-            className="inline-flex cursor-help items-center rounded outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+          <button
+            type="button"
+            aria-label="查看说明"
+            className="inline-flex cursor-help items-center rounded border-0 bg-transparent p-0 text-inherit outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
           >
             {children}
-          </span>
+          </button>
         </TooltipTrigger>
         <TooltipContent
           sideOffset={6}

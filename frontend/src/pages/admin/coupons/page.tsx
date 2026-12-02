@@ -4,12 +4,12 @@ import { Plus } from 'lucide-react';
 import {
   AdminPage,
   ActionButton,
+  ConfirmDialog,
   StaleError,
 } from './components';
 import { useAdmin } from './hooks';
 import { buildCouponPayload } from './utils';
 import { CreateView } from './CreateView';
-import { DeleteConfirm } from './DeleteConfirm';
 import { EditView } from './EditView';
 import { FiltersView } from './FiltersView';
 import { ListView } from './ListView';
@@ -151,9 +151,13 @@ export function AdminCouponsPage() {
         onSubmit={() => void submit()}
       />
 
-      <DeleteConfirm
-        target={del.target}
-        saving={busy}
+      <ConfirmDialog
+        open={del.target !== null}
+        title="删除"
+        description="删除后无法恢复。"
+        danger
+        confirmText="删除"
+        loading={busy}
         onCancel={del.cancel}
         onConfirm={() => void del.remove()}
       />

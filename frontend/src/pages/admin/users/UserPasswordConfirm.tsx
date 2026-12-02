@@ -1,13 +1,4 @@
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from './components';
+import { ConfirmDialog } from './components';
 import type { AdminUserRow } from './types';
 
 /**
@@ -28,35 +19,20 @@ export function UserPasswordConfirm({
   onConfirm: () => void;
 }) {
   return (
-    <AlertDialog
+    <ConfirmDialog
       open
-      onOpenChange={(open) => {
-        if (!open && !loading) onCancel();
-      }}
-    >
-      <AlertDialogContent data-testid="admin-password-dialog">
-        <AlertDialogHeader>
-          <AlertDialogTitle>重置密码</AlertDialogTitle>
-          <AlertDialogDescription asChild>
-            <p>
-              确定要重置 <strong>{target.email}</strong> 的密码吗？旧密码将立即失效，
-              系统会生成一次性临时密码，用户首次登录后必须先修改密码。
-            </p>
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={loading}>取消</AlertDialogCancel>
-          <AlertDialogAction
-            disabled={loading}
-            onClick={(event) => {
-              event.preventDefault();
-              onConfirm();
-            }}
-          >
-            {loading ? '重置中…' : '确认重置'}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+      testId="admin-password-dialog"
+      title="重置密码"
+      description={
+        <p>
+          确定要重置 <strong>{target.email}</strong> 的密码吗？旧密码将立即失效，
+          系统会生成一次性临时密码，用户首次登录后必须先修改密码。
+        </p>
+      }
+      confirmText={loading ? '重置中…' : '确认重置'}
+      loading={loading}
+      onCancel={onCancel}
+      onConfirm={onConfirm}
+    />
   );
 }

@@ -9,28 +9,16 @@
  * 工具函数（`cn` / `formatYuan` 等）不在此处，统一走 `./utils`；hook 走 `./hooks`。
  */
 
-/* 跨模块共享业务组件 */
-export {
-    BatchDeleteUsersDialog,
-    BATCH_DELETE_LIMIT,
-    BATCH_DELETE_CONFIRM,
-} from '~/components/admin/BatchDeleteUsersDialog';
-export { DeleteUsersConfirmDialog } from '~/components/admin/DeleteUsersConfirmDialog';
-
 /* admin-ui/components/admin UI 控件 */
 export {
   ActionButton,
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
+  type AdminColumn,
   AdminDataTable,
   AdminDrawer,
   AdminPage,
+  Alert,
+  AlertDescription,
+  type AppliedFilter,
   AppliedFilters,
   Button,
   Card,
@@ -42,12 +30,12 @@ export {
   CardTitle,
   CheckboxField,
   ClearableField,
+  ConfirmDialog,
   DateRangeField,
   DetailSection,
   EmptyState,
   ExportCsvButton,
   FilterActions,
-  RefreshButton,
   FilterBar,
   FormField,
   InputGroup,
@@ -58,6 +46,7 @@ export {
   MiniStat,
   ModalDialog,
   Pagination,
+  RefreshButton,
   SegmentedGroup,
   SelectField,
   Separator,
@@ -65,8 +54,10 @@ export {
   SkeletonCards,
   StaleError,
   StatusTag,
-  type AdminColumn,
-  type AppliedFilter,
-  Alert,
-  AlertDescription,
 } from '~/admin-ui/components/admin/internal';
+/* 跨模块共享业务组件 */
+export {
+  BATCH_DELETE_CONFIRM,
+  BATCH_DELETE_LIMIT,
+  BatchDeleteUsersDialog,
+} from '~/components/admin/BatchDeleteUsersDialog';

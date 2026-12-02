@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { adminChannelsApi } from './api';
-import { ConfirmDialog, Notice } from './components';
+import { BatchDeleteDialog, ConfirmDialog, Notice } from './components';
 import { useToast } from './hooks';
 import { ChannelModelDialogs } from './ChannelModelDialogs';
 import { ChannelModelTable } from './ChannelModelTable';
@@ -480,10 +480,6 @@ export function ChannelModelManager({
     }
   };
 
-  const batchImpactRefs = selectedIds.flatMap(
-    (id) => consumption.byModelId.get(id) ?? [],
-  );
-
   return (
     <>
       <div className="flex flex-col gap-4">
@@ -527,15 +523,8 @@ export function ChannelModelManager({
 
           <ConfirmDialog
             open={deleteTarget !== null}
-            title={`删除商品 ${deleteTarget?.modelKey ?? ''}`}
-            description="删除后该商品将停止使用；历史账单与调用记录保留。"
-            impact={[
-              consumptionImpactText(
-                consumption.byModelId.get(deleteTarget?.id ?? '') ?? [],
-              ),
-              '该商品的售价方案一并作废',
-              '消费该商品的能力需要重新选择来源',
-            ]}
+            title="删除"
+            description="删除后无法恢复。"
             danger
             confirmText="删除"
             loading={saving}
@@ -543,17 +532,9 @@ export function ChannelModelManager({
             onConfirm={() => void runDelete()}
           />
 
-          <ConfirmDialog
+          <BatchDeleteDialog
             open={batchDeleteOpen}
-            title={`批量删除 ${selectedIds.length} 个商品`}
-            description="删除后所选商品将停止使用，售价方案一并作废；历史账单与调用记录保留。"
-            impact={[
-              consumptionImpactText(batchImpactRefs),
-              '任一商品仍被消费它的能力或进行中任务使用时，本次不会删除商品',
-              '消费这些商品的能力需要重新选择来源',
-            ]}
-            danger
-            confirmText="删除"
+            count={selectedIds.length}
             loading={saving}
             onCancel={() => setBatchDeleteOpen(false)}
             onConfirm={() => void runBatchDelete()}

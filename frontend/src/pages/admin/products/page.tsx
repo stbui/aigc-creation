@@ -1,13 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { AdminPage, StaleError } from './components';
+import { AdminPage, ConfirmDialog, StaleError } from './components';
 import { useAdmin, useToast } from './hooks';
 import { buildProductPayload } from './utils';
 import { CreateView } from './CreateView';
 import { EditView } from './EditView';
 import { FiltersView } from './FiltersView';
 import { ListView } from './ListView';
-import { DeleteConfirm } from './DeleteConfirm';
 import { useCreate } from './useCreate';
 import { useDelete } from './useDelete';
 import { useList } from './useList';
@@ -157,9 +156,13 @@ export function AdminProductsPage() {
         onSubmit={() => void submit()}
       />
 
-      <DeleteConfirm
-        target={del.target}
-        saving={busy}
+      <ConfirmDialog
+        open={del.target !== null}
+        title="删除"
+        description="删除后无法恢复。"
+        danger
+        confirmText="删除"
+        loading={busy}
         onCancel={del.cancel}
         onConfirm={() => void del.remove()}
       />

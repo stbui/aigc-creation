@@ -1,6 +1,5 @@
-import { ConfirmAlert } from './components';
+import { BatchDeleteDialog, ConfirmDialog } from './components';
 import type { AdminTaskRow, TaskActionKind } from './types';
-import { shortId } from './utils';
 
 type ConfirmKind = Exclude<TaskActionKind, 'delete'>;
 
@@ -82,7 +81,7 @@ interface TaskActionDialogsProps {
   onRunBatch: (kind: TaskActionKind) => Promise<void>;
 }
 
-/** ConfirmAlert 组合的动作确认；testid 与全站确认弹框保持一致。 */
+/** 动作确认弹框；testid 与全站确认弹框保持一致。 */
 function ActionConfirm({
   title,
   confirmText,
@@ -103,7 +102,7 @@ function ActionConfirm({
   loading: boolean;
 }) {
   return (
-    <ConfirmAlert
+    <ConfirmDialog
       testId="admin-confirm-action"
       title={title}
       description={description}
@@ -116,45 +115,6 @@ function ActionConfirm({
       }
       confirmText={confirmText}
       danger={destructive}
-      loading={loading}
-      onCancel={onCancel}
-      onConfirm={onConfirm}
-    />
-  );
-}
-
-/**
- * 任务删除确认：直接用 `ConfirmAlert`（危险红 + 删除图标）——遮罩点击不会误关、
- * Esc 除外，焦点锁在本次删除上。不做任何自定义包装或扩展。
- */
-function TaskDeleteDialog({
-  title,
-  target,
-  note,
-  loading,
-  onCancel,
-  onConfirm,
-}: {
-  title: string;
-  target: string;
-  note?: string;
-  loading: boolean;
-  onCancel: () => void;
-  onConfirm: () => void;
-}) {
-  return (
-    <ConfirmAlert
-      testId="admin-delete-dialog"
-      title={title}
-      description={<p>删除后无法恢复；如需保留生成结果，请先下载。</p>}
-      body={
-        <div className="flex flex-col gap-1.5">
-          <p>{target}</p>
-          {note && <p className="text-xs text-muted-foreground">{note}</p>}
-        </div>
-      }
-      confirmText="删除"
-      danger
       loading={loading}
       onCancel={onCancel}
       onConfirm={onConfirm}
@@ -176,9 +136,12 @@ export function TaskActionDialogs({
   return (
     <>
       {confirm?.kind === 'delete' && (
-        <TaskDeleteDialog
-          title="删除任务"
-          target={`任务 ${shortId(confirm.task.id)} · ${confirm.task.capabilityName}`}
+        <ConfirmDialog
+          testId="admin-delete-dialog"
+          title="删除"
+          description="删除后无法恢复。"
+          confirmText="删除"
+          danger
           loading={busy}
           onCancel={onCloseConfirm}
           onConfirm={() => void onConfirm()}
@@ -200,10 +163,10 @@ export function TaskActionDialogs({
 
       {/* 批量重试 / 终止 / 删除：一次作用于 N 条，更需要理由留痕。 */}
       {batchKind === 'delete' && (
-        <TaskDeleteDialog
-          title="批量删除任务"
-          target={`已选择 ${selectedCount} 个任务。`}
-          note="只删除已结束且仍存在的任务；排队中、执行中或已不存在的任务会自动跳过。"
+        <BatchDeleteDialog
+          open
+          testId="admin-delete-dialog"
+          count={selectedCount}
           loading={busy}
           onCancel={onCloseBatch}
           onConfirm={() => void onRunBatch(batchKind)}

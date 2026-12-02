@@ -151,7 +151,7 @@ function RecentLoginsSection({ userId }: { userId: string }) {
  *
  * 从页面拆出：详情的数据获取与列表筛选是两套生命周期。删除入口由页面按
  * `user.delete` 权限与「不能删自己」下发 `onDelete`，点击后复用页面同一个
- * `UserDeleteConfirm` 与写操作锁 —— 详情里不另起一套确认流程。
+ * 用户删除确认与写操作锁 —— 详情里不另起一套确认流程。
  *
  * 「最近登录」只保留独立的登录记录区块：账户信息里那个同名字段只是一次
  * `lastLoginAt` 快照，与区块首条记录重复，去掉后账户信息正好两行。

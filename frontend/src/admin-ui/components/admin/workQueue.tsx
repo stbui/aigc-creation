@@ -4,23 +4,37 @@
  * 从 `blocks.tsx` 拆出：队列自带取址（`useLocation`）、严重度配色与 returnTo
  * 拼装，和页头 / 面板那类纯骨架不是一类东西。页面仍从 `./index` 取件。
  */
+
+import { ArrowRight, ChevronDown, LoaderCircle } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
-import { AlertTriangle, ArrowRight, CheckCircle2, ChevronDown, LoaderCircle } from 'lucide-react';
-import { cn } from '../../lib/cn';
-import { Badge } from '../ui/badge';
 import type {
   AdminWorkbenchGroup,
   AdminWorkbenchItem,
   AdminWorkbenchSeverity,
 } from '../../../types/api';
+import { cn } from '../../lib/cn';
+import { Badge } from '../ui/badge';
+import { AdminAsyncState, StaleError } from './states';
 
 const WB_SEVERITY_STYLE: Record<
   AdminWorkbenchSeverity,
   { badge: string; dot: string; label: string }
 > = {
-  critical: { badge: 'bg-danger-soft text-destructive', dot: 'bg-destructive', label: '紧急' },
-  warning: { badge: 'bg-warn-soft text-warn-text', dot: 'bg-warn', label: '需处理' },
-  info: { badge: 'bg-surface-muted text-ink-soft', dot: 'bg-surface-hover', label: '提示' },
+  critical: {
+    badge: 'bg-danger-soft text-destructive',
+    dot: 'bg-destructive',
+    label: '紧急',
+  },
+  warning: {
+    badge: 'bg-warn-soft text-warn-text',
+    dot: 'bg-warn',
+    label: '需处理',
+  },
+  info: {
+    badge: 'bg-surface-muted text-ink-soft',
+    dot: 'bg-surface-hover',
+    label: '提示',
+  },
 };
 
 function withReturnTo(path: string, returnTo: string): string {
@@ -39,6 +53,7 @@ export function WorkQueue({
   groups,
   loading = false,
   error = null,
+  onRetry,
   emptyTitle = '当前没有待处理事项',
   emptyDescription = '告警、退款、对账与备份都在正常范围内。',
   hideEmptyGroups = false,
@@ -48,6 +63,7 @@ export function WorkQueue({
   groups: AdminWorkbenchGroup[];
   loading?: boolean;
   error?: string | null;
+  onRetry?: () => void;
   emptyTitle?: string;
   emptyDescription?: string;
   hideEmptyGroups?: boolean;
@@ -66,109 +82,89 @@ export function WorkQueue({
       ? groups.filter((group) => group.items.length > 0)
       : groups;
 
-  if (loading && groups.length === 0) {
-    return (
-      <div
-        className={cn(
-          'flex items-center gap-2 rounded-[8px] border border-border bg-card px-4 py-6 text-[13px] text-ink-faint',
-          className,
-        )}
-        aria-busy="true"
-      >
-        <LoaderCircle className="size-4 animate-spin" aria-hidden />
-        正在加载待办…
-      </div>
-    );
-  }
-
-  if (error && groups.length === 0) {
-    return (
-      <div
-        className={cn(
-          'flex items-start gap-2 rounded-[8px] border border-danger-border bg-danger-soft px-4 py-4 text-[13px] text-destructive',
-          className,
-        )}
-      >
-        <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
-        <span>{error}</span>
-      </div>
-    );
-  }
-
-  if (groups.length === 0) {
-    return (
-      <div
-        className={cn(
-          'flex flex-col items-center rounded-[8px] border border-border bg-card px-4 py-8 text-center',
-          className,
-        )}
-      >
-        <CheckCircle2 className="mb-2 size-6 text-success-text" aria-hidden />
-        <p className="text-[14px] font-medium text-foreground">{emptyTitle}</p>
-        <p className="mt-1 text-[13px] leading-5 text-muted-foreground">{emptyDescription}</p>
-      </div>
-    );
-  }
-
   return (
-    <div className={cn('flex flex-col gap-3', className)}>
-      {visibleGroups.map((group) => {
-        const style = WB_SEVERITY_STYLE[group.severity];
-        const amount = group.amountCents !== undefined ? `¥${(group.amountCents / 100).toFixed(2)}` : null;
-        return (
-          <section key={group.key} className="panel overflow-hidden">
-            <details open={!compact} className="group">
-              {/*
-               * 紧凑模式把整行做成 summary：默认收起时首屏只占一行，KPI 指标
-               * 得以先于明细出现（数据结论优先，明细按需展开）。非紧凑模式
-               * 用 open 恒定展开，summary 仍可点但视觉上是普通标题行。
-               */}
-              <summary
-                className="flex cursor-pointer flex-wrap items-center gap-2 border-b border-border-row px-5 py-3 outline-none transition-colors hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden"
-                aria-label={`${group.label}，${group.count} 项，点击${compact ? '展开' : '收起'}明细`}
-              >
-                <Badge variant="outline" className={cn('border-transparent', style.badge)}>
-                  {style.label}
-                </Badge>
-                <h3 className="text-[13px] font-semibold text-foreground">{group.label}</h3>
-                <span className="text-[14px] font-semibold tabular-nums text-foreground">
-                  {group.count}
-                </span>
-                {amount && (
-                  <span className="text-[12px] tabular-nums text-muted-foreground">涉及 {amount}</span>
-                )}
-                {compact && (
-                  <ChevronDown
-                    className="size-3.5 text-muted-foreground transition-transform group-open:rotate-180"
-                    aria-hidden
-                  />
-                )}
-                <Link
-                  to={group.link}
-                  onClick={(event) => event.stopPropagation()}
-                  className="ml-auto inline-flex items-center gap-1 text-[13px] font-medium text-foreground hover:underline"
+    <AdminAsyncState
+      loading={loading}
+      error={error}
+      hasData={groups.length > 0}
+      onRetry={onRetry}
+      loadingFallback={
+        <div className="flex items-center gap-2 rounded-[8px] border border-border bg-card px-4 py-6 text-[13px] text-ink-faint">
+          <LoaderCircle className="size-4 animate-spin" aria-hidden />
+          正在加载待办…
+        </div>
+      }
+      emptyTitle={emptyTitle}
+      emptyDescription={emptyDescription}
+      stale={<StaleError error={error ?? '待办刷新失败'} onRetry={onRetry} className="mb-0" />}
+    >
+      <div className={cn('flex flex-col gap-3', className)}>
+        {visibleGroups.map((group) => {
+          const style = WB_SEVERITY_STYLE[group.severity];
+          const amount =
+            group.amountCents !== undefined ? `¥${(group.amountCents / 100).toFixed(2)}` : null;
+          return (
+            <section key={group.key} className="panel overflow-hidden">
+              <details open={!compact} className="group">
+                {/*
+                 * 紧凑模式把整行做成 summary：默认收起时首屏只占一行，KPI 指标
+                 * 得以先于明细出现（数据结论优先，明细按需展开）。非紧凑模式
+                 * 用 open 恒定展开，summary 仍可点但视觉上是普通标题行。
+                 */}
+                <summary
+                  className="flex cursor-pointer flex-wrap items-center gap-2 border-b border-border-row px-5 py-3 outline-none transition-colors hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden"
+                  aria-label={`${group.label}，${group.count} 项，点击${compact ? '展开' : '收起'}明细`}
                 >
-                  查看全部
-                  <ArrowRight className="size-3.5" aria-hidden />
-                </Link>
-              </summary>
+                  <Badge variant="outline" className={cn('border-transparent', style.badge)}>
+                    {style.label}
+                  </Badge>
+                  <h3 className="text-[13px] font-semibold text-foreground">{group.label}</h3>
+                  <span className="text-[14px] font-semibold tabular-nums text-foreground">
+                    {group.count}
+                  </span>
+                  {amount && (
+                    <span className="text-[12px] tabular-nums text-muted-foreground">
+                      涉及 {amount}
+                    </span>
+                  )}
+                  {compact && (
+                    <ChevronDown
+                      className="size-3.5 text-muted-foreground transition-transform group-open:rotate-180"
+                      aria-hidden
+                    />
+                  )}
+                  <Link
+                    to={group.link}
+                    onClick={(event) => event.stopPropagation()}
+                    className="ml-auto inline-flex items-center gap-1 text-[13px] font-medium text-foreground hover:underline"
+                  >
+                    查看全部
+                    <ArrowRight className="size-3.5" aria-hidden />
+                  </Link>
+                </summary>
 
-              {group.items.length === 0 ? (
-                <div className="px-5 py-3 text-[13px] text-muted-foreground">
-                  该类没有可展开的实体行，点击「查看全部」处理。
-                </div>
-              ) : (
-                <ul className="divide-y divide-border-row">
-                  {group.items.map((item) => (
-                    <WorkQueueRow key={item.id} item={item} severity={group.severity} returnTo={returnTo} />
-                  ))}
-                </ul>
-              )}
-            </details>
-          </section>
-        );
-      })}
-    </div>
+                {group.items.length === 0 ? (
+                  <div className="px-5 py-3 text-[13px] text-muted-foreground">
+                    该类没有可展开的实体行，点击「查看全部」处理。
+                  </div>
+                ) : (
+                  <ul className="divide-y divide-border-row">
+                    {group.items.map((item) => (
+                      <WorkQueueRow
+                        key={item.id}
+                        item={item}
+                        severity={group.severity}
+                        returnTo={returnTo}
+                      />
+                    ))}
+                  </ul>
+                )}
+              </details>
+            </section>
+          );
+        })}
+      </div>
+    </AdminAsyncState>
   );
 }
 

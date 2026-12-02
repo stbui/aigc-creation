@@ -2,65 +2,34 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import {
-  BATCH_DELETE_LIMIT,
-  type BatchDeleteTarget,
-  BatchDeleteUsersDialog,
-} from './BatchDeleteUsersDialog';
-
-function makeTarget(index: number): BatchDeleteTarget {
-  return {
-    id: `user-${index}`,
-    email: `user${index}@example.com`,
-    projectCount: 1,
-    taskCount: 2,
-    assetCount: 3,
-  };
-}
+import { BATCH_DELETE_LIMIT, BatchDeleteUsersDialog } from './BatchDeleteUsersDialog';
 
 describe('BatchDeleteUsersDialog', () => {
-  it('无需键入确认词即可提交，聚合口径取自行上的计数', async () => {
+  it('显示通用确认文案，无需输入确认词即可提交', async () => {
     const onConfirm = vi.fn();
     render(
       <BatchDeleteUsersDialog
-        targets={[makeTarget(1), makeTarget(2)]}
+        count={2}
         loading={false}
         onCancel={vi.fn()}
         onConfirm={onConfirm}
       />,
     );
 
-    const confirm = screen.getByRole('button', { name: '注销' });
+    const confirm = screen.getByRole('button', { name: '批量删除' });
     expect(screen.queryByLabelText('删除确认词')).not.toBeInTheDocument();
     expect(confirm).toBeEnabled();
-    expect(screen.getByText('项目 2 · 任务 4 · 素材 6')).toBeInTheDocument();
+    expect(screen.getByText('将删除选中的 2 项。删除后无法恢复。')).toBeInTheDocument();
+    expect(screen.queryByText('影响范围')).not.toBeInTheDocument();
 
     await userEvent.click(confirm);
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 
-  it('没有计数时用调用方给的清除说明（积分账本页的行不带项目/素材数）', () => {
-    render(
-      <BatchDeleteUsersDialog
-        targets={[{ id: 'user-1', email: 'a@example.com' }]}
-        clearedNote="积分余额（120 积分）、作品、任务、素材"
-        loading={false}
-        onCancel={vi.fn()}
-        onConfirm={vi.fn()}
-      />,
-    );
-
-    expect(
-      screen.getByText('积分余额（120 积分）、作品、任务、素材'),
-    ).toBeInTheDocument();
-  });
-
   it('超过单次上限时提示分批，并锁住提交', () => {
-    const targets = Array.from({ length: BATCH_DELETE_LIMIT + 1 }, (_, index) => makeTarget(index));
-
     render(
       <BatchDeleteUsersDialog
-        targets={targets}
+        count={BATCH_DELETE_LIMIT + 1}
         loading={false}
         onCancel={vi.fn()}
         onConfirm={vi.fn()}
@@ -68,11 +37,11 @@ describe('BatchDeleteUsersDialog', () => {
     );
 
     expect(
-      screen.getByText(new RegExp(`单次最多注销 ${BATCH_DELETE_LIMIT} 个账号`)),
+      screen.getByText(new RegExp(`单次最多删除 ${BATCH_DELETE_LIMIT} 项`)),
     ).toBeInTheDocument();
     expect(screen.queryByLabelText('删除确认词')).not.toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: '注销' }),
+      screen.getByRole('button', { name: '批量删除' }),
     ).toBeDisabled();
   });
 });

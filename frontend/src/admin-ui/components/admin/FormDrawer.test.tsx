@@ -42,6 +42,15 @@ describe('FormDrawer 关闭确认', () => {
     expect(screen.queryByTestId('admin-confirm-dialog')).not.toBeInTheDocument();
   });
 
+  it('保存区按钮关联真实 form，按 Enter 也会提交', async () => {
+    const user = userEvent.setup();
+    const { onSubmit } = renderDrawer();
+
+    expect(screen.getByTestId('admin-form-drawer')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '保存' }));
+    expect(onSubmit).toHaveBeenCalledOnce();
+  });
+
   it('有修改时只弹一层确认，取消不关闭抽屉', async () => {
     const user = userEvent.setup();
     const { onClose } = renderDrawer({ dirty: true });

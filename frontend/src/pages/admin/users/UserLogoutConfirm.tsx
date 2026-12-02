@@ -1,13 +1,4 @@
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from './components';
+import { ConfirmDialog } from './components';
 import type { AdminUserRow } from './types';
 
 /**
@@ -28,35 +19,20 @@ export function UserLogoutConfirm({
   onConfirm: () => void;
 }) {
   return (
-    <AlertDialog
+    <ConfirmDialog
       open
-      onOpenChange={(open) => {
-        if (!open && !loading) onCancel();
-      }}
-    >
-      <AlertDialogContent data-testid="admin-logout-dialog">
-        <AlertDialogHeader>
-          <AlertDialogTitle>强制下线</AlertDialogTitle>
-          <AlertDialogDescription asChild>
-            <p>
-              确定要让 <strong>{target.email}</strong> 强制下线吗？
-              该账号当前所有设备的登录状态会立即失效，但用户仍可用原密码重新登录。
-            </p>
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={loading}>取消</AlertDialogCancel>
-          <AlertDialogAction
-            disabled={loading}
-            onClick={(event) => {
-              event.preventDefault();
-              onConfirm();
-            }}
-          >
-            {loading ? '处理中…' : '确认下线'}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+      testId="admin-logout-dialog"
+      title="强制下线"
+      description={
+        <p>
+          确定要让 <strong>{target.email}</strong> 强制下线吗？
+          该账号当前所有设备的登录状态会立即失效，但用户仍可用原密码重新登录。
+        </p>
+      }
+      confirmText={loading ? '处理中…' : '确认下线'}
+      loading={loading}
+      onCancel={onCancel}
+      onConfirm={onConfirm}
+    />
   );
 }

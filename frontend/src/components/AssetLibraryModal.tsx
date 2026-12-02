@@ -159,7 +159,10 @@ export function AssetLibraryModal({
   }, [open]);
 
   /** capability id → 展示名。能力清单不可用时退回 id, 不隐藏真实分类。 */
-  const capabilityNames = useMemo(() => buildCapabilityNames(capabilitiesData?.items), [capabilitiesData]);
+  const capabilityNames = useMemo(
+    () => buildCapabilityNames(capabilitiesData?.items),
+    [capabilitiesData],
+  );
 
   /**
    * 侧栏「用途分类」：只聚合当前素材中真实存在的用途（口径见 assetLibraryFilters）。
@@ -192,7 +195,9 @@ export function AssetLibraryModal({
   const goToPage = (nextPage: number) => {
     const next = Math.min(Math.max(nextPage, 1), pageCount);
     setPage(next);
-    contentRef.current?.scrollTo({ top: 0, behavior: 'auto' });
+    if (typeof contentRef.current?.scrollTo === 'function') {
+      contentRef.current.scrollTo({ top: 0, behavior: 'auto' });
+    }
   };
 
   /**
@@ -303,8 +308,14 @@ export function AssetLibraryModal({
 
           {/* ── 主体: 来源/用途侧栏 + 内容区 ── */}
           <div className={ALP_LAYOUT}>
-            <aside className={`${ALP_SIDEBAR} [@media(max-width:640px)]:basis-[124px] [@media(max-width:640px)]:w-[124px] [@media(max-width:640px)]:px-[var(--space-8)]`}>
-              <strong className={`${ALP_SIDEBAR_STRONG} [@media(max-width:640px)]:px-[var(--space-6)] [@media(max-width:640px)]:text-[12px]`}>素材来源</strong>
+            <aside
+              className={`${ALP_SIDEBAR} [@media(max-width:640px)]:basis-[124px] [@media(max-width:640px)]:w-[124px] [@media(max-width:640px)]:px-[var(--space-8)]`}
+            >
+              <strong
+                className={`${ALP_SIDEBAR_STRONG} [@media(max-width:640px)]:px-[var(--space-6)] [@media(max-width:640px)]:text-[12px]`}
+              >
+                素材来源
+              </strong>
               <nav className={ALP_SIDEBAR_NAV} aria-label="素材来源">
                 {KIND_LABELS.map((k) => (
                   <Button
@@ -320,9 +331,18 @@ export function AssetLibraryModal({
               </nav>
 
               {capabilityOptions.length > 0 && (
-                <section className={`${ALP_SIDEBAR_SECTION} [@media(max-width:640px)]:mt-[var(--space-8)] [@media(max-width:640px)]:pt-[var(--space-8)]`}>
-                  <strong className={`${ALP_SIDEBAR_SECTION_STRONG} [@media(max-width:640px)]:px-[var(--space-6)] [@media(max-width:640px)]:text-[12px]`}>用途分类</strong>
-                  <nav className={`${ALP_SIDEBAR_SECTION_NAV} [@media(max-width:640px)]:gap-[1px]`} aria-label="用途分类">
+                <section
+                  className={`${ALP_SIDEBAR_SECTION} [@media(max-width:640px)]:mt-[var(--space-8)] [@media(max-width:640px)]:pt-[var(--space-8)]`}
+                >
+                  <strong
+                    className={`${ALP_SIDEBAR_SECTION_STRONG} [@media(max-width:640px)]:px-[var(--space-6)] [@media(max-width:640px)]:text-[12px]`}
+                  >
+                    用途分类
+                  </strong>
+                  <nav
+                    className={`${ALP_SIDEBAR_SECTION_NAV} [@media(max-width:640px)]:gap-[1px]`}
+                    aria-label="用途分类"
+                  >
                     <Button
                       variant="ghost"
                       className={`${ALP_SIDEBAR_BUTTON} ${ALP_SIDEBAR_BUTTON_SECTION} ${capabilityFilter === 'all' ? ALP_SIDEBAR_BUTTON_ACTIVE : ''}`}
@@ -330,7 +350,11 @@ export function AssetLibraryModal({
                       onClick={() => setCapabilityFilter('all')}
                     >
                       <span className={ALP_SIDEBAR_BUTTON_SPAN}>全部用途</span>
-                      <em className={`${ALP_SIDEBAR_COUNT} ${capabilityFilter === 'all' ? ALP_SIDEBAR_BUTTON_ACTIVE_COUNT : ''}`}>{items.length}</em>
+                      <em
+                        className={`${ALP_SIDEBAR_COUNT} ${capabilityFilter === 'all' ? ALP_SIDEBAR_BUTTON_ACTIVE_COUNT : ''}`}
+                      >
+                        {items.length}
+                      </em>
                     </Button>
                     {capabilityOptions.map((option) => (
                       <Button
@@ -342,7 +366,11 @@ export function AssetLibraryModal({
                         onClick={() => setCapabilityFilter(option.id)}
                       >
                         <span className={ALP_SIDEBAR_BUTTON_SPAN}>{option.label}</span>
-                        <em className={`${ALP_SIDEBAR_COUNT} ${capabilityFilter === option.id ? ALP_SIDEBAR_BUTTON_ACTIVE_COUNT : ''}`}>{option.count}</em>
+                        <em
+                          className={`${ALP_SIDEBAR_COUNT} ${capabilityFilter === option.id ? ALP_SIDEBAR_BUTTON_ACTIVE_COUNT : ''}`}
+                        >
+                          {option.count}
+                        </em>
                       </Button>
                     ))}
                   </nav>
@@ -374,7 +402,11 @@ export function AssetLibraryModal({
                    */
                   <div className="alp-state">
                     {items.length === 0 ? (
-                      <StateEmpty compact title="素材库暂无图片" desc="请先上传图片，再从这里导入。" />
+                      <StateEmpty
+                        compact
+                        title="素材库暂无图片"
+                        desc="请先上传图片，再从这里导入。"
+                      />
                     ) : (
                       <StateEmpty
                         compact
@@ -461,7 +493,9 @@ export function AssetLibraryModal({
             横跨整个弹窗宽度, 而不是缩在内容列里 —— 放进 .alp-main 会让「已选 N」从
             侧栏右边 26px 处才开始, 与线上实拍差 184px。
           */}
-          <div className={`${ALP_FOOTER} [@media(max-width:640px)]:flex-col [@media(max-width:640px)]:items-start`}>
+          <div
+            className={`${ALP_FOOTER} [@media(max-width:640px)]:flex-col [@media(max-width:640px)]:items-start`}
+          >
             <div className={`${ALP_FOOTER_INFO} [@media(max-width:640px)]:w-full`}>
               <span>
                 已选 {selected.length}

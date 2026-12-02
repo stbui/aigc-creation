@@ -26,12 +26,36 @@ const TRANSPARENT_COMPONENTS = new Set([
   'InputGroupText',
 ]);
 
+/**
+ * 后台字段包装器的真实控件入口。未知自定义组件默认按布局容器继续向下查找，
+ * 避免把 id / aria 属性错误地注入 Tooltip、Popover 或业务包装组件。
+ */
+const FORM_CONTROL_COMPONENTS = new Set([
+  'Input',
+  'Textarea',
+  'TextField',
+  'TextAreaField',
+  'NumberField',
+  'SelectField',
+  'ClearableField',
+  'SwitchField',
+  'CheckboxField',
+  'RangeField',
+  'SegmentedTabs',
+  'SegmentedGroup',
+  'DateField',
+  'DateRangeField',
+  'FilePicker',
+  'ColorField',
+  'SuggestField',
+]);
+
 function isControlElement(element: ReactElement<ControlProps>) {
   if (typeof element.type === 'string') return DOM_CONTROL_TAGS.has(element.type);
   const componentName =
     typeof element.type === 'function' ? (element.type as { name?: string }).name : undefined;
   if (componentName && TRANSPARENT_COMPONENTS.has(componentName)) return false;
-  return element.type !== Fragment;
+  return Boolean(componentName && FORM_CONTROL_COMPONENTS.has(componentName));
 }
 
 /**

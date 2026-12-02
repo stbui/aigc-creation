@@ -399,9 +399,8 @@ export function AdminTemplatesPage() {
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
-        title={deleteTarget ? `删除「${deleteTarget.name}」` : '删除'}
-        description="删除后不可恢复；C 端会立即不再展示相关内容。"
-        impact={deleteTarget?.impact}
+        title="删除"
+        description="删除后无法恢复。"
         danger
         confirmText="删除"
         loading={saving}

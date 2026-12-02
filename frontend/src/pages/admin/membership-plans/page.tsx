@@ -1,10 +1,9 @@
-import { AdminPage, StaleError } from './components';
+import { AdminPage, ConfirmDialog, StaleError } from './components';
 import { useAdmin, useToast } from './hooks';
 import { buildPlanPayload } from './utils';
 import { CreateView } from './CreateView';
 import { EditView } from './EditView';
 import { ListView } from './ListView';
-import { PlanDeleteConfirm } from './PlanDeleteConfirm';
 import { PlanStatusConfirm } from './PlanStatusConfirm';
 import { useCreate } from './useCreate';
 import { useDelete } from './useDelete';
@@ -120,9 +119,13 @@ export function AdminMembershipPlansPage() {
         onConfirm={() => void status.toggle()}
       />
 
-      <PlanDeleteConfirm
-        target={del.target}
-        saving={busy}
+      <ConfirmDialog
+        open={del.target !== null}
+        title="删除"
+        description="删除后无法恢复。"
+        danger
+        confirmText="删除"
+        loading={busy}
         onCancel={del.cancel}
         onConfirm={() => void del.remove()}
       />

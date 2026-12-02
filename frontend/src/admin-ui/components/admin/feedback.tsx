@@ -1,5 +1,13 @@
 import type { ReactNode } from 'react';
-import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, Info, Lock, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Info,
+  Lock,
+  X,
+} from 'lucide-react';
 import {
   Pagination as PaginationRoot,
   PaginationContent,
@@ -84,8 +92,7 @@ export function Notice({
   className?: string;
 }) {
   const meta = NOTICE_META[tone];
-  const rendered =
-    icon === null ? null : (icon ?? <meta.Icon aria-hidden />);
+  const rendered = icon === null ? null : (icon ?? <meta.Icon aria-hidden />);
   const hasIcon = Boolean(rendered);
   return (
     <Alert
@@ -165,8 +172,7 @@ export function Descriptions({
 }) {
   /* 后台最低支持宽度 1280（docs/design/admin/admin-ui-design.md §5.3）：`sm:`（≥640）
      在支持区间内恒生效 ⇒ 直接落成列数，不保留断点前缀。 */
-  const colClass =
-    columns === 3 ? 'grid-cols-3' : columns === 2 ? 'grid-cols-2' : '';
+  const colClass = columns === 3 ? 'grid-cols-3' : columns === 2 ? 'grid-cols-2' : '';
   return (
     <dl data-testid="admin-desc" className={cn('grid grid-cols-1 gap-x-6 gap-y-3', colClass)}>
       {items.map((item, index) => (
@@ -255,6 +261,7 @@ export function Pagination({
       <PaginationContent className="gap-1">
         <PaginationItem>
           <Button
+            type="button"
             variant="secondary"
             size="sm"
             disabled={current <= 1}
@@ -291,6 +298,7 @@ export function Pagination({
         )}
         <PaginationItem>
           <Button
+            type="button"
             variant="secondary"
             size="sm"
             disabled={current >= total}
@@ -317,6 +325,7 @@ function PageCell({
   const active = page === current;
   return (
     <Button
+      type="button"
       variant={active ? 'default' : 'ghost'}
       size="sm"
       aria-current={active ? 'page' : undefined}
@@ -345,7 +354,13 @@ export function FilterBar({ children, className }: { children: ReactNode; classN
   );
 }
 
-export function FilterActions({ children, className }: { children: ReactNode; className?: string }) {
+export function FilterActions({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
   return (
     <div
       data-testid="admin-filter-actions"

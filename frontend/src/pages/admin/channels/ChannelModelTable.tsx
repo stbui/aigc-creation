@@ -357,7 +357,7 @@ export function ChannelModelTable({
                   disabled={!writable}
                   onClick={onOpenBatchDelete}
                 >
-                  批量删除（{selectedIds.length}）
+                  批量删除
                 </ActionButton>
               </>
             )}

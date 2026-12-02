@@ -1,12 +1,9 @@
 import type { ReactNode } from 'react';
-import { RotateCcw } from 'lucide-react';
-
-import { useDetailData } from './detail-data';
-import { Button } from '../ui/button';
 import { Drawer } from './Drawer';
-import { EmptyState } from './states';
-import { SkeletonBody } from './skeleton';
+import { useDetailData } from './detail-data';
 import { ModalDialog, type ModalSize } from './overlays';
+import { SkeletonBody } from './skeleton';
+import { AdminAsyncState, StaleError } from './states';
 
 /** 加载 / 失败 / 空态三种前置状态收口；调用方的渲染函数只写成功态。 */
 function DetailBody<T>({
@@ -22,28 +19,24 @@ function DetailBody<T>({
   onRetry: () => void;
   children: (data: T) => ReactNode;
 }) {
-  if (loading) {
-    return (
-      <div className="flex flex-col gap-2 py-2">
-        <SkeletonBody rows={6} />
-        <p className="text-center text-[12.5px] text-muted-foreground">加载详情…</p>
-      </div>
-    );
-  }
-  if (error) {
-    return (
-      <div className="flex flex-col items-center gap-3 py-10 text-center">
-        <p className="text-[14px] font-medium text-foreground">详情加载失败</p>
-        <p className="max-w-sm text-[12.5px] leading-5 text-ink-faint">{error}</p>
-        <Button variant="secondary" size="sm" onClick={onRetry}>
-          <RotateCcw aria-hidden />
-          重试
-        </Button>
-      </div>
-    );
-  }
-  if (data) return <>{children(data)}</>;
-  return <EmptyState title="暂无详情" />;
+  return (
+    <AdminAsyncState
+      loading={loading}
+      error={error}
+      hasData={data !== null}
+      onRetry={onRetry}
+      loadingFallback={
+        <div className="flex flex-col gap-2 py-2">
+          <SkeletonBody rows={6} />
+          <p className="text-center text-[12.5px] text-muted-foreground">加载详情…</p>
+        </div>
+      }
+      emptyTitle="暂无详情"
+      stale={<StaleError error={error ?? '详情刷新失败'} onRetry={onRetry} className="mb-4" />}
+    >
+      {data ? children(data) : null}
+    </AdminAsyncState>
+  );
 }
 
 /**

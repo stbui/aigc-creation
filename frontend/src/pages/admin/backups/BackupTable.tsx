@@ -1,21 +1,21 @@
 import { useMemo } from 'react';
 import {
   ActionButton,
+  type AdminColumn,
   AdminDataTable,
   Descriptions,
   RowMenu,
-  StatusTag,
-  type AdminColumn,
   type RowMenuItem,
+  StatusTag,
 } from './components';
+import type { AdminBackup } from './types';
 import {
-  formatDateTime,
   backupStatusLabel,
   formatBytes,
+  formatDateTime,
   formatRelative,
   triggerLabel,
 } from './utils';
-import type { AdminBackup } from './types';
 
 interface BackupTableProps {
   rows: AdminBackup[];
@@ -95,10 +95,7 @@ export function BackupTable({
         title: '创建时间',
         width: 110,
         render: (row) => (
-          <span
-            className="text-xs text-muted-foreground"
-            title={formatDateTime(row.createdAt)}
-          >
+          <span className="text-xs text-muted-foreground" title={formatDateTime(row.createdAt)}>
             {formatRelative(row.createdAt)}
           </span>
         ),
@@ -140,9 +137,7 @@ export function BackupTable({
                 size="sm"
                 onClick={() =>
                   onExpandedChange(
-                    expanded.includes(row.id)
-                      ? expanded.filter((key) => key !== row.id)
-                      : [row.id],
+                    expanded.includes(row.id) ? expanded.filter((key) => key !== row.id) : [row.id],
                   )
                 }
               >
@@ -218,7 +213,6 @@ export function BackupTable({
         />
       )}
       expandedKeys={expanded}
-      onExpandedChange={onExpandedChange}
     />
   );
 }

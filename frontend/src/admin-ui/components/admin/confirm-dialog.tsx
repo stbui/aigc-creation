@@ -12,10 +12,12 @@ import {
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 
 export function ConfirmDialog({
+  testId = 'admin-confirm-action',
   open,
   title,
   description,
   impact,
+  body,
   danger = false,
   confirmText = '确认',
   loading = false,
@@ -25,9 +27,11 @@ export function ConfirmDialog({
   onConfirm,
 }: {
   open: boolean;
-  title: string;
+  title: ReactNode;
   description?: ReactNode;
   impact?: string[];
+  body?: ReactNode;
+  testId?: string;
   danger?: boolean;
   confirmText?: string;
   loading?: boolean;
@@ -46,7 +50,7 @@ export function ConfirmDialog({
       }}
     >
       <AlertDialogContent
-        data-testid="admin-confirm-action"
+        data-testid={testId}
         className="min-w-0 max-h-[calc(100vh-2rem)] overflow-y-auto rounded-xl border-border p-5 shadow-none"
         onOpenAutoFocus={(event) => {
           event.preventDefault();
@@ -79,6 +83,7 @@ export function ConfirmDialog({
           </Alert>
         )}
 
+        {body}
         {extra}
 
         <AlertDialogFooter className="min-w-0">
@@ -99,5 +104,37 @@ export function ConfirmDialog({
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
+  );
+}
+
+export function BatchDeleteDialog({
+  count,
+  maxCount,
+  ...props
+}: Pick<
+  Parameters<typeof ConfirmDialog>[0],
+  'open' | 'testId' | 'loading' | 'onCancel' | 'onConfirm'
+> & {
+  count: number;
+  maxCount?: number;
+}) {
+  const overLimit = maxCount !== undefined && count > maxCount;
+
+  return (
+    <ConfirmDialog
+      {...props}
+      title="批量删除"
+      description={
+        <>
+          <p>将删除选中的 {count} 项。删除后无法恢复。</p>
+          {overLimit && (
+            <p className="text-destructive">单次最多删除 {maxCount} 项，请分批操作。</p>
+          )}
+        </>
+      }
+      danger
+      confirmText="批量删除"
+      confirmDisabled={count === 0 || overLimit}
+    />
   );
 }

@@ -27,12 +27,14 @@ import { Separator } from '../ui/separator';
  * 改一处必须同步另一处。现灰底由外壳同色提供，页面只保留中性作用域标记与
  * 最小高度，几何契约单一落在 AdminBoardLayout。
  */
-export function AdminPageRoot({ className, children }: { className?: string; children: ReactNode }) {
-  return (
-    <div className={cn('admin-scope min-h-full', className)}>
-      {children}
-    </div>
-  );
+export function AdminPageRoot({
+  className,
+  children,
+}: {
+  className?: string;
+  children: ReactNode;
+}) {
+  return <div className={cn('admin-scope min-h-full', className)}>{children}</div>;
 }
 
 /* ────────────────────────── 页头 ────────────────────────── */
@@ -54,15 +56,17 @@ export function PageHeader({
   return (
     <header
       data-testid="admin-page-header"
-      className={cn('flex items-start justify-between gap-4 pb-4', className)}
+      className={cn('flex flex-wrap items-start justify-between gap-4 pb-4', className)}
     >
       <div className="min-w-0 flex-1">
         <h1 className="text-[22px] font-semibold tracking-tight text-foreground">{title}</h1>
-        {description && (
-          <p className="mt-1 text-[13px] leading-5 text-ink-faint">{description}</p>
-        )}
+        {description && <p className="mt-1 text-[13px] leading-5 text-ink-faint">{description}</p>}
       </div>
-      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+      {actions && (
+        <div className="ml-auto flex max-w-full shrink-0 flex-wrap items-center gap-2">
+          {actions}
+        </div>
+      )}
     </header>
   );
 }
@@ -99,22 +103,12 @@ export function Panel({
         <div className="flex items-center gap-3 px-5 py-3">
           <div className="min-w-0 flex-1">
             {title && (
-              <h2
-                className={cn(
-                  'text-[13px] font-semibold text-foreground',
-                  !note && 'leading-5',
-                )}
-              >
+              <h2 className={cn('text-[13px] font-semibold text-foreground', !note && 'leading-5')}>
                 {title}
               </h2>
             )}
             {note && (
-              <p
-                className={cn(
-                  'text-[12.5px] leading-5 text-muted-foreground',
-                  title && 'mt-0.5',
-                )}
-              >
+              <p className={cn('text-[12.5px] leading-5 text-muted-foreground', title && 'mt-0.5')}>
                 {note}
               </p>
             )}
@@ -123,9 +117,7 @@ export function Panel({
         </div>
       )}
       {(title || note || extra) && <Separator className="bg-border-row" />}
-      <div className="p-5">
-        {children}
-      </div>
+      <div className="p-5">{children}</div>
     </section>
   );
 }
@@ -156,11 +148,7 @@ export function StatCard({
         ? 'bg-warn-soft border-warn-border'
         : 'bg-card border-border';
   const valueColor =
-    tone === 'danger'
-      ? 'text-destructive'
-      : tone === 'warn'
-        ? 'text-warn-text'
-        : 'text-foreground';
+    tone === 'danger' ? 'text-destructive' : tone === 'warn' ? 'text-warn-text' : 'text-foreground';
   return (
     <div
       data-testid="admin-stat-card"
@@ -199,11 +187,11 @@ export interface StatCardItem {
 }
 
 const STAT_COLUMNS_CLASS = {
-  2: 'grid-cols-2',
-  3: 'grid-cols-3',
-  4: 'grid-cols-4',
-  5: 'grid-cols-5',
-  6: 'grid-cols-6',
+  2: 'grid-cols-1 sm:grid-cols-2',
+  3: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3',
+  4: 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-4',
+  5: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5',
+  6: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6',
 } as const;
 
 /** 统计卡组：统一列数与间距，页面只给数据。 */

@@ -6,47 +6,22 @@
  * `components/ui/*`。
  */
 
-export * from './index';
-
 export {
   Alert,
-  AlertTitle,
   AlertDescription,
+  AlertTitle,
 } from '../ui/alert';
-export {
-  Card,
-  CardHeader,
-  CardFooter,
-  CardTitle,
-  CardAction,
-  CardDescription,
-  CardContent,
-} from '../ui/card';
-export {
-  Empty,
-  EmptyHeader,
-  EmptyTitle,
-  EmptyDescription,
-  EmptyContent,
-  EmptyMedia,
-} from '../ui/empty';
-export { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 export { Badge } from '../ui/badge';
 export { Button } from '../ui/button';
-export { Separator } from '../ui/separator';
-export { Spinner } from '../ui/spinner';
-export { Skeleton as SkeletonBar } from '../ui/skeleton';
-export { Toggle } from '../ui/toggle';
 export {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '../ui/alert-dialog';
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '../ui/card';
 export {
   DropdownMenu,
   DropdownMenuContent,
@@ -55,6 +30,14 @@ export {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '../ui/dropdown-menu';
+export {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '../ui/empty';
 export {
   Field,
   FieldContent,
@@ -75,3 +58,9 @@ export {
   InputGroupText,
   InputGroupTextarea,
 } from '../ui/input-group';
+export { Separator } from '../ui/separator';
+export { Skeleton as SkeletonBar } from '../ui/skeleton';
+export { Spinner } from '../ui/spinner';
+export { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
+export { Toggle } from '../ui/toggle';
+export * from './index';

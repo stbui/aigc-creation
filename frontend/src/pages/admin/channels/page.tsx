@@ -302,15 +302,8 @@ export function AdminChannelsPage() {
 
       <ConfirmDialog
         open={deleteTarget !== null}
-        title={`删除供应商「${deleteTarget?.name ?? ''}」`}
-        description="删除后访问凭证立即清除，供应商及其商品将停止使用；账单与调用记录保留。"
-        impact={[
-          `该供应商下的 ${deleteTarget?.modelCosts?.length ?? 0} 个在售商品一并作废`,
-          ...(deleteTarget
-            ? [consumptionImpactText(channelConsumptionRefs(deleteTarget, consumption.byModelKey))]
-            : []),
-          '消费这些商品的能力会不可用，需要重新选择来源',
-        ]}
+        title="删除"
+        description="删除后无法恢复。"
         danger
         confirmText="删除"
         loading={saving}

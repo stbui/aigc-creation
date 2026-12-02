@@ -4,8 +4,9 @@
  * 三者原先都挤在 `blocks.tsx` 里，与页头、面板、统计卡混在一起；页面只关心
  * 「这页没有数据时显示什么」，所以单独成文件，`blocks.tsx` 回到纯骨架。
  */
-import type { ReactNode } from 'react';
+
 import { AlertTriangle, Inbox, RotateCcw } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { cn } from '../../lib/cn';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 import { Button } from '../ui/button';
@@ -75,7 +76,7 @@ export function ListError({
       </AlertDescription>
       {onRetry && (
         <div className="mt-1">
-          <Button variant="secondary" size="sm" onClick={onRetry}>
+          <Button type="button" variant="secondary" size="sm" onClick={onRetry}>
             <RotateCcw data-icon="inline-start" aria-hidden />
             重试
           </Button>
@@ -94,7 +95,7 @@ export function StaleError({
   className,
 }: {
   error: string;
-  onRetry: () => void;
+  onRetry?: () => void;
   className?: string;
 }) {
   return (
@@ -112,15 +113,68 @@ export function StaleError({
       </AlertTitle>
       <AlertDescription className="text-[13px] text-warn-text/80">
         {error}
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={onRetry}
-          className="ml-2 h-7 px-2 text-warn-text hover:bg-warn-soft hover:text-warn-text"
-        >
-          重试
-        </Button>
+        {onRetry && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={onRetry}
+            className="ml-2 h-7 px-2 text-warn-text hover:bg-warn-soft hover:text-warn-text"
+          >
+            重试
+          </Button>
+        )}
       </AlertDescription>
     </Alert>
+  );
+}
+
+/**
+ * 统一异步内容的前置状态。
+ *
+ * 只决定“没有可用内容时”该显示什么：首屏加载、首屏失败或真正空态。已有
+ * 内容时不遮掉旧内容，刷新失败通过 `stale` 叠在内容前面；成功态本身仍由
+ * 调用方渲染，避免把业务内容塞进状态组件。
+ */
+export function AdminAsyncState({
+  loading,
+  error,
+  hasData,
+  onRetry,
+  loadingFallback,
+  emptyTitle = '暂无数据',
+  emptyDescription,
+  emptyAction,
+  stale,
+  children,
+}: {
+  loading: boolean;
+  error?: string | null;
+  hasData: boolean;
+  onRetry?: () => void;
+  loadingFallback: ReactNode;
+  emptyTitle?: string;
+  emptyDescription?: ReactNode;
+  emptyAction?: ReactNode;
+  stale?: ReactNode;
+  children: ReactNode;
+}) {
+  if (loading && !hasData) {
+    return <div aria-busy="true">{loadingFallback}</div>;
+  }
+
+  if (error && !hasData) {
+    return <ListError error={error} onRetry={onRetry} />;
+  }
+
+  if (!hasData) {
+    return <EmptyState title={emptyTitle} description={emptyDescription} action={emptyAction} />;
+  }
+
+  return (
+    <>
+      {error && stale ? stale : null}
+      {children}
+    </>
   );
 }

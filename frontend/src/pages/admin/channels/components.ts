@@ -23,6 +23,7 @@ export {
   Button,
   CheckboxField,
   ClearableField,
+  BatchDeleteDialog,
   ConfirmDialog,
   Descriptions,
   EmptyState,
