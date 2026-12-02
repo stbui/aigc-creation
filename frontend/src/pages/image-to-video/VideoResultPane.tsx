@@ -46,7 +46,7 @@ interface VideoResultPaneProps {
  *   - 下载从自绘 `<a>` 改为 `Button asChild`（`variant` 默认实心品牌色）。
  */
 const RESULT_CARD =
-  'flex flex-1 min-w-0 min-h-0 flex-col gap-4 rounded-[var(--radius-panel)] bg-[radial-gradient(circle_at_82%_6%,rgba(127,101,255,0.11),transparent_28%),var(--card-bg)] p-[18px] max-[640px]:p-3.5';
+  'flex flex-1 min-w-0 min-h-0 flex-col gap-4 rounded-[var(--radius-panel)] bg-[radial-gradient(circle_at_82%_6%,var(--video-result-glow),transparent_28%),var(--card-bg)] p-[18px] max-[640px]:p-3.5';
 
 const STATUS_BASE =
   'inline-flex h-6 items-center rounded-full px-2.25 text-xs leading-6 transition-colors';
@@ -93,12 +93,12 @@ export function VideoResultPane({
 
         {submitting && !result ? (
           <div
-            className="grid place-items-center rounded-[14px] border border-[var(--border-soft)] bg-[radial-gradient(circle_at_50%_45%,rgba(129,104,255,0.16),transparent_32%),var(--surface)]"
+            className="grid place-items-center rounded-[14px] border border-[var(--border-soft)] bg-[radial-gradient(circle_at_50%_45%,var(--video-loading-glow),transparent_32%),var(--surface)]"
             aria-live="polite"
           >
             <div className="relative grid justify-items-center gap-2 p-8 text-center">
               <span
-                className="absolute -top-6 size-[110px] animate-spin rounded-full border border-dashed border-[rgba(119,91,242,0.32)] motion-reduce:animate-none"
+                className="absolute -top-6 size-[110px] animate-spin rounded-full border border-dashed border-[var(--video-loading-ring)] motion-reduce:animate-none"
                 aria-hidden
               />
               <LoaderCircle size={34} className="animate-spin text-[color:var(--brand)]" aria-hidden />
@@ -169,8 +169,8 @@ export function VideoResultPane({
         ) : (
           <div className="flex flex-1 flex-col items-center justify-center gap-[18px] p-[18px] max-[640px]:px-0 max-[640px]:py-3">
             <div
-              className={`relative grid aspect-video w-[min(620px,82%)] place-items-center overflow-hidden rounded-[14px] border border-[var(--tool-border-7)] bg-[radial-gradient(circle_at_50%_42%,rgba(132,110,255,0.2),transparent_38%),linear-gradient(145deg,var(--tool-surface-brand-2),var(--surface))] max-[901px]:w-[min(620px,92%)] max-[640px]:w-full${
-                source ? '' : ' before:absolute before:size-[150px] before:rounded-full before:border before:border-dashed before:border-[rgba(119,91,242,0.34)] before:blur-[2px] before:content-[""] after:absolute after:size-[88px] after:rounded-full after:border after:border-[rgba(119,91,242,0.18)] after:content-[""]'
+              className={`relative grid aspect-video w-[min(620px,82%)] place-items-center overflow-hidden rounded-[14px] border border-[var(--tool-border-7)] bg-[radial-gradient(circle_at_50%_42%,var(--video-preview-glow),transparent_38%),linear-gradient(145deg,var(--tool-surface-brand-2),var(--surface))] max-[901px]:w-[min(620px,92%)] max-[640px]:w-full${
+                source ? '' : ' before:absolute before:size-[150px] before:rounded-full before:border before:border-dashed before:border-[var(--video-preview-ring)] before:blur-[2px] before:content-[""] after:absolute after:size-[88px] after:rounded-full after:border after:border-[var(--video-preview-ring-soft)] after:content-[""]'
               }`}
             >
               {source ? (
@@ -184,7 +184,7 @@ export function VideoResultPane({
                 </span>
               )}
               <i
-                className="absolute right-4 bottom-3.5 size-2.25 rounded-full bg-[var(--brand-light)] shadow-[0_0_0_6px_rgba(127,101,255,0.12)]"
+                className="absolute right-4 bottom-3.5 size-2.25 rounded-full bg-[var(--brand-light)] shadow-[0_0_0_6px_var(--video-status-dot-shadow)]"
                 aria-hidden
               />
             </div>
