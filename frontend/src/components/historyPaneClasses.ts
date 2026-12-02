@@ -26,7 +26,7 @@ export const HP_HISTORY_COLLAPSE =
 export const HP_HISTORY_SCROLL = 'flex-1 min-h-0 overflow-y-auto p-0 px-[11px] pb-[11px]';
 
 export const HP_HISTORY_GRID =
-  'grid grid-cols-[repeat(2,minmax(0,1fr))] gap-[var(--space-10)] [@media(max-width:1024px)]:grid-cols-[minmax(0,1fr)] [@media(max-width:1024px)]:gap-[9px]';
+  'grid grid-cols-[repeat(2,minmax(0,1fr))] gap-[var(--space-10)] [@media(max-width:1200px)]:grid-cols-[minmax(0,1fr)] [@media(max-width:1200px)]:gap-[9px]';
 
 export const HP_HISTORY_CARD =
   'border border-[var(--border)] rounded-[var(--radius-tag)] overflow-hidden no-underline text-[color:var(--text-muted)] bg-[var(--card-bg)]';

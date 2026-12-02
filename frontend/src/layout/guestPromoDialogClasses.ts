@@ -18,7 +18,7 @@ const GP_GLASS_INSET = 'rgb(255_255_255/0.6588)';
 const GP_GLOW = 'rgb(95_100_255/0.2392)';
 
 export const GP_OVERLAY =
-  'fixed inset-0 z-[1500] flex items-center justify-center bg-[rgb(15_18_30/0.6588)] p-4 animate-[guest-promo-fade_0.18s_ease-out] motion-reduce:animate-none max-[420px]:p-3';
+  'fixed inset-0 z-[1500] flex items-center justify-center bg-[rgb(15_18_30/0.6588)] p-4 animate-[guest-promo-fade_0.18s_ease-out] motion-reduce:animate-none max-[481px]:p-3';
 
 export const GP_DIALOG =
   'relative w-[min(500px,100vw_-_24px)] animate-[guest-promo-enter_0.22s_ease-out] motion-reduce:animate-none';
@@ -29,7 +29,7 @@ export const GP_ART_IMG =
   'block size-full object-contain select-none [-webkit-user-drag:none]';
 
 export const GP_CLOSE =
-  'absolute -top-8 right-0 z-[2] inline-flex size-7 cursor-pointer items-center justify-center rounded-full border-0 bg-[rgb(255_255_255/0.4)] p-0 text-[color:var(--card-bg)] transition-[background,transform] duration-150 hover:scale-[1.04] hover:bg-[rgb(255_255_255/0.6)] focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[var(--card-bg)] motion-reduce:transition-none max-[420px]:-top-[30px]';
+  'absolute -top-8 right-0 z-[2] inline-flex size-7 cursor-pointer items-center justify-center rounded-full border-0 bg-[rgb(255_255_255/0.4)] p-0 text-[color:var(--card-bg)] transition-[background,transform] duration-150 hover:scale-[1.04] hover:bg-[rgb(255_255_255/0.6)] focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[var(--card-bg)] motion-reduce:transition-none max-[481px]:-top-[30px]';
 
 export const GP_TITLE =
   'absolute top-[13.6%] left-[15.8%] m-0 max-w-[75%] overflow-hidden text-[clamp(18px,5.2cqw,26px)] leading-[1.2] font-bold tracking-[0.02em] text-ellipsis whitespace-nowrap text-[color:var(--card-bg)] [text-shadow:0_2px_8px_rgba(52,58,166,0.16)]';

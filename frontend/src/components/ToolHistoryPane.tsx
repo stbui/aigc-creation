@@ -250,7 +250,7 @@ export function ToolHistoryPane({
         title="展开历史记录"
         onClick={() => {
           // 窄屏没有常驻右栏（CSS 已隐藏），浮动按钮改为打开抽屉。
-          if (window.matchMedia('(max-width: 1180px)').matches) setDrawerOpen(true);
+          if (window.matchMedia('(max-width: 1200px)').matches) setDrawerOpen(true);
           else trailing?.toggle();
         }}
       >

@@ -17,6 +17,7 @@ import {
   DatabaseBackup,
   FileSpreadsheet,
   FileText,
+  FolderOpen,
   Info,
   HandCoins,
   HardDrive,
@@ -106,6 +107,12 @@ export const ADMIN_MENU: AdminMenuGroup[] = [
         label: "素材管理",
         icon: Images,
         permission: "asset.read",
+      },
+      {
+        path: "/admin/projects",
+        label: "项目分类",
+        icon: FolderOpen,
+        permission: "project.read",
       },
       {
         path: "/admin/notifications",

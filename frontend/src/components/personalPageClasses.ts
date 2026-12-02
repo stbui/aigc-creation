@@ -18,7 +18,8 @@ export const PP_HEAD =
 
 export const PP_HEADING = 'flex min-w-0 flex-col gap-1.5';
 
-export const PP_TITLE = 'm-0 text-[24px] leading-[1.3] text-[color:var(--text-strong)] max-[900px]:text-[20px]';
+export const PP_TITLE =
+  'm-0 text-[28px] leading-9 font-bold text-[color:var(--text-strong)] max-[640px]:text-[24px] max-[640px]:leading-8';
 
 export const PP_DESC = 'text-[13px] leading-5 text-[color:var(--text-muted)]!';
 

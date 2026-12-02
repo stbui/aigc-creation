@@ -773,7 +773,7 @@
   bottom: 44px; /* 让开原生播放控件条 */
   padding: var(--space-2) var(--space-8);
   border-radius: var(--radius-tag);
-  background: rgba(23, 26, 43, 0.72);
+  background: var(--media-action-bg);
   color: var(--card-bg);
   font-size: 12px;
   line-height: 18px;

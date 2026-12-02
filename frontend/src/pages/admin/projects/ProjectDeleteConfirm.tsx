@@ -100,8 +100,12 @@ export function ProjectDeleteConfirm({ target, onCancel, onDeleted }: ProjectDel
     <ConfirmDialog
       open
       testId="admin-confirm-action"
-      title="删除"
-      description="删除后无法恢复。"
+      title={`删除项目「${target.name || target.id}」`}
+      description={
+        needsMove
+          ? '删除后无法恢复；项目中的素材必须迁移到同一用户的其他项目。'
+          : '删除后无法恢复。'
+      }
       danger
       confirmText="删除"
       loading={submitting}

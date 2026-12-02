@@ -3,6 +3,7 @@ import { FolderPlus, Pencil, Trash2 } from 'lucide-react';
 import {
   ActionButton,
   AdminDataTable,
+  AdminPage,
   ClearableField,
   FilterActions,
   FilterBar,
@@ -20,7 +21,7 @@ import type { AdminProject, AdminProjectListResult, Project } from './types';
 const DEFAULT_PAGE_SIZE = 20;
 
 /** 后台项目分类列表：查询、新建、重命名、删除与素材迁移。 */
-export function ProjectsPanel({ onDataChanged }: { onDataChanged?: () => void }) {
+export function AdminProjectsPage() {
   const toast = useToast();
   const { can } = useAdmin();
   const canWrite = can('project.write');
@@ -38,6 +39,7 @@ export function ProjectsPanel({ onDataChanged }: { onDataChanged?: () => void })
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<AdminProject | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<AdminProject | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -89,15 +91,14 @@ export function ProjectsPanel({ onDataChanged }: { onDataChanged?: () => void })
   const onSaved = (project: Project, mode: 'create' | 'update') => {
     toast.success(mode === 'create' ? `已创建项目「${project.name}」` : '项目名称已更新');
     reload();
-    onDataChanged?.();
   };
 
   const onDeleted = (result: ProjectDeleteResult) => {
+    setDeletingId(null);
     toast.success(
       result.movedAssets > 0 ? `项目已删除，${result.movedAssets} 个素材已迁移` : '项目已删除',
     );
     setDeleteTarget(null);
-    onDataChanged?.();
     if (data?.items.length === 1 && page > 1) setPage((current) => current - 1);
     else reload();
   };
@@ -158,6 +159,7 @@ export function ProjectsPanel({ onDataChanged }: { onDataChanged?: () => void })
                 variant="ghost"
                 size="sm"
                 icon={Pencil}
+                disabled={deletingId !== null}
                 onClick={() => openEdit(project)}
               >
                 编辑
@@ -165,10 +167,14 @@ export function ProjectsPanel({ onDataChanged }: { onDataChanged?: () => void })
             )}
             {canDelete && (
               <ActionButton
-                variant="ghost"
+                variant="destructive"
                 size="sm"
                 icon={Trash2}
-                onClick={() => setDeleteTarget(project)}
+                disabled={deletingId !== null}
+                onClick={() => {
+                  setDeletingId(project.id);
+                  setDeleteTarget(project);
+                }}
               >
                 删除
               </ActionButton>
@@ -187,7 +193,7 @@ export function ProjectsPanel({ onDataChanged }: { onDataChanged?: () => void })
   ) : undefined;
 
   return (
-    <>
+    <AdminPage title="项目分类">
       {error && data && <StaleError error={error} onRetry={reload} />}
 
       <FilterBar>
@@ -239,7 +245,7 @@ export function ProjectsPanel({ onDataChanged }: { onDataChanged?: () => void })
             total: data?.total ?? 0,
             unit: '个项目',
             onChange: (nextPage, nextPageSize) => {
-              setPage(nextPage);
+              setPage(nextPageSize === pageSize ? nextPage : 1);
               setPageSize(nextPageSize);
             },
           }}
@@ -260,6 +266,6 @@ export function ProjectsPanel({ onDataChanged }: { onDataChanged?: () => void })
           onDeleted={onDeleted}
         />
       )}
-    </>
+    </AdminPage>
   );
 }

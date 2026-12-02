@@ -76,7 +76,7 @@
   --color-popover-foreground: var(--text-strong);
 
   --color-primary: var(--brand);
-  --color-primary-foreground: #ffffff;
+  --color-primary-foreground: var(--on-brand);
 
   /* secondary / muted 都是「次级灰底」，接 --surface（#f2f4f7） */
   --color-secondary: var(--surface);
@@ -92,7 +92,7 @@
   --color-accent-foreground: var(--brand-hover);
 
   --color-destructive: var(--danger-text);
-  --color-destructive-foreground: #ffffff;
+  --color-destructive-foreground: var(--on-brand);
 
   /* `--border` 在 tokens.css 已存在且语义一致，直接消费，不重新定义 */
   --color-border: var(--border);
@@ -118,7 +118,7 @@
   --color-sidebar: var(--surface);
   --color-sidebar-foreground: var(--text-strong);
   --color-sidebar-primary: var(--brand);
-  --color-sidebar-primary-foreground: #ffffff;
+  --color-sidebar-primary-foreground: var(--on-brand);
   --color-sidebar-accent: var(--brand-bg);
   --color-sidebar-accent-foreground: var(--brand-hover);
   --color-sidebar-border: var(--border);

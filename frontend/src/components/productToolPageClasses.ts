@@ -16,10 +16,10 @@ const PAGE_ROOT = [
   'box-border h-[calc(100vh_-_var(--workspace-topbar-height))]! min-h-[calc(100vh_-_var(--workspace-topbar-height))]! max-h-none',
   'py-4! px-4! gap-4! items-stretch! overflow-hidden! grid-rows-[minmax(0,1fr)]!',
   'bg-[var(--page-bg)] text-[color:var(--tool-text-1)]!',
-  // 栅格：432 / 1fr / 192；1366 收窄，1180 收起历史列，900 单列
+  // 栅格：432 / 1fr / 192；1366 收窄，1200 收起历史列，900 单列
   'grid-cols-[432px_minmax(0,1fr)_192px]!',
-  'min-[1181px]:max-[1366px]:grid-cols-[minmax(340px,420px)_minmax(0,1fr)_192px]! min-[1181px]:max-[1366px]:gap-3!',
-  'min-[901px]:max-[1180px]:grid-cols-[minmax(340px,420px)_minmax(0,1fr)]!',
+  'min-[1201px]:max-[1366px]:grid-cols-[minmax(340px,420px)_minmax(0,1fr)_192px]! min-[1201px]:max-[1366px]:gap-3!',
+  'min-[901px]:max-[1200px]:grid-cols-[minmax(340px,420px)_minmax(0,1fr)]!',
   // 收起历史：宽屏释放第三列，1366 档左栏收成 216
   '[&.pk-workspace-trailing-collapsed]:grid-cols-[432px_minmax(0,1fr)]!',
   'min-[901px]:max-[1366px]:[&.pk-workspace-trailing-collapsed]:grid-cols-[216px_minmax(0,1fr)]!',
@@ -45,9 +45,9 @@ const PAGE_INNER = [
   '[&_.pk-preview-inner_p]:text-xs! [&_.pk-preview-inner_p]:leading-5!',
   '[&_.pk-result-pane-editor]:bg-transparent!',
   // 1366：上传卡标题行与说明收一档
-  'min-[1181px]:max-[1366px]:[&_[data-slot=image-upload-header]_strong]:text-xs!',
-  'min-[1181px]:max-[1366px]:[&_[data-slot=image-upload-header]]:gap-1!',
-  'min-[1181px]:max-[1366px]:[&_[data-slot=image-upload-actions]]:gap-1!',
+  'min-[1201px]:max-[1366px]:[&_[data-slot=image-upload-header]_strong]:text-xs!',
+  'min-[1201px]:max-[1366px]:[&_[data-slot=image-upload-header]]:gap-1!',
+  'min-[1201px]:max-[1366px]:[&_[data-slot=image-upload-actions]]:gap-1!',
 ].join(' ');
 
 const PAGE_MOBILE = [

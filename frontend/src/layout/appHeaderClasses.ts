@@ -7,13 +7,13 @@
  * `userAccountMenuClasses.ts`），只在此处定义一次。
  *
  * 断点按 docs/design/standards/responsive-layout.md §1.2：
- * `max-[1150px]:`（≤1149 隐藏余额）、`max-[901px]:`（≤900 移动外壳）、
- * `min-[901px]:max-[1024px]:`（901–1024 收内边距）。
+ * `max-[1201px]:`（≤1200 隐藏余额）、`max-[901px]:`（≤900 移动外壳）、
+ * `min-[901px]:max-[1200px]:`（901–1200 收内边距）。
  */
 
 /* ── 顶栏 ─────────────────────────────────────────────────────────── */
 export const AH_HEADER =
-  'sticky top-0 z-20 flex h-16 items-center gap-6 border-b border-[var(--border-soft)] bg-[var(--card-bg)] px-6 leading-normal transition-[box-shadow,border-color] duration-200 max-[901px]:h-[54px] max-[901px]:gap-3 max-[901px]:px-[14px] min-[901px]:max-[1024px]:px-3';
+  'sticky top-0 z-20 flex h-16 items-center gap-6 border-b border-[var(--border-soft)] bg-[var(--card-bg)] px-6 leading-normal transition-[box-shadow,border-color] duration-200 max-[901px]:h-[54px] max-[901px]:gap-3 max-[901px]:px-[14px] min-[901px]:max-[1200px]:px-3';
 
 export const AH_HEADER_SCROLLED = 'shadow-[var(--shadow-3)]';
 
@@ -33,10 +33,10 @@ export const AH_BRAND_AI = 'font-bold text-[color:var(--brand)]';
 
 /* ── 顶部导航 ─────────────────────────────────────────────────────── */
 export const AH_TOPNAV =
-  'flex flex-1 items-center gap-2.5 max-[901px]:hidden min-[901px]:max-[1024px]:gap-0.5';
+  'flex flex-1 items-center gap-2.5 max-[901px]:hidden min-[901px]:max-[1200px]:gap-0.5';
 
 export const AH_TOPNAV_ITEM =
-  'inline-flex h-8 flex-none cursor-pointer items-center gap-1 rounded-[var(--radius-control)] border-0 bg-transparent px-[14px] text-[13px] font-bold whitespace-nowrap no-underline text-[color:var(--text-muted)] hover:bg-[var(--brand-bg)] hover:text-[color:var(--brand)] max-[901px]:hidden min-[901px]:max-[1024px]:px-2 [&[data-slot=button]]:border-none [&[data-slot=button]]:bg-transparent';
+  'inline-flex h-8 flex-none cursor-pointer items-center gap-1 rounded-[var(--radius-control)] border-0 bg-transparent px-[14px] text-[13px] font-bold whitespace-nowrap no-underline text-[color:var(--text-muted)] hover:bg-[var(--brand-bg)] hover:text-[color:var(--brand)] max-[901px]:hidden min-[901px]:max-[1200px]:px-2 [&[data-slot=button]]:border-none [&[data-slot=button]]:bg-transparent';
 
 /** 下拉条目行：icon 20 ↔ 文字 gap 10 */
 export const AH_TOPNAV_ITEM_ROW = 'inline-flex items-center gap-2.5';
@@ -51,11 +51,11 @@ export const AH_GUEST_LOGIN = 'rounded-[6px] p-2 text-[13px] font-bold';
 export const AH_HEADER_RIGHT = 'ml-auto flex items-center gap-2';
 
 export const AH_HEADER_DIVIDER =
-  'h-4 w-px flex-none bg-[var(--border)] max-[1150px]:hidden max-[901px]:hidden';
+  'h-4 w-px flex-none bg-[var(--border)] max-[1201px]:hidden max-[901px]:hidden';
 
 /* ── 余额胶囊 ─────────────────────────────────────────────────────── */
 export const AH_QUOTA =
-  'inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--border)] bg-[var(--card-bg)] px-3 text-xs whitespace-nowrap no-underline text-[color:var(--text-muted)] transition-[background,border-color,color] duration-[180ms] hover:border-[var(--brand)] hover:bg-[var(--brand-bg)] hover:text-[color:var(--brand)] [&_svg]:flex-none [&_svg]:text-[color:var(--text-desc)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--brand)] max-[1150px]:hidden max-[901px]:hidden';
+  'inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--border)] bg-[var(--card-bg)] px-3 text-xs whitespace-nowrap no-underline text-[color:var(--text-muted)] transition-[background,border-color,color] duration-[180ms] hover:border-[var(--brand)] hover:bg-[var(--brand-bg)] hover:text-[color:var(--brand)] [&_svg]:flex-none [&_svg]:text-[color:var(--text-desc)] [&_svg]:transition-colors [&:hover_svg]:text-[color:var(--brand)] max-[1201px]:hidden max-[901px]:hidden';
 
 export const AH_QUOTA_NUM =
   'text-[13px] font-bold text-[color:var(--text-strong)] tabular-nums transition-colors [&:hover~*]:text-[color:var(--brand)]';

@@ -30,6 +30,7 @@ import {
   AdminPaymentsPage,
   AdminPaymentRulesPage,
   AdminPerformancePage,
+  AdminProjectsPage,
   AdminPluginsPage,
   AdminProductsPage,
   AdminPromptsPage,
@@ -135,6 +136,7 @@ export function AdminLayout() {
               <Route path="performance" element={<AdminPerformancePage />} />
               <Route path="backups" element={<AdminBackupPage />} />
               <Route path="assets" element={<AdminAssetsPage />} />
+              <Route path="projects" element={<AdminProjectsPage />} />
               <Route path="storage" element={<AdminStoragePage />} />
               <Route path="coupons" element={<AdminCouponsPage />} />
               <Route path="campaigns" element={<AdminCampaignsPage />} />

@@ -1,13 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { BatchDeleteDialog, ConfirmDialog, AdminPage, SegmentedTabs, StaleError } from './components';
+import { useCallback, useMemo, useState } from 'react';
+import { BatchDeleteDialog, ConfirmDialog, AdminPage, StaleError } from './components';
 import { adminAssetsApi } from './api';
 import { useAdmin, useSelectionPrune, useToast } from './hooks';
 import { GRID_PAGE_SIZE, TABLE_PAGE_SIZE, type AssetDeleteTarget, type AssetRow } from './constants';
 import { FiltersView } from './FiltersView';
 import { ListView } from './ListView';
 import { AssetPreview } from './AssetPreview';
-import { ProjectsPanel } from './ProjectsPanel';
 import { useList } from './useList';
 import type { AssetStatus } from './types';
 
@@ -47,12 +45,6 @@ export function AdminAssetsPage() {
   const toast = useToast();
   const { can } = useAdmin();
 
-  const [searchParams, setSearchParams] = useSearchParams();
-  const canReadProjects = can('project.read');
-  const initialSection: 'assets' | 'projects' =
-    searchParams.get('tab') === 'projects' && canReadProjects ? 'projects' : 'assets';
-  const [section, setSection] = useState<'assets' | 'projects'>(initialSection);
-
   const [selected, setSelected] = useState<string[]>([]);
   const clearSelection = useCallback(() => setSelected([]), []);
   const list = useList({ onQueryChange: clearSelection });
@@ -63,34 +55,6 @@ export function AdminAssetsPage() {
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<AssetDeleteTarget | null>(null);
   const items = data?.items ?? [];
-
-  useEffect(() => {
-    if (section !== 'projects' || canReadProjects) return;
-    setSection('assets');
-    setSearchParams(
-      (current) => {
-        const next = new URLSearchParams(current);
-        next.delete('tab');
-        return next;
-      },
-      { replace: true },
-    );
-  }, [canReadProjects, section, setSearchParams]);
-
-  const changeSection = (next: string) => {
-    if (next !== 'assets' && next !== 'projects') return;
-    if (next === 'projects' && !canReadProjects) return;
-    setSection(next);
-    setSearchParams(
-      (current) => {
-        const params = new URLSearchParams(current);
-        if (next === 'projects') params.set('tab', 'projects');
-        else params.delete('tab');
-        return params;
-      },
-      { replace: true },
-    );
-  };
 
   /*
    * 翻页、换筛选、切网格/表格后，上一屏勾选的素材已不在屏幕上；裁剪到当前
@@ -212,28 +176,11 @@ export function AdminAssetsPage() {
 
   return (
     <AdminPage title="素材管理">
-      {canReadProjects && (
-        <SegmentedTabs
-          value={section}
-          onChange={changeSection}
-          ariaLabel="素材管理与项目分类"
-          className="mb-4"
-          options={[
-            { value: 'assets', label: '素材' },
-            { value: 'projects', label: '项目分类' },
-          ]}
-        />
-      )}
+      {/* 刷新失败但手上还有上一次的数据：只挂提示，不把整个列表藏起来 */}
+      {error && data && <StaleError error={error} onRetry={reload} />}
 
-      {section === 'projects' ? (
-        <ProjectsPanel onDataChanged={reload} />
-      ) : (
-        <>
-          {/* 刷新失败但手上还有上一次的数据：只挂提示，不把整个列表藏起来 */}
-          {error && data && <StaleError error={error} onRetry={reload} />}
-
-          <FiltersView
-            keyword={list.keyword}
+      <FiltersView
+        keyword={list.keyword}
             kind={list.kind}
             status={list.status}
             backend={list.backend}
@@ -252,9 +199,9 @@ export function AdminAssetsPage() {
             onRangeChange={list.setRange}
             onApply={list.applyFilters}
             onReset={resetFilters}
-          />
+      />
 
-          <ListView
+      <ListView
             items={items}
             loading={loading}
             error={error}
@@ -285,9 +232,9 @@ export function AdminAssetsPage() {
             onToggleStatus={(row, next) => void toggleStatus(row, next)}
             onDelete={requestDelete}
             onPageChange={changePage}
-          />
+      />
 
-          {previewIndex >= 0 && (
+      {previewIndex >= 0 && (
             <AssetPreview
               assets={items}
               index={previewIndex}
@@ -301,8 +248,8 @@ export function AdminAssetsPage() {
             />
           )}
 
-          {deleteTarget && (
-            deleteTarget.kind === 'batch' ? (
+      {deleteTarget && (
+        deleteTarget.kind === 'batch' ? (
               <BatchDeleteDialog
                 open
                 count={deleteTarget.count}
@@ -322,8 +269,6 @@ export function AdminAssetsPage() {
                 onConfirm={() => void confirmDelete()}
               />
             )
-          )}
-        </>
       )}
     </AdminPage>
   );

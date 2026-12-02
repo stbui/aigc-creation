@@ -20,7 +20,7 @@
 
 线上实拍 1:1 复刻留下 361 个一次性色值（`--alp-text-1..13`、`--mup-text-1..5` 等），每个只服务一个页面。把它们抽成 `--gray-*` 色阶会得到 300 多个无复用的一次性“原子”，只增加间接层，不产生统一收益。
 
-多图融合页（`--mif-*`）与商品 SKU 页（`--sku-*`）的组件令牌组已在 2026-11-21 的 shadcn 组件化改造中整组删除，页面 `style.css` 只剩共享骨架覆盖。注意：`tailwind-theme.css` 的 `@theme inline` 语义桥接已在 2026-11-30 移除，shadcn 语义工具类回退 Tailwind 默认，原「由语义映射承担」的控件视觉需按页复核。新增页面不要为「只有一页用」的控件再建前缀组，先看语义层是否够用。
+多图融合页（`--mif-*`）与商品 SKU 页（`--sku-*`）的组件令牌组已在 2026-11-21 的 shadcn 组件化改造中整组删除，页面 `style.css` 只剩共享骨架覆盖。`tailwind-theme.css` 的 `@theme inline` 语义桥接仍是两端 shadcn 工具类的唯一注册入口，不能删除或绕过。新增页面不要为「只有一页用」的控件再建前缀组，先看语义层是否够用。
 
 因此基础层只收真正跨页复用的几何值；颜色统一走语义层与组件层。只有同一个字面值被 **两个以上层级** 复用时，才考虑新增基础色阶并让语义层 `var()` 引用它。
 
@@ -111,4 +111,4 @@ EOF
 - 全站与后台外壳的令牌改动只改 `tokens.css`；后台业务内容层的 Radar 令牌改 `radar-admin.css`；`global.css` 只负责 `@import` 顺序，不承载声明。
 - 间距令牌化现状（2026-11-15）：共享层 `tool-workspace.css` 82 处、前台页面与组件样式 51 个文件 1433 处声明已改为 `var(--space-*)`，**数值未变**（零视觉差异）。off-scale 值（11/14/17/18/19/22 等）仍是字面值，收敛前需按页对拍线上实拍。
 - 页面规格文档与所属层的令牌文件冲突时，以令牌文件为准：全站 / 后台外壳看 `tokens.css`，后台业务内容层看 `radar-admin.css`。
-- `tailwind-theme.css` 的 `@theme inline` 语义桥接已于 2026-11-30 移除，两端 shadcn 语义工具类回退 Tailwind v4 默认；品牌色仍由 `tokens.css` 提供，Radar / 后台内容层色值由 `radar-admin.css` 与 `.admin-root` 作用域提供。
+- `tailwind-theme.css` 的 `@theme inline` 语义桥接由 C 端与后台共同导入；两端 shadcn 语义工具类都依赖它，品牌色仍由 `tokens.css` 提供，Radar / 后台内容层色值由 `radar-admin.css` 与 `.admin-root` 作用域提供。

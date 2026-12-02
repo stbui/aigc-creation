@@ -28,6 +28,7 @@ export const AdminPerformancePage = lazyAdminPage(
 export const AdminEmailPage = lazyAdminPage(() => import('./email'), 'AdminEmailPage');
 export const AdminBackupPage = lazyAdminPage(() => import('./backups'), 'AdminBackupPage');
 export const AdminAssetsPage = lazyAdminPage(() => import('./assets'), 'AdminAssetsPage');
+export const AdminProjectsPage = lazyAdminPage(() => import('./projects'), 'AdminProjectsPage');
 export const AdminStoragePage = lazyAdminPage(() => import('./storage'), 'AdminStoragePage');
 export const AdminCouponsPage = lazyAdminPage(() => import('./coupons'), 'AdminCouponsPage');
 export const AdminCampaignsPage = lazyAdminPage(() => import('./campaigns'), 'AdminCampaignsPage');

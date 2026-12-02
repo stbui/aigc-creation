@@ -33,7 +33,7 @@ export function PersonalPage({
   onBack,
 }: {
   title?: string;
-  /** 页面级 h1 文案；只在可见标题不是 h1 的目标页启用，避免与页内现有 h1 重复。 */
+  /** 页面级 h1 文案；没有可见标题时作为无障碍兜底。 */
   pageHeading?: string;
   description?: ReactNode;
   /** 标题右侧的主操作 */
@@ -56,7 +56,7 @@ export function PersonalPage({
       className={`${PP_ROOT}${width === 'narrow' ? ` ${PP_ROOT_NARROW}` : ''}${className ? ` ${className}` : ''}`}
       data-testid="personal-page"
     >
-      {pageHeading && <h1 className="sr-only">{pageHeading}</h1>}
+      {!title && pageHeading && <h1 className="sr-only">{pageHeading}</h1>}
       {showBack && (
         <Button
           variant="ghost"
@@ -71,7 +71,7 @@ export function PersonalPage({
       {(title || description || extra) && (
         <header className={PP_HEAD}>
           <div className={PP_HEADING}>
-            {title && <h3 className={PP_TITLE}>{title}</h3>}
+            {title && <h1 className={PP_TITLE}>{title}</h1>}
             {description && <p className={PP_DESC}>{description}</p>}
           </div>
           {extra && <div className={PP_EXTRA}>{extra}</div>}

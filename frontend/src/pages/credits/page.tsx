@@ -39,10 +39,10 @@ export function CreditsPage() {
   const { token, openLogin } = useAuth();
   /*
    * 表格在窄屏会被卡片右缘切断, 换成列表渲染 (见 CreditsLedgerList / CreditsLotList)。
-   * 767 是站内 md 断点；表格加列后桌面段靠 Table 的横向滚动兜住，
-   * 不再要求整表塞进 767px。
+   * 640 是站内手机断点；表格加列后桌面段靠 Table 的横向滚动兜住，
+   * 不再要求整表塞进 640px。
    */
-  const narrow = useMediaQuery('(max-width: 767px)');
+  const narrow = useMediaQuery('(max-width: 640px)');
   const {
     tab,
     setTab,

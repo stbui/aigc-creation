@@ -95,7 +95,7 @@ export const LocalRedrawHistoryPane = memo(function LocalRedrawHistoryPane({
         title="历史记录"
         onClick={() => {
           // 桌面端右栏收起后，浮动按钮把右栏展开；窄屏没有右栏，改用抽屉。
-          if (window.matchMedia('(max-width: 1180px)').matches) onOpenDrawer();
+          if (window.matchMedia('(max-width: 1200px)').matches) onOpenDrawer();
           else onExpand();
         }}
       >

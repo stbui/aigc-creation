@@ -106,7 +106,7 @@ C 端页面**铺满** `.app-content`，不使用页面级 `max-width` 居中。�
 
 参照实现：`pages/works/style.css:48` 的 `.my-works-page`、`pages/workbench/style.css:971` 的 `.workbench-content`、`pages/library/page.tsx:290` 的 `asset-library-page`。
 
-**现状差距**：`.app-content` 在 `≤900px` 现在是 `16px 10px 24px`，即 640–900 区间水平边距也只有 10px。按本表应升到 16px（内容列宽 +12px）。迁移时必须对拍 899 / 640 / 390 三档截图，确认没有溢出。
+`.app-content` 当前已按本表使用 `≤900px` 为 `16px 16px 24px`、`≤640px` 为 `14px 12px 20px`、`≤480px` 为 `12px 10px 16px`。后续改动仍需对拍 899 / 640 / 390 三档截图，确认没有溢出。
 
 ### 2.2 白名单：窄内容居中
 
@@ -169,7 +169,7 @@ C 端页面**铺满** `.app-content`，不使用页面级 `max-width` 居中。�
 - 营销首页的 `h1` 是 hero 主标题。
 - 后台页面的 `h1` 是 `PageHeader` 的标题。
 
-**现状（2026-11-22 审计）**：34 个 C 端页面目录中 **21 个没有任何 `h1`**：`account`、`background-remove`、`credits`、`image-expand`、`image-to-video`、`image-translate`、`local-redraw`、`orders`、`product-detail`、`product-kit`、`product-recolor`、`product-retouch`、`product-sku`、`rotate-angle`、`shoppable-carousel`、`stats`、`template`、`tickets`、`tool`、`viral-clone`、`watermark-remove`。`checkout` 与 `admin` 各 2 个，`qr-login` 4 个（状态互斥，可接受）。这是本规范里差距最大的一项：页面主题对读屏用户完全靠导航推断。
+个人域页面（账户 / 积分 / 订单 / 工单 / 数据中心）由共享 `PersonalPage` 统一渲染页面级 `h1`；工具页的状态分支与二维码页的互斥状态允许在目录中出现多个 `h1`，但同一时刻只渲染一个。审计脚本必须沿共享组件入口核对，不能只按页面目录搜索。
 
 ---
 
@@ -260,7 +260,7 @@ C 端页面**铺满** `.app-content`，不使用页面级 `max-width` 居中。�
 2. **一次迁移一页**。迁移范围是「该页 `style.css` + 该页 JSX 内联变体」，迁移后删除该页所有 off-scale 断点。
 3. **零视觉差异优先**：只把 `980/760/720/...` 迁到最近的刻度档（`980 → 900`、`720 → 640`、`520 → 480`），不改列数与间距；档位本身要变的（如 1100 的 4 列挪到 1200）单独提一个可回滚的提交。
 4. **对拍三档**：迁移前后各截 1366 / 900 / 390 三张图，确认无溢出、无折行位移。有差异的必须写进提交说明。
-5. **内边距收口单独做**：`.app-content` 的 `≤900px` 10px → 16px 会横向改变所有页面，必须在所有页面迁移完之后一次性改，且单独提交。
+5. **内边距收口单独做**：`.app-content` 的移动端内边距已收口，后续调整会横向改变所有页面，必须单独提交并补齐三档截图证据。
 
 ---
 

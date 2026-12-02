@@ -30,6 +30,8 @@ export function ProjectFormDrawer({ open, editing, onClose, onSaved }: ProjectFo
   const [usersError, setUsersError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [nameError, setNameError] = useState<string | null>(null);
+  const [ownerError, setOwnerError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -40,6 +42,8 @@ export function ProjectFormDrawer({ open, editing, onClose, onSaved }: ProjectFo
     setUsers([]);
     setUsersError(null);
     setFormError(null);
+    setNameError(null);
+    setOwnerError(null);
   }, [editing, open]);
 
   useEffect(() => {
@@ -96,10 +100,17 @@ export function ProjectFormDrawer({ open, editing, onClose, onSaved }: ProjectFo
     ];
   }, [editing, ownerId, selectedOwnerLabel, users]);
 
-  const canSave = name.trim().length > 0 && (Boolean(editing) || Boolean(ownerId));
+  const dirty = Boolean(name.trim() !== (editing?.name ?? '') || (!editing && ownerId));
+  const validate = () => {
+    const nextNameError = name.trim() ? null : '请输入项目名称';
+    const nextOwnerError = !editing && !ownerId ? '请选择所属用户' : null;
+    setNameError(nextNameError);
+    setOwnerError(nextOwnerError);
+    return !nextNameError && !nextOwnerError;
+  };
 
   const save = async () => {
-    if (!canSave || saving) return;
+    if (saving || !validate()) return;
     setSaving(true);
     setFormError(null);
     try {
@@ -122,14 +133,20 @@ export function ProjectFormDrawer({ open, editing, onClose, onSaved }: ProjectFo
       size="sm"
       title={editing ? `编辑项目 · ${editing.name}` : '新建项目'}
       description={editing ? '仅修改项目名称；归属用户不会改变。' : undefined}
+      dirty={dirty}
       busy={saving}
       formError={formError}
       submitLabel={editing ? '保存' : '创建项目'}
       submitIcon={editing ? Save : FolderPlus}
-      submitDisabled={!canSave}
+      submitDisabled={!name.trim() || (!editing && !ownerId)}
       onSubmit={() => void save()}
     >
-      <FormField label="项目名称" required hint="用于素材库中的项目分组，最多 80 个字符。">
+      <FormField
+        label="项目名称"
+        required
+        error={nameError}
+        hint="用于素材库中的项目分组，最多 80 个字符。"
+      >
         <TextField
           ariaLabel="项目名称"
           value={name}
@@ -137,7 +154,10 @@ export function ProjectFormDrawer({ open, editing, onClose, onSaved }: ProjectFo
           showCount
           placeholder="例如：双十一主视觉"
           disabled={saving}
-          onChange={setName}
+          onChange={(value) => {
+            setName(value);
+            if (nameError && value.trim()) setNameError(null);
+          }}
           onEnter={() => void save()}
         />
       </FormField>
@@ -164,7 +184,7 @@ export function ProjectFormDrawer({ open, editing, onClose, onSaved }: ProjectFo
           <FormField
             label="所属用户"
             required
-            error={usersError}
+            error={ownerError || usersError}
             hint={usersLoading ? '正在加载用户…' : '默认展示前 100 个账号，可用上方搜索缩小范围。'}
           >
             <SelectField
@@ -174,6 +194,7 @@ export function ProjectFormDrawer({ open, editing, onClose, onSaved }: ProjectFo
                 const next = value ?? '';
                 const user = users.find((candidate) => candidate.id === next);
                 setOwnerId(next);
+                if (next) setOwnerError(null);
                 setSelectedOwnerLabel(
                   user ? (user.name ? `${user.name} · ${user.email}` : user.email) : '',
                 );

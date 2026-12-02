@@ -16,7 +16,7 @@ export const UA_TRIGGER_AVATAR =
   'flex-none bg-[var(--brand)] text-xs font-semibold text-[color:var(--on-brand)]';
 
 export const UA_EMAIL =
-  'max-w-[168px] overflow-hidden text-[13px] text-ellipsis whitespace-nowrap text-[color:var(--text-body)] max-[1250px]:hidden max-[901px]:hidden';
+  'max-w-[168px] overflow-hidden text-[13px] text-ellipsis whitespace-nowrap text-[color:var(--text-body)] max-[1201px]:hidden max-[901px]:hidden';
 
 export const UA_CHEVRON =
   'flex-none text-[color:var(--text-desc)] transition-transform duration-[180ms] group-data-[state=open]:rotate-180';
