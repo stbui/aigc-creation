@@ -12,6 +12,7 @@ import {
   RefreshButton,
   SegmentedTabs,
   Skeleton,
+  StatCards,
   StaleError,
   TrendBarChart,
   WorkQueue,
@@ -23,8 +24,8 @@ import {
   MeterRow,
   Subhead,
 } from './DashboardWidgets';
-import { WindowStrip, TotalsStrip } from './DashboardMetricStrips';
-import { CHANNEL_LABELS, yuan, taskErrorLabel } from './utils';
+import { WindowStrip } from './DashboardMetricStrips';
+import { CHANNEL_LABELS, formatNumber, yuan, taskErrorLabel } from './utils';
 
 function DashboardControls({
   days,
@@ -165,6 +166,8 @@ export function AdminDashboardContent() {
 
   const c = data.commerce;
   const w = data.window;
+  const successRate = w.successRate;
+  const healthTone = successRate === null ? 'neutral' : successRate >= 95 ? 'good' : 'warn';
 
   return (
     <AdminPage
@@ -190,12 +193,54 @@ export function AdminDashboardContent() {
        * 把营收/成功率/新增用户这些结论挤到折叠线以下 —— 用户第一眼看到的是
        * 日志而不是经营状况。现按「先结论、后明细」：指标带置顶，待办按需展开。
        */}
-      <Panel title="经营概况">
-        <Subhead title={`近 ${days} 天`} note={`对比上一个 ${days} 天`} />
-        <WindowStrip data={data} finance={isFinance} />
-        <div className="mt-4 border-t border-border-row pt-4">
-          <Subhead title="累计存量" note="不受指标窗口影响" />
-          <TotalsStrip data={data} finance={isFinance} />
+      <section className="mb-4 grid gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(280px,0.55fr)]">
+        <Panel className="mb-0" title="经营概况" note={`近 ${days} 天 · 对比上一个 ${days} 天`}>
+          <WindowStrip data={data} finance={isFinance} />
+        </Panel>
+        {!isFinance && (
+          <Panel className="mb-0" title="平台健康" note="基于任务完成情况">
+            <div className="flex items-center gap-4">
+              <div
+                className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-4 ${
+                  healthTone === 'good'
+                    ? 'border-success-border bg-success-soft text-success-text'
+                    : healthTone === 'warn'
+                      ? 'border-warn-border bg-warn-soft text-warn-text'
+                      : 'border-border bg-muted text-muted-foreground'
+                }`}
+                aria-label={successRate === null ? '暂无任务数据' : `成功率 ${successRate}%`}
+              >
+                <span className="text-[15px] font-semibold tabular-nums">
+                  {successRate === null ? '—' : `${successRate}%`}
+                </span>
+              </div>
+              <div className="min-w-0">
+                <div className="text-[14px] font-semibold text-foreground">
+                  {successRate === null ? '等待任务数据' : successRate >= 95 ? '运行稳定' : '需要关注'}
+                </div>
+                <p className="mt-1 text-[13px] leading-5 text-muted-foreground">
+                  {w.failed > 0 ? `${formatNumber(w.failed)} 个任务失败，建议查看任务监控。` : '当前窗口没有失败任务。'}
+                </p>
+              </div>
+            </div>
+          </Panel>
+        )}
+      </section>
+
+      <Panel title="平台规模" note="累计存量 · 不受指标窗口影响">
+        <div data-testid="admin-overview-totals">
+          <StatCards
+            columns="auto"
+            minWidth={150}
+            items={[
+              { label: '用户总数', value: formatNumber(data.totals.users), hint: `近 ${days} 天新增 ${formatNumber(data.totals.newUsers)}` },
+              { label: '项目总数', value: formatNumber(data.totals.projects), hint: '平台全部项目' },
+              ...(isFinance
+                ? [{ label: '累计实收', value: `¥${yuan(c.gmvCents)}`, hint: `${formatNumber(c.orders.paid)} 笔已支付订单` }]
+                : [{ label: '任务总数', value: formatNumber(data.totals.tasks), hint: `运行中 ${formatNumber(data.totals.running)} · 排队 ${formatNumber(data.totals.queued)}` }]),
+              { label: '素材总量', value: formatNumber(data.totals.assets), hint: `原始 ${formatNumber(data.totals.originals)} · 生成 ${formatNumber(data.totals.generated)}` },
+            ]}
+          />
         </div>
       </Panel>
 

@@ -13,6 +13,7 @@ export {
   RefreshButton,
   SegmentedTabs,
   Skeleton,
+  StatCards,
   StaleError,
   TrendBarChart,
   WorkQueue,
