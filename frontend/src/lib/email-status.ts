@@ -7,7 +7,6 @@
  */
 
 export const EMAIL_PROVIDER_LABELS: Record<string, string> = {
-  env: '部署环境配置',
   smtp: 'SMTP 邮箱',
   console: '本地记录',
   http: '自定义邮件接口',

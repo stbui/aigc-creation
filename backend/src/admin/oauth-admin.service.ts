@@ -1,10 +1,10 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { AdminSettingsService } from './settings.service';
 
 export interface OAuthAdminProvider {
   id: string;
   name: string;
-  type: 'google' | 'github' | 'oidc';
+  type: 'google' | 'github' | 'feishu' | 'wechat' | 'oidc';
   enabled: boolean;
   clientId: string;
   clientSecret: string;
@@ -31,6 +31,9 @@ export class OAuthAdminService {
   async upsert(input: OAuthAdminProvider) {
     const providers = await this.read();
     const index = providers.findIndex((provider) => provider.id === input.id);
+    if (index < 0 && providers.length > 0) {
+      throw new BadRequestException('只能配置一个 OAuth 服务商；请编辑现有服务商或先删除后再新增。');
+    }
     const previous = index >= 0 ? providers[index] : undefined;
     const next = {
       ...input,

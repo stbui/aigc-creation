@@ -1,5 +1,5 @@
 import { OAuthProvider, OAuthProfile, OAuthTokenSet } from './oauth.types';
-import { getJson, postForm } from './oauth-http';
+import { getJson, getJsonPublic, postForm, postJson } from './oauth-http';
 
 /**
  * 标准 OAuth2 Authorization Code provider 基类。
@@ -21,6 +21,8 @@ export interface StandardOAuth2Config {
   userinfoEndpoint: string;
   scopes: string[];
 }
+
+type ProviderOAuthConfig = StandardOAuth2Config;
 
 abstract class StandardOAuth2Provider implements OAuthProvider {
   readonly id: string;
@@ -131,6 +133,126 @@ class GitHubOAuthProvider extends StandardOAuth2Provider {
   }
 }
 
+class FeishuOAuthProvider implements OAuthProvider {
+  readonly id: string;
+  readonly name: string;
+  readonly enabled: boolean;
+  readonly scopes: string[];
+
+  constructor(private readonly config: ProviderOAuthConfig) {
+    this.id = config.id;
+    this.name = config.name;
+    this.scopes = config.scopes;
+    this.enabled = config.enabled && Boolean(
+      config.clientId.trim() && config.clientSecret.trim() && config.redirectUri.trim() &&
+      config.authorizationEndpoint.trim() && config.tokenEndpoint.trim() && config.userinfoEndpoint.trim(),
+    );
+  }
+
+  buildAuthorizationUrl(state: string): string {
+    const params = new URLSearchParams({
+      app_id: this.config.clientId,
+      redirect_uri: this.config.redirectUri,
+      response_type: 'code',
+      state,
+    });
+    return `${this.config.authorizationEndpoint}?${params.toString()}`;
+  }
+
+  async exchange(code: string): Promise<OAuthTokenSet> {
+    const response = await postJson(this.config.tokenEndpoint, {
+      app_id: this.config.clientId,
+      app_secret: this.config.clientSecret,
+      grant_type: 'authorization_code',
+      code,
+    });
+    const data = response.data ?? response;
+    return {
+      accessToken: String(data.access_token ?? ''),
+      providerSubject: data.open_id ? String(data.open_id) : undefined,
+      expiresIn: data.expires_in ? Number(data.expires_in) : undefined,
+    };
+  }
+
+  async fetchProfile(tokens: OAuthTokenSet): Promise<OAuthProfile> {
+    if (!tokens.accessToken) throw new Error('飞书未返回 access_token');
+    const response = await getJson(this.config.userinfoEndpoint, tokens.accessToken);
+    const data = response.data ?? response;
+    return {
+      provider: this.id,
+      subject: String(data.open_id ?? data.union_id ?? tokens.providerSubject ?? ''),
+      email: data.email ? String(data.email).toLowerCase() : null,
+      emailVerified: false,
+      name: data.name ? String(data.name) : null,
+      avatarUrl: data.avatar_url ? String(data.avatar_url) : null,
+    };
+  }
+}
+
+class WechatOAuthProvider implements OAuthProvider {
+  readonly id: string;
+  readonly name: string;
+  readonly enabled: boolean;
+  readonly scopes: string[];
+
+  constructor(private readonly config: ProviderOAuthConfig) {
+    this.id = config.id;
+    this.name = config.name;
+    this.scopes = config.scopes;
+    this.enabled = config.enabled && Boolean(
+      config.clientId.trim() && config.clientSecret.trim() && config.redirectUri.trim() &&
+      config.authorizationEndpoint.trim() && config.tokenEndpoint.trim() && config.userinfoEndpoint.trim(),
+    );
+  }
+
+  buildAuthorizationUrl(state: string): string {
+    const params = new URLSearchParams({
+      appid: this.config.clientId,
+      redirect_uri: this.config.redirectUri,
+      response_type: 'code',
+      scope: this.scopes[0] || 'snsapi_login',
+      state,
+    });
+    return `${this.config.authorizationEndpoint}?${params.toString()}#wechat_redirect`;
+  }
+
+  async exchange(code: string): Promise<OAuthTokenSet> {
+    const url = new URL(this.config.tokenEndpoint);
+    url.search = new URLSearchParams({
+      appid: this.config.clientId,
+      secret: this.config.clientSecret,
+      code,
+      grant_type: 'authorization_code',
+    }).toString();
+    const data = await getJsonPublic(url.toString());
+    return {
+      accessToken: String(data.access_token ?? ''),
+      providerSubject: data.openid ? String(data.openid) : undefined,
+      refreshToken: data.refresh_token,
+      scope: data.scope,
+    };
+  }
+
+  async fetchProfile(tokens: OAuthTokenSet): Promise<OAuthProfile> {
+    if (!tokens.accessToken || !tokens.providerSubject) throw new Error('微信未返回有效用户令牌');
+    const url = new URL(this.config.userinfoEndpoint);
+    url.search = new URLSearchParams({
+      access_token: tokens.accessToken,
+      openid: tokens.providerSubject,
+      lang: 'zh_CN',
+    }).toString();
+    const data = await getJsonPublic(url.toString());
+    return {
+      provider: this.id,
+      subject: String(data.unionid ?? data.openid ?? tokens.providerSubject),
+      email: null,
+      emailVerified: false,
+      name: data.nickname ? String(data.nickname) : null,
+      avatarUrl: data.headimgurl ? String(data.headimgurl) : null,
+    };
+  }
+}
+
 class GenericOAuthProvider extends StandardOAuth2Provider {
   constructor(config: StandardOAuth2Config) {
     super(config);
@@ -151,7 +273,7 @@ class GenericOAuthProvider extends StandardOAuth2Provider {
 
 export interface OAuthProviderSettings {
   id: string;
-  type: 'google' | 'github' | 'oidc';
+  type: 'google' | 'github' | 'feishu' | 'wechat' | 'oidc';
   enabled: boolean;
   name: string;
   clientId: string;
@@ -192,6 +314,22 @@ export function buildOAuthProviders(settings: OAuthProviderSettings[]): OAuthPro
         authorizationEndpoint: config.authorizationEndpoint || 'https://accounts.google.com/o/oauth2/v2/auth',
         tokenEndpoint: config.tokenEndpoint || 'https://oauth2.googleapis.com/token',
         userinfoEndpoint: config.userinfoEndpoint || 'https://openidconnect.googleapis.com/v1/userinfo',
+      });
+    }
+    if (config.type === 'feishu') {
+      return new FeishuOAuthProvider({
+        ...common,
+        tokenEndpoint: config.tokenEndpoint || 'https://open.feishu.cn/open-apis/authen/v1/access_token',
+        authorizationEndpoint: config.authorizationEndpoint || 'https://open.feishu.cn/open-apis/authen/v1/authorize',
+        userinfoEndpoint: config.userinfoEndpoint || 'https://open.feishu.cn/open-apis/authen/v1/user_info',
+      });
+    }
+    if (config.type === 'wechat') {
+      return new WechatOAuthProvider({
+        ...common,
+        authorizationEndpoint: config.authorizationEndpoint || 'https://open.weixin.qq.com/connect/qrconnect',
+        tokenEndpoint: config.tokenEndpoint || 'https://api.weixin.qq.com/sns/oauth2/access_token',
+        userinfoEndpoint: config.userinfoEndpoint || 'https://api.weixin.qq.com/sns/userinfo',
       });
     }
     return new GenericOAuthProvider(common);

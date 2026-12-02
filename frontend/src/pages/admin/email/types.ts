@@ -20,7 +20,7 @@ export type {
 /** 邮箱分组下的一条配置项（由 `AdminSettings` 派生，不重复声明字段）。 */
 export type EmailSettingItem = AdminSettings['groups'][number]['items'][number];
 
-export type EmailProvider = 'env' | 'smtp' | 'console' | 'http' | 'aliyun';
+export type EmailProvider = 'smtp' | 'console' | 'http' | 'aliyun';
 
 /** 页面三个分区；`?tab=` 只认 `usage` / `templates`，其余一律回落到投递配置。 */
 export type EmailPageTab = 'delivery' | 'usage' | 'templates';

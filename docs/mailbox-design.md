@@ -11,10 +11,10 @@
 | 项 | 结论 |
 |---|---|
 | 需求口径 | 用户要求「新建独立邮箱模块」。但全仓 41 份 md 从未出现「邮箱功能 / 邮件中心 / 收件箱」词组；项目内「邮箱」固定指登录标识 `User.email`，「邮件」指 `EmailService` 发出的交易/验证通知，「消息」指站内 `Notification`，三者被 `backend/prisma/schema.prisma:1435-1438` 的注释明确定义为**并行通道，不是替代**。因此这是一条外部新需求，不是补齐既有 TODO。 |
-| 现状 | 发信通道已完整（3 种 provider）、业务场景仅 3 类、站内消息中心已实现；**但生产档 `EMAIL_API_URL/KEY` 为空，`status().delivers=false`，真实投递尚未接通**；`MessageTemplate` 的 `email` 通道是半实现（`notify()` 只查 `inapp`）。 |
+| 现状 | 发信通道已完整（SMTP / HTTP / 阿里云及本地记录）、业务场景仅 3 类、站内消息中心已实现；邮件凭据由后台「邮箱配置」页面维护，`MessageTemplate` 的 `email` 通道是半实现（`notify()` 只查 `inapp`）。 |
 | 最大风险 | 「独立邮箱模块」存在两条语义完全不同的路线：**站内邮件中心**（不接外部协议）与**真 Webmail**（接 IMAP/SMTP 或自建邮件服务器）。后者与既有 ADR「刻意不手写 SMTP」（`docs/environments.md:201`）**直接冲突**，并同时踩中合规许可、25 端口封禁、AGPL 传染性、不可信 HTML 渲染、SQLite 存储五重成本。**此项必须由需求方裁定，本文不代为决定。** |
 | 推荐落地形态 | **方案 C：站内邮件中心 + 预留只读 `MailSourceAdapter`**。v1 不接任何外部邮件协议、不提供对外发信，只把「平台发出的每封邮件」与「站内消息」在一个独立页面统一呈现。零新增 npm 依赖、零既有接口契约变更、无新增运维面。 |
-| 实施前置 | `EMAIL_API_URL` / `EMAIL_API_KEY` 配齐且 `EmailService.status().delivers === true`。否则归档里全是 `local` / `failed`，模块价值打折。 |
+| 实施前置 | 在后台「邮箱配置」页面配置真实通道并确认 `EmailService.status().delivers === true`。否则归档里全是 `local` / `failed`，模块价值打折。 |
 | 待裁定项 | 8 项，见 §9。**D1（是否接外部协议）为阻断项**，未裁定不得进入实施。 |
 
 ---
@@ -25,7 +25,7 @@
 
 | 能力 | 位置 | 事实 |
 |---|---|---|
-| 发信门面 | `backend/src/channels/email/email.service.ts:33-99` | 按 `EMAIL_PROVIDER` 选 `console` / `http` / `aliyun`；`status()` 暴露 `provider / delivers / from / configured` |
+| 发信门面 | `backend/src/channels/email/email.service.ts:33-99` | 按后台 `email.provider` 选 `console` / `smtp` / `http` / `aliyun`；`status()` 暴露 `provider / delivers / from / configured` |
 | 发信契约 | `backend/src/channels/channel.types.ts:19-45` | `MessageProvider<M>` 只有 `send()`；`DeliveryResult` 含 `ok / provider / delivered / messageId? / error?`；`EmailMessage` 只有 `to / subject / text / html?` |
 | 吞异常保证 | `email.service.ts:101-131` | 通道异常绝不上抛，避免「发信失败」变成账号存在性探测信号；生产档 `misconfigured` 时直接返回 `ok:false` |
 | 三类真实调用 | `auth.service.ts:238-270`（找密）、`auth.service.ts:334-365`（邮箱验证码）、`invoices.service.ts:408-427`（发票开具） | 全仓 `EmailService` 仅此 3 个业务调用点，无第四类 |
@@ -121,14 +121,14 @@
 | 大陆云默认封禁 TCP 25 出站（阿里云 `help.aliyun.com/document_detail/56130.html`、腾讯云 `tencentcloud.com/zh/document/product/213/34833`），解封仅允许「连接第三方 SMTP 服务器」，禁止本机直发 | 自建 MTA 走 25 基本不可行，这正是 C2 的现实依据 |
 | Stalwart 是协议最现代（JMAP/IMAP/SMTP + 内置 DKIM/SPF/DMARC）的候选，但 Community 版为 **AGPL-3.0**（`github.com/stalwartlabs/mail-server`），§13 网络使用条款对 SaaS 有传染风险；官方自家 webmail 仍在开发 | 商业用途需法务评估或购 Enterprise 许可 |
 | Roundcube / Cypht / SOGo 均为独立 PHP 应用，**无法嵌入 React 19 SPA**；RainLoop 仓库已归档；JMAP 生态无生产级可嵌入前端 | 「复用开源 Webmail」这条路不成立 |
-| **生产档 `EMAIL_API_URL/KEY` 仍为空，仓库无真实 `.env.production`** | 发信都没上线时讨论收信明显超前 |
+| **生产档尚未在后台配置真实邮件通道** | 发信都没上线时讨论收信明显超前 |
 
 **结论标签：推荐方案 C，但 D1 需需求方裁定。** 若裁定方案 B，本文 §5–§7 的实施设计整体作废，须另立项目（增量清单见 §3.4）。
 
 ### 3.3 ADR：与既有决策的一致性
 
 - 既有决策：`docs/environments.md:201`「刻意不手写 SMTP：TLS 分片与认证流程的自研实现风险高于收益，邮件走服务商 HTTP API」。支撑事实：`ENV_SPECS` 只允许 `console/http/aliyun`、`EmailProvider` 是单向 `send()`、后台通道只读。
-- 方案 C 不触碰 `EMAIL_PROVIDER` 发信链路，只在 `send()` 内**旁路记录投递结果**，并预留只读 `MailSourceAdapter`（`listThreads / getMessage / search`）。该接口 v1 不实现任何外部协议实现，与 `backend/src/payments/adapters/types.ts` 的适配器模式同构。
+- 方案 C 不触碰后台 `email.provider` 发信链路，只在 `send()` 内**旁路记录投递结果**，并预留只读 `MailSourceAdapter`（`listThreads / getMessage / search`）。该接口 v1 不实现任何外部协议实现，与 `backend/src/payments/adapters/types.ts` 的适配器模式同构。
 - 需区分：使用 `nodemailer` / `imapflow` 这类成熟库不等于「手写 SMTP 协议」，但仍重新引入「平台自身持有 SMTP/IMAP 长连接与凭据」这一被刻意规避的架构面。若未来必须做，唯一不推翻 ADR 的形态是「外部托管邮件服务 + 其 JMAP/REST API」，且须**显式修订本 ADR**。
 
 ### 3.4 若 D1 裁定方案 B：增量清单（不在本文展开）
@@ -490,7 +490,7 @@ frontend/src/pages/mailbox/
 
 | 批次 | 内容 | 验收 |
 |---|---|---|
-| **P0（前置，运维）** | 配齐生产 `EMAIL_API_URL` / `EMAIL_API_KEY`（或 `aliyun` 凭据），确认 `EmailService.status().delivers === true` | `/health` channels 分项与 `/admin/notifications/channels` 显示真实投递；发一封真实验证码并收到 |
+| **P0（前置，运维）** | 在后台「邮箱配置」页面配齐生产真实通道（HTTP / SMTP / 阿里云凭据），确认 `EmailService.status().delivers === true` | `/health` channels 分项与 `/admin/notifications/channels` 显示真实投递；发一封真实验证码并收到 |
 | **P1（后端归档）** | §7.1/§7.2 中 schema + 归档链路 + 三处 `context` | 三类邮件各触发一次，库中 `MailMessage` 有记录；找密/验证码记录 `bodyText/bodyHtml` 均为 `null`；归档 service 抛异常时 `DeliveryResult` 不变 |
 | **P2（C 端页面）** | §7.3/§7.4 前端 + 统一读接口 | `/mailbox` 列表/筛选/详情/未读/分页可用；站内消息与邮件混排按时间倒序正确；未登录唤起登录弹窗 |
 | **P3（治理）** | 保留期清理、注销影响面、后台排查端点、文档同批更新 | `retention` 预览与清理留 `CleanupLog`；`/me/deletion-preview` 含邮件记录；接口清单与索引一致 |

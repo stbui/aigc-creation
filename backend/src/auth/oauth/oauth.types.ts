@@ -9,6 +9,8 @@ export type OAuthProviderId = string;
 
 export interface OAuthTokenSet {
   accessToken: string;
+  /** Provider-specific subject needed by providers whose userinfo endpoint requires it. */
+  providerSubject?: string;
   refreshToken?: string;
   idToken?: string;
   /** 令牌有效期，单位秒 */

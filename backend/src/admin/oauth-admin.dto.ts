@@ -9,8 +9,8 @@ export class OAuthProviderConfigDto {
   @MaxLength(120)
   name!: string;
 
-  @IsIn(['google', 'github', 'oidc'])
-  type!: 'google' | 'github' | 'oidc';
+  @IsIn(['google', 'github', 'feishu', 'wechat', 'oidc'])
+  type!: 'google' | 'github' | 'feishu' | 'wechat' | 'oidc';
 
   @IsBoolean()
   enabled!: boolean;

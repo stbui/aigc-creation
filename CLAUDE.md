@@ -121,7 +121,7 @@ docs/               需求 / 产品 / 技术 / 测试 / 规划；入口见 docs/
 
 - OAuth / OIDC 配置统一存储在加密系统设置 `oauth.providers`，不再通过 `OAUTH_*` 环境变量配置；Client Secret 只落库加密，列表接口只返回 `clientSecretConfigured`，不回显明文。
 - 后台入口为 `/admin/oauth`，接口为 `GET /admin/oauth/providers`、`PUT /admin/oauth/providers/:id`、`DELETE /admin/oauth/providers/:id`，权限分别为 `setting.read` / `setting.write`。
-- provider 为动态列表；启用必须同时满足页面开关、Client ID、Client Secret、回调地址、授权端点、Token 端点与 UserInfo 端点齐全。Google / GitHub 使用内置 profile 映射，`oidc` 使用标准通用映射。
+- provider 为动态列表；启用必须同时满足页面开关、Client ID、Client Secret、回调地址、授权端点、Token 端点与 UserInfo 端点齐全。Google / GitHub / 飞书 / 微信使用内置 profile 映射，`oidc` 使用标准通用映射。后台提供 GitHub / 飞书 / 微信预设，预设默认关闭且不覆盖已有凭据与回调地址。
 - 登录页只能消费 `GET /auth/oauth/providers` 返回的已启用列表，不维护 provider 名单；授权回调只携带短时票据，正式会话通过 `/auth/oauth/complete` 换取。
 
 ## 4. 常见改动入口

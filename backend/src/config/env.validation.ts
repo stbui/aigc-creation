@@ -106,25 +106,9 @@ export const ENV_SPECS = [
   // 需要公网可达；这里只需要用户浏览器能打开。
   { key: 'app.webBase', env: 'WEB_BASE_URL', type: 'string', def: 'http://localhost:5100' },
 
-  // ── 外部消息通道（邮件 / 短信）────────────────────────────────────────
-  // 默认 console：不发网络请求，正文写入 logs/outbox/（见 channels/）。
-  // 邮件支持 console / SMTP / HTTP（通用网关）/ 阿里云；短信支持 console / HTTP / 阿里云。
-  // 填了真实通道却缺凭据会回落 console 并告警，`status().delivers` 如实报 false。
-  {
-    key: 'channel.email.provider',
-    env: 'EMAIL_PROVIDER',
-    type: 'string',
-    def: 'console',
-    oneOf: ['console', 'smtp', 'http', 'aliyun'],
-  },
-  { key: 'channel.email.apiUrl', env: 'EMAIL_API_URL', type: 'string', def: '' },
-  { key: 'channel.email.apiKey', env: 'EMAIL_API_KEY', type: 'string', def: '' },
-  { key: 'channel.email.from', env: 'EMAIL_FROM', type: 'string', def: 'noreply@huojue.local' },
-  { key: 'channel.email.smtpHost', env: 'EMAIL_SMTP_HOST', type: 'string', def: '' },
-  { key: 'channel.email.smtpPort', env: 'EMAIL_SMTP_PORT', type: 'number', def: 465, min: 1, max: 65535 },
-  { key: 'channel.email.smtpSecure', env: 'EMAIL_SMTP_SECURE', type: 'boolean', def: true },
-  { key: 'channel.email.smtpUser', env: 'EMAIL_SMTP_USER', type: 'string', def: '' },
-  { key: 'channel.email.smtpPassword', env: 'EMAIL_SMTP_PASSWORD', type: 'string', def: '' },
+  // ── 外部消息通道（短信）───────────────────────────────────────────────
+  // 邮件配置统一由后台系统设置维护；短信默认 console，不发网络请求，仍支持
+  // console / HTTP / 阿里云。
   {
     key: 'channel.sms.provider',
     env: 'SMS_PROVIDER',
@@ -137,7 +121,7 @@ export const ENV_SPECS = [
   { key: 'channel.sms.sign', env: 'SMS_SIGN', type: 'string', def: '货觉AI' },
   { key: 'channel.sms.template', env: 'SMS_TEMPLATE', type: 'string', def: '' },
 
-  // 阿里云短信 / 邮件凭据（SMS_PROVIDER=aliyun / EMAIL_PROVIDER=aliyun 时才必需）。
+  // 阿里云短信凭据（SMS_PROVIDER=aliyun 时才必需）。
   // AccessKeySecret 只在签名时使用，不落日志、不入库。
   { key: 'channel.aliyun.accessKeyId', env: 'ALIYUN_ACCESS_KEY_ID', type: 'string', def: '' },
   { key: 'channel.aliyun.accessKeySecret', env: 'ALIYUN_ACCESS_KEY_SECRET', type: 'string', def: '' },
@@ -147,18 +131,6 @@ export const ENV_SPECS = [
   { key: 'channel.aliyun.smsTemplateCode', env: 'ALIYUN_SMS_TEMPLATE_CODE', type: 'string', def: '' },
   /** 地域 id；留空或 cn-hangzhou 走中心域名，其他地域用 dysmsapi.<region>.aliyuncs.com */
   { key: 'channel.aliyun.smsRegion', env: 'ALIYUN_SMS_REGION', type: 'string', def: '' },
-  /** 阿里云邮件的发信地址（控制台已配置的那个），缺失即回落 console */
-  { key: 'channel.aliyun.dmAccountName', env: 'ALIYUN_DM_ACCOUNT_NAME', type: 'string', def: '' },
-  /** 发件人别名（收件箱里显示的名称），留空用发信地址 */
-  { key: 'channel.aliyun.dmFromAlias', env: 'ALIYUN_DM_FROM_ALIAS', type: 'string', def: '' },
-  /** 1 = 随机账号（发信地址），0 = 批量发信 */
-  {
-    key: 'channel.aliyun.dmAddressType',
-    env: 'ALIYUN_DM_ADDRESS_TYPE',
-    type: 'string',
-    def: '1',
-    oneOf: ['0', '1'],
-  },
 
   // ── 支付通道（2026-11 支付重构）────────────────────────────────────
   // ⚠ 支付**不会**在凭据缺失时回落沙箱：

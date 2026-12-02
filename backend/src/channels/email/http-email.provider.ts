@@ -6,8 +6,8 @@ import { postJson } from '../http-client';
  * HTTP 邮件实现 —— 走服务商的 JSON API（Resend / SendGrid / 自建中转均可）。
  *
  * 通用契约（本项目定义的唯一标准，服务商适配放在网关侧）：
- *   POST {EMAIL_API_URL}
- *   Authorization: Bearer {EMAIL_API_KEY}
+ *   POST 配置页中的邮件接口地址
+ *   Authorization: Bearer 配置页中的接口访问密钥
  *   { "from", "to", "subject", "text", "html" }
  *   成功: 2xx；响应体里 `id` / `messageId` / `data.id` 任一存在即作为消息号
  *

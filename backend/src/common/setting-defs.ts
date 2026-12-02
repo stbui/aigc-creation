@@ -343,17 +343,16 @@ export const SETTING_DEFS: SettingDef[] = [
     key: 'email.provider',
     label: '投递通道',
     description:
-      '选择邮件发送方式。“部署环境配置”沿用部署时设置的邮件服务；“SMTP 邮箱”支持 163 等标准 SMTP 服务；“本地记录”仅保存邮件内容，不实际发送；“自定义邮件接口”通过已对接的邮件服务接口发送；“阿里云邮件推送”通过阿里云邮件推送服务发送',
+      '选择邮件发送方式。所有通道配置均在本页面维护；“SMTP 邮箱”支持 163 等标准 SMTP 服务；“本地记录”仅保存邮件内容，不实际发送；“自定义邮件接口”通过已对接的邮件服务接口发送；“阿里云邮件推送”通过阿里云邮件推送服务发送',
     type: 'string',
-    options: ['env', 'smtp', 'console', 'http', 'aliyun'],
+    options: ['smtp', 'console', 'http', 'aliyun'],
     optionLabels: {
-      env: '部署环境配置',
       smtp: 'SMTP 邮箱',
       console: '本地记录',
       http: '自定义邮件接口',
       aliyun: '阿里云邮件推送',
     },
-    default: 'env',
+    default: 'console',
     group: 'email',
   },
   {

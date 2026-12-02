@@ -1,0 +1,29 @@
+/**
+ * 系统设置的纯函数与外部工具入口 —— 目录内文件的唯一外部工具来源。
+ * 新增引用时在这里补一行 re-export。
+ */
+
+import { SETTING_SECTIONS } from './constants';
+import type { AdminSettingValue, SettingItem, SettingSectionKey } from './types';
+
+export { formatDateTime } from '~/admin-ui/components/admin';
+export { UPLOAD_LIMITS_CHANGED_EVENT } from '../../../lib/api-settings';
+
+export function displayValue(value: AdminSettingValue, type: SettingItem['type']): string {
+  if (value === null) return '不限';
+  if (type === 'boolean') return value ? '开启' : '关闭';
+  return String(value);
+}
+
+/** 只有三个运行时分区进本页；其余（含 `security`）由各自的工作台承载。 */
+export function isSettingSectionKey(value: string): value is SettingSectionKey {
+  return SETTING_SECTIONS.some((section) => section.key === value);
+}
+
+/** 保存确认里逐项给出的生效时机，按配置键前缀归属到对应业务。 */
+export function effectForSetting(key: string): string {
+  if (key.startsWith('generate.')) return '下一轮自动退回检查时生效（最长约 5 分钟）';
+  if (key.startsWith('upload.')) return '下一次上传生效；已上传的图片不受影响';
+  if (key.startsWith('backup.')) return '下一次备份检查时生效（最长约 10 分钟）';
+  return '保存后由对应业务在下次读取时生效';
+}

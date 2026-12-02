@@ -82,8 +82,8 @@ export class SettingsService {
    * 读取敏感设置的明文，仅供服务端基础设施使用。
    *
    * 普通 `get()` / `getAll()` 永远返回空串，避免设置页、调试日志或通用序列化
-   * 意外把密钥带出去。解密失败只记键名并返回空串，让邮件等可选通道回落
-   * 到环境变量；一条损坏的密文不能让整个设置页或业务接口 500。
+   * 意外把密钥带出去。解密失败只记键名并返回空串，让邮件等可选通道进入
+   * 未配置状态；一条损坏的密文不能让整个设置页或业务接口 500。
    */
   async getSecret(key: string): Promise<string> {
     const def = findSettingDef(key);

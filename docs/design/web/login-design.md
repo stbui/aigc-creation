@@ -56,7 +56,7 @@
 | 扫码登录 | `QrLoginPanel` → `POST /auth/qr/create` + 轮询 `/auth/qr/status` | 自有二维码通道，不依赖第三方开放平台。桌面建码，手机（已登录）扫码确认，桌面轮询换 JWT；票据 120 秒有效、只存 SHA-256、兑换一次性 |
 | 短信登录 | `POST /auth/sms/send` + `POST /auth/sms/login` | 验证码倒计时 60 秒，与后端「1 条 / 分钟」限流口径一致 |
 | 账号登录 | `POST /auth/login` | 邮箱 + 密码；附「忘记密码」入口到 `/forgot-password` |
-| 第三方登录 | `GET /auth/oauth/providers` 列出可用项 → 浏览器跳 `/auth/oauth/:provider/authorize`；回调落到 `/auth/oauth/callback` 用短时票据换会话 | 内置 Google / GitHub，另有 generic 接任意标准 OAuth2 / OIDC。**按钮完全由后端返回的已启用列表决定**：留空即整块不渲染，前端不维护 provider 名单 |
+| 第三方登录 | `GET /auth/oauth/providers` 列出可用项 → 浏览器跳 `/auth/oauth/:provider/authorize`；回调落到 `/auth/oauth/callback` 用短时票据换会话 | 内置 Google / GitHub / 飞书 / 微信，另有 generic 接任意标准 OAuth2 / OIDC。**按钮完全由后端返回的已启用列表决定**：留空即整块不渲染，前端不维护 provider 名单 |
 
 第三方登录的实现约束：
 

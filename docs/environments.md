@@ -178,38 +178,28 @@ Redis 是否为启动前置条件随档位不同（`start.sh` 的 `ensure_redis`
 
 需要在本机生成图片/视频时，无论哪档都必须先启动 Redis。
 
-## 邮件 / 短信通道（`EMAIL_PROVIDER` / `SMS_PROVIDER`）
+## 邮件 / 短信通道
 
 同支付一样是「适配器 + 控制台兜底」：默认 `console` **不真实投递**，正文写入
 `backend/logs/outbox/{email,sms}-*.log`，冒烟脚本据此校验验证码 / 重置链接。
-配置 `smtp` + 邮箱客户端授权码、`http` + 服务商 HTTP API，或 `aliyun` + 阿里云 AccessKey 即真实调用（`backend/src/channels/`）。
+邮件通道、发件身份和凭据统一在后台「邮箱配置」页面维护，保存后运行时即时读取；短信仍由部署环境变量配置。
 
 | 变量 | 开发 | 测试 | 生产 | 说明 |
 |---|---|---|---|---|
-| `EMAIL_PROVIDER` | `console` | `console` | `smtp` / `http` / `aliyun` | `console` 打 WARN 表明不会投递；`smtp` 走标准 SMTP；`aliyun` 走 DirectMail `SingleSendMail` |
-| `EMAIL_API_URL` / `EMAIL_API_KEY` | 空 | 空 | 按需 | 服务商 HTTP 接口（15s 超时 + 3 次指数退避） |
-| `EMAIL_FROM` | `noreply@huojue.local` | 同 | 真实发信地址 | 发件邮箱地址；后台“发件人名称”控制显示名，阿里云环境变量为 `ALIYUN_DM_FROM_ALIAS` |
-| `EMAIL_SMTP_HOST` | 空 | 空 | 如 `smtp.163.com` | 选择 `smtp` 时必填 |
-| `EMAIL_SMTP_PORT` | `465` | 同 | 按服务商要求 | SSL 直连通常为 465，STARTTLS 通常为 587 |
-| `EMAIL_SMTP_SECURE` | `true` | 同 | 按端口匹配 | `true` 表示从连接开始使用 TLS；587+STARTTLS 通常为 `false` |
-| `EMAIL_SMTP_USER` | 空 | 空 | 完整邮箱地址 | SMTP 身份认证账号 |
-| `EMAIL_SMTP_PASSWORD` | 空 | 空 | 客户端授权码 | 163 等邮箱必须使用授权码，不能使用网页登录密码 |
 | `SMS_PROVIDER` | `console` | `console` | `http` / `aliyun` | `aliyun` 走短信服务 `SendSms` |
 | `SMS_API_URL` / `SMS_API_KEY` | 空 | 空 | 按需 | 短信服务商接口 |
 | `SMS_SIGN` | `货觉AI` | 同 | 已备案签名 | 短信签名（`aliyun` 下 `ALIYUN_SMS_SIGN_NAME` 优先） |
 | `SMS_TEMPLATE` | 空 | 空 | 模板 ID | 服务商侧模板；留空用默认文案 |
 
-`aliyun` 通道的专用变量（SMS 与邮件共用同一组 AccessKey，建议用只授权 Dysms + Dm 的子账号）：
+短信 `aliyun` 通道的专用变量（建议使用只授权 Dysms 的子账号）：
 
 | 变量 | 说明 |
 |---|---|
-| `ALIYUN_ACCESS_KEY_ID` / `ALIYUN_ACCESS_KEY_SECRET` | 必填；缺失时**告警并回落 console**（`delivers: false`），不阻止启动 |
+| `ALIYUN_ACCESS_KEY_ID` / `ALIYUN_ACCESS_KEY_SECRET` | 短信使用时必填；缺失时**告警并回落 console**（`delivers: false`），不阻止启动 |
 | `ALIYUN_SMS_SIGN_NAME` | 控制台已审核通过的短信签名；留空回落 `SMS_SIGN` 并告警 |
 | `ALIYUN_SMS_TEMPLATE_CODE` | 模板号 `SMS_xxx`；模板变量名必须是 `code` |
 | `ALIYUN_SMS_REGION` | 地域 id（如 `ap-southeast-1`）；留空或 `cn-hangzhou` 走中心域名。**只接受地域 id**，不接受任意 URL —— 一个可写的端点等于「把验证码发到别人的服务器」 |
-| `ALIYUN_DM_ACCOUNT_NAME` | DirectMail 控制台已配置的发信地址；**不能用 `EMAIL_FROM` 猜** |
-| `ALIYUN_DM_FROM_ALIAS` | 发件人显示名 |
-| `ALIYUN_DM_ADDRESS_TYPE` | `1` 随机账号（默认）/ `0` 批量发信 |
+邮件的阿里云 AccessKey、发信地址和地址类型请在后台「邮箱配置」页面填写。
 
 **回退语义与支付相反**：支付通道凭据缺失一律 503、绝不降级沙箱；邮件/短信不是核心链路（忘记密码仍可走另一条通道或联系客服），因此 `aliyun` 缺凭据时**告警 + 回落 console**，由 `status()` 的 `delivers: false` 与 `/health` 的 channels 分项暴露「其实没在发」。`/admin/notifications` 页顶部的通道状态读同一份 `status()`。
 
@@ -221,11 +211,11 @@ Redis 是否为启动前置条件随档位不同（`start.sh` 的 `ensure_redis`
 
 ## 第三方登录（后台系统设置）
 
-标准 OAuth2 / OIDC 登录。内置 `google` / `github`，另有 `generic` 可接任意合规 provider（`backend/src/auth/oauth/oauth.providers.ts`）。
+标准 OAuth2 / OIDC 登录。内置 `google` / `github` / `feishu` / `wechat`，另有 `generic` 可接任意合规 provider（`backend/src/auth/oauth/oauth.providers.ts`）。
 
 OAuth 配置不再使用环境变量，统一在后台「系统设置 → 第三方登录」维护。Client Secret 等敏感字段使用系统设置的加密存储，读取接口只返回配置状态与脱敏提示；保存后运行时自动读取，免重启。
 
-每个 provider 都有独立的启用开关、Client ID、Client Secret、回调地址和 scopes；`generic` 额外配置 provider 名称及 authorization/token/userinfo 三个端点。只有页面开关开启且必填配置完整的 provider 才会出现在登录页。
+后台第三方登录页提供 GitHub、飞书、微信的快速预设；预设只填充名称、协议和官方端点，默认关闭，不覆盖已有凭据与回调地址。每个 provider 都有独立的启用开关、Client ID、Client Secret、回调地址和 scopes；`generic` 额外配置 provider 名称及 authorization/token/userinfo 三个端点。只有页面开关开启且必填配置完整的 provider 才会出现在登录页。
 
 只有 provider 明确确权（`emailVerified`）的邮箱才会自动绑定同邮箱的既有账号；`accessToken` 不进回调 URL，只下发 60 秒票据由前端 `POST /auth/oauth/complete` 换取。详见 `docs/design/web/login-design.md` §3。
 

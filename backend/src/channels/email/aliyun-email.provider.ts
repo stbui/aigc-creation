@@ -13,7 +13,7 @@ import { buildRpcRequest, parseRpcResult } from '../aliyun-signature';
  *   - 成功响应没有 `Code`（只有 RequestId/EnvId），失败才带 `Code` ——
  *     所以成败判定不能用「Code === 'OK'」，见 `parseRpcResult`。
  *   - 端点固定 `dm.aliyuncs.com`（国际站另有 `dm.ap-southeast-1.aliyuncs.com`，
- *     需要时改 `ALIYUN_DM_ENDPOINT` 的代码常量，而不是加一个没人配的变量）。
+ *     需要时改服务端代码常量，而不是增加环境变量配置面。
  *
  * 纯文本正文一定要带：客户端不渲染 HTML 时的兜底，也是过滤器判断
  * 「是不是营销群发」的依据之一，缺了会显著提高进垃圾箱的概率。

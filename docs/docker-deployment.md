@@ -100,7 +100,7 @@ chmod 600 backend/.env.production
 | `WEB_BASE_URL` | 线上 HTTPS 基址，用于邮件重置链接 |
 | `ASSET_PUBLIC_BASE` | 公网可达的静态资源基址；模型网关需要能访问上传图 |
 | `PAYMENT_PROVIDER` 及通道凭据 | 使用真实通道时必须齐全；缺失时发起支付返回 503，不会降级沙箱 |
-| `EMAIL_PROVIDER` / `SMS_PROVIDER` | 生产使用 `http` 或 `aliyun`；`console` 不会真实投递 |
+| 邮件 / 短信通道 | 邮件在后台「邮箱配置」页面维护；短信生产使用 `http` 或 `aliyun`，`console` 不会真实投递 |
 | `MODEL_SECRET_KEY` | 渠道凭证加密密钥（base64 32 字节）；留空会退回本地文件密钥，容器重建即丢 |
 | `MODEL_*` | 其余模型层变量（插件目录、超时、并发、代理上限）有默认值；渠道 / 能力绑定不靠环境变量，在后台「渠道工作台」「能力与模型」配置，零配置时能力 `unavailable` |
 

@@ -54,6 +54,36 @@ export async function postForm(
   return parseTokenResponse(res);
 }
 
+/** POST JSON，返回已解析的响应对象。 */
+export async function postJson(
+  url: string,
+  data: Record<string, unknown>,
+  headers: Record<string, string> = {},
+): Promise<any> {
+  const res = await fetchWithTimeout(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...headers },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) {
+    const body = await res.text().catch(() => '');
+    throw new Error(`OAuth token 请求失败: HTTP ${res.status} ${body.slice(0, 200)}`);
+  }
+  const text = await res.text();
+  return text ? JSON.parse(text) : {};
+}
+
+/** GET JSON，不自动附加 Authorization。 */
+export async function getJsonPublic(url: string): Promise<any> {
+  const res = await fetchWithTimeout(url, { method: 'GET', headers: { Accept: 'application/json' } });
+  if (!res.ok) {
+    const body = await res.text().catch(() => '');
+    throw new Error(`OAuth userinfo 请求失败: HTTP ${res.status} ${body.slice(0, 200)}`);
+  }
+  const text = await res.text();
+  return text ? JSON.parse(text) : {};
+}
+
 /** GET JSON */
 export async function getJson(url: string, accessToken: string, headers: Record<string, string> = {}): Promise<any> {
   const res = await fetchWithTimeout(url, {

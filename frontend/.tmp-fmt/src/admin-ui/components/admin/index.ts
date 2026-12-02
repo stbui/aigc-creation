@@ -1,0 +1,136 @@
+/**
+ * 后台页面组件层 —— 后台页面唯一取件入口。
+ *
+ * 策略：本目录持有后台专属复合组件（数据表格 / 表单字段 / 展示件 / 浮层 / 骨架），
+ * 一律用 shadcn 原子件（`../ui/*`）与 TanStack Table 组合；barrel 显式列出导出，
+ * 不做 `export *` 透传。
+ *
+ * 分组：
+ *   - `./internal.ts` —— 页面目录组合层的内部原子件出口，页面不直接取件；
+ *   - `./`           —— 本目录复合组件（StatusTag / SelectField / Notice 等）；
+ *   - `admin-ui/hooks/` —— 列表 / 单资源 / URL 同步 / 未保存拦截等数据逻辑；
+ *   - `admin-ui/lib/`   —— 格式化 / 密度 / 类名合并；
+ *   - `admin-ui/providers/` —— toast、二次确认、tooltip 上下文；
+ *   - `shell/`       —— 外壳与全局搜索。
+ *
+ * 页面接入：业务页面统一从 `~/admin-ui/components/admin` 取件，并用 `AdminPageRoot`
+ * 包裹内容区。唯一例外是外壳不可用时的 `AdminLoadError` / `AdminLoading` / `NoAdminAccess`。
+ */
+export { cn } from '../../lib/cn';
+
+/* ── 数据逻辑 ── */
+export {
+  useAdminList,
+  useAdminResource,
+  useAdminUrlFilterSync,
+  useAdminDetailParam,
+} from '../../hooks/useAdminList';
+export { useSelectionPrune } from '../../hooks/useSelection';
+export { useAdminExport } from '../../hooks/useAdminExport';
+export { useDiscardConfirm, useUnsavedGuard } from '../../hooks/useUnsavedGuard';
+export { useDetailData } from './detail-data';
+export { useSavedViewBar } from './saved-view-state';
+
+/* ── 格式化 ── */
+export {
+  formatDateTime,
+  formatDate,
+  formatTime,
+  formatMonthDayTime,
+  formatHm,
+  formatDuration,
+  formatRelative,
+  formatYuan,
+  formatYuanPlain,
+  formatYuanGrouped,
+  formatDecimal,
+  formatBytes,
+  formatNumber,
+} from '../../lib/format';
+
+/* ── 页面骨架与内容块 ── */
+export {
+  AdminPageRoot,
+  PageHeader,
+  Panel,
+  StatCard,
+  StatCards,
+  Segmented,
+  type StatCardItem,
+} from './blocks';
+export { AdminAsyncState, EmptyState, ListError, StaleError } from './states';
+export { WorkQueue, WorkQueueSection } from './workQueue';
+export { AdminPage, AdminTabs } from './page';
+export { SaveBar, DetailSection, BatchBar } from './layout';
+
+/* ── 展示件 ── */
+export {
+  StatusTag,
+  Notice,
+  MiniStat,
+  Descriptions,
+  Meter,
+  Pagination,
+  FilterBar,
+  FilterActions,
+  AppliedFilters,
+  type AppliedFilter,
+  type TagTone,
+} from './feedback';
+export { ContextBanner } from './context-banner';
+export { TrendBarChart } from './chart';
+
+/* ── 表单与控制 ── */
+export {
+  FormField,
+  TextField,
+  TextAreaField,
+  NumberField,
+  SelectField,
+  ClearableField,
+  type SelectFieldOption,
+  type Tone,
+} from './forms';
+export {
+  SwitchField,
+  CheckboxField,
+  RangeField,
+  SegmentedTabs,
+  SegmentedGroup,
+} from './choice-fields';
+export { ActionButton, IconButton, ToneBadge, HelpTip } from './action-bits';
+export { FilePicker, ColorField, SuggestField } from './fields';
+export { DateField, DateRangeField } from './date-fields';
+export {
+  ExportCsvButton,
+  RefreshButton,
+  type ExportCsvButtonProps,
+  type RefreshButtonProps,
+} from './actions';
+
+/* ── 浮层 ── */
+export { Drawer, DRAWER_WIDTH, type DrawerSize } from './Drawer';
+export {
+  ModalDialog,
+  ConfirmDialog,
+  RowMenu,
+  MODAL_WIDTH,
+  type ModalSize,
+  type RowMenuItem,
+} from './overlays';
+export { BatchDeleteDialog } from './confirm-dialog';
+export { FormDrawer } from './formDrawer';
+export { AdminDrawer, AdminModal } from './DetailDialog';
+export { SavedViewBar } from './SavedViewBar';
+
+/* ── 数据表格与占位 ── */
+export { AdminDataTable, type AdminColumn, type AdminDataTableProps } from './table';
+export {
+  PageSkeleton,
+  SkeletonPanel,
+  SkeletonStats,
+  SkeletonCards,
+  SkeletonTabs,
+  SkeletonBody,
+  Skeleton,
+} from './skeleton';

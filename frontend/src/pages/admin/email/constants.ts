@@ -24,7 +24,6 @@ import {
   Megaphone,
   MessagesSquare,
   Server,
-  ServerCog,
   ShieldCheck,
   Terminal,
   UserPlus,
@@ -67,15 +66,6 @@ export const EMAIL_KEYS = {
 export const ALL_EMAIL_KEYS = new Set<string>(Object.values(EMAIL_KEYS));
 
 export const PROVIDERS: ProviderMeta[] = [
-  {
-    value: 'env',
-    label: '部署环境配置',
-    shortLabel: '部署环境',
-    description: '沿用部署环境中已配置的邮件服务',
-    detail:
-      '适合由运维统一管理邮件服务凭据。本页仍可设置发件地址和发件人名称，并控制业务邮件开关。',
-    icon: ServerCog,
-  },
   {
     value: 'console',
     label: '本地记录',

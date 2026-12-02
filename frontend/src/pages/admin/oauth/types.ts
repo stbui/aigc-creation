@@ -2,7 +2,7 @@ import type { AdminSettingValue, AdminSettings } from '../../../types/api';
 import type { UseFormReturn } from 'react-hook-form';
 
 export interface OAuthAdminProvider {
-  id: string; name: string; type: 'google' | 'github' | 'oidc'; enabled: boolean;
+  id: string; name: string; type: 'google' | 'github' | 'feishu' | 'wechat' | 'oidc'; enabled: boolean;
   clientId: string; clientSecret?: string; redirectUri: string;
   authorizationEndpoint: string; tokenEndpoint: string; userinfoEndpoint: string;
   scopes: string; clientSecretConfigured?: boolean;

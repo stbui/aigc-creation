@@ -2,8 +2,28 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { EmailService } from './email.service';
 
-/** ConfigService 替身：本 spec 只覆盖「后台设置优先」路径，env 键保持未配置 */
-const configStub = { get: () => undefined };
+/** 配置替身故意提供旧的邮件环境变量，确保邮件运行时只读取后台设置。 */
+const configStub = {
+  get: (key: string) =>
+    ({
+      'channel.email.provider': 'smtp',
+      'channel.email.smtpHost': 'smtp.env.example.com',
+      'channel.email.smtpPort': 2525,
+      'channel.email.smtpSecure': false,
+      'channel.email.smtpUser': 'env@example.com',
+      'channel.email.smtpPassword': 'env-password',
+      'channel.email.from': 'env@example.com',
+      'channel.email.apiUrl': 'https://env.example.com/send',
+      'channel.email.apiKey': 'env-api-key',
+      'channel.aliyun.dmFromAlias': '环境别名',
+      'channel.aliyun.accessKeyId': 'env-access-key',
+      'channel.aliyun.accessKeySecret': 'env-secret',
+      'channel.aliyun.dmAccountName': 'env@example.com',
+      'channel.aliyun.dmAddressType': '0',
+      'app.env': 'test',
+      'log.dir': 'logs',
+    })[key],
+};
 
 function createService(template: Record<string, unknown> | null = null) {
   const prisma = {
@@ -133,6 +153,27 @@ describe('EmailService SMTP configuration', () => {
       delivers: false,
       configured: false,
       message: expect.stringContaining('客户端授权码'),
+    });
+  });
+
+  it('ignores legacy email environment configuration when the page selects local record mode', async () => {
+    const settings = {
+      getAll: vi.fn().mockResolvedValue({
+        'email.enabled': true,
+        'email.provider': 'console',
+      }),
+      getSecret: vi.fn().mockResolvedValue(''),
+    };
+    const service = new EmailService(
+      settings as never,
+      { messageTemplate: { findFirst: vi.fn() } } as never,
+      configStub as never,
+    );
+
+    await expect(service.status()).resolves.toMatchObject({
+      provider: 'console',
+      delivers: false,
+      configured: true,
     });
   });
 });

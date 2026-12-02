@@ -14,7 +14,7 @@ import { SettingTextField } from './SettingTextField';
 /**
  * 按通道渲染各自的凭据字段。
  *
- * `env` / `console` 没有可填字段，只给一段说明 —— 渲染空表单会让人以为「这里
+ * `console` 没有可填字段，只给一段说明 —— 渲染空表单会让人以为「这里
  * 应该填但没加载出来」。SMTP 段额外提供 163 推荐参数一键填充，那是国内运营
  * 最常踩的坑（端口与加密方式不匹配）。
  */
@@ -40,15 +40,14 @@ export function ProviderFields({
   const meta = providerMeta(provider);
   const ProviderIcon = meta.icon;
 
-  if (provider === 'env' || provider === 'console') {
+  if (provider === 'console') {
     return (
       <Notice
         tone={provider === 'console' ? 'warn' : 'info'}
-        title={provider === 'console' ? '本地记录模式' : '部署环境配置'}
+        title="本地记录模式"
         className="mt-3 mb-0"
       >
         {meta.detail}
-        {provider === 'env' ? ' 本页设置的发件地址和发件人名称优先于部署环境默认值。' : null}
       </Notice>
     );
   }

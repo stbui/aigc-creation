@@ -74,9 +74,8 @@ function booleanSetting(value: unknown, fallback: boolean): boolean {
 /**
  * 邮件门面。
  *
- * 每次发送都从运行时设置解析配置，后台改完立即生效；只有 provider 选择
- * `env` 时才沿用 EMAIL_PROVIDER 等环境变量。真实通道配置不完整时回落到
- * console 而不是拖垮主流程，但 status/send 会明确标记「未真实投递」。
+ * 每次发送都从运行时设置解析配置，后台改完立即生效。真实通道配置不完整时
+ * 回落到 console 而不是拖垮主流程，但 status/send 会明确标记「未真实投递」。
  */
 @Injectable()
 export class EmailService implements OnModuleInit {
@@ -262,56 +261,23 @@ export class EmailService implements OnModuleInit {
   private async resolveConfig(): Promise<ResolvedEmailConfig> {
     const all = await this.settings.getAll();
     const enabled = all['email.enabled'] === true;
-    const mode = textSetting(all['email.provider']) || 'env';
-    const envMode = mode === 'env';
-    const wanted = (envMode ? this.config.get<string>('channel.email.provider') || 'console' : mode).toLowerCase();
+    const wanted = (textSetting(all['email.provider']) || 'console').toLowerCase();
 
     const settingFrom = textSetting(all['email.from']);
-    const fromAlias =
-      textSetting(all['email.fromAlias']) ||
-      textSetting(this.config.get<string>('channel.aliyun.dmFromAlias'));
-    const apiUrl =
-      textSetting(all['email.httpApiUrl']) || textSetting(this.config.get<string>('channel.email.apiUrl'));
-    const apiKey =
-      (await this.settings.getSecret('email.httpApiKey')) ||
-      textSetting(this.config.get<string>('channel.email.apiKey'));
-    const accessKeyId =
-      (await this.settings.getSecret('email.aliyunAccessKeyId')) ||
-      textSetting(this.config.get<string>('channel.aliyun.accessKeyId'));
-    const accessKeySecret =
-      (await this.settings.getSecret('email.aliyunAccessKeySecret')) ||
-      textSetting(this.config.get<string>('channel.aliyun.accessKeySecret'));
-    const accountName =
-      textSetting(all['email.aliyunDmAccountName']) ||
-      textSetting(this.config.get<string>('channel.aliyun.dmAccountName'));
-    const addressType =
-      textSetting(all['email.aliyunDmAddressType']) ||
-      textSetting(this.config.get<string>('channel.aliyun.dmAddressType')) ||
-      '1';
+    const fromAlias = textSetting(all['email.fromAlias']);
+    const apiUrl = textSetting(all['email.httpApiUrl']);
+    const apiKey = await this.settings.getSecret('email.httpApiKey');
+    const accessKeyId = await this.settings.getSecret('email.aliyunAccessKeyId');
+    const accessKeySecret = await this.settings.getSecret('email.aliyunAccessKeySecret');
+    const accountName = textSetting(all['email.aliyunDmAccountName']);
+    const addressType = textSetting(all['email.aliyunDmAddressType']) || '1';
 
-    const smtpHost = envMode
-      ? textSetting(this.config.get<string>('channel.email.smtpHost'))
-      : textSetting(all['email.smtpHost']) ||
-        textSetting(this.config.get<string>('channel.email.smtpHost'));
-    const smtpPort = envMode
-      ? Number(this.config.get<number>('channel.email.smtpPort') || 465)
-      : Number(all['email.smtpPort'] ?? this.config.get<number>('channel.email.smtpPort') ?? 465);
-    const smtpSecure = envMode
-      ? booleanSetting(this.config.get<boolean>('channel.email.smtpSecure'), true)
-      : booleanSetting(
-          all['email.smtpSecure'],
-          booleanSetting(this.config.get<boolean>('channel.email.smtpSecure'), true),
-        );
-    const smtpUser = envMode
-      ? textSetting(this.config.get<string>('channel.email.smtpUser'))
-      : textSetting(all['email.smtpUser']) ||
-        textSetting(this.config.get<string>('channel.email.smtpUser'));
-    const smtpPassword = envMode
-      ? textSetting(this.config.get<string>('channel.email.smtpPassword'))
-      : (await this.settings.getSecret('email.smtpPassword')) ||
-        textSetting(this.config.get<string>('channel.email.smtpPassword'));
-    const from =
-      settingFrom || textSetting(this.config.get<string>('channel.email.from')) || smtpUser || DEFAULT_FROM;
+    const smtpHost = textSetting(all['email.smtpHost']);
+    const smtpPort = Number(all['email.smtpPort'] ?? 465);
+    const smtpSecure = booleanSetting(all['email.smtpSecure'], true);
+    const smtpUser = textSetting(all['email.smtpUser']);
+    const smtpPassword = await this.settings.getSecret('email.smtpPassword');
+    const from = settingFrom || smtpUser || DEFAULT_FROM;
 
     if (wanted === 'smtp') {
       const validPort = Number.isInteger(smtpPort) && smtpPort >= 1 && smtpPort <= 65535;

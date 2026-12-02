@@ -46,16 +46,13 @@ export function emailSettingItems(settings: AdminSettings | null): EmailSettingI
 
 /**
  * 只按保存配置能否组成有效通道判断「就绪」，不把尚未拉到的运行状态算进来。
- * env 的真实 provider 在环境变量中，页面无法读取，因此返回未知。
+ * 运行状态由后端通道探测补充；本函数只根据页面已保存的字段判断配置是否完整。
  */
 export function providerConfigState(
   provider: string,
   value: (key: string) => unknown,
   configured: (key: string) => boolean,
 ): { ready: boolean | null; message: string } {
-  if (provider === 'env') {
-    return { ready: null, message: '由部署环境配置决定，请以实际投递状态为准' };
-  }
   if (provider === 'console') {
     return { ready: true, message: '无需外部凭据；邮件仅记录，不会实际发送' };
   }
@@ -130,7 +127,7 @@ export function emailRuntimeState(
   configured: (key: string) => boolean,
 ): EmailRuntimeState {
   const providerValue = value(EMAIL_KEYS.provider);
-  const provider: EmailProvider = isEmailProvider(providerValue) ? providerValue : 'env';
+  const provider: EmailProvider = isEmailProvider(providerValue) ? providerValue : 'console';
   const eventKeys = EVENT_GROUPS.flatMap((group) => group.items.map((item) => item.key));
   return {
     enabled: Boolean(value(EMAIL_KEYS.enabled)),

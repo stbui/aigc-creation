@@ -105,7 +105,7 @@ export function useAdminSubmit<T extends FieldValues, R>({
           onError?.(error);
           return;
         }
-        if (result === null || result === undefined) return;
+        if (result === null || result === undefined || result === false) return;
         await onDone?.(result);
       },
       () => focusFirstInvalidField(),

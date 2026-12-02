@@ -18,21 +18,29 @@ export function useOAuthConfig() {
   const { data: providers, loading, error, reload } = useAdminResource(() => oauthAdminApi.list());
   const [editing, setEditing] = React.useState<OAuthAdminProvider | null>(null);
   const [saving, setSaving] = React.useState(false);
+  const [saveError, setSaveError] = React.useState<string | null>(null);
   const form = useForm<OAuthAdminProvider>({ defaultValues: EMPTY });
   const open = (provider?: OAuthAdminProvider) => {
     form.reset(provider ? { ...provider, clientSecret: '' } : EMPTY);
+    setSaveError(null);
     setEditing(provider ?? EMPTY);
   };
-  const close = () => setEditing(null);
+  const close = () => {
+    setEditing(null);
+    setSaveError(null);
+  };
   const save = form.handleSubmit(async (value) => {
     setSaving(true);
+    setSaveError(null);
     try {
       await oauthAdminApi.save(value);
       close();
       await reload();
       toast.success('OAuth 服务商已保存');
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : 'OAuth 服务商保存失败');
+      const message = cause instanceof Error ? cause.message : 'OAuth 服务商保存失败';
+      setSaveError(message);
+      toast.error(message);
     } finally {
       setSaving(false);
     }
@@ -42,7 +50,7 @@ export function useOAuthConfig() {
     try { await oauthAdminApi.remove(id); await reload(); toast.success('OAuth 服务商已删除'); }
     catch (cause) { toast.error(cause instanceof Error ? cause.message : 'OAuth 服务商删除失败'); }
   };
-  return { providers: providers ?? [], loading, error, reload, form, editing, saving, open, close, save, remove };
+  return { providers: providers ?? [], loading, error, reload, form, editing, saving, saveError, open, close, save, remove };
 }
 
 export type OAuthConfigModel = ReturnType<typeof useOAuthConfig>;
