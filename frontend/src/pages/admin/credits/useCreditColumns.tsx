@@ -6,6 +6,10 @@ import type { AdminCreditRow } from './types';
 
 interface UseCreditColumnsOptions {
   onOpenDetail: (row: AdminCreditRow) => void;
+  onAdjust: (row: AdminCreditRow) => void;
+  onRequestDelete: (row: AdminCreditRow) => void;
+  canDelete: (row: AdminCreditRow) => boolean;
+  canAdjust: boolean;
 }
 
 /**
@@ -19,7 +23,13 @@ interface UseCreditColumnsOptions {
  * 余额为 0 压成次要色：账本里大量账户余额为 0，让真正有余额的账户跳出来。
  * 完整 ID 不占列，改挂邮箱链接的 title 与明细抽屉。
  */
-export function useCreditColumns({ onOpenDetail }: UseCreditColumnsOptions) {
+export function useCreditColumns({
+  onOpenDetail,
+  onAdjust,
+  onRequestDelete,
+  canDelete,
+  canAdjust,
+}: UseCreditColumnsOptions) {
   return useMemo<Array<AdminColumn<AdminCreditRow>>>(
     () => [
       {
@@ -122,21 +132,40 @@ export function useCreditColumns({ onOpenDetail }: UseCreditColumnsOptions) {
       {
         key: 'nearestExpiry',
         title: '最近到期',
-        width: 140,
+        width: 220,
         render: (row) => <span className="text-muted-foreground">{fmtTime(row.nearestExpiry)}</span>,
       },
       {
         key: 'ops',
         title: '操作',
-        width: 80,
+        width: 140,
         fixed: 'right',
         render: (row) => (
-          <ActionButton variant="ghost" size="sm" onClick={() => onOpenDetail(row)}>
-            明细
-          </ActionButton>
+          <div className="flex items-center justify-end gap-1">
+            <ActionButton variant="ghost" size="sm" onClick={() => onOpenDetail(row)}>
+              明细
+            </ActionButton>
+            <ActionButton
+              variant="secondary"
+              size="sm"
+              disabled={!canAdjust || row.status === 'deleted'}
+              onClick={() => onAdjust(row)}
+            >
+              改积分
+            </ActionButton>
+            <ActionButton
+              variant="destructive"
+              size="sm"
+              aria-label={`${row.status === 'deleted' ? '清除' : '注销'}账号 ${row.email}`}
+              disabled={!canDelete(row)}
+              onClick={() => onRequestDelete(row)}
+            >
+              {row.status === 'deleted' ? '清除' : '删除'}
+            </ActionButton>
+          </div>
         ),
       },
     ],
-    [onOpenDetail],
+    [canAdjust, canDelete, onAdjust, onOpenDetail, onRequestDelete],
   );
 }

@@ -4,6 +4,7 @@
 
 export {
   useAdminList,
+  useAdminResource,
   useAdminUrlFilterSync,
 } from '~/admin-ui/components/admin';
 export { useAdmin } from '../../../context/AdminContext';

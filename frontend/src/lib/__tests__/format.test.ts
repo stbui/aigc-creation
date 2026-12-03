@@ -8,16 +8,16 @@ import {
 
 describe('formatDate', () => {
   it('日期固定补齐月与日，无法解析时回落到调用方文案', () => {
-    expect(formatDate('2026-11-03T12:00:00')).toBe('2026/11/03');
+    expect(formatDate('2026-11-03T12:00:00Z')).toBe('2026-11-03');
     expect(formatDate('not-a-date', '暂无')).toBe('暂无');
   });
 });
 
 describe('formatCompactDateTime', () => {
   it('默认省略年份，并按需求切换日期段分隔符', () => {
-    expect(formatCompactDateTime('2026-11-03T14:30:00')).toBe('11/03 14:30');
+    expect(formatCompactDateTime('2026-11-03T14:30:00Z')).toBe('11/03 22:30');
     expect(
-      formatCompactDateTime('2026-11-03T14:30:00', { withYear: true, separator: '-' }),
+      formatCompactDateTime('2026-11-03T14:30:00Z', { withYear: true, separator: '-' }),
     ).toBe('2026-11-03 14:30');
     expect(formatCompactDateTime(undefined, { fallback: '' })).toBe('');
   });

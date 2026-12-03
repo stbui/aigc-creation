@@ -61,6 +61,7 @@ export interface FormState {
   /** 使用门槛，用户输入的**元** —— 只在 toCouponPayload 换算一次 */
   threshold: string;
   scope: CouponScope;
+  productIds: string[];
   totalCount: string;
   perUserLimit: string;
   validFrom: string;
@@ -92,6 +93,7 @@ export function couponFormSchema({ creating }: { creating: boolean }) {
       value: z.string(),
       threshold: z.string(),
       scope: z.enum(['all', 'product', 'new_user']),
+      productIds: z.array(z.string()),
       totalCount: z.string(),
       perUserLimit: z.string(),
       validFrom: z.string(),
@@ -99,6 +101,13 @@ export function couponFormSchema({ creating }: { creating: boolean }) {
       status: z.enum(['on', 'off']),
     })
     .superRefine((form, ctx) => {
+      if (form.scope === 'product' && form.productIds.length === 0) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['productIds'],
+          message: '指定商品范围至少选择一个商品',
+        });
+      }
       const code = form.code.trim().toUpperCase();
       if (creating && !CODE_PATTERN.test(code)) {
         ctx.addIssue({

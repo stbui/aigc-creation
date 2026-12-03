@@ -12,6 +12,7 @@ export function FormDrawer({
   size = 'md',
   busy = false,
   dirty = false,
+  showDirtyState = true,
   formError,
   submitLabel = '保存',
   submitIcon,
@@ -28,6 +29,7 @@ export function FormDrawer({
   size?: DrawerSize;
   busy?: boolean;
   dirty?: boolean;
+  showDirtyState?: boolean;
   formError?: string | null;
   submitLabel?: string;
   submitIcon?: ComponentType<{ className?: string }>;
@@ -52,7 +54,7 @@ export function FormDrawer({
       size={size}
       title={title}
       description={
-        dirty ? (
+        showDirtyState && dirty ? (
           <>
             <span className="font-medium text-warn-text">有未保存修改</span>
             {description ? <> · {description}</> : null}

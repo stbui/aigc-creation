@@ -59,7 +59,7 @@ export function ListView({
   return (
     <Panel
       title="活动列表"
-      note="列表状态与筛选均为派生结果：人工状态优先，仅「进行中」按时间窗派生"
+      note="状态根据上线设置和活动时间显示"
       extra={<RefreshButton loading={loading} onRefresh={onRetry} />}
     >
       {/* 刷新失败但手上还有上一次的数据：只挂提示，不把整个列表藏起来 */}
@@ -87,13 +87,13 @@ export function ListView({
           }}
           emptyText={
             hasFilter
-              ? '没有匹配的活动。清除筛选条件后再试。'
-              : '还没有活动。新建一个限时活动，C 端会按时间窗自动生效。'
+              ? '没有找到符合条件的活动。'
+              : '暂无限时活动。创建活动后，可在指定时间展示。'
           }
           emptyAction={
             hasFilter ? (
               <ActionButton variant="secondary" size="sm" onClick={onResetFilters}>
-                清除筛选
+                清除条件
               </ActionButton>
             ) : writable ? (
               <ActionButton variant="default" size="sm" icon={Plus} onClick={onCreate}>

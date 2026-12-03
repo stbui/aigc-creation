@@ -30,9 +30,7 @@ import {
   findAdminMenuGroup,
   findAdminMenuItem,
 } from '../../components/admin/adminNav';
-import { hasUnsavedChanges } from '../../lib/unsaved-guard';
 import { APP_ENV, IS_PROD } from '../../lib/constants';
-import { useConfirm } from '../providers/ConfirmProvider';
 import { AdminAlertBell } from '../../components/admin/AlertBell';
 
 const SIDEBAR_GROUPS_KEY = 'huojue.admin.sidebar-groups';
@@ -65,7 +63,7 @@ const LEGACY_SIDEBAR_GROUP_NAMES: Record<string, string> = {
  * ## 不能因为换壳丢掉的行为
  *
  * - 按权限点过滤导航项；
- * - 有未保存变更时，站内跳转先确认再放行（按钮与页内 `<a href>` 都拦）；
+ * - 站内跳转统一由后台外壳处理；
  * - 环境标识只在非生产出现，避免把测试库当生产看；
  * - 分组展开状态写入 localStorage；首次进入只展开当前页所在分组，避免长菜单
  *   一开始就把高频与低频入口全部铺满。
@@ -92,8 +90,6 @@ export function AdminBoardLayout({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const { me, can } = useAdmin();
   const { logout } = useAuth();
-  const confirm = useConfirm();
-
   const [collapsed, setCollapsed] = useState(() =>
     window.matchMedia('(max-width: 1280px)').matches,
   );
@@ -155,23 +151,13 @@ export function AdminBoardLayout({ children }: { children: ReactNode }) {
   );
 
   const leave = useCallback(
-    async (to: string) => {
-      if (hasUnsavedChanges()) {
-        const answer = await confirm({
-          title: '有未保存的变更',
-          description: '当前页面有修改还没保存，离开后这些修改会丢失。',
-          confirmText: '放弃变更并离开',
-          cancelText: '留下继续编辑',
-          danger: true,
-        });
-        if (answer === null) return;
-      }
+    (to: string) => {
       navigate(to);
     },
-    [confirm, navigate],
+    [navigate],
   );
 
-  // 页面内的 <a href="/..."> 也走同一套未保存拦截
+  // 页面内的 <a href="/..."> 也统一交给后台路由
   const onClickCapture = (event: React.MouseEvent) => {
     if (
       event.defaultPrevented ||
@@ -187,7 +173,7 @@ export function AdminBoardLayout({ children }: { children: ReactNode }) {
     const href = anchor?.getAttribute('href') ?? '';
     if (!href.startsWith('/')) return;
     const here = `${window.location.pathname}${window.location.search}`;
-    if (href === here || !hasUnsavedChanges()) return;
+    if (href === here) return;
     event.preventDefault();
     void leave(href);
   };

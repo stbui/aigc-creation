@@ -96,7 +96,7 @@
 | GET | `/api/v1/me/deletion-preview` | 注销影响面（项目 / 作品 / 素材 / 订单 / 消息） |
 | GET/POST | `/api/v1/notifications`、`/notifications/:id/read`、`/read-all` | 我的站内消息 / 标记已读 |
 | GET | `/api/v1/aigc-label` | 生效的可见角标参数（公开；前端视频播放器角标用） |
-| GET | `/api/v1/settings` | 公开 C 端配置：返回 `upload` 域（`maxSizeMb` / `maxBytes` / `maxPixels` / `allowedTypes` / `allowedMimes` / `allowedLabels`）与 `brand`（`name` / `logoUrl`）；不携带支付、邮件等后台配置，后台管理端不消费品牌配置 |
+| GET | `/api/v1/settings` | 公开 C 端配置：返回 `upload` 域（`maxSizeMb` / `maxBytes` / `maxPixels` / `allowedTypes` / `allowedMimes` / `allowedLabels`）、`brand`（`name` / `logoUrl`）与 `timezone`（默认 `Asia/Shanghai`）；不携带支付、邮件等后台配置，后台管理端不消费品牌配置 |
 | GET/POST | `/api/v1/tickets`、`/tickets/:id`、`/tickets/:id/replies`、`/tickets/:id/close` | 我的工单 / 详情 / 回复 / 关闭（越权 404） |
 | GET | `/api/v1/health`、`/health/ready` | 健康分项（db/storage/channels）/ 就绪探针（未就绪 503），均免登录 |
 | POST | `/api/v1/test/rate-limit/reset` | **仅测试档**（其他环境 404）+ `x-test-token`，清空限流计数 |
@@ -114,7 +114,7 @@
 | GET/POST/PATCH/DELETE | `/api/v1/admin/membership-plans*` | 会员套餐列表 / 新建 / 改价改权益 / 上下架 / 删除（`product.read` / `product.write`）。删除只允许非 `free` 且没有会员、没有订单的套餐；否则返回 **409** 并提示改为下架，下架不影响存量会员 |
 | POST | `/api/v1/admin/orders/:id/refund` | 渠道退款（**先调渠道再改本地账**；渠道失败 `50302` 且订单/积分不变，在途退款 `40908`，`order.refund` 权限 + 必填原因） |
 | POST | `/api/v1/admin/orders/:id/refunds/:refundId/confirm` | 异步退款最终人工核销：`{ outcome: 'succeeded' \| 'failed', providerRefundId?, reason }`。`succeeded` 原子回收积分并推进订单；`failed` 只关闭退款单，订单与积分不变；两者均要求原因，`order.refund` |
-| GET/PUT/POST/DELETE | `/api/v1/admin/{coupons,campaigns,marketing-rules}*` | 营销管理。券/活动删除只允许没有关联订单的记录；已有订单返回 **409**，券提示改为停用、活动提示改为下线 |
+| GET/PUT/POST/DELETE | `/api/v1/admin/{coupons,campaigns,marketing-rules}*` | 营销管理。券列表支持 `status` / `type` / `code` / `name` / `from` / `to` 筛选（`keyword` 兼容券码或名称模糊查）；券/活动删除只允许没有关联订单的记录；已有订单返回 **409**，券提示改为停用、活动提示改为下线 |
 | GET/POST | `/api/v1/admin/invoices*` | 发票列表 / 开具 / 驳回；`POST /:id/red-flush` 登记已开具发票冲红，请求体 `{ reason }`（必填）。读 / 写统一使用 `invoice.write`，冲红保留历史 |
 | GET | `/api/v1/admin/payments/providers` | 支付适配器视图列表（沙箱 / 支付宝 / 微信）：启用状态、是否配置齐、缺哪几项、checkoutMode、关单分钟、配置版本、字段元数据、风险告警。**只回配置状态不回密钥明文**（`secretConfigured` 只给布尔），`payment.read` |
 | POST | `/api/v1/admin/payments/providers/:providerId/instances` | 新建服务商实例；可选名称、凭据、关单分钟、实例限额、退款开关与支付方式子集，`payment.write` |

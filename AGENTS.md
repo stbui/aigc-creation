@@ -128,7 +128,7 @@
 
 主责：文档索引、测试清单、日志与追踪口径。文档与代码同批更新，不做事后补写。
 
-- 可改：`docs/README.md`、`docs/observability.md`、`backend/src/common/logger/**`、`backend/src/health/**`；`docs/testing.md` 的内容归测试线，S5 只做索引同步
+- 可改：`docs/README.md`、`backend/src/common/logger/**`、`backend/src/health/**`；`docs/testing.md` 的内容归测试线，S5 只做索引同步
 - 规则：单次测试结果随提交说明记录，不写进 `docs/testing.md`；文档只写现状，规划内容标「规划中」
 - 验证：`rg` 全仓引用；涉及数量时同批跑 `npm run verify:conventions`
 

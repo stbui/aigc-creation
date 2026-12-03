@@ -113,7 +113,8 @@ export function useSettingsDraft() {
   const save = async () => {
     setBusy(true);
     const publicSettingsChanged = changedKeys.some(
-      (key) => key.startsWith('upload.') || key.startsWith('brand.'),
+      (key) =>
+        key.startsWith('upload.') || key.startsWith('brand.') || key.startsWith('system.'),
     );
     try {
       const result = await adminSettingsApi.update({

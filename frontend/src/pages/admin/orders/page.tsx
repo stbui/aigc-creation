@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { AdminPage, ContextBanner, Panel, RefreshButton, SavedViewBar, StaleError } from './components';
+import { AdminPage, ContextBanner, Panel, RefreshButton, StaleError } from './components';
 import { useAdmin, useAdminDetailParam, useSelectionPrune } from './hooks';
 import { readAdminActionContext, readAdminDone, withAdminDone } from './utils';
 import { ListView } from './ListView';
@@ -41,13 +41,9 @@ export function AdminOrdersPage() {
 
   const {
     values,
-    appliedFilters,
-    draftFilters,
     updateFilter,
     applyQuery,
-    applyView,
     reset,
-    appliedChips,
     hasFilter,
     data,
     loading,
@@ -128,32 +124,10 @@ export function AdminOrdersPage() {
         onChange={updateFilter}
         onApply={applyQuery}
         onReset={reset}
-        appliedChips={appliedChips}
-      />
-
-      <SavedViewBar
-        pageKey="orders"
-        appliedFilters={appliedFilters}
-        draftFilters={draftFilters}
-        onApplyDraft={applyQuery}
-        onApply={(next) => {
-          setSelected([]);
-          applyView({
-            status: next.status,
-            orderNo: next.orderNo,
-            email: next.email,
-            channel: next.channel,
-            productId: next.productId,
-            productName: next.productName,
-            from: next.from,
-            to: next.to,
-          });
-        }}
       />
 
       <Panel
         title="订单列表"
-        note="日期筛选含结束当天"
         extra={<RefreshButton loading={loading} onRefresh={reload} />}
       >
         {/* 刷新失败但手上还有上一次的数据: 只挂提示, 不把整个列表藏起来 */}

@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { Coins } from 'lucide-react';
-import { AdminPage, ActionButton, BATCH_DELETE_CONFIRM, StatCards } from './components';
+import { AdminPage, BATCH_DELETE_CONFIRM, StatCards } from './components';
 import { useAdmin } from './hooks';
 import { adminCreditsApi, adminUsersApi } from './api';
 import type { AdminCreditRow } from './types';
 import { BatchAdjustDrawer } from './BatchAdjustDrawer';
 import { CreditDetailDrawer } from './CreditDetailDrawer';
+import { CreditAdjustDialog } from './CreditAdjustDialog';
 import { FiltersView } from './FiltersView';
 import { ListView } from './ListView';
 import { useBatchDelete } from './useBatchDelete';
@@ -41,6 +41,7 @@ export function AdminCreditsPage() {
   const { busy, run } = useWriteLock();
   const batchDelete = useBatchDelete();
   const [detail, setDetail] = useState<AdminCreditRow | null>(null);
+  const [adjustUser, setAdjustUser] = useState<AdminCreditRow | null>(null);
   const [batchOpen, setBatchOpen] = useState(false);
 
   const confirmDelete = () => {
@@ -70,25 +71,18 @@ export function AdminCreditsPage() {
   return (
     <AdminPage
       title="积分账本"
-      description="余额由批次推导，流水只追加不修改。人工调整会立即改变用户可用余额，并记录调整人、备注与变动。"
-      actions={
-        can('credit.adjust') ? (
-          <ActionButton variant="secondary" icon={Coins} onClick={() => setBatchOpen(true)}>
-            批量调整
-          </ActionButton>
-        ) : undefined
-      }
+      description="查看账号余额、积分批次和明细记录。"
     >
       <StatCards
         columns={3}
         className="mb-3"
         items={[
-          { label: '用户总数', value: list.data?.total ?? '—', hint: '符合当前筛选的账户数' },
-          { label: '本页余额合计', value: list.pageSummary.balance, hint: '仅统计当前页，不是全站总量' },
+          { label: '账号数量', value: list.data?.total ?? '—', hint: '当前筛选结果' },
+          { label: '本页积分余额', value: list.pageSummary.balance, hint: '仅统计当前页' },
           {
-            label: '本页 30 天内到期',
+            label: '本页即将到期',
             value: list.pageSummary.expiring,
-            hint: '到期会被自动回收，用户可能察觉余额下降',
+            hint: '未来 30 天内到期',
             tone: list.pageSummary.expiring > 0 ? 'warn' : undefined,
           },
         ]}
@@ -96,7 +90,13 @@ export function AdminCreditsPage() {
 
       <FiltersView
         email={list.email}
+        from={list.from}
+        to={list.to}
         onEmailChange={list.setEmail}
+        onDateChange={({ from, to }) => {
+          list.setFrom(from);
+          list.setTo(to);
+        }}
         status={list.status ?? 'normal'}
         onStatusChange={(value) => list.setStatus(value as 'normal' | 'deleted' | undefined)}
         appliedChips={list.appliedChips}
@@ -119,6 +119,8 @@ export function AdminCreditsPage() {
         selectedCount={list.selected.length}
         selectedRows={list.selectedRows}
         canDeleteUsers={list.canDeleteUsers}
+        canAdjust={can('credit.adjust')}
+        onBatchAdjust={() => setBatchOpen(true)}
         deleting={busy}
         deleteTargets={batchDelete.targets}
         hasFilter={list.hasFilter}
@@ -129,30 +131,29 @@ export function AdminCreditsPage() {
         onCancelDelete={batchDelete.cancel}
         onConfirmDelete={() => void confirmDelete()}
         onOpenDetail={setDetail}
+        onAdjust={setAdjustUser}
         onPageChange={(page, size) => list.setPage(page, size)}
       />
 
       {detail && (
         <CreditDetailDrawer
           user={detail}
-          writable={can('credit.adjust')}
           onClose={() => setDetail(null)}
-          onChanged={async () => {
-            // 抽屉里的余额落在 `detail` 快照上，只 reload 列表不会让它变 ——
-            // 刚调完仍显示旧数字，会被当成「没生效」
-            list.reload();
-            try {
-              const res = await adminCreditsApi.list({ userId: detail.userId });
-              if (res.items[0]) setDetail(res.items[0]);
-            } catch {
-              // 刷新失败不影响「本次调整已成功」的结论，静默即可
-            }
-          }}
         />
       )}
 
+      <CreditAdjustDialog
+        user={adjustUser}
+        open={Boolean(adjustUser)}
+        onClose={() => setAdjustUser(null)}
+        onChanged={() => {
+          list.reload();
+        }}
+      />
+
       <BatchAdjustDrawer
         open={batchOpen}
+        users={list.selectedRows}
         onClose={() => setBatchOpen(false)}
         onDone={() => {
           setBatchOpen(false);

@@ -13,6 +13,7 @@
 export { cn } from '~/admin-ui/components/admin';
 export {
   adminBillingOrderDetailHref,
+  adminCreditHref,
   adminOrderDetailHref,
   adminOrderHref,
   adminTaskHref,

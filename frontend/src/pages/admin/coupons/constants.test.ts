@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { couponFormSchema, type FormState } from './constants';
-import { emptyForm, toCouponPayload } from './utils';
+import { emptyForm, generateCouponCode, toCouponPayload } from './utils';
 
 function draft(patch: Partial<FormState> = {}): FormState {
   return { ...emptyForm(), code: 'WELCOME10', value: '10', ...patch };
@@ -32,10 +32,25 @@ describe('couponFormSchema', () => {
     expect(issuePaths(draft({ type: 'full_cut', value: '20' }))).not.toContain('value');
   });
 
+  it('指定商品范围至少选择一个商品', () => {
+    expect(issuePaths(draft({ scope: 'product', productIds: [] }))).toContain('productIds');
+    expect(issuePaths(draft({ scope: 'product', productIds: ['product-1'] }))).not.toContain(
+      'productIds',
+    );
+  });
+
   it('失效时间必须晚于生效时间', () => {
     expect(
       issuePaths(draft({ validFrom: '2026-01-02T00:00', validTo: '2026-01-01T00:00' })),
     ).toContain('validTo');
+  });
+});
+
+describe('generateCouponCode', () => {
+  it('生成后端可接受的券码', () => {
+    const code = generateCouponCode();
+    expect(code).toMatch(/^[A-Z2-9]{12}$/);
+    expect(code).not.toMatch(/[OI01]/);
   });
 });
 
@@ -55,5 +70,13 @@ describe('toCouponPayload', () => {
   it('编辑态不提交券码，避免存量券集体失效', () => {
     const payload = toCouponPayload(draft({ code: 'NEWCODE1' }), { id: 'c1' } as never);
     expect(payload.code).toBeUndefined();
+  });
+
+  it('指定商品范围提交商品 ID', () => {
+    const payload = toCouponPayload(
+      draft({ scope: 'product', productIds: ['product-1', 'product-2'] }),
+      null,
+    );
+    expect(payload.productIds).toEqual(['product-1', 'product-2']);
   });
 });

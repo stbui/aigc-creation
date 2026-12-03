@@ -1,29 +1,22 @@
-import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ActionButton,
-  RefreshButton,
   AdminDataTable,
   Descriptions,
   DetailSection,
   Drawer,
   EmptyState,
-  FilterActions,
-  FilterBar,
-  FormField,
   ListError,
-  SelectField,
   SkeletonBody,
+  StatCards,
+  StatusTag,
   StaleError,
-  TextField,
   type AdminColumn,
 } from './components';
-import { LEDGER_LABELS, LEDGER_OPTIONS, SOURCE_LABELS } from './constants';
-import { useCreditDetail, useDiscardConfirm, useToast, useUnsavedGuard } from './hooks';
-import { adminCreditsApi } from './api';
-import { useStableIdempotencyKey } from './useStableIdempotencyKey';
+import { LEDGER_LABELS, SOURCE_LABELS } from './constants';
+import { useCreditDetail, useDiscardConfirm } from './hooks';
 import {
   adminBillingOrderDetailHref,
+  adminCreditHref,
   adminOrderDetailHref,
   adminOrderHref,
   adminTaskHref,
@@ -43,74 +36,16 @@ import type { AdminCreditLedgerRow, AdminCreditLotRow, AdminCreditRow } from './
  */
 export function CreditDetailDrawer({
   user,
-  writable,
   onClose,
-  onChanged,
 }: {
   user: AdminCreditRow;
-  writable: boolean;
   onClose: () => void;
-  onChanged: () => void;
 }) {
-  const toast = useToast();
-  const [type, setType] = useState<string | undefined>();
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
-
-  const [delta, setDelta] = useState('');
-  const [validDays, setValidDays] = useState('');
-  /** 调整备注。可选；留空时后端写入系统说明 */
-  const [reason, setReason] = useState('');
-
-  const [busy, setBusy] = useState(false);
-
-  const { data, loading, error, reload } = useCreditDetail(user.userId, { type, from, to });
+  const { data, loading, error, reload } = useCreditDetail(user.userId);
   const lots = data?.[0] ?? [];
   const ledger = data?.[1] ?? [];
 
-  const parsedDelta = Number(delta);
-  const deltaValid = Number.isInteger(parsedDelta) && parsedDelta !== 0;
-  const adjustmentDirty = Boolean(delta.trim() || validDays.trim() || reason.trim());
-  useUnsavedGuard(adjustmentDirty);
-  const requestClose = useDiscardConfirm(adjustmentDirty, onClose);
-  const requestFingerprint = useMemo(
-    () =>
-      JSON.stringify({
-        userId: user.userId,
-        delta: parsedDelta,
-        reason: reason.trim(),
-        validDays: validDays.trim() ? Number(validDays) : undefined,
-      }),
-    [parsedDelta, reason, user.userId, validDays],
-  );
-  const idempotencyKey = useStableIdempotencyKey(true, requestFingerprint);
-
-  const submitAdjust = async () => {
-    if (!deltaValid) {
-      toast.warning('变动量必须是非零整数，正数增加、负数扣减');
-      return;
-    }
-    setBusy(true);
-    try {
-      const r = await adminCreditsApi.adjust({
-        userId: user.userId,
-        delta: parsedDelta,
-        ...(reason.trim() ? { reason: reason.trim() } : {}),
-        ...(validDays.trim() ? { validDays: Number(validDays) } : {}),
-        idempotencyKey,
-      });
-      toast.success(`已调整 ${signed(parsedDelta)} 积分，当前余额 ${r.balance}`);
-      setDelta('');
-      setValidDays('');
-      setReason('');
-      void reload({ silent: true });
-      onChanged();
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : '调整失败');
-    } finally {
-      setBusy(false);
-    }
-  };
+  const requestClose = useDiscardConfirm(false, onClose);
 
   const lotColumns: Array<AdminColumn<AdminCreditLotRow>> = [
     {
@@ -172,7 +107,7 @@ export function CreditDetailDrawer({
     },
     {
       key: 'balanceAfter',
-      title: '变动后余额',
+      title: '变动后可用余额',
       width: 110,
       render: (row) => <span className="tabular-nums text-xs">{row.balanceAfter}</span>,
     },
@@ -220,8 +155,9 @@ export function CreditDetailDrawer({
   ];
 
   return (
+    <>
     <Drawer
-      title={`积分明细 · ${user.email}`}
+      title={`用户积分 · ${user.email}`}
       size="lg"
       open
       onClose={requestClose}
@@ -229,20 +165,36 @@ export function CreditDetailDrawer({
       {error && data && <StaleError error={error} onRetry={() => void reload()} />}
 
       <DetailSection title="账户概要">
+        <StatCards
+          columns={4}
+          className="mb-4"
+          items={[
+            { label: '当前余额', value: user.balance, hint: '可用积分' },
+            { label: '累计入账', value: user.totalEarned, hint: '历史获得' },
+            { label: '累计使用', value: user.totalConsumed, hint: '历史消耗' },
+            {
+              label: '可用批次',
+              value: user.activeLots,
+              hint: user.expiringSoon > 0 ? `${user.expiringSoon} 份即将到期` : '暂无临近到期',
+              tone: user.expiringSoon > 0 ? 'warn' : undefined,
+            },
+          ]}
+        />
         <Descriptions
           columns={2}
+          inline
           items={[
             {
-              label: '用户',
+              label: '账号',
               value: (
                 <Link className="text-foreground hover:underline" to={adminUserDetailHref(user.userId)}>
                   {user.email}
                 </Link>
               ),
             },
-            { label: '用户 ID', value: <code className="font-mono text-xs">{user.userId}</code> },
+            { label: '账号 ID', value: <code className="font-mono text-xs">{user.userId}</code> },
             {
-              label: '关联记录',
+              label: '相关记录',
               value: (
                 <span className="flex flex-wrap gap-x-3">
                   <Link className="text-foreground hover:underline" to={adminOrderHref({ email: user.email })}>
@@ -254,86 +206,23 @@ export function CreditDetailDrawer({
                 </span>
               ),
             },
-            { label: '当前余额', value: <b className="tabular-nums">{user.balance}</b> },
-            {
-              label: '30 天内到期',
-              value: <span className="tabular-nums">{user.expiringSoon}</span>,
-            },
-            {
-              label: '累计获得 / 消耗',
-              value: (
-                <span className="tabular-nums">
-                  {user.totalEarned} / {user.totalConsumed}
-                  <span className="ml-1 text-[12px] text-muted-foreground">
-                    不含到期回收与退款扣回，故与余额不构成等式
-                  </span>
-                </span>
-              ),
-            },
+            { label: '账号状态', value: <StatusTag status={user.status} showDot /> },
+            { label: '30 天内到期', value: <span className="tabular-nums">{user.expiringSoon}</span> },
             { label: '最近到期', value: fmtTime(user.nearestExpiry) },
           ]}
         />
       </DetailSection>
 
-      {writable && (
-        <DetailSection
-          title="人工调整"
-          note="正数增加、负数扣减；扣减受余额限制。原因必填，会写入积分流水。"
-          className="mt-6"
-        >
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-wrap gap-3">
-              <div className="w-40">
-                <FormField label="变动量（积分）" htmlFor="c-delta">
-                  <TextField
-                    value={delta}
-                    onChange={setDelta}
-                    placeholder="如 100 或 -50"
-                    inputMode="numeric"
-                    ariaLabel="变动量"
-                  />
-                </FormField>
-              </div>
-              <div className="w-40">
-                <FormField label="有效天数（可选）" htmlFor="c-valid">
-                  <TextField
-                    value={validDays}
-                    onChange={setValidDays}
-                    placeholder="留空 = 永久"
-                    inputMode="numeric"
-                    ariaLabel="有效天数"
-                  />
-                </FormField>
-              </div>
-            </div>
-            <FormField
-              label="调整备注（可选）"
-              htmlFor="c-reason"
-              hint="写入积分流水；留空时由系统生成说明。"
-            >
-              <TextField
-                value={reason}
-                onChange={setReason}
-                placeholder="如：客服补偿-图片生成失败"
-                ariaLabel="调整备注（可选）"
-              />
-            </FormField>
-            <div>
-              <ActionButton variant="default" disabled={!deltaValid || busy} onClick={() => void submitAdjust()}>
-                {busy ? '提交中…' : '提交调整'}
-              </ActionButton>
-            </div>
-          </div>
-        </DetailSection>
-      )}
-
-      <DetailSection title="批次" note="消耗按先到期先扣（FEFO），空到期视为最晚" className="mt-6">
+      <DetailSection
+        title="积分批次"
+        className="mt-6"
+      >
         {loading && !data ? (
           <SkeletonBody rows={4} />
         ) : error && !data ? (
           <ListError error={error} onRetry={() => void reload()} />
         ) : lots.length === 0 ? (
-          <EmptyState title="该用户没有积分批次。" />
+          <EmptyState title="暂无积分批次。" description="积分到账或调整后会显示在这里。" />
         ) : (
           <AdminDataTable<AdminCreditLotRow>
             rows={lots}
@@ -346,23 +235,20 @@ export function CreditDetailDrawer({
         )}
       </DetailSection>
 
-      <DetailSection title="流水" className="mt-6">
-        <FilterBar>
-          <SelectField
-            className="w-36"
-            ariaLabel="按流水类型筛选"
-            allowClear
-            clearLabel="全部类型"
-            value={type}
-            onChange={setType}
-            options={LEDGER_OPTIONS}
-          />
-          <TextField className="w-40" ariaLabel="开始日期" type="date" value={from} onChange={setFrom} />
-          <TextField className="w-40" ariaLabel="结束日期" type="date" value={to} onChange={setTo} />
-          <FilterActions>
-            <RefreshButton loading={loading} onRefresh={reload} />
-          </FilterActions>
-        </FilterBar>
+      <DetailSection
+        title={
+          <div className="flex items-center justify-between gap-3">
+            <span>积分明细</span>
+            <Link
+              className="text-[12px] font-normal text-foreground underline-offset-4 hover:underline"
+              to={adminCreditHref({ userId: user.userId })}
+            >
+              查看全部记录
+            </Link>
+          </div>
+        }
+        className="mt-6"
+      >
         {/*
           流水区不再重复报错: 批次区已经整块显示了同一次加载的失败原因,
           同一个错误在抽屉里出现两次只会让人以为两处各自坏了。
@@ -370,7 +256,10 @@ export function CreditDetailDrawer({
         {loading && !data ? (
           <SkeletonBody rows={4} />
         ) : error && !data ? null : ledger.length === 0 ? (
-          <EmptyState title="没有符合条件的流水。" />
+          <EmptyState
+            title="暂无积分明细。"
+            description="积分到账、使用或退回后会显示在这里。"
+          />
         ) : (
           <AdminDataTable<AdminCreditLedgerRow>
             rows={ledger}
@@ -383,5 +272,6 @@ export function CreditDetailDrawer({
         )}
       </DetailSection>
     </Drawer>
+    </>
   );
 }

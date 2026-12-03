@@ -243,6 +243,8 @@ export class AdminPaymentListQueryDto extends PageQueryDto {
 export class AdminCreditListQueryDto extends PageQueryDto {
   @IsOptional() @IsString() userId?: string;
   @IsOptional() @IsString() email?: string;
+  @IsOptional() @IsString() from?: string;
+  @IsOptional() @IsString() to?: string;
   /**
    * 账号状态口径。
    * - `normal`：未注销（active + disabled），运营日常操作的账号；
@@ -558,6 +560,8 @@ export class AdminCommerceController {
     return this.creditAdmin.listCredits({
       userId: query.userId,
       email: query.email,
+      from: query.from,
+      to: query.to,
       status: query.status,
       page: query.page,
       pageSize: query.pageSize,

@@ -99,6 +99,7 @@ function toDraftForForm(coupon: AdminCoupon): FormState {
     // 门槛以**元**载入表单，提交时再换算成分 —— 表单内只保留一种口径
     threshold: String(coupon.thresholdCents / 100),
     scope: coupon.scope,
+    productIds: coupon.productIds,
     totalCount: String(coupon.totalCount),
     perUserLimit: String(coupon.perUserLimit),
     validFrom: toLocalInput(coupon.validFrom),

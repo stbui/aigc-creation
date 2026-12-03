@@ -19,6 +19,8 @@ type Effective = AdminCampaign['effective'];
 export function useList() {
   const [searchParams] = useSearchParams();
   const initialKeyword = searchParams.get('keyword') ?? '';
+  const initialFrom = searchParams.get('from') ?? '';
+  const initialTo = searchParams.get('to') ?? '';
   // 地址栏参数不可信: 只接受筛选下拉里真实存在的派生生效态 / 类型
   const rawEffective = searchParams.get('effective');
   const initialEffective =
@@ -29,6 +31,8 @@ export function useList() {
   const [keyword, setKeyword] = useState(initialKeyword);
   const [type, setType] = useState<CampaignType | undefined>(initialType);
   const [effective, setEffective] = useState<Effective | undefined>(initialEffective);
+  const [from, setFrom] = useState(initialFrom);
+  const [to, setTo] = useState(initialTo);
 
   const fetcher = useCallback(
     (params: Record<string, unknown>) =>
@@ -38,6 +42,8 @@ export function useList() {
         keyword: params.keyword as string | undefined,
         type: params.type as string | undefined,
         effective: params.effective as string | undefined,
+        from: params.from as string | undefined,
+        to: params.to as string | undefined,
       }),
     [],
   );
@@ -51,6 +57,8 @@ export function useList() {
     keyword: initialKeyword || undefined,
     type: initialType,
     effective: initialEffective,
+    from: initialFrom || undefined,
+    to: initialTo || undefined,
   });
 
   // 只同步已生效的筛选, 不同步分页 —— 分页是瞬时状态, 不进 URL
@@ -58,23 +66,51 @@ export function useList() {
     keyword: params.keyword as string | undefined,
     type: params.type as string | undefined,
     effective: params.effective as string | undefined,
+    from: params.from as string | undefined,
+    to: params.to as string | undefined,
   });
 
-  const hasFilter = Boolean(params.keyword || params.type || params.effective);
+  const hasFilter = Boolean(
+    params.keyword || params.type || params.effective || params.from || params.to,
+  );
   const rows = data?.items ?? [];
 
   const applyFilters = () =>
-    setQuery({ keyword: keyword.trim() || undefined, type, effective });
+    setQuery({
+      keyword: keyword.trim() || undefined,
+      type,
+      effective,
+      from: from || undefined,
+      to: to || undefined,
+    });
+  const changeType = (value: CampaignType | undefined) => {
+    setType(value);
+    setQuery({ type: value });
+  };
+  const changeEffective = (value: Effective | undefined) => {
+    setEffective(value);
+    setQuery({ effective: value });
+  };
   const resetFilters = () => {
     setKeyword('');
     setType(undefined);
     setEffective(undefined);
-    setQuery({ keyword: undefined, type: undefined, effective: undefined });
+    setFrom('');
+    setTo('');
+    setQuery({
+      keyword: undefined,
+      type: undefined,
+      effective: undefined,
+      from: undefined,
+      to: undefined,
+    });
   };
 
   const appliedKeyword = (params.keyword as string | undefined) ?? '';
   const appliedType = params.type as string | undefined;
   const appliedEffective = params.effective as string | undefined;
+  const appliedFrom = (params.from as string | undefined) ?? '';
+  const appliedTo = (params.to as string | undefined) ?? '';
   const chipCandidates: Array<AppliedFilter | null> = [
     appliedKeyword
       ? {
@@ -106,6 +142,17 @@ export function useList() {
           },
         }
       : null,
+    appliedFrom || appliedTo
+      ? {
+          key: 'date',
+          label: `活动时间：${appliedFrom || '不限'} 至 ${appliedTo || '不限'}`,
+          onClear: () => {
+            setFrom('');
+            setTo('');
+            setQuery({ from: undefined, to: undefined });
+          },
+        }
+      : null,
   ];
   const appliedChips = chipCandidates.filter((item): item is AppliedFilter => item !== null);
 
@@ -120,9 +167,13 @@ export function useList() {
     keyword,
     setKeyword,
     type,
-    setType,
+    setType: changeType,
     effective,
-    setEffective,
+    from,
+    to,
+    setFrom,
+    setTo,
+    setEffective: changeEffective,
     appliedChips,
     hasFilter,
     applyFilters,

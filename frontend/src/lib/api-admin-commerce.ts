@@ -332,6 +332,8 @@ export const adminCreditsApi = {
       userId?: string;
       email?: string;
       status?: 'normal' | 'deleted';
+      from?: string;
+      to?: string;
       page?: number;
       pageSize?: number;
     } = {},

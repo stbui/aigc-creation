@@ -40,7 +40,7 @@
 | --- | --- | --- |
 | 107 个插件包 / 115 个 provider | `backend/plugins/*/manifest.json` | 3 个 `src-*` 镜像目录（`src-a6api` / `src-antigravity-proxy` / `src-metaso-h3`）不参与运行 |
 | 17 项能力 / 16 image + 1 video / 14 项进工作台 | `definitions/index.ts` 的 `CAPABILITY_PLUGINS` | `*.spec.ts`、`*-options.ts`、`*.templates.ts` 不是能力定义 |
-| 39 个后台菜单入口 / 7 个分组 | `adminNav.ts` 的 `ADMIN_MENU` | 外壳、概览内容组件与测试目录不是菜单页 |
+| 40 个后台菜单入口 / 7 个分组 | `adminNav.ts` 的 `ADMIN_MENU` | 外壳、概览内容组件与测试目录不是菜单页 |
 | 36 条壳内路由 | `frontend/src/App.tsx` 的 `Shell()` 内全部 `<Route>`（含裸外壳 2 页 + catch-all 2 条，业务路由 32 条；含 `/help-center`） | `/login` 等 7 条独立页与 `/admin/*` 在 `App()` 层、不在 Shell 内，不属本口径 |
 
 本地账号：development / test 的后台预设为 `admin@admin.com` / `123456789`；普通账号由 `seed` 创建，不能获得 admin 角色。production 不设默认密码，必须显式提供 `ADMIN_PASSWORD` 或使用一次性随机密码。
@@ -187,7 +187,7 @@ npx biome format --write <files>
 - 全站只有一套浅色主题。颜色、圆角、阴影与语义字号只引用 `frontend/src/styles/tokens.css` 的 token，不写裸 hex。
 - 后台页面使用 shadcn 语义类（`bg-card` / `text-muted-foreground` / `border-border` 等）。C 端 `frontend/src/ui/styles.css` 与后台 `admin.css` 统一加载 Tailwind preflight；两端各自在 `@layer base` 保留 `[data-slot]` 的语义边框色兜底。
 - 页面不新增 `adm-*` 类；`.adm-*` 仅保留外壳骨架契约。
-- 全站最小字号 12px。任何页面、组件、图表刻度或内联样式都不得更小；细则见 `docs/design/standards/typography.md`。
+- 全站最小字号 12px。任何页面、组件、图表刻度或内联样式都不得更小；细则见 `docs/design/standards/design-tokens.md`。
 - 状态到文案 / 色调的唯一映射是 `components/admin/statusMeta.ts` 的 `STATUS_META`。
 - 开发阶段不保留兼容层或并存实现；数据结构、权限和状态机只在上述事实源维护一份。
 - 用户可见文案遵循 `docs/design/standards/copywriting.md`，接口与错误码遵循 `docs/api-contract.md` 与 `docs/error-copy.md`。
@@ -220,11 +220,10 @@ npx biome format --write <files>
 ## 9. 文档指针
 
 - Agent 协作入口：根 `AGENTS.md`（分工、交接与完成定义）、开发流程三件套（`docs/development-workflow.md` / `agent-execution.md` / `git-workflow.md`）、`docs/testing.md`（闸口矩阵）、`docs/README.md`（索引）。
-- 需求与产品边界：`docs/prd.md`、`docs/admin-prd.md`、`docs/admin-*-design.md`。
+- 需求与产品边界：`docs/prd.md`、`docs/admin-prd.md`。
 - 环境、数据库、Docker 与部署：`docs/environments.md`、`docs/docker-deployment.md`。
 - 模型、选路、失败语义与计费：`docs/model-architecture.md`。
 - 接口、统一响应与错误码：`docs/api-contract.md`、`docs/error-copy.md`。
-- 后台界面与页面规格：`docs/design/admin/admin-ui-design.md`、`docs/admin-console-design.md`、`docs/admin-detailed-design.md`。
 - 商品、订单、支付、退款、积分与会员：`docs/payment-detailed-design.md`（支付域契约）+ 本文 §1 单一事实源表。
 - 测试闸口、覆盖矩阵与已知缺口：`docs/testing.md`。
 - Agent 执行卡与阶段裁剪：`docs/development-workflow.md`。
@@ -233,10 +232,9 @@ npx biome format --write <files>
 - 分支、提交、PR、回滚与 git 权限边界：`docs/git-workflow.md`。
 - 后端 NestJS 结构、DTO、异常、鉴权与事务：`docs/backend-nestjs-conventions.md`。
 - 前端模块分层：`docs/design/standards/frontend-module-conventions.md`。
-- 前端组件角色、Props 与状态契约：`docs/design/standards/frontend-component-language.md`。
-- 文案、状态反馈、可访问性与代码风格：`docs/design/standards/copywriting.md`、`docs/design/standards/feedback-states.md`、`docs/design/standards/accessibility.md`、`docs/design/standards/code-style.md`。
+- 用户可见文案：`docs/design/standards/copywriting.md`。
 - 删除 / 批量删除按钮与确认弹窗的统一交互：`docs/design/standards/button-and-dialog.md`。
 - 表单、列表筛选分页、上传、复制 / 加载反馈、浮层选型与脏表单守卫：`docs/design/standards/component-interactions.md`。
-- 设计令牌、字号与响应式：`docs/design/standards/design-tokens.md`、`docs/design/standards/typography.md`、`docs/design/standards/responsive-layout.md`。
-- 安全、可观测性与发布：`docs/security.md`、`docs/observability.md`、`docs/release.md`。
+- 设计令牌与响应式：`docs/design/standards/design-tokens.md`、`docs/design/standards/responsive-layout.md`。
+- 安全与发布：`docs/security.md`、`docs/release.md`。
 - 其他文档的类别与放置规则：`docs/README.md`。

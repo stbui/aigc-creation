@@ -35,6 +35,8 @@ export class AdminCommerceCreditService {
   async listCredits(query: {
     userId?: string;
     email?: string;
+    from?: string;
+    to?: string;
     /** normal = active + disabled（未注销）；deleted = 已注销。缺省不过滤 */
     status?: "normal" | "deleted";
     page?: number;
@@ -44,6 +46,12 @@ export class AdminCommerceCreditService {
     const where: Prisma.UserWhereInput = {};
     if (query.userId) where.id = query.userId;
     if (query.email) where.email = { contains: query.email };
+    if (query.from || query.to) {
+      where.createdAt = {
+        ...(query.from ? { gte: new Date(`${query.from}T00:00:00.000Z`) } : {}),
+        ...(query.to ? { lte: new Date(`${query.to}T23:59:59.999Z`) } : {}),
+      };
+    }
     if (query.status === "normal") where.status = { in: ["active", "disabled"] };
     else if (query.status === "deleted") where.status = "deleted";
 

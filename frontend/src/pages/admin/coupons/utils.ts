@@ -10,6 +10,21 @@ import type { FormState } from './constants';
 export { formatDate } from '~/admin-ui/components/admin';
 export const yuan = formatYuanPlain;
 
+const COUPON_CODE_ALPHABET = `${Array.from({ length: 26 }, (_, index) => String.fromCharCode(65 + index)).join('')}23456789`;
+
+/** 生成 12 位大写券码；排除容易混淆的 O/0/I/1，降低人工核对成本。 */
+export function generateCouponCode(length = 12): string {
+  const size = Math.max(4, Math.min(24, Math.floor(length)));
+  const values = new Uint32Array(size);
+  const cryptoApi = globalThis.crypto;
+  if (cryptoApi?.getRandomValues) cryptoApi.getRandomValues(values);
+
+  return Array.from(values, (value) => {
+    const random = value || Math.floor(Math.random() * 0xffffffff);
+    return COUPON_CODE_ALPHABET[random % COUPON_CODE_ALPHABET.length];
+  }).join('');
+}
+
 /** 面额展示：语义随类型而变，不统一按元显示 */
 export function faceValue(c: { type: CouponType; value: number }): string {
   if (c.type === 'discount') {
@@ -49,6 +64,7 @@ export function emptyForm(): FormState {
     value: '',
     threshold: '0',
     scope: 'all',
+    productIds: [],
     totalCount: '0',
     perUserLimit: '1',
     validFrom: toLocalInput(now.toISOString()),
@@ -76,6 +92,7 @@ export function toCouponPayload(form: FormState, editing: AdminCoupon | null): U
     // 门槛：表单内存元 → 存库用分（只在这里换算一次）
     thresholdCents: Math.round(Number(form.threshold) * 100),
     scope: form.scope,
+    productIds: form.scope === 'product' ? form.productIds : [],
     totalCount: Number(form.totalCount) || 0,
     perUserLimit: Number(form.perUserLimit) || 0,
     validFrom: new Date(form.validFrom).toISOString(),

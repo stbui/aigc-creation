@@ -66,6 +66,10 @@ export class AdminCouponsController {
       type: query.type,
       status: query.status,
       keyword: query.keyword,
+      code: query.code,
+      name: query.name,
+      from: query.from,
+      to: query.to,
     });
   }
 

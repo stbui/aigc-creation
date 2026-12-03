@@ -1,4 +1,4 @@
-import { Trash2 } from 'lucide-react';
+import { Coins, Trash2 } from 'lucide-react';
 import {
   ActionButton,
   AdminDataTable,
@@ -25,6 +25,8 @@ interface ListViewProps {
   selectedCount: number;
   selectedRows: AdminCreditRow[];
   canDeleteUsers: boolean;
+  canAdjust: boolean;
+  onBatchAdjust: () => void;
   deleting: boolean;
   deleteTargets: AdminCreditRow[] | null;
   hasFilter: boolean;
@@ -37,6 +39,7 @@ interface ListViewProps {
   onCancelDelete: () => void;
   onConfirmDelete: () => void;
   onOpenDetail: (row: AdminCreditRow) => void;
+  onAdjust: (row: AdminCreditRow) => void;
   onPageChange: (page: number, size: number) => void;
 }
 
@@ -64,6 +67,8 @@ export function ListView({
   selectedCount,
   selectedRows,
   canDeleteUsers,
+  canAdjust,
+  onBatchAdjust,
   deleting,
   deleteTargets,
   hasFilter,
@@ -74,9 +79,16 @@ export function ListView({
   onCancelDelete,
   onConfirmDelete,
   onOpenDetail,
+  onAdjust,
   onPageChange,
 }: ListViewProps) {
-  const columns = useCreditColumns({ onOpenDetail });
+  const columns = useCreditColumns({
+    onOpenDetail,
+    onAdjust,
+    onRequestDelete: (row) => onRequestDelete([row], 1),
+    canDelete: (row) => canDeleteUsers && row.userId !== selfId,
+    canAdjust,
+  });
 
   return (
     <>
@@ -84,8 +96,8 @@ export function ListView({
         title="用户积分总览"
         note={
           purging
-            ? '已注销账号只能物理清除；有订单 / 流水 / 发票的账号会被拒绝并原样保留'
-            : '按注册时间倒序；点击整行查看批次与流水，勾选后可批量注销账号'
+            ? '已注销账号只能彻底清除；有订单、支付或发票记录的账号无法清除'
+            : undefined
         }
         extra={
           <div className="flex flex-wrap items-center justify-end gap-2">
@@ -101,7 +113,7 @@ export function ListView({
                   disabled={deleting || selectedCount > BATCH_DELETE_LIMIT}
                   onClick={() => onRequestDelete(selectedRows, selectedCount)}
                 >
-                  批量删除
+                  批量注销
                 </ActionButton>
                 <ActionButton
                   variant="ghost"
@@ -109,9 +121,14 @@ export function ListView({
                   disabled={deleting}
                   onClick={() => onSelectedChange([])}
                 >
-                  清除选择
+                取消选择
                 </ActionButton>
               </>
+            )}
+            {canAdjust && selectedCount > 0 && (
+              <ActionButton variant="secondary" size="sm" icon={Coins} onClick={onBatchAdjust}>
+                批量调整积分
+              </ActionButton>
             )}
             <RefreshButton loading={loading} onRefresh={onRetry} />
           </div>
@@ -139,15 +156,15 @@ export function ListView({
           minWidth={1100}
           emptyText={
             hasFilter
-              ? '没有符合条件的用户。'
+              ? '没有找到符合条件的账号。'
               : purging
                 ? '没有已注销的账号。'
-                : '还没有可查看的用户。'
+                : '暂无账号积分记录。'
           }
           emptyAction={
             hasFilter ? (
               <ActionButton variant="secondary" size="sm" onClick={onClearFilter}>
-                清除筛选
+                清除条件
               </ActionButton>
             ) : undefined
           }

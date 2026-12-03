@@ -2,6 +2,7 @@ import {
   ActionButton,
   AppliedFilters,
   ClearableField,
+  DateRangeField,
   FilterActions,
   FilterBar,
   Segmented,
@@ -10,7 +11,10 @@ import {
 
 interface FiltersViewProps {
   email: string;
+  from: string;
+  to: string;
   onEmailChange: (value: string) => void;
+  onDateChange: (range: { from: string; to: string }) => void;
   status: string;
   onStatusChange: (value: string) => void;
   appliedChips: AppliedFilter[];
@@ -28,7 +32,10 @@ interface FiltersViewProps {
  */
 export function FiltersView({
   email,
+  from,
+  to,
   onEmailChange,
+  onDateChange,
   status,
   onStatusChange,
   appliedChips,
@@ -37,32 +44,39 @@ export function FiltersView({
   onReset,
 }: FiltersViewProps) {
   return (
-    <FilterBar>
-      <Segmented
-        ariaLabel="账号状态"
-        value={status}
-        onChange={onStatusChange}
-        options={[
-          { value: 'normal', label: '正常' },
-          { value: 'deleted', label: '已注销' },
-        ]}
-      />
-      <ClearableField
-        className="w-56"
-        ariaLabel="按用户邮箱筛选"
-        placeholder="用户邮箱"
-        value={email}
-        onChange={onEmailChange}
-        onEnter={onApply}
-      />
-      <FilterActions>
-        <ActionButton variant="default" onClick={onApply}>
-          查询
-        </ActionButton>
-        <ActionButton variant="secondary" onClick={onReset}>
-          重置
-        </ActionButton>
-      </FilterActions>
+    <FilterBar className="flex-col items-stretch">
+      <div className="flex items-center gap-2">
+        <Segmented
+          ariaLabel="账号状态"
+          value={status}
+          onChange={onStatusChange}
+          options={[
+            { value: 'normal', label: '正常' },
+            { value: 'deleted', label: '已注销' },
+          ]}
+        />
+      </div>
+      <div className="flex items-center gap-2">
+        <DateRangeField ariaLabel="按注册日期筛选" from={from} to={to} onChange={onDateChange} />
+      </div>
+      <div className="flex items-center gap-2">
+        <ClearableField
+          className="w-56"
+          ariaLabel="按用户邮箱筛选"
+          placeholder="输入邮箱查找账号"
+          value={email}
+          onChange={onEmailChange}
+          onEnter={onApply}
+        />
+        <FilterActions>
+          <ActionButton variant="default" onClick={onApply}>
+            查找
+          </ActionButton>
+          <ActionButton variant="secondary" onClick={onReset}>
+            清空
+          </ActionButton>
+        </FilterActions>
+      </div>
       <AppliedFilters items={appliedChips} onClearAll={onReset} />
     </FilterBar>
   );

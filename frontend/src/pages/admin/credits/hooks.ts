@@ -32,6 +32,8 @@ export { useDiscardConfirm, useUnsavedGuard } from '~/admin-ui/components/admin'
 export function useCreditDirectory(
   initialEmail: string,
   initialStatus: 'normal' | 'deleted' = 'normal',
+  initialFrom = '',
+  initialTo = '',
 ) {
   const fetcher = useCallback(
     (params: Record<string, unknown>) =>
@@ -40,6 +42,8 @@ export function useCreditDirectory(
         pageSize: params.pageSize as number,
         email: params.email as string | undefined,
         status: (params.status as 'normal' | 'deleted' | undefined) ?? 'normal',
+        from: params.from as string | undefined,
+        to: params.to as string | undefined,
       }),
     [],
   );
@@ -47,6 +51,8 @@ export function useCreditDirectory(
   return useAdminList<AdminCreditListResult>(fetcher, {
     email: initialEmail || undefined,
     status: initialStatus,
+    from: initialFrom || undefined,
+    to: initialTo || undefined,
   });
 }
 
@@ -58,22 +64,15 @@ export function useCreditDirectory(
  */
 export function useCreditDetail(
   userId: string,
-  filters: { type?: string; from: string; to: string },
 ) {
   return useAdminResource<[AdminCreditLotRow[], AdminCreditLedgerRow[]]>(
     () =>
       Promise.all([
-        adminCreditsApi.lots(userId, {
-          from: filters.from || undefined,
-          to: filters.to || undefined,
-        }),
+        adminCreditsApi.lots(userId),
         adminCreditsApi.ledger(userId, {
-          type: filters.type,
-          from: filters.from || undefined,
-          to: filters.to || undefined,
-          limit: 100,
+          limit: 10,
         }),
       ]),
-    [userId, filters.type, filters.from, filters.to],
+    [userId],
   );
 }

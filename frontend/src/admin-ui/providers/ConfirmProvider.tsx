@@ -1,7 +1,5 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
-import { AlertTriangle } from 'lucide-react';
 
-import { cn } from '../lib/cn';
 import { Button } from '../components/ui/button';
 import {
   Dialog,
@@ -22,11 +20,6 @@ import {
  * - `null` → 用户取消；
  * - `''`   → 用户确认。
  *
- * ## 两层视觉边界
- *
- * 弹窗经 Radix Portal 渲染到 `body` 下，拿不到内容区的 `.admin-scope`。后台挂载
- * 时传 `surface="admin"`：12px 圆角、1px 细线、零阴影、15px 标题、12.5px 描述、
- * 32px 行内按钮；C 端保持 `shell`（默认），外观不变。
  */
 export interface ConfirmOptions {
   title: string;
@@ -48,22 +41,25 @@ interface PendingConfirm {
 
 export function ConfirmProvider({
   children,
-  /** 浮层视觉边界：后台内容层用 admin 中性语义，C 端保持外壳原样。 */
-  surface = 'shell',
 }: {
   children: ReactNode;
-  surface?: 'shell' | 'admin';
 }) {
-  const admin = surface === 'admin';
   const [pending, setPending] = useState<PendingConfirm | null>(null);
+  const [closingOptions, setClosingOptions] = useState<ConfirmOptions | null>(null);
 
   const confirm = useCallback<ConfirmFn>(
-    (options) => new Promise<string | null>((resolve) => setPending({ options, resolve })),
+    (options) =>
+      new Promise<string | null>((resolve) => {
+        setClosingOptions(null);
+        setPending({ options, resolve });
+      }),
     [],
   );
 
   const close = useCallback(
     (value: string | null) => {
+      if (!pending) return;
+      setClosingOptions(pending.options);
       pending?.resolve(value);
       setPending(null);
     },
@@ -71,6 +67,7 @@ export function ConfirmProvider({
   );
 
   const submit = () => close('');
+  const options = pending?.options ?? closingOptions;
 
   return (
     <ConfirmContext.Provider value={confirm}>
@@ -89,86 +86,27 @@ export function ConfirmProvider({
               ?.querySelector<HTMLElement>('[data-confirm-cancel]')
               ?.focus();
           }}
-          className={cn(
-            'max-w-[480px] gap-4',
-            admin &&
-              'admin-portal admin-scope gap-3 rounded-[12px] border-border bg-card p-5 shadow-none',
-          )}
+          onAnimationEnd={(event) => {
+            if (event.currentTarget.dataset.state === 'closed') {
+              setClosingOptions(null);
+            }
+          }}
           aria-describedby={undefined}
         >
           <DialogHeader>
-            <div className="flex items-start gap-3">
-              {pending?.options.danger && (
-                <span
-                  className={cn(
-                    'mt-0.5 rounded-full p-1.5',
-                    admin
-                      ? 'bg-danger-soft text-destructive'
-                      : 'bg-danger-soft text-danger-text',
-                  )}
-                >
-                  <AlertTriangle className="size-4" aria-hidden />
-                </span>
-              )}
-              <div className="min-w-0 flex-1">
-                <DialogTitle
-                  className={cn(
-                    'text-base',
-                    admin && 'text-[15px] font-semibold text-foreground',
-                  )}
-                >
-                  {pending?.options.title}
-                </DialogTitle>
-                {pending?.options.description && (
-                  <DialogDescription
-                    className={cn(
-                      'mt-1.5 text-sm leading-6',
-                      admin && 'text-[12.5px] leading-5 text-ink-faint',
-                    )}
-                  >
-                    {pending.options.description}
-                  </DialogDescription>
-                )}
-              </div>
-            </div>
+            <DialogTitle>{options?.title}</DialogTitle>
+            {options?.description && (
+              <DialogDescription>{options.description}</DialogDescription>
+            )}
           </DialogHeader>
 
           <DialogFooter>
-            {admin ? (
-              <>
-                <Button
-                  data-confirm-cancel
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => close(null)}
-                >
-                  {pending?.options.cancelText ?? '取消'}
-                </Button>
-                <Button
-                  variant={pending?.options.danger ? 'destructive' : 'default'}
-                  size="sm"
-                  onClick={submit}
-                >
-                  {pending?.options.confirmText ?? '确认'}
-                </Button>
-              </>
-            ) : (
-              <>
-                <Button
-                  data-confirm-cancel
-                  variant="secondary"
-                  onClick={() => close(null)}
-                >
-                  {pending?.options.cancelText ?? '取消'}
-                </Button>
-                <Button
-                  variant={pending?.options.danger ? 'destructive' : 'default'}
-                  onClick={submit}
-                >
-                  {pending?.options.confirmText ?? '确认'}
-                </Button>
-              </>
-            )}
+            <Button data-confirm-cancel variant="secondary" onClick={() => close(null)}>
+              {options?.cancelText ?? '取消'}
+            </Button>
+            <Button variant={options?.danger ? 'destructive' : 'default'} onClick={submit}>
+              {options?.confirmText ?? '确认'}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

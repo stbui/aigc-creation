@@ -22,6 +22,7 @@ export function isSettingSectionKey(value: string): value is SettingSectionKey {
 
 /** 保存确认里逐项给出的生效时机，按配置键前缀归属到对应业务。 */
 export function effectForSetting(key: string): string {
+  if (key.startsWith('system.')) return '保存后刷新页面生效；日期筛选、时间展示与导出统一使用该时区';
   if (key.startsWith('brand.')) return '保存后刷新 C 端页面生效；后台管理端不受影响';
   if (key.startsWith('generate.')) return '下一轮自动退回检查时生效（最长约 5 分钟）';
   if (key.startsWith('upload.')) return '下一次上传生效；已上传的图片不受影响';

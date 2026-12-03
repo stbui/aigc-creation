@@ -80,16 +80,19 @@ export function AdminCampaignsPage() {
   return (
     <AdminPage
       title="限时活动"
-      description="限时价 / 限时免费 / 弹窗位。状态为「进行中」但不在时间窗内，活动不会展示。"
+      description="管理限时价格、限时免费和弹窗活动。"
       actions={
         <ActionButton variant="default" size="sm" icon={Plus} onClick={create.openCreate}>
-          新建活动
+            创建活动
         </ActionButton>
       }
     >
       <FiltersView
         keyword={list.keyword}
+        from={list.from}
+        to={list.to}
         onKeywordChange={list.setKeyword}
+        onDateChange={({ from, to }) => { list.setFrom(from); list.setTo(to); }}
         type={list.type}
         onTypeChange={list.setType}
         effective={list.effective}

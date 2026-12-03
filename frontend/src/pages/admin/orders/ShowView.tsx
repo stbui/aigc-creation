@@ -67,6 +67,8 @@ function rowFromDetail(detail: AdminOrderDetail): AdminOrderRow {
     })),
     paymentCount: detail.payments.length,
     lastError: detail.lastError,
+    // 订单行类型仍保留兼容字段；订单管理页面不展示退款信息。
+    refundState: null,
     /*
      * 退款状态与列表列同源：命中任意一笔退款单即取最需要人管的那个。
      * 详情里带了完整退款单列表，这里直接聚合。

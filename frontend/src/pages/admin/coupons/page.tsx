@@ -3,7 +3,8 @@ import { useSearchParams } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import { AdminPage, ActionButton, ConfirmDialog, StaleError } from './components';
 import { useAdmin } from './hooks';
-import { CouponFormDrawer } from './CouponFormDrawer';
+import { CreateView } from './CreateView';
+import { EditView } from './EditView';
 import { FiltersView } from './FiltersView';
 import { ListView } from './ListView';
 import { useCouponColumns } from './CouponColumns';
@@ -59,11 +60,11 @@ export function AdminCouponsPage() {
   return (
     <AdminPage
       title="优惠券"
-      description="发放范围、使用条件、有效期与限用。有历史订单的券只能停用；从未产生订单的券可删除。"
+      description="管理券码、优惠规则、使用范围和有效期。"
       actions={
         writable ? (
           <ActionButton size="sm" icon={Plus} onClick={create.openCreate}>
-            新建优惠券
+            创建优惠券
           </ActionButton>
         ) : (
           <span className="text-xs text-muted-foreground">
@@ -73,8 +74,16 @@ export function AdminCouponsPage() {
       }
     >
       <FiltersView
-        keyword={list.keyword}
-        onKeywordChange={list.setKeyword}
+        code={list.code}
+        name={list.name}
+        from={list.from}
+        to={list.to}
+        onCodeChange={list.setCode}
+        onNameChange={list.setName}
+        onDateChange={({ from, to }) => {
+          list.setFrom(from);
+          list.setTo(to);
+        }}
         type={list.type}
         onTypeChange={list.setType}
         status={list.status}
@@ -101,7 +110,6 @@ export function AdminCouponsPage() {
         writable={writable}
         busy={busy}
         hasFilter={list.hasFilter}
-        onEdit={edit.openEdit}
         onToggle={(row) => void status.toggle(row)}
         onDelete={del.requestDelete}
         onPageChange={list.setPage}
@@ -110,22 +118,18 @@ export function AdminCouponsPage() {
         onCreate={create.openCreate}
       />
 
-      <CouponFormDrawer
+      <CreateView
         open={create.formOpen}
-        coupon={null}
         form={create.form}
-        creating
         busy={busy || create.busy}
         dirty={create.dirty}
         onClose={create.close}
         onSubmit={create.submit}
       />
 
-      <CouponFormDrawer
+      <EditView
         open={edit.formOpen}
-        coupon={edit.editing}
         form={edit.form}
-        creating={false}
         busy={busy || edit.busy}
         dirty={edit.dirty}
         onClose={edit.close}

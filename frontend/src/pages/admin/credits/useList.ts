@@ -27,6 +27,8 @@ export function useList() {
 
   const initialEmail = searchParams.get('email') ?? '';
   const initialStatus = (searchParams.get('status') as AccountStatus | null) ?? 'normal';
+  const initialFrom = searchParams.get('from') ?? '';
+  const initialTo = searchParams.get('to') ?? '';
 
   const [email, setEmail] = useState(initialEmail);
   const [status, setStatus] = useState<AccountStatus | undefined>(
@@ -34,10 +36,14 @@ export function useList() {
   );
 
   const [selected, setSelected] = useState<string[]>([]);
+  const [from, setFrom] = useState(initialFrom);
+  const [to, setTo] = useState(initialTo);
 
   const { data, loading, error, params, setQuery, setPage, reload } = useCreditDirectory(
     initialEmail,
     initialStatus,
+    initialFrom,
+    initialTo,
   );
 
   const rows = data?.items ?? [];
@@ -49,6 +55,8 @@ export function useList() {
   useAdminUrlFilterSync({
     email: params.email as string | undefined,
     status: appliedStatus,
+    from: params.from as string | undefined,
+    to: params.to as string | undefined,
   });
 
   // 筛选 / 翻页后清空勾选：批量注销是不可逆动作，屏幕与勾选集必须一致
@@ -61,12 +69,14 @@ export function useList() {
   useSelectionPrune(setSelected, visibleIds);
 
   const applyQuery = useCallback(
-    () => setQuery({ email: email.trim() || undefined }),
-    [setQuery, email],
+    () => setQuery({ email: email.trim() || undefined, from: from || undefined, to: to || undefined }),
+    [setQuery, email, from, to],
   );
   const reset = useCallback(() => {
     setEmail('');
-    setQuery({ email: undefined });
+    setFrom('');
+    setTo('');
+    setQuery({ email: undefined, from: undefined, to: undefined });
   }, [setQuery]);
 
   const pageSummary = useMemo(
@@ -78,8 +88,10 @@ export function useList() {
     [rows],
   );
 
-  const hasFilter = Boolean(params.email);
+  const hasFilter = Boolean(params.email || params.from || params.to);
   const appliedEmail = (params.email as string | undefined) ?? '';
+  const appliedFrom = (params.from as string | undefined) ?? '';
+  const appliedTo = (params.to as string | undefined) ?? '';
   const chipCandidates: Array<AppliedFilter | null> = [
     appliedEmail
       ? {
@@ -88,6 +100,17 @@ export function useList() {
           onClear: () => {
             setEmail('');
             setQuery({ email: undefined });
+          },
+        }
+      : null,
+    appliedFrom || appliedTo
+      ? {
+          key: 'date',
+          label: `注册日期：${appliedFrom || '不限'} 至 ${appliedTo || '不限'}`,
+          onClear: () => {
+            setFrom('');
+            setTo('');
+            setQuery({ from: undefined, to: undefined });
           },
         }
       : null,
@@ -105,6 +128,10 @@ export function useList() {
     // 筛选
     email,
     setEmail,
+    from,
+    to,
+    setFrom,
+    setTo,
     status,
     setStatus,
     appliedStatus,

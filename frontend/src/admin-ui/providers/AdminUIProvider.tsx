@@ -17,7 +17,7 @@ export function AdminUIProvider({ children }: { children: ReactNode }) {
   return (
     <TooltipProvider delayDuration={300}>
       <ToastProvider surface="admin">
-        <ConfirmProvider surface="admin">{children}</ConfirmProvider>
+        <ConfirmProvider>{children}</ConfirmProvider>
       </ToastProvider>
     </TooltipProvider>
   );

@@ -76,6 +76,7 @@ export type SettingGroup =
   | 'backup'
   | 'retention'
   | 'scheduler'
+  | 'system'
   | 'model';
 
 const SCHEDULER_DEFS: SettingDef[] = [
@@ -92,6 +93,18 @@ const SCHEDULER_DEFS: SettingDef[] = [
 ]) as SettingDef[];
 
 export const SETTING_DEFS: SettingDef[] = [
+  // ── 系统 ────────────────────────────────────────────────────────────
+  {
+    key: 'system.timezone',
+    label: '系统时区',
+    description: '统一日期筛选、时间展示与导出的业务时区。默认使用北京时间。',
+    type: 'string',
+    default: 'Asia/Shanghai',
+    options: ['Asia/Shanghai'],
+    optionLabels: { 'Asia/Shanghai': '北京时间（Asia/Shanghai）' },
+    group: 'system',
+    public: true,
+  },
   // ── 产品品牌 ────────────────────────────────────────────────────────
   {
     key: 'brand.name',
@@ -968,6 +981,7 @@ export const SETTING_GROUP_LABELS: Record<SettingGroup, string> = {
   backup: '备份',
   retention: '保留期',
   scheduler: '定时任务',
+  system: '系统配置',
 };
 
 /** 可下发 C 端的设置项（`GET /api/v1/settings` 只返回这些） */

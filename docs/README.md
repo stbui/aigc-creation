@@ -142,8 +142,8 @@
 | --- | --- | --- |
 | [`agent-prd.md`](agent-prd.md) | AI 智能体产品需求 | 规划中，不在本轮交付范围 |
 | [`agent-integration-design.md`](agent-integration-design.md) | AI 智能体集成方案 v2：双入口、API、SSE、数据模型、安全边界 | 规划中，未实施 |
-| [`canvas-port-design.md`](canvas-port-design.md) | 无限画布全量移植方案（对齐 open-ai-canvas）：Postgres + Redis 前置、文档 operations 协议、协作与实时、快照/分享、四模态生成、Agent/3D 末排、工作分解与验收 | 规划中，未实施 |
-| [`canvas-detailed-design.md`](canvas-detailed-design.md) | 无限画布实现详细设计：仓库现状差距、P0 基础设施改造、7 张表与 Prisma 定义、operations 写入算法与错误码、租约/实时/快照/分享、四模态生成回填、前端引擎与编辑器拆分、后台管理与验收闸口 | 规划中，未实施 |
+| [`open-ai-canvas-full-replication-plan.md`](open-ai-canvas-full-replication-plan.md) | 画布与电商 Agent 完整复刻方案（唯一设计事实源）：范围锁定（不含短剧/3D、画布全量）、上游实测规模与排除边界、13 内建 + 5 退役迁移节点口径、7 张画布表 + 8 张上游电商表（落 9 个 Prisma 模型）、16 个画布接口 + `423xx` 与电商接口 + `424xx`、operations / 租约 / 实时 / 快照 / 分享协议、里程碑与验收 | 规划中，未实施 |
+| [`open-ai-canvas-replication-tasks.md`](open-ai-canvas-replication-tasks.md) | 复刻开发任务清单：X/M/E/A 四车道逐条任务（编号、逐文件落点、依赖、验收、风险、人日）、排除清单与边界拆分、依赖总图、验收矩阵与排期 | 规划中，未实施 |
 | [`payment-refactor-design.md`](payment-refactor-design.md) | 支付域重构设计：多渠道配置版本化与加密托管、查单/关单、回调收件箱与 15s worker、T+1 对账自动补发、决策与开放差距 | 主体已实施，见 §13 |
 | [`admin-workflow-design.md`](admin-workflow-design.md) | 后台角色化工作流：运营/财务/管理员三种首屏、统一待办、上下文直达、保存视图与命令面板、工单转交、批量动作与分期验收 | P0 已实施（对账保存视图未落地）；P1 / P2 规划中 |
 | [`mailbox-design.md`](mailbox-design.md) | 邮箱模块 `/mailbox` 设计：入口、数据、接口与实施边界 | 规划中，未实施 |

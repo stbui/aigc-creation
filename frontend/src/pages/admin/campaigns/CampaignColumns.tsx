@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import {
   ActionButton,
-  RowMenu,
   StatusTag,
   ToneBadge,
   type AdminColumn,
@@ -61,7 +60,7 @@ export function useCampaignColumns({
       },
       {
         key: 'window',
-        title: '时间窗',
+        title: '活动时间',
         width: 220,
         render: (row) => {
           const live = inWindow(row);
@@ -71,7 +70,7 @@ export function useCampaignColumns({
                 {formatDate(row.startAt)} ~ {formatDate(row.endAt)}
               </span>
               {/* active 但不在窗内：配置生效了却不会展示，必须让人看见 */}
-              {row.status === 'active' && !live && <ToneBadge tone="warn">未在窗内</ToneBadge>}
+              {row.status === 'active' && !live && <ToneBadge tone="warn">尚未生效</ToneBadge>}
             </div>
           );
         },
@@ -103,17 +102,9 @@ export function useCampaignColumns({
               <ActionButton variant="ghost" size="sm" disabled={busy} onClick={() => onToggle(row)}>
                 {row.status === 'active' ? '下线' : '上线'}
               </ActionButton>
-              <RowMenu
-                label={`${row.name} 更多操作`}
-                items={[
-                  {
-                    key: 'delete',
-                    label: '删除',
-                    danger: true,
-                    onSelect: () => onDelete(row),
-                  },
-                ]}
-              />
+              <ActionButton variant="destructive" size="sm" onClick={() => onDelete(row)}>
+                删除
+              </ActionButton>
             </div>
           ) : null,
       },

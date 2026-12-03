@@ -6,6 +6,8 @@ export { useAdminList, useAdminUrlFilterSync } from '~/admin-ui/components/admin
 export { useAdmin } from '../../../context/AdminContext';
 export { useToast } from '~/admin-ui/providers/ToastProvider';
 export { useDiscardConfirm, useUnsavedGuard } from '~/admin-ui/components/admin';
+export { useCapabilities } from '~/hooks/useCapabilities';
+export { useAdminResource } from '~/admin-ui/components/admin';
 
 export {
   useZodForm,

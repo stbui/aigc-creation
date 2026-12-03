@@ -22,7 +22,6 @@ interface ListViewProps {
   writable: boolean;
   busy: boolean;
   hasFilter: boolean;
-  onEdit: (row: AdminCoupon) => void;
   onToggle: (row: AdminCoupon) => void;
   onDelete: (row: AdminCoupon) => void;
   onPageChange: (page: number, size?: number) => void;
@@ -43,7 +42,6 @@ export function ListView({
   writable,
   busy,
   hasFilter,
-  onEdit,
   onToggle,
   onDelete,
   onPageChange,
@@ -52,10 +50,7 @@ export function ListView({
   onCreate,
 }: ListViewProps) {
   return (
-    <Panel
-      title="券列表"
-      extra={<RefreshButton loading={loading} onRefresh={onRetry} />}
-    >
+    <Panel title="券列表" extra={<RefreshButton loading={loading} onRefresh={onRetry} />}>
       {/* 刷新失败但手上还有上一次的数据：只挂提示，不把整个列表藏起来 */}
       {error && rows.length > 0 && <ListError error={error} onRetry={onRetry} />}
 
@@ -70,8 +65,6 @@ export function ListView({
           loading={loading}
           error={rows.length === 0 ? error : null}
           onRetry={onRetry}
-          /* 整行可点开编辑；只读账号不挂这个入口，避免打开一个存不了的抽屉 */
-          onRowClick={writable ? onEdit : undefined}
           /* 只设下限：抬到列宽总和会把状态列挤出 1280 视口的可视区 */
           minWidth={1120}
           pagination={{

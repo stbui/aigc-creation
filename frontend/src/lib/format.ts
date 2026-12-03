@@ -9,33 +9,37 @@
 
 export { formatYuan } from './money';
 
-/** ISO 字符串 → `2026/11/03 14:30`。 */
+const SHANGHAI_OFFSET_MS = 8 * 60 * 60 * 1000;
+
+function shanghaiParts(iso: string): [string, string, string, string, string] | null {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+  const shifted = new Date(date.getTime() + SHANGHAI_OFFSET_MS);
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return [
+    String(shifted.getUTCFullYear()),
+    pad(shifted.getUTCMonth() + 1),
+    pad(shifted.getUTCDate()),
+    pad(shifted.getUTCHours()),
+    pad(shifted.getUTCMinutes()),
+  ];
+}
+
+/** ISO 字符串 → 北京时间 `2026-11-03 14:30`。 */
 export function formatDateTime(
   iso: string | null | undefined,
   fallback = '—',
 ): string {
   if (!iso) return fallback;
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return fallback;
-  return date.toLocaleString('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  const parts = shanghaiParts(iso);
+  return parts ? `${parts[0]}-${parts[1]}-${parts[2]} ${parts[3]}:${parts[4]}` : fallback;
 }
 
-/** ISO 字符串 → `2026/11/03`。 */
+/** ISO 字符串 → 北京时间 `2026-11-03`。 */
 export function formatDate(iso: string | null | undefined, fallback = '—'): string {
   if (!iso) return fallback;
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return fallback;
-  return date.toLocaleDateString('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  });
+  const parts = shanghaiParts(iso);
+  return parts ? `${parts[0]}-${parts[1]}-${parts[2]}` : fallback;
 }
 
 /** 数字 → 千分位。非有限数回落到 fallback。 */
@@ -45,7 +49,7 @@ export function formatNumber(value: number | null | undefined, fallback = '—')
 }
 
 /**
- * ISO → `11/03 14:30`（本地时区，24 小时制）。同屏比较多个时刻时省略年份。
+ * ISO → `11/03 14:30`（北京时间，24 小时制）。同屏比较多个时刻时省略年份。
  *
  * `separator` 只切换日期段分隔符：表格、卡片沿用 `/`，空间紧的横条可用 `-`。
  */
@@ -58,16 +62,9 @@ export function formatCompactDateTime(
   }: { withYear?: boolean; separator?: '/' | '-'; fallback?: string } = {},
 ): string {
   if (!iso) return fallback;
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return fallback;
-  const text = date.toLocaleString('zh-CN', {
-    ...(withYear ? { year: 'numeric' as const } : {}),
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  });
+  const parts = shanghaiParts(iso);
+  if (!parts) return fallback;
+  const text = `${withYear ? `${parts[0]}-` : ''}${parts[1]}/${parts[2]} ${parts[3]}:${parts[4]}`;
   return separator === '/' ? text : text.replace(/\//g, separator);
 }
 
@@ -85,32 +82,23 @@ export function formatRelativeTime(
   if (diff < minute) return '刚刚';
   if (diff < 60 * minute) return `${Math.floor(diff / minute)} 分钟前`;
   if (diff < 24 * 60 * minute) return `${Math.floor(diff / (60 * minute))} 小时前`;
-  const date = new Date(time);
-  return `${date.getMonth() + 1} 月 ${date.getDate()} 日`;
+  const parts = shanghaiParts(new Date(time).toISOString());
+  return parts ? `${Number(parts[1])} 月 ${Number(parts[2])} 日` : fallback;
 }
 
-/** ISO → `2026年11月03日`（本地时区）。会员到期这类只到日的长格式用它。 */
+/** ISO → `2026年11月03日`（北京时间）。会员到期这类只到日的长格式用它。 */
 export function formatLongDate(
   iso: string | null | undefined,
   fallback = '—',
 ): string {
   if (!iso) return fallback;
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return fallback;
-  return date.toLocaleDateString('zh-CN', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  });
+  const parts = shanghaiParts(iso);
+  return parts ? `${parts[0]}年${parts[1]}月${parts[2]}日` : fallback;
 }
 
-/** Date → `14:30:05`（本地时区，24 小时制）。刷新时间戳这类同一会话内的时刻用它。 */
+/** Date → `14:30:05`（北京时间，24 小时制）。刷新时间戳这类同一会话内的时刻用它。 */
 export function formatClock(date: Date | null | undefined, fallback = '—'): string {
   if (!date || Number.isNaN(date.getTime())) return fallback;
-  return date.toLocaleTimeString('zh-CN', {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
-  });
+  const parts = shanghaiParts(date.toISOString());
+  return parts ? `${parts[3]}:${parts[4]}:${parts[5]}` : fallback;
 }

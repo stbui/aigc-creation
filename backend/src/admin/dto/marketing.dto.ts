@@ -58,6 +58,8 @@ const CODE_PATTERN = /^[A-Z0-9]{4,24}$/;
 
 /** 券列表查询 */
 export class CouponListQueryDto extends PageQueryDto {
+  @IsOptional() @IsString() from?: string;
+  @IsOptional() @IsString() to?: string;
   @IsOptional()
   @IsIn(COUPON_TYPES, { message: 'type 取值非法' })
   type?: string;
@@ -71,6 +73,16 @@ export class CouponListQueryDto extends PageQueryDto {
   @IsString()
   @MaxLength(64)
   keyword?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(24)
+  code?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  name?: string;
 }
 
 /** 券创建/更新 */
@@ -141,6 +153,8 @@ export class UpsertCouponDto {
 
 /** 活动列表查询 */
 export class CampaignListQueryDto extends PageQueryDto {
+  @IsOptional() @IsString() from?: string;
+  @IsOptional() @IsString() to?: string;
   @IsOptional()
   @IsIn(CAMPAIGN_TYPES, { message: 'type 取值非法' })
   type?: string;

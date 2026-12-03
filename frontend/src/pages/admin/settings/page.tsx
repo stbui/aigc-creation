@@ -1,16 +1,21 @@
+import { useSearchParams } from 'react-router-dom';
+
 import {
   ActionButton,
   AdminPage,
+  AdminTabs,
   EmptyState,
   ListError,
   PageSkeleton,
   RefreshButton,
   SaveBar,
   SkeletonPanel,
+  SkeletonTabs,
   StaleError,
+  TabsContent,
   ToneBadge,
 } from './components';
-import { SETTING_SECTIONS } from './constants';
+import { SETTING_SECTIONS, SETTINGS_TABS } from './constants';
 import { useAdmin } from './hooks';
 import { SettingsSaveDialog } from './SettingsSaveDialog';
 import { SettingsSection } from './SettingsSection';
@@ -18,10 +23,10 @@ import { SettingsSecuritySection } from './SettingsSecuritySection';
 import { useSettingsDraft } from './useSettingsDraft';
 
 /**
- * 系统设置：单页平铺。
+ * 系统设置：按职责切换页签。
  *
- * 运行时分区（产品品牌、冻结积分退回、图片上传限制、自动备份周期、定时任务）与一段只读的安全说明
- * 自上而下排在同一页，不再分页签。配置项一共只有 5 条，分页签让运营每改一项都要切一次。
+ * 运行时分区（产品品牌、模型运行、冻结积分退回、图片上传限制、自动备份周期）与一段只读的安全说明
+ * 分别放进页签，避免设置项较多时首屏堆叠过长。草稿仍由同一个模型持有，切换页签不会丢失未保存修改。
  *
  * 旧页签深链（`/admin/settings/generate` 等）在后台路由里重定向到本页，见 `layout.tsx`。
  *
@@ -33,6 +38,24 @@ export function AdminSettingsPage() {
   const editable = can('setting.write');
   const model = useSettingsDraft();
   const { settings, loading, error, reload } = model;
+  const [searchParams, setSearchParams] = useSearchParams();
+  const rawTab = searchParams.get('tab');
+  const activeTab = SETTINGS_TABS.some((tab) => tab.value === rawTab)
+    ? (rawTab as (typeof SETTINGS_TABS)[number]['value'])
+    : 'brand';
+
+  const changeTab = (next: string) => {
+    if (!SETTINGS_TABS.some((tab) => tab.value === next)) return;
+    setSearchParams(
+      (current) => {
+        const params = new URLSearchParams(current);
+        if (next === 'brand') params.delete('tab');
+        else params.set('tab', next);
+        return params;
+      },
+      { replace: true },
+    );
+  };
 
   const description = editable
     ? '产品品牌、冻结积分退回、图片上传限制与自动备份。修改统一保存，生效时机在确认时逐项说明。'
@@ -45,9 +68,8 @@ export function AdminSettingsPage() {
         description={description}
         body={
           <div className="flex flex-col gap-4">
+            <SkeletonTabs count={SETTINGS_TABS.length} />
             <SkeletonPanel rows={6} narrow className="mb-0" />
-            <SkeletonPanel rows={3} narrow className="mb-0" />
-            <SkeletonPanel rows={1} narrow className="mb-0" />
           </div>
         }
       />
@@ -75,17 +97,26 @@ export function AdminSettingsPage() {
     >
       {error && <StaleError error={error} onRetry={() => void reload()} />}
 
-      {SETTING_SECTIONS.map((section) => (
-        <SettingsSection
-          key={section.key}
-          section={section}
-          group={model.visibleGroups.find((group) => group.key === section.key)}
-          model={model}
-          editable={editable}
-        />
-      ))}
-
-      <SettingsSecuritySection />
+      <AdminTabs
+        value={activeTab}
+        onValueChange={changeTab}
+        items={SETTINGS_TABS}
+        ariaLabel="系统设置分区"
+      >
+        {SETTING_SECTIONS.map((section) => (
+          <TabsContent key={section.key} value={section.key} className="m-0">
+            <SettingsSection
+              section={section}
+              group={model.visibleGroups.find((group) => group.key === section.key)}
+              model={model}
+              editable={editable}
+            />
+          </TabsContent>
+        ))}
+        <TabsContent value="security" className="m-0">
+          <SettingsSecuritySection />
+        </TabsContent>
+      </AdminTabs>
 
       {editable && model.dirtyCount > 0 && (
         <SaveBar narrow>

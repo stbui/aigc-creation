@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { type AppliedFilter } from './components';
 import { adminOrdersApi } from './api';
-import { CHANNEL_LABELS, STATUS_OPTIONS } from './constants';
+import { STATUS_OPTIONS } from './constants';
 import { useAdminList, useAdminUrlFilterSync } from './hooks';
 import type { OrderFilterKey, OrderFilterValues } from './FiltersView';
 import type { AdminOrderListResult } from './types';
@@ -72,7 +71,6 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
   const [to, setTo] = useState(initialTo);
   const [productId, setProductId] = useState(initialProductId);
   const [productName, setProductName] = useState(initialProductName);
-  const appliedUrlRefundState = useRef<string | undefined>(initialRefundState);
   const appliedOrderNoRef = useRef(initialOrderNo);
   const appliedProductIdRef = useRef(initialProductId);
   const onQueryChangeRef = useRef(onQueryChange);
@@ -120,17 +118,6 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
     setQuery({ orderNo: urlOrderNo });
   }, [urlOrderNo, setQuery, notifyQueryChange]);
 
-  /* 告警中心链接 `?refundState=processing`：已在本页时也要把筛选同步过去 */
-  useEffect(() => {
-    const next = readOption(searchParams, 'refundState', REFUND_STATE_VALUES);
-    if (next === appliedUrlRefundState.current) return;
-    appliedUrlRefundState.current = next;
-    setRefundState(next);
-    notifyQueryChange();
-    // 浏览器后退到无 refundState 的地址时也要清掉筛选，保持列表与地址栏一致
-    setQuery({ refundState: next });
-  }, [searchParams, setQuery, notifyQueryChange]);
-
   /**
    * 商品卡「N 单」跳过来时套用（`?productId=`）。
    *
@@ -150,7 +137,6 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
 
   useAdminUrlFilterSync({
     status: params.status,
-    refundState: params.refundState,
     orderNo: params.orderNo,
     email: params.email,
     channel: params.channel,
@@ -161,7 +147,6 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
   });
 
   const appliedStatus = params.status;
-  const appliedRefundState = params.refundState;
   const appliedOrderNo = params.orderNo ?? '';
   const appliedEmail = params.email ?? '';
   const appliedChannel = params.channel;
@@ -173,7 +158,6 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
   /** 空态与「清除筛选」按已生效的查询判断，输入框草稿不算 */
   const hasFilter = Boolean(
     appliedStatus ||
-      appliedRefundState ||
       appliedOrderNo ||
       appliedEmail ||
       appliedChannel ||
@@ -208,7 +192,6 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
   const applyQuery = () => {
     const nextOrderNo = orderNo.trim();
     appliedOrderNoRef.current = nextOrderNo;
-    appliedUrlRefundState.current = refundState;
     notifyQueryChange();
     setQuery({
       status,
@@ -225,10 +208,8 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
 
   const reset = () => {
     appliedOrderNoRef.current = '';
-    appliedUrlRefundState.current = undefined;
     appliedProductIdRef.current = '';
     setStatus(undefined);
-    setRefundState(undefined);
     setOrderNo('');
     setEmail('');
     setChannel(undefined);
@@ -249,62 +230,6 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
     });
   };
 
-  /** 清商品筛选。同时清掉只读标签，否则筛选条会留一个点不掉的壳 */
-  const clearProduct = () => {
-    appliedProductIdRef.current = '';
-    setProductId('');
-    setProductName('');
-    notifyQueryChange();
-    setQuery({ productId: undefined, productName: undefined });
-  };
-
-  const clearOrderNo = () => {
-    appliedOrderNoRef.current = '';
-    setOrderNo('');
-    notifyQueryChange();
-    setQuery({ orderNo: undefined });
-  };
-
-  const clearEmail = () => {
-    setEmail('');
-    notifyQueryChange();
-    setQuery({ email: undefined });
-  };
-
-  const clearStatus = () => {
-    setStatus(undefined);
-    notifyQueryChange();
-    setQuery({ status: undefined });
-  };
-
-  const clearRefundState = () => {
-    appliedUrlRefundState.current = undefined;
-    setRefundState(undefined);
-    notifyQueryChange();
-  };
-
-  const clearChannel = () => {
-    setChannel(undefined);
-    notifyQueryChange();
-    setQuery({ channel: undefined });
-  };
-
-  /* 起止日期同属「时间」一个条件：合成一枚 chip，避免撤掉一半留下半个时间窗 */
-  const appliedDateLabel = appliedFrom
-    ? appliedTo
-      ? `时间：${appliedFrom} ~ ${appliedTo}`
-      : `时间：${appliedFrom} 起`
-    : appliedTo
-      ? `时间：截至 ${appliedTo}`
-      : null;
-
-  const clearDateRange = () => {
-    setFrom('');
-    setTo('');
-    notifyQueryChange();
-    setQuery({ from: undefined, to: undefined });
-  };
-
   /**
    * 应用保存视图：一次性覆盖输入草稿与已生效筛选。
    *
@@ -313,7 +238,6 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
    */
   const applyView = (next: {
     status?: string;
-    refundState?: string;
     orderNo?: string;
     email?: string;
     channel?: string;
@@ -323,10 +247,8 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
     to?: string;
   }) => {
     appliedOrderNoRef.current = next.orderNo ?? '';
-    appliedUrlRefundState.current = next.refundState;
     appliedProductIdRef.current = next.productId ?? '';
     setStatus(next.status);
-    setRefundState(next.refundState);
     setOrderNo(next.orderNo ?? '');
     setEmail(next.email ?? '');
     setChannel(next.channel);
@@ -337,7 +259,6 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
     notifyQueryChange();
     setQuery({
       status: next.status,
-      refundState: next.refundState,
       orderNo: next.orderNo,
       email: next.email,
       channel: next.channel,
@@ -347,56 +268,6 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
       to: next.to,
     });
   };
-
-  const appliedChipCandidates: Array<AppliedFilter | null> = [
-    appliedOrderNo
-      ? {
-          key: 'orderNo',
-          label: `订单号「${appliedOrderNo}」`,
-          onClear: clearOrderNo,
-        }
-      : null,
-    appliedEmail
-      ? {
-          key: 'email',
-          label: `邮箱「${appliedEmail}」`,
-          onClear: clearEmail,
-        }
-      : null,
-    appliedStatus
-      ? {
-          key: 'status',
-          label: `状态：${STATUS_OPTIONS.find((option) => option.value === appliedStatus)?.label ?? appliedStatus}`,
-          onClear: clearStatus,
-        }
-      : null,
-    appliedRefundState
-      ? {
-        }
-      : null,
-    appliedChannel
-      ? {
-          key: 'channel',
-          label: `渠道：${CHANNEL_LABELS[appliedChannel] ?? appliedChannel}`,
-          onClear: clearChannel,
-        }
-      : null,
-    appliedProductId
-      ? {
-          key: 'productId',
-          label: `商品：${appliedProductName || appliedProductId}`,
-          onClear: clearProduct,
-        }
-      : null,
-    appliedDateLabel
-      ? {
-          key: 'date',
-          label: appliedDateLabel,
-          onClear: clearDateRange,
-        }
-      : null,
-  ];
-  const appliedChips = appliedChipCandidates.filter((item): item is AppliedFilter => item !== null);
 
   const values: OrderFilterValues = {
     status,
@@ -409,7 +280,6 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
 
   /*
    * 保存视图只看已生效查询；草稿单独传给组件，用来提示“改了但还没查询”。
-   * 两边分开后，活动视图、空态与 chips 不会各读一套状态。
    */
   const appliedFilters = {
     status: appliedStatus,
@@ -440,7 +310,6 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
     applyQuery,
     applyView,
     reset,
-    appliedChips,
     hasFilter,
     data,
     loading,

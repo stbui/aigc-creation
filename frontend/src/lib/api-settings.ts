@@ -14,6 +14,7 @@ export interface PublicUploadLimits {
 export interface PublicSettingsSnapshot {
   upload: PublicUploadLimits;
   brand: PublicBrand;
+  timezone: string;
 }
 
 export interface PublicBrand {

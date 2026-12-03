@@ -15,10 +15,11 @@ export class SettingsController {
 
   @Get()
   async read() {
-    const [upload, name, logo] = await Promise.all([
+    const [upload, name, logo, timezone] = await Promise.all([
       this.settings.uploadLimits(),
       this.settings.get<string>('brand.name'),
       this.settings.get<string>('brand.logo'),
+      this.settings.get<string>('system.timezone'),
     ]);
     return {
       upload,
@@ -26,6 +27,7 @@ export class SettingsController {
         name: name.trim() || '货觉AI',
         logoUrl: await this.settingImages.displayUrl(logo),
       },
+      timezone,
     };
   }
 }

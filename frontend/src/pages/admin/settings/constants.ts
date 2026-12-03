@@ -7,13 +7,29 @@
 
 import type { SettingSectionMeta } from './types';
 
+/** 系统设置页签；顺序与页面工作流一致。 */
+export const SETTINGS_TABS = [
+  { value: 'system', label: '系统配置' },
+  { value: 'brand', label: '产品品牌' },
+  { value: 'model', label: '模型运行' },
+  { value: 'generate', label: '冻结退回' },
+  { value: 'upload', label: '上传限制' },
+  { value: 'backup', label: '自动备份' },
+  { value: 'security', label: '安全策略' },
+] as const;
+
 /**
- * 平铺显示的运行时配置分区，顺序即页面顺序。
+ * 运行时配置分区，顺序即页签内容顺序。
  *
  * 每个分区只给一句结论式说明：生效时机落在保存确认里逐项给出（见 `utils.effectForSetting`），
  * 不再在页面右侧单列「生效与影响」。
  */
 export const SETTING_SECTIONS: readonly SettingSectionMeta[] = [
+  {
+    key: 'system',
+    title: '系统配置',
+    note: '统一日期筛选、时间展示与导出的业务时区。',
+  },
   {
     key: 'brand',
     title: '产品品牌',

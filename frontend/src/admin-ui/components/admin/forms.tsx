@@ -72,12 +72,12 @@ export function FormField({
       {error ? (
         <FieldError
           id={errorId}
-          className="min-w-0 break-words text-[13px] leading-5 [overflow-wrap:anywhere]"
+          className="break-words text-[13px] leading-5 [overflow-wrap:anywhere]"
         >
           {error}
         </FieldError>
       ) : hint ? (
-        <FieldDescription className="min-w-0 break-words text-[13px] leading-5 [overflow-wrap:anywhere]">
+        <FieldDescription className="break-words text-[13px] leading-5 [overflow-wrap:anywhere]">
           {hint}
         </FieldDescription>
       ) : null}

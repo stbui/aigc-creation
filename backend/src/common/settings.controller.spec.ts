@@ -17,7 +17,13 @@ describe('SettingsController', () => {
     const settings = {
       uploadLimits: vi.fn().mockResolvedValue(upload),
       get: vi.fn((key: string) =>
-        Promise.resolve(key === 'brand.name' ? '自定义品牌' : 'storage://local/settings/logo.png'),
+      Promise.resolve(
+        key === 'brand.name'
+          ? '自定义品牌'
+          : key === 'system.timezone'
+            ? 'Asia/Shanghai'
+            : 'storage://local/settings/logo.png',
+      ),
       ),
       getAll: vi.fn().mockResolvedValue({ 'payment.enabled': true }),
     };
@@ -32,6 +38,7 @@ describe('SettingsController', () => {
     await expect(controller.read()).resolves.toEqual({
       upload,
       brand: { name: '自定义品牌', logoUrl: '/uploads/settings/logo.png' },
+      timezone: 'Asia/Shanghai',
     });
     expect(settings.uploadLimits).toHaveBeenCalledOnce();
     expect(settings.getAll).not.toHaveBeenCalled();

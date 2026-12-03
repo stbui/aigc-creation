@@ -36,6 +36,7 @@ const FALLBACK_BRAND: PublicBrand = {
 
 export interface UploadLimitsValue extends PublicUploadLimits {
   brand: PublicBrand;
+  timezone: string;
   /** `maxSizeMb` 的短别名，供上传组件直接消费。 */
   maxMb: number;
   /** file input 不限制格式，大小由后端权威校验。 */
@@ -79,6 +80,7 @@ function normalizeSnapshot(raw: PublicUploadLimits): PublicUploadLimits {
 const fallbackValue: UploadLimitsValue = {
   ...FALLBACK_LIMITS,
   brand: FALLBACK_BRAND,
+  timezone: 'Asia/Shanghai',
   maxMb: FALLBACK_LIMITS.maxSizeMb,
   accept: '',
   allowedLabel: '',
@@ -97,6 +99,7 @@ const UploadLimitsContext = createContext<UploadLimitsValue>(fallbackValue);
 export function UploadLimitsProvider({ children }: { children: ReactNode }) {
   const [limits, setLimits] = useState<PublicUploadLimits>(FALLBACK_LIMITS);
   const [brand, setBrand] = useState<PublicBrand>(FALLBACK_BRAND);
+  const [timezone, setTimezone] = useState('Asia/Shanghai');
   const mountedRef = useRef(true);
 
   const refresh = useCallback(async () => {
@@ -108,6 +111,7 @@ export function UploadLimitsProvider({ children }: { children: ReactNode }) {
           name: snapshot.brand?.name?.trim() || FALLBACK_BRAND.name,
           logoUrl: snapshot.brand?.logoUrl || null,
         });
+        setTimezone(snapshot.timezone || 'Asia/Shanghai');
       }
     } catch {
       // 公开配置不是业务前置条件：网络失败时继续使用本地兜底。
@@ -138,6 +142,7 @@ export function UploadLimitsProvider({ children }: { children: ReactNode }) {
     return {
       ...limits,
       brand,
+      timezone,
       maxMb: limits.maxSizeMb,
       accept: '',
       allowedLabel: '',

@@ -200,20 +200,18 @@ export function TablePager({
   onNext: () => void;
 }) {
   const current = Math.min(pagination.current, totalPages);
-  const start = pagination.total === 0 ? 0 : (current - 1) * pagination.pageSize + 1;
-  const end = Math.min(current * pagination.pageSize, pagination.total);
   const pages = getPageItems(current, totalPages);
 
   return (
     <div className="flex flex-col gap-3 px-4 pb-3 pt-3">
       <Separator className="bg-border-row" />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="text-xs text-muted-foreground tabular-nums">
-          显示 {start}–{end}，共 {pagination.total} {pagination.unit ?? '条'}
-        </span>
-        <div className="flex items-center gap-3">
+        <span className="shrink-0 text-xs text-muted-foreground tabular-nums" aria-hidden="true" />
+        <div className="flex items-center gap-4">
+          <div className="shrink-0 whitespace-nowrap text-xs text-muted-foreground tabular-nums">
+            共 {totalPages} 页
+          </div>
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            每页
             <Select
               value={String(pagination.pageSize)}
               onValueChange={(next) => pagination.onChange(1, Number(next))}

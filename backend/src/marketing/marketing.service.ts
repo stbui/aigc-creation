@@ -306,6 +306,10 @@ export class MarketingService {
     type?: string;
     status?: string;
     keyword?: string;
+    code?: string;
+    name?: string;
+    from?: string;
+    to?: string;
   }) {
     const page = Math.max(1, query.page ?? 1);
     const pageSize = Math.min(100, query.pageSize ?? 20);
@@ -348,10 +352,12 @@ export class MarketingService {
   }
 
   /** 券列表用的筛选条件 */
-  private couponWhere(query: { type?: string; status?: string; keyword?: string }): Prisma.CouponWhereInput {
+  private couponWhere(query: { type?: string; status?: string; keyword?: string; code?: string; name?: string; from?: string; to?: string }): Prisma.CouponWhereInput {
     return {
       ...(query.type ? { type: query.type } : {}),
       ...(query.status ? { status: query.status } : {}),
+      ...(query.code ? { code: { contains: query.code.toUpperCase() } } : {}),
+      ...(query.name ? { name: { contains: query.name } } : {}),
       ...(query.keyword
         ? {
             OR: [
@@ -359,6 +365,12 @@ export class MarketingService {
               { name: { contains: query.keyword } },
             ],
           }
+        : {}),
+      ...(query.from || query.to
+        ? { validFrom: {
+            ...(query.from ? { gte: new Date(`${query.from}T00:00:00.000Z`) } : {}),
+            ...(query.to ? { lte: new Date(`${query.to}T23:59:59.999Z`) } : {}),
+          } }
         : {}),
     };
   }
@@ -801,6 +813,8 @@ export class MarketingService {
     status?: string;
     effective?: string;
     keyword?: string;
+    from?: string;
+    to?: string;
   }) {
     const page = Math.max(1, query.page ?? 1);
     const pageSize = Math.min(100, query.pageSize ?? 20);
@@ -882,6 +896,14 @@ export class MarketingService {
       ...(query.status ? { status: query.status } : {}),
       ...effectiveWhere,
       ...(query.keyword ? { name: { contains: query.keyword } } : {}),
+      ...(query.from || query.to
+        ? {
+            startAt: {
+              ...(query.from ? { gte: new Date(`${query.from}T00:00:00.000Z`) } : {}),
+              ...(query.to ? { lte: new Date(`${query.to}T23:59:59.999Z`) } : {}),
+            },
+          }
+        : {}),
     };
   }
 

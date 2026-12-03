@@ -3,7 +3,6 @@ import {
   ActionButton,
   Button,
   Meter,
-  RowMenu,
   StatusTag,
   type AdminColumn,
 } from './components';
@@ -153,17 +152,9 @@ export function useCouponColumns({
               >
                 {row.status === 'on' ? '停用' : '启用'}
               </ActionButton>
-              <RowMenu
-                label={`${row.name} 更多操作`}
-                items={[
-                  {
-                    key: 'delete',
-                    label: '删除',
-                    danger: true,
-                    onSelect: () => onDelete(row),
-                  },
-                ]}
-              />
+              <ActionButton variant="destructive" size="sm" onClick={() => onDelete(row)}>
+                删除
+              </ActionButton>
             </div>
           ) : null,
       },

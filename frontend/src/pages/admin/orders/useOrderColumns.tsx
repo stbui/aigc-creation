@@ -1,10 +1,8 @@
 import { Link } from 'react-router-dom';
 import {
   ActionButton,
-  RowMenu,
   StatusTag,
   type AdminColumn,
-  type RowMenuItem,
 } from './components';
 import {
   CHANNEL_LABELS,
@@ -41,7 +39,7 @@ export function useOrderColumns({
     {
       key: 'orderNo',
       title: '订单号',
-      width: 160,
+      width: 180,
       render: (row) => (
         <div>
           <Link
@@ -56,16 +54,16 @@ export function useOrderColumns({
     {
       key: 'createdAt',
       title: '下单时间',
-      width: 155,
+      width: 220,
       render: (row) => <span className="tabular-nums">{fmtTime(row.createdAt)}</span>,
     },
     {
       key: 'user',
       title: '用户',
-      width: 135,
+      width: 220,
       render: (row) => (
         <Link
-          className="block max-w-[160px] truncate font-medium text-foreground transition-colors hover:text-foreground hover:underline"
+          className="block whitespace-nowrap font-medium text-foreground transition-colors hover:text-foreground hover:underline"
           to={adminUserDetailHref(row.userId)}
           title={row.userEmail}
         >
@@ -76,7 +74,7 @@ export function useOrderColumns({
     {
       key: 'status',
       title: '状态',
-      width: 105,
+      width: 90,
       render: (row) => <StatusTag status={row.status} label={STATUS_LABEL_OVERRIDE[row.status]} />,
     },
     {
@@ -155,11 +153,7 @@ export function useOrderColumns({
       /* 固定在最右, 保证滚动时高频动作仍可见 */
       fixed: 'right',
       render: (row) => {
-        /*
-         * 支付域的查单/关单只对未支付订单成立：查单以渠道事实为准（可能立即
-         * 入账），关单只停止继续等待支付。两者收进「更多」，避免操作列在
-         * 已有核销/退款时被挤到横向滚动区外。
-         */
+        /* 支付域动作与删除动作直接平铺，避免操作入口藏在二级菜单中。 */
         const canQuery = row.status === 'pending' && row.channel !== 'free';
         const canClose = row.status === 'pending';
         const canRemove =
@@ -167,47 +161,31 @@ export function useOrderColumns({
           (row.status === 'pending' || row.status === 'cancelled') &&
           row.paymentCount === 0;
 
-        const moreItems: RowMenuItem[] = [];
-        if (canPaymentOperate && canQuery) {
-          moreItems.push({
-            key: 'query',
-            label: '同步状态',
-            onSelect: () => onPaymentAction('query', row),
-          });
-        }
-        if (canPaymentOperate && canClose) {
-          moreItems.push({
-            key: 'close',
-            label: '关闭订单',
-            danger: true,
-            onSelect: () => onPaymentAction('close', row),
-          });
-        }
-        if (canRemove) {
-          moreItems.push({
-            key: 'delete',
-            label: '删除',
-            danger: true,
-            separator: moreItems.length > 0,
-            onSelect: () => onDelete(row),
-          });
-        }
-
         return (
-          <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1">
             <ActionButton variant="ghost" size="sm" onClick={() => onOpenDetail(row.id)}>
               详情
             </ActionButton>
-            {/*
-             * 动作按状态出现而非置灰: 「未支付才能核销」「已支付才能退款」都是
-             * 后端硬校验, 给一个点不动的按钮只会让人反复试。
-             */}
             {row.status === 'pending' && canMarkPaid && (
               <ActionButton variant="ghost" size="sm" onClick={() => onAction('markPaid', row)}>
                 核销
               </ActionButton>
             )}
-            <RowMenu label={`订单 ${row.orderNo} 更多操作`} items={moreItems} />
+            {canPaymentOperate && canQuery && (
+              <ActionButton variant="ghost" size="sm" onClick={() => onPaymentAction('query', row)}>
+                同步状态
+              </ActionButton>
+            )}
+            {canPaymentOperate && canClose && (
+              <ActionButton variant="ghost" size="sm" onClick={() => onPaymentAction('close', row)}>
+                关闭订单
+              </ActionButton>
+            )}
+            {canRemove && (
+              <ActionButton variant="destructive" size="sm" onClick={() => onDelete(row)}>
+                删除
+              </ActionButton>
+            )}
           </div>
         );
       },
