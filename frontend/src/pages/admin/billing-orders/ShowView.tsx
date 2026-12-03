@@ -177,7 +177,7 @@ export function ShowView({
                 />
               </DetailSection>
 
-              <DetailSection title="金额（只读快照）" note="口径由计费服务决定，页面不重算。">
+              <DetailSection title="金额">
                 <Descriptions
                   columns={2}
                   inline
@@ -250,7 +250,7 @@ export function ShowView({
               )}
 
               {resolvable && detail.reviewable ? (
-                <DetailSection title="人工核对">
+                <DetailSection title="处理账单">
                   <ResolveForm
                     action={action}
                     onActionChange={onActionChange}

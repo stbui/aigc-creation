@@ -64,9 +64,6 @@ export function ListView({
         <CardHeader className="flex-row flex-wrap items-center gap-x-3 gap-y-1.5 border-b px-4 py-2">
           <div className="min-w-0 flex-1">
             <CardTitle className="text-[13px] font-semibold leading-5">账单列表</CardTitle>
-            <CardDescription className="text-xs leading-5">
-              「结果不明」既不切线也不退款，需要人工核对后落到结算或退款。
-            </CardDescription>
           </div>
           <CardAction className="col-auto row-auto flex flex-wrap items-center justify-end gap-2 self-center justify-self-end">
             <BatchBar
