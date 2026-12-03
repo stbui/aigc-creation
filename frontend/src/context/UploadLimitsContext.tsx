@@ -15,18 +15,25 @@ import {
   type PublicBrand,
   type PublicUploadLimits,
 } from '../lib/api-settings';
+import { formatNumber } from '../lib/format';
 import {
   MAX_IMAGE_BYTES,
   MAX_IMAGE_MB,
+  SUPPORTED_IMAGE_ACCEPT,
+  SUPPORTED_IMAGE_LABEL,
+  SUPPORTED_IMAGE_TYPES,
 } from '../lib/constants';
+
+/** 与后端默认值一致；接口失败时页面继续可用，不做阻断。 */
+const DEFAULT_MAX_IMAGE_PIXELS = 40_000_000;
 
 const FALLBACK_LIMITS: PublicUploadLimits = {
   maxSizeMb: MAX_IMAGE_MB,
   maxBytes: MAX_IMAGE_BYTES,
-  maxPixels: 0,
-  allowedTypes: '',
-  allowedMimes: [],
-  allowedLabels: [],
+  maxPixels: DEFAULT_MAX_IMAGE_PIXELS,
+  allowedTypes: 'jpg,png,webp',
+  allowedMimes: [...SUPPORTED_IMAGE_TYPES],
+  allowedLabels: SUPPORTED_IMAGE_LABEL.split(' / '),
 };
 
 const FALLBACK_BRAND: PublicBrand = {
@@ -39,18 +46,27 @@ export interface UploadLimitsValue extends PublicUploadLimits {
   timezone: string;
   /** `maxSizeMb` 的短别名，供上传组件直接消费。 */
   maxMb: number;
-  /** file input 不限制格式，大小由后端权威校验。 */
+  /** file input 的 accept；由当前允许格式生成。 */
   accept: string;
-  /** 兼容旧调用方的展示字段。 */
+  /** 提示文案使用的格式名，例如 `PNG / JPG / WebP`。 */
   allowedLabel: string;
+  /** 同步格式校验，适合 onChange / drop 的第一道过滤。 */
   isSupportedImageFile: (file: { type: string; name?: string }) => boolean;
   /**
-   * 完整前端预检：仅校验字节数。
+   * 完整前端预检：格式、字节数和像素总数。
    * 返回可直接展示的错误文案；通过时返回 null。后端仍会独立复核真实文件。
    */
   validateImageFile: (file: File) => Promise<string | null>;
   /** 重新读取公开配置。失败时保留当前快照。 */
   refresh: () => Promise<void>;
+}
+
+function normalizeMime(type: string): string {
+  return type.toLowerCase() === 'image/jpg' ? 'image/jpeg' : type.toLowerCase();
+}
+
+function extensionOf(name: string | undefined): string {
+  return name?.split('.').pop()?.toLowerCase() ?? '';
 }
 
 function normalizeSnapshot(raw: PublicUploadLimits): PublicUploadLimits {
@@ -60,14 +76,55 @@ function normalizeSnapshot(raw: PublicUploadLimits): PublicUploadLimits {
     Number.isFinite(raw.maxBytes) && raw.maxBytes > 0
       ? raw.maxBytes
       : Math.min(maxSizeMb * 1024 * 1024, MAX_IMAGE_BYTES);
+  const maxPixels =
+    Number.isFinite(raw.maxPixels) && raw.maxPixels > 0
+      ? raw.maxPixels
+      : DEFAULT_MAX_IMAGE_PIXELS;
+  const allowedMimes =
+    Array.isArray(raw.allowedMimes) && raw.allowedMimes.length > 0
+      ? raw.allowedMimes.map(normalizeMime)
+      : [...SUPPORTED_IMAGE_TYPES];
+  const allowedLabels =
+    Array.isArray(raw.allowedLabels) && raw.allowedLabels.length > 0
+      ? raw.allowedLabels
+      : allowedMimes.map((mime) => mime.replace('image/', '').toUpperCase());
   return {
     maxSizeMb,
     maxBytes,
-    maxPixels: 0,
-    allowedTypes: '',
-    allowedMimes: [],
-    allowedLabels: [],
+    maxPixels,
+    allowedTypes: raw.allowedTypes || 'jpg,png,webp',
+    allowedMimes,
+    allowedLabels,
   };
+}
+
+async function readImagePixels(file: File): Promise<number | null> {
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const bitmap = await createImageBitmap(file);
+      const pixels = bitmap.width * bitmap.height;
+      bitmap.close();
+      return pixels;
+    } catch {
+      /* 回退到 <img> 解码，兼容不支持 createImageBitmap 的浏览器。 */
+    }
+  }
+  if (typeof Image === 'undefined') return null;
+
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => {
+      const pixels = image.naturalWidth * image.naturalHeight;
+      URL.revokeObjectURL(url);
+      resolve(pixels > 0 ? pixels : null);
+    };
+    image.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve(null);
+    };
+    image.src = url;
+  });
 }
 
 /**
@@ -82,10 +139,14 @@ const fallbackValue: UploadLimitsValue = {
   brand: FALLBACK_BRAND,
   timezone: 'Asia/Shanghai',
   maxMb: FALLBACK_LIMITS.maxSizeMb,
-  accept: '',
-  allowedLabel: '',
-  isSupportedImageFile: () => true,
+  accept: SUPPORTED_IMAGE_ACCEPT,
+  allowedLabel: SUPPORTED_IMAGE_LABEL,
+  isSupportedImageFile: (file) =>
+    SUPPORTED_IMAGE_TYPES.includes(normalizeMime(file.type) as (typeof SUPPORTED_IMAGE_TYPES)[number]),
   validateImageFile: async (file) => {
+    if (!fallbackValue.isSupportedImageFile(file)) {
+      return `请选择 ${SUPPORTED_IMAGE_LABEL} 格式的图片`;
+    }
     if (file.size > MAX_IMAGE_BYTES) {
       return `单张图片不能超过 ${MAX_IMAGE_MB}MB`;
     }
@@ -138,24 +199,37 @@ export function UploadLimitsProvider({ children }: { children: ReactNode }) {
   }, [refresh]);
 
   const value = useMemo<UploadLimitsValue>(() => {
-    const isSupportedImageFile = () => true;
+    const allowedMimeSet = new Set(limits.allowedMimes.map(normalizeMime));
+    const allowedExtSet = new Set(limits.allowedTypes.split(',').map((item) => item.trim()));
+    const isSupportedImageFile = (file: { type: string; name?: string }) => {
+      const mime = normalizeMime(file.type);
+      if (mime) return allowedMimeSet.has(mime);
+      return allowedExtSet.has(extensionOf(file.name));
+    };
     return {
       ...limits,
       brand,
       timezone,
       maxMb: limits.maxSizeMb,
-      accept: '',
-      allowedLabel: '',
+      accept: limits.allowedMimes.join(','),
+      allowedLabel: limits.allowedLabels.join(' / '),
       isSupportedImageFile,
       validateImageFile: async (file) => {
+        if (!isSupportedImageFile(file)) {
+          return `请选择 ${limits.allowedLabels.join(' / ')} 格式的图片`;
+        }
         if (file.size > limits.maxBytes) {
           return `单张图片不能超过 ${limits.maxSizeMb}MB`;
+        }
+        const pixels = await readImagePixels(file);
+        if (pixels !== null && pixels > limits.maxPixels) {
+          return `图片像素总数不能超过 ${formatNumber(limits.maxPixels)}`;
         }
         return null;
       },
       refresh,
     };
-  }, [brand, limits, refresh]);
+  }, [brand, limits, refresh, timezone]);
 
   return <UploadLimitsContext.Provider value={value}>{children}</UploadLimitsContext.Provider>;
 }
