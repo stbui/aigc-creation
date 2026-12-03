@@ -11,6 +11,18 @@ interface UseListOptions {
   onQueryChange?: () => void;
 }
 
+function dayStart(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  const date = new Date(`${value}T00:00:00`);
+  return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
+}
+
+function dayEnd(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  const date = new Date(`${value}T23:59:59.999`);
+  return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
+}
+
 /**
  * 素材列表取数（scheme 名 `useList`）：筛选、URL 同步、取数与条件芯片。
  *
@@ -67,8 +79,8 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
         backend: params.backend as string | undefined,
         capability: params.capability as string | undefined,
         email: params.email as string | undefined,
-        from: params.from as string | undefined,
-        to: params.to as string | undefined,
+        from: dayStart(params.from as string | undefined),
+        to: dayEnd(params.to as string | undefined),
       }),
     [],
   );
@@ -80,16 +92,37 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
       ...(initialKind ? { kind: initialKind } : {}),
       ...(initialStatus ? { status: initialStatus } : {}),
       ...(initialBackend ? { backend: initialBackend } : {}),
+      ...(initialCapability ? { capability: initialCapability } : {}),
+      ...(initialEmail ? { email: initialEmail } : {}),
+      ...(initialFrom ? { from: initialFrom } : {}),
+      ...(initialTo ? { to: initialTo } : {}),
     });
 
-  /** 顶栏搜索带 `?q=` 跳过来时套用关键词（ref 防止覆盖页内手动筛选） */
-  const urlQ = searchParams.get('q') ?? '';
+  /** 浏览器前进/后退时，URL 是新的事实源；回读所有筛选并同步草稿。 */
   useEffect(() => {
-    if (urlQ === appliedQ.current) return;
-    appliedQ.current = urlQ;
-    setKeyword(urlQ);
-    setQuery({ keyword: urlQ || undefined });
-  }, [urlQ, setQuery]);
+    const next = {
+      keyword: searchParams.get('q') || undefined,
+      kind: searchParams.get('kind') || undefined,
+      status: searchParams.get('status') || undefined,
+      backend: searchParams.get('backend') || undefined,
+      capability: searchParams.get('capability') || undefined,
+      email: searchParams.get('email') || undefined,
+      from: searchParams.get('from') || undefined,
+      to: searchParams.get('to') || undefined,
+    };
+    const changed = Object.entries(next).some(([key, value]) => (params as Record<string, unknown>)[key] !== value);
+    if (!changed) return;
+    appliedQ.current = next.keyword ?? '';
+    setKeyword(next.keyword ?? '');
+    setKind(next.kind);
+    setStatus(next.status);
+    setBackend(next.backend);
+    setCapability(next.capability);
+    setEmail(next.email ?? '');
+    setFrom(next.from ?? '');
+    setTo(next.to ?? '');
+    setQuery(next);
+  }, [params, searchParams, setQuery]);
 
   useAdminUrlFilterSync({
     q: params.keyword as string | undefined,
