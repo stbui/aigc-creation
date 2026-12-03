@@ -18,6 +18,9 @@ vi.mock('../components', () => ({
 
 vi.mock('../hooks', () => ({
   useAdmin: () => ({ can: () => true }),
+  useToast: () => ({ success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() }),
+  useUnsavedGuard: () => undefined,
+  useDiscardConfirm: (_dirty: boolean, onClose: () => void) => onClose,
 }));
 
 vi.mock('../api', () => ({
