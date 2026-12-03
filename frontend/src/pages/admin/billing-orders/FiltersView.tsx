@@ -1,12 +1,10 @@
 import {
   ActionButton,
-  AppliedFilters,
   ClearableField,
   DateRangeField,
   FilterActions,
   FilterBar,
   SelectField,
-  type AppliedFilter,
 } from './components';
 import { BILLING_MODE_OPTIONS, REVIEW_OPTION, STATUS_OPTIONS } from './constants';
 
@@ -24,7 +22,6 @@ interface FiltersViewProps {
   from: string;
   to: string;
   onRangeChange: (range: { from: string; to: string }) => void;
-  appliedChips: AppliedFilter[];
   onApply: () => void;
   onReset: () => void;
 }
@@ -50,7 +47,6 @@ export function FiltersView({
   from,
   to,
   onRangeChange,
-  appliedChips,
   onApply,
   onReset,
 }: FiltersViewProps) {
@@ -113,7 +109,6 @@ export function FiltersView({
           重置
         </ActionButton>
       </FilterActions>
-      <AppliedFilters items={appliedChips} onClearAll={onReset} />
     </FilterBar>
   );
 }
