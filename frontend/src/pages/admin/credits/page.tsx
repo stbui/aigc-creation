@@ -97,6 +97,7 @@ export function AdminCreditsPage() {
           list.setFrom(from);
           list.setTo(to);
         }}
+        onDatePreset={list.applyDatePreset}
         status={list.status ?? 'normal'}
         onStatusChange={(value) => list.setStatus(value as 'normal' | 'deleted' | undefined)}
         appliedChips={list.appliedChips}

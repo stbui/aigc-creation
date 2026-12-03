@@ -72,6 +72,21 @@ export function useList() {
     () => setQuery({ email: email.trim() || undefined, from: from || undefined, to: to || undefined }),
     [setQuery, email, from, to],
   );
+  const applyDatePreset = useCallback((preset: 'today' | 'yesterday' | '7d' | '30d') => {
+    const today = new Date();
+    const end = new Date(today);
+    if (preset === 'yesterday') end.setDate(end.getDate() - 1);
+    const start = new Date(end);
+    if (preset === '7d') start.setDate(start.getDate() - 6);
+    if (preset === '30d') start.setDate(start.getDate() - 29);
+    const iso = (date: Date) => date.toISOString().slice(0, 10);
+    const nextFrom = iso(start);
+    const nextTo = iso(end);
+    setFrom(nextFrom);
+    setTo(nextTo);
+    setQuery({ from: nextFrom, to: nextTo });
+  }, [setQuery]);
+
   const reset = useCallback(() => {
     setEmail('');
     setFrom('');
@@ -137,6 +152,7 @@ export function useList() {
     appliedStatus,
     purging,
     applyQuery,
+    applyDatePreset,
     reset,
     appliedChips,
     hasFilter,
