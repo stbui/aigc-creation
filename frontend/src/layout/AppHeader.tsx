@@ -123,7 +123,7 @@ export function AppHeader({ groups, items, mobileNavOpen, onOpenMobileNav }: Pro
           购买套餐
         </Link>
         <Link to="/invitations" className={AH_TOPNAV_ITEM}>
-          邀请有奖
+          邀请奖励与签到
         </Link>
         <Link to="/tickets?type=consultation&compose=1" className={AH_TOPNAV_ITEM}>
           联系客服

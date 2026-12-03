@@ -39,8 +39,7 @@ export function InviteCheckinBlock({ checkin, submitting, onCheckin }: InviteChe
           <div className="flex min-w-0 flex-[1_1_0] flex-col gap-1.5 rounded-lg bg-page px-4 py-3.5">
             <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
               <Gift size={13} aria-hidden />
-                {' '}
-              {!rule.enabled ? '签到状态' : checkin.checkedIn ? '今日已得' : '今日可得'}
+              {!rule.enabled ? '签到状态' : checkin.checkedIn ? '今日已领取' : '今日可领取'}
             </span>
             <span
               className={`leading-[30px] tabular-nums ${
@@ -63,10 +62,10 @@ export function InviteCheckinBlock({ checkin, submitting, onCheckin }: InviteChe
         >
           {submitting && <span className={STATE_SPINNER_SMALL_ALL} aria-hidden />}
           {checkin.checkedIn
-            ? `今日已签到 +${checkin.todayCredits}`
+            ? `今日已领取 +${checkin.todayCredits} 积分`
             : rule.enabled
-              ? '立即签到'
-              : '签到未开启'}
+              ? '领取今日积分'
+              : '签到暂未开启'}
         </Button>
       </div>
 

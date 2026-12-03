@@ -133,11 +133,11 @@ export function MarketingRulesTab({
       {error && <StaleError error={error} onRetry={reload} />}
 
       {/* 邀请规则 */}
-      <Panel narrow title="邀请分销规则" note="奖励在触发条件满足时自动发放">
+      <Panel narrow title="邀请奖励规则" note="满足触发条件后，奖励按规则自动发放">
         {invite && (
           <div className="flex flex-col gap-4">
             <div className="grid grid-cols-2 gap-4">
-              <FormField label="邀请人奖励 (积分)">
+              <FormField label="邀请方奖励（积分）">
                 <NumberField
                   ariaLabel="邀请人奖励积分"
                   value={invite.inviterCredits}
@@ -145,7 +145,7 @@ export function MarketingRulesTab({
                   onChange={(value) => setInvite({ ...invite, inviterCredits: value ?? 0 })}
                 />
               </FormField>
-              <FormField label="被邀请人奖励 (积分)">
+              <FormField label="新用户奖励（积分）">
                 <NumberField
                   ariaLabel="被邀请人奖励积分"
                   value={invite.inviteeCredits}
@@ -168,8 +168,8 @@ export function MarketingRulesTab({
                     setInvite({ ...invite, triggerOn: value as 'first_pay' | 'register' })
                   }
                   options={[
-                    { value: 'first_pay', label: '被邀请人首次支付后' },
-                    { value: 'register', label: '被邀请人注册后' },
+                    { value: 'first_pay', label: '新用户首次支付后' },
+                    { value: 'register', label: '新用户注册后' },
                   ]}
                 />
               </FormField>
@@ -185,7 +185,7 @@ export function MarketingRulesTab({
 
             {writable && (
               <RuleActions
-                hint={`邀请人得 ${invite.inviterCredits} 分，被邀请人得 ${invite.inviteeCredits} 分`}
+                hint={`邀请方得 ${invite.inviterCredits} 分，新用户得 ${invite.inviteeCredits} 分`}
                 dirty={inviteDirty}
                 busy={busy}
                 onDiscard={() => setInvite(inviteBase)}

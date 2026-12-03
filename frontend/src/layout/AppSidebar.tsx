@@ -45,7 +45,7 @@ export function AppSidebar({ groups, items, mobileOpen, onCloseMobile }: Props) 
                 购买套餐
               </Link>
               <Link to="/invitations" onClick={onCloseMobile}>
-                邀请有奖
+                邀请奖励与签到
               </Link>
             </nav>
             <SideRail

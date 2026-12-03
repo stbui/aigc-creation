@@ -88,7 +88,7 @@ export function AccountIdentityCard({
           <Button asChild className="max-[900px]:flex-1">
             <Link to="/invitations">
               <Gift size={14} aria-hidden />
-              邀请有奖
+              邀请奖励与签到
             </Link>
           </Button>
         </div>
