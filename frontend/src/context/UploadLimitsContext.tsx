@@ -12,6 +12,7 @@ import {
 import {
   publicSettingsApi,
   UPLOAD_LIMITS_CHANGED_EVENT,
+  type PublicBrand,
   type PublicUploadLimits,
 } from '../lib/api-settings';
 import {
@@ -28,7 +29,13 @@ const FALLBACK_LIMITS: PublicUploadLimits = {
   allowedLabels: [],
 };
 
+const FALLBACK_BRAND: PublicBrand = {
+  name: '货觉AI',
+  logoUrl: null,
+};
+
 export interface UploadLimitsValue extends PublicUploadLimits {
+  brand: PublicBrand;
   /** `maxSizeMb` 的短别名，供上传组件直接消费。 */
   maxMb: number;
   /** file input 不限制格式，大小由后端权威校验。 */
@@ -71,6 +78,7 @@ function normalizeSnapshot(raw: PublicUploadLimits): PublicUploadLimits {
  */
 const fallbackValue: UploadLimitsValue = {
   ...FALLBACK_LIMITS,
+  brand: FALLBACK_BRAND,
   maxMb: FALLBACK_LIMITS.maxSizeMb,
   accept: '',
   allowedLabel: '',
@@ -88,12 +96,19 @@ const UploadLimitsContext = createContext<UploadLimitsValue>(fallbackValue);
 
 export function UploadLimitsProvider({ children }: { children: ReactNode }) {
   const [limits, setLimits] = useState<PublicUploadLimits>(FALLBACK_LIMITS);
+  const [brand, setBrand] = useState<PublicBrand>(FALLBACK_BRAND);
   const mountedRef = useRef(true);
 
   const refresh = useCallback(async () => {
     try {
       const snapshot = await publicSettingsApi.read();
-      if (mountedRef.current) setLimits(normalizeSnapshot(snapshot.upload));
+      if (mountedRef.current) {
+        setLimits(normalizeSnapshot(snapshot.upload));
+        setBrand({
+          name: snapshot.brand?.name?.trim() || FALLBACK_BRAND.name,
+          logoUrl: snapshot.brand?.logoUrl || null,
+        });
+      }
     } catch {
       // 公开配置不是业务前置条件：网络失败时继续使用本地兜底。
     }
@@ -122,6 +137,7 @@ export function UploadLimitsProvider({ children }: { children: ReactNode }) {
     const isSupportedImageFile = () => true;
     return {
       ...limits,
+      brand,
       maxMb: limits.maxSizeMb,
       accept: '',
       allowedLabel: '',
@@ -134,7 +150,7 @@ export function UploadLimitsProvider({ children }: { children: ReactNode }) {
       },
       refresh,
     };
-  }, [limits, refresh]);
+  }, [brand, limits, refresh]);
 
   return <UploadLimitsContext.Provider value={value}>{children}</UploadLimitsContext.Provider>;
 }

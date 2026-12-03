@@ -1,4 +1,5 @@
 import { LoginGiftArt } from './LoginGiftArt';
+import { useUploadLimits } from '../context/UploadLimitsContext';
 
 /** 线上实拍左栏两行礼遇 (auth-showcase-benefit-row × 3 / × 4) 的本地化文案 */
 const BENEFIT_GROUPS: Array<{ key: 'signup' | 'usage'; items: string[] }> = [
@@ -27,12 +28,18 @@ function benefitValue(group: string, item: string): string {
 
 /** 登录卡左栏礼宾面板 (线上实拍 .auth-showcase)，纯展示，不参与表单。 */
 export function AuthShowcase({ showArt = true }: { showArt?: boolean }) {
+  const { brand } = useUploadLimits();
   return (
     <aside className="login-showcase" aria-hidden>
       <div className="login-showcase-bg" />
       {showArt && <LoginGiftArt />}
       <div className="login-showcase-brand">
-        <span className="login-showcase-brand-mark">货觉AI</span>
+        <img
+          src={brand.logoUrl ?? '/brand/huojue-mark.svg'}
+          alt=""
+          className="size-8 object-contain"
+        />
+        <span className="login-showcase-brand-mark">{brand.name}</span>
         <span className="login-showcase-brand-note">AI 视觉创作工作台</span>
       </div>
       <div className="login-showcase-visual" aria-hidden>

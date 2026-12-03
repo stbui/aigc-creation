@@ -18,6 +18,7 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft, Mail, ShieldCheck } from 'lucide-react';
 import { authApi } from '../lib/api';
 import { useDocumentMeta } from '../hooks/useDocumentMeta';
+import { useUploadLimits } from '../context/UploadLimitsContext';
 
 /**
  * 找回密码 —— 独立页（无侧栏、无登录卡左栏）。
@@ -30,7 +31,8 @@ import { useDocumentMeta } from '../hooks/useDocumentMeta';
  * 而账号根本不存在。
  */
 export function ForgotPasswordPage() {
-  useDocumentMeta('找回密码 · 货觉AI', '通过注册邮箱重置货觉AI账号密码。');
+  const { brand } = useUploadLimits();
+  useDocumentMeta(`找回密码 · ${brand.name}`, `通过注册邮箱重置${brand.name}账号密码。`);
   const { message } = useApp();
   const [submitting, setSubmitting] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -55,7 +57,8 @@ export function ForgotPasswordPage() {
       <AuthTopNav actionLabel="返回登录" actionTo="/login" />
       <div className="auth-recovery-shell">
         <Link className="auth-recovery-brand" to="/login" replace>
-          <span className="auth-recovery-brand-mark">货觉AI</span>
+          <img src={brand.logoUrl ?? '/brand/huojue-mark.svg'} alt="" className="size-8 object-contain" />
+          <span className="auth-recovery-brand-mark">{brand.name}</span>
           <span className="auth-recovery-brand-note">账号安全中心</span>
         </Link>
         <div className="auth-plain-card">

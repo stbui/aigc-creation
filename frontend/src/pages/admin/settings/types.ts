@@ -16,7 +16,7 @@ export type AdminSettingGroup = AdminSettings['groups'][number];
 export type SettingItem = AdminSettingGroup['items'][number];
 
 /** 本页平铺显示的运行时配置分区。`security` 只有说明，不在其中。 */
-export type SettingSectionKey = 'model' | 'generate' | 'upload' | 'backup';
+export type SettingSectionKey = 'brand' | 'model' | 'generate' | 'upload' | 'backup';
 
 /** 分区的标题与一句结论式说明。 */
 export interface SettingSectionMeta {

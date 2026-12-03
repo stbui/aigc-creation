@@ -96,7 +96,7 @@
 | GET | `/api/v1/me/deletion-preview` | 注销影响面（项目 / 作品 / 素材 / 订单 / 消息） |
 | GET/POST | `/api/v1/notifications`、`/notifications/:id/read`、`/read-all` | 我的站内消息 / 标记已读 |
 | GET | `/api/v1/aigc-label` | 生效的可见角标参数（公开；前端视频播放器角标用） |
-| GET | `/api/v1/settings` | 公开上传限制：仅返回 `upload` 域，包含 `maxSizeMb` / `maxBytes` / `maxPixels` / `allowedTypes` / `allowedMimes` / `allowedLabels`，不携带支付、邮件等后台配置 |
+| GET | `/api/v1/settings` | 公开 C 端配置：返回 `upload` 域（`maxSizeMb` / `maxBytes` / `maxPixels` / `allowedTypes` / `allowedMimes` / `allowedLabels`）与 `brand`（`name` / `logoUrl`）；不携带支付、邮件等后台配置，后台管理端不消费品牌配置 |
 | GET/POST | `/api/v1/tickets`、`/tickets/:id`、`/tickets/:id/replies`、`/tickets/:id/close` | 我的工单 / 详情 / 回复 / 关闭（越权 404） |
 | GET | `/api/v1/health`、`/health/ready` | 健康分项（db/storage/channels）/ 就绪探针（未就绪 503），均免登录 |
 | POST | `/api/v1/test/rate-limit/reset` | **仅测试档**（其他环境 404）+ `x-test-token`，清空限流计数 |

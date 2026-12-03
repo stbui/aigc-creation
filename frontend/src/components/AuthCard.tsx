@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { authApi, type OAuthProviderInfo } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
+import { useUploadLimits } from '../context/UploadLimitsContext';
 import { QrLoginPanel } from './QrLoginPanel';
 import { EmailCodeField, SmsCodeField } from './AuthCodeFields';
 import { AuthFormFields } from './AuthFormFields';
@@ -73,6 +74,7 @@ export function AuthCard({
 }: AuthCardProps) {
   const { message } = useApp();
   const { login } = useAuth();
+  const { brand } = useUploadLimits();
   const navigate = useNavigate();
   const [mode, setMode] = useState<Mode>('login');
   const [submitting, setSubmitting] = useState(false);
@@ -300,7 +302,7 @@ export function AuthCard({
           {showPageHeading && (
             <div className="login-panel-heading">
               <p className="login-panel-kicker">欢迎回来</p>
-              <h2>登录你的货觉AI账号</h2>
+              <h2>登录你的{brand.name}账号</h2>
               <p className="login-panel-subtitle">继续创作，让每个想法都被看见。</p>
             </div>
           )}

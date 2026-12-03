@@ -20,7 +20,7 @@ import { useSettingsDraft } from './useSettingsDraft';
 /**
  * 系统设置：单页平铺。
  *
- * 运行时分区（冻结积分退回、图片上传限制、自动备份周期、定时任务）与一段只读的安全说明
+ * 运行时分区（产品品牌、冻结积分退回、图片上传限制、自动备份周期、定时任务）与一段只读的安全说明
  * 自上而下排在同一页，不再分页签。配置项一共只有 5 条，分页签让运营每改一项都要切一次。
  *
  * 旧页签深链（`/admin/settings/generate` 等）在后台路由里重定向到本页，见 `layout.tsx`。
@@ -35,7 +35,7 @@ export function AdminSettingsPage() {
   const { settings, loading, error, reload } = model;
 
   const description = editable
-    ? '冻结积分退回、图片上传限制与自动备份。修改统一保存，生效时机在确认时逐项说明。'
+    ? '产品品牌、冻结积分退回、图片上传限制与自动备份。修改统一保存，生效时机在确认时逐项说明。'
     : '当前账号无 setting.write 权限，仅可查看。';
 
   if (loading && !settings) {

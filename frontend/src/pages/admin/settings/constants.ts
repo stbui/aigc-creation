@@ -15,6 +15,11 @@ import type { SettingSectionMeta } from './types';
  */
 export const SETTING_SECTIONS: readonly SettingSectionMeta[] = [
   {
+    key: 'brand',
+    title: '产品品牌',
+    note: 'C 端页面、登录页和浏览器标题使用的品牌名称与 Logo；后台管理端不受影响。',
+  },
+  {
     key: 'model',
     title: '模型运行配置',
     note: '模型任务、中转、超时与账单清扫参数，保存后运行时生效。',

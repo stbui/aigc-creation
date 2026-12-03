@@ -88,7 +88,6 @@ export function AdminOrdersPage() {
 
   const columns = useOrderColumns({
     canMarkPaid: can('order.mark_paid'),
-    canRefund: can('order.refund'),
     canDelete: can('order.delete'),
     canPaymentOperate: can('payment.operate'),
     onOpenDetail: setDetailId,
@@ -103,28 +102,20 @@ export function AdminOrdersPage() {
       ? '工作台待办'
       : actionContext.from ?? '';
   const intentLabel =
-    actionContext.intent === 'refund'
-      ? '准备为这笔订单退款'
-      : actionContext.intent === 'confirmRefund'
-        ? '核对渠道退款结果'
-        : actionContext.intent === 'markPaid'
+    actionContext.intent === 'markPaid'
           ? '准备手工核销'
           : '查看订单';
 
   return (
     <AdminPage
       title="订单管理"
-      description="订单、支付与退款。核销、渠道查单、关单与退款均保留业务记录；关单不退款。"
+      description="订单与支付。支持核销、渠道查单和关单。"
     >
       {(actionContext.from || done) && (
         <ContextBanner
           title={
             done
-              ? done === 'refunded'
-                ? '该订单已退款'
-                : done === 'refund_confirmed'
-                  ? '渠道退款结果已确认'
-                  : '该订单已标记为已支付'
+              ? '该订单已标记为已支付'
               : `来自${fromLabel}`
           }
           detail={done ? undefined : intentLabel}
@@ -149,7 +140,6 @@ export function AdminOrdersPage() {
           setSelected([]);
           applyView({
             status: next.status,
-            refundState: next.refundState,
             orderNo: next.orderNo,
             email: next.email,
             channel: next.channel,
@@ -195,19 +185,11 @@ export function AdminOrdersPage() {
         detailId={detailId}
         rows={data?.items ?? []}
         canMarkPaid={can('order.mark_paid')}
-        canRefund={can('order.refund')}
         canPaymentOperate={can('payment.operate')}
-        initialIntent={
-          actionContext.intent === 'refund' ||
-          actionContext.intent === 'confirmRefund' ||
-          actionContext.intent === 'markPaid'
-            ? actionContext.intent
-            : null
-        }
+        initialIntent={actionContext.intent === 'markPaid' ? actionContext.intent : null}
         onClose={() => setDetailId(null)}
         onAction={actions.openAction}
         onPaymentAction={(kind, row) => actions.setPayAction({ kind, row })}
-        onConfirmRefund={actions.openRefundConfirmation}
       />
 
       <OrderActionDialogs actions={actions} />

@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { useUploadLimits } from '../context/UploadLimitsContext';
 
 interface AuthTopNavProps {
   actionLabel: string;
@@ -7,11 +8,16 @@ interface AuthTopNavProps {
 
 /** 独立认证页共用顶部导航，不依赖工作台外壳。 */
 export function AuthTopNav({ actionLabel, actionTo }: AuthTopNavProps) {
+  const { brand } = useUploadLimits();
   return (
     <header className="auth-topnav">
-      <Link to="/workbench" className="auth-topnav-brand" aria-label="返回货觉AI工作台">
-        <span className="auth-topnav-brand-name">货觉</span>
-        <span className="auth-topnav-brand-ai">AI</span>
+      <Link to="/workbench" className="auth-topnav-brand" aria-label={`返回${brand.name}工作台`}>
+        <img
+          src={brand.logoUrl ?? '/brand/huojue-mark.svg'}
+          alt=""
+          className="size-7 object-contain"
+        />
+        <span className="auth-topnav-brand-name">{brand.name}</span>
       </Link>
       <nav className="auth-topnav-links" aria-label="主导航">
         <Link to="/">首页</Link>

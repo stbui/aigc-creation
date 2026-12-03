@@ -8,11 +8,10 @@ import {
   SelectField,
   type AppliedFilter,
 } from './components';
-import { CHANNEL_OPTIONS, REFUND_STATE_OPTIONS, STATUS_OPTIONS } from './constants';
+import { CHANNEL_OPTIONS, STATUS_OPTIONS } from './constants';
 
 export interface OrderFilterValues {
   status?: string;
-  refundState?: string;
   orderNo: string;
   email: string;
   channel?: string;
@@ -75,19 +74,6 @@ export function FiltersView({
         value={values.channel}
         onChange={(value) => onChange('channel', value)}
         options={CHANNEL_OPTIONS}
-      />
-      {/*
-       * 退款状态是 Refund 维度，订单仍可能显示 paid —— 这正是渠道异步退款
-       * 需要人工核对的场景。告警中心 `?refundState=processing` 直达这里。
-       */}
-      <SelectField
-        className="w-32"
-        ariaLabel="按退款状态筛选"
-        clearLabel="全部退款"
-        allowClear
-        value={values.refundState}
-        onChange={(value) => onChange('refundState', value)}
-        options={REFUND_STATE_OPTIONS}
       />
       <DateRangeField
         className="w-60"

@@ -13,6 +13,12 @@ export interface PublicUploadLimits {
 
 export interface PublicSettingsSnapshot {
   upload: PublicUploadLimits;
+  brand: PublicBrand;
+}
+
+export interface PublicBrand {
+  name: string;
+  logoUrl: string | null;
 }
 
 /** 上传限制保存成功后广播；已挂载的上传入口据此立即刷新。 */

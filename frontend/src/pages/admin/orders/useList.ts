@@ -2,19 +2,17 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { type AppliedFilter } from './components';
 import { adminOrdersApi } from './api';
-import { CHANNEL_LABELS, REFUND_STATE_OPTIONS, STATUS_OPTIONS } from './constants';
+import { CHANNEL_LABELS, STATUS_OPTIONS } from './constants';
 import { useAdminList, useAdminUrlFilterSync } from './hooks';
 import type { OrderFilterKey, OrderFilterValues } from './FiltersView';
 import type { AdminOrderListResult } from './types';
 
-const REFUND_STATE_VALUES = new Set(REFUND_STATE_OPTIONS.map((option) => option.value));
 const STATUS_VALUES = new Set(STATUS_OPTIONS.map((option) => option.value));
 
 type OrderListParams = Record<string, unknown> & {
   page: number;
   pageSize: number;
   status?: string;
-  refundState?: string;
   orderNo?: string;
   email?: string;
   channel?: string;
@@ -53,7 +51,6 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
   const [searchParams] = useSearchParams();
 
   const initialStatus = readOption(searchParams, 'status', STATUS_VALUES);
-  const initialRefundState = readOption(searchParams, 'refundState', REFUND_STATE_VALUES);
   const initialOrderNo = searchParams.get('orderNo') ?? '';
   const initialEmail = searchParams.get('email') ?? '';
   const initialChannel = searchParams.get('channel') ?? undefined;
@@ -68,7 +65,6 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
   const initialProductName = searchParams.get('productName') ?? '';
 
   const [status, setStatus] = useState<string | undefined>(initialStatus);
-  const [refundState, setRefundState] = useState<string | undefined>(initialRefundState);
   const [orderNo, setOrderNo] = useState(initialOrderNo);
   const [email, setEmail] = useState(initialEmail);
   const [channel, setChannel] = useState<string | undefined>(initialChannel);
@@ -94,7 +90,6 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
       orderNo: raw.orderNo,
       email: raw.email,
       channel: raw.channel,
-      refundState: raw.refundState,
       productId: raw.productId,
       from: raw.from,
       to: raw.to,
@@ -106,7 +101,6 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
     OrderListParams
   >(fetcher, {
     ...(initialStatus ? { status: initialStatus } : {}),
-    ...(initialRefundState ? { refundState: initialRefundState } : {}),
     ...(initialOrderNo ? { orderNo: initialOrderNo } : {}),
     ...(initialEmail ? { email: initialEmail } : {}),
     ...(initialChannel ? { channel: initialChannel } : {}),
@@ -193,9 +187,6 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
       case 'status':
         setStatus(value);
         break;
-      case 'refundState':
-        setRefundState(value);
-        break;
       case 'orderNo':
         setOrderNo(value ?? '');
         break;
@@ -221,7 +212,6 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
     notifyQueryChange();
     setQuery({
       status,
-      refundState,
       orderNo: nextOrderNo || undefined,
       email: email.trim() || undefined,
       channel,
@@ -249,7 +239,6 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
     notifyQueryChange();
     setQuery({
       status: undefined,
-      refundState: undefined,
       orderNo: undefined,
       email: undefined,
       channel: undefined,
@@ -292,7 +281,6 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
     appliedUrlRefundState.current = undefined;
     setRefundState(undefined);
     notifyQueryChange();
-    setQuery({ refundState: undefined });
   };
 
   const clearChannel = () => {
@@ -384,9 +372,6 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
       : null,
     appliedRefundState
       ? {
-          key: 'refundState',
-          label: `退款：${REFUND_STATE_OPTIONS.find((option) => option.value === appliedRefundState)?.label ?? appliedRefundState}`,
-          onClear: clearRefundState,
         }
       : null,
     appliedChannel
@@ -415,7 +400,6 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
 
   const values: OrderFilterValues = {
     status,
-    refundState,
     orderNo,
     email,
     channel,
@@ -429,7 +413,6 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
    */
   const appliedFilters = {
     status: appliedStatus,
-    refundState: appliedRefundState,
     orderNo: appliedOrderNo || undefined,
     email: appliedEmail || undefined,
     channel: appliedChannel,
@@ -440,7 +423,6 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
   };
   const draftFilters = {
     status,
-    refundState,
     orderNo: orderNo.trim() || undefined,
     email: email.trim() || undefined,
     channel,

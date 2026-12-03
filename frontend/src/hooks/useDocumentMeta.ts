@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useUploadLimits } from '../context/UploadLimitsContext';
 
 /**
  * 路由级基础 SEO 元信息。
@@ -8,13 +9,17 @@ import { useEffect } from 'react';
  * description 与 canonical，卸载时恢复上一页（SPA 切页不会刷新 head）。
  */
 export function useDocumentMeta(title: string, description?: string): void {
+  const { brand } = useUploadLimits();
+
   useEffect(() => {
     const prevTitle = document.title;
     const meta = document.querySelector<HTMLMetaElement>('meta[name="description"]');
     const prevDescription = meta?.getAttribute('content') ?? '';
 
-    document.title = title;
-    if (description && meta) meta.setAttribute('content', description);
+    const brandedTitle = title.replaceAll('货觉AI', brand.name);
+    const brandedDescription = description?.replaceAll('货觉AI', brand.name);
+    document.title = brandedTitle;
+    if (brandedDescription && meta) meta.setAttribute('content', brandedDescription);
 
     let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     const createdCanonical = !canonical;
@@ -28,9 +33,9 @@ export function useDocumentMeta(title: string, description?: string): void {
 
     return () => {
       document.title = prevTitle;
-      if (description && meta) meta.setAttribute('content', prevDescription);
+      if (brandedDescription && meta) meta.setAttribute('content', prevDescription);
       if (createdCanonical) canonical?.remove();
       else if (canonical) canonical.href = prevCanonical;
     };
-  }, [title, description]);
+  }, [brand.name, description, title]);
 }

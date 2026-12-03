@@ -5,6 +5,7 @@ import { AuthTopNav } from '../components/AuthTopNav';
 import { useAuth } from '../context/AuthContext';
 import { safeInternalPath } from '../lib/safePath';
 import { useDocumentMeta } from '../hooks/useDocumentMeta';
+import { useUploadLimits } from '../context/UploadLimitsContext';
 
 /**
  * 登录独立页 —— 登录卡的**兜底宿主**。
@@ -16,7 +17,8 @@ import { useDocumentMeta } from '../hooks/useDocumentMeta';
  * 视觉与弹窗完全一致 —— 同一个 `AuthCard` 组件, 不存在两套实现。
  */
 export function LoginPage() {
-  useDocumentMeta('登录 · 货觉AI', '登录或注册货觉AI，开始生成电商视觉素材。');
+  const { brand } = useUploadLimits();
+  useDocumentMeta(`登录 · ${brand.name}`, `登录或注册${brand.name}，开始生成电商视觉素材。`);
   const navigate = useNavigate();
   const { token } = useAuth();
   const [params] = useSearchParams();

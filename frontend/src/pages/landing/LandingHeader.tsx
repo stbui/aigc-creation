@@ -14,6 +14,7 @@ import {
 
 import { NAV_ICONS } from './constants';
 import { useAuth, useCapabilities } from './hooks';
+import { useUploadLimits } from '../../context/UploadLimitsContext';
 import { isCapabilityVisible, toolPath } from './utils';
 import {
   Button,
@@ -42,6 +43,7 @@ const MOBILE_ITEM =
 export function LandingHeader() {
   const { data } = useCapabilities();
   const { token } = useAuth();
+  const { brand } = useUploadLimits();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const navItems = (data?.items ?? []).filter(isCapabilityVisible);
@@ -66,12 +68,12 @@ export function LandingHeader() {
         className="landing-brand flex items-center gap-2.5 no-underline"
       >
         <img
-          src="/brand/huojue-mark.svg"
-          alt="货觉AI"
+          src={brand.logoUrl ?? '/brand/huojue-mark.svg'}
+          alt={brand.name}
           className="landing-brand-mark block size-9 max-[900px]:size-8"
         />
         <span className="text-base font-bold whitespace-nowrap max-[900px]:text-sm">
-          货觉<span className="text-brand">AI</span>
+          {brand.name}
         </span>
       </Link>
 

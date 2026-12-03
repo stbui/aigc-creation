@@ -64,6 +64,7 @@ export interface SettingDef {
  * 新增一组设置时, 这里与 SETTING_GROUP_LABELS 必须同时加。
  */
 export type SettingGroup =
+  | 'brand'
   | 'upload'
   | 'generate'
   | 'model'
@@ -91,6 +92,29 @@ const SCHEDULER_DEFS: SettingDef[] = [
 ]) as SettingDef[];
 
 export const SETTING_DEFS: SettingDef[] = [
+  // ── 产品品牌 ────────────────────────────────────────────────────────
+  {
+    key: 'brand.name',
+    label: '产品品牌',
+    description: 'C 端页面、登录页和浏览器标题使用的产品名称。后台管理端不受影响。',
+    type: 'string',
+    default: '货觉AI',
+    maxLength: 60,
+    group: 'brand',
+    public: true,
+  },
+  {
+    key: 'brand.logo',
+    label: '产品 Logo',
+    description: 'C 端页面和登录页使用的 Logo 图片。留空时使用默认 Logo。',
+    type: 'string',
+    default: '',
+    maxLength: 500,
+    control: 'image-upload',
+    group: 'brand',
+    public: true,
+  },
+
   // ── 上传 ────────────────────────────────────────────────────────────
   {
     key: 'upload.maxSizeMb',
@@ -932,6 +956,7 @@ export function findSettingDef(key: string): SettingDef | undefined {
 }
 
 export const SETTING_GROUP_LABELS: Record<SettingGroup, string> = {
+  brand: '产品品牌',
   upload: '上传限制',
   generate: '运行与生成',
   model: '模型运行',

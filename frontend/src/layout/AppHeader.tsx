@@ -15,13 +15,13 @@ import { formatNumber } from '../lib/format';
 import { isCapabilityVisible, toolPath } from '../lib/capabilities';
 import { useAuth } from '../context/AuthContext';
 import { useCredits } from '../context/CreditsContext';
+import { useUploadLimits } from '../context/UploadLimitsContext';
 import { useHeaderElevated } from './hooks';
 import { CapabilityIcon } from './SideRail';
 import { NotificationBell } from './NotificationBell';
 import { UserAccountMenu } from './UserAccountMenu';
 import {
   AH_BRAND,
-  AH_BRAND_AI,
   AH_BRAND_MARK,
   AH_BRAND_MARK_IMG,
   AH_BRAND_TEXT,
@@ -58,6 +58,7 @@ interface Props {
 export function AppHeader({ groups, items, mobileNavOpen, onOpenMobileNav }: Props) {
   const { token, openLogin } = useAuth();
   const { balance } = useCredits();
+  const { brand } = useUploadLimits();
   const [navOpen, setNavOpen] = useState<string | null>(null);
   const headerElevated = useHeaderElevated();
 
@@ -75,10 +76,9 @@ export function AppHeader({ groups, items, mobileNavOpen, onOpenMobileNav }: Pro
     >
       <Link to="/workbench" className={AH_BRAND}>
         <span className={AH_BRAND_MARK}>
-          <img src="/brand/huojue-mark.svg" alt="货觉AI" className={AH_BRAND_MARK_IMG} />
+          <img src={brand.logoUrl ?? '/brand/huojue-mark.svg'} alt={brand.name} className={AH_BRAND_MARK_IMG} />
         </span>
-        <span className={AH_BRAND_TEXT}>货觉</span>
-        <span className={AH_BRAND_AI}>AI</span>
+        <span className={AH_BRAND_TEXT}>{brand.name}</span>
       </Link>
 
       <nav className={AH_TOPNAV} data-testid="app-topnav">

@@ -2,15 +2,13 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ActionButton, AdminDrawer, Descriptions, DetailSection, StatusTag } from './components';
 import {
-  aggregateRefundState,
   CHANNEL_LABELS,
   PAYMENT_STATUS_LABELS,
-  REFUND_STATUS_LABELS,
   STATUS_LABEL_OVERRIDE,
 } from './constants';
 import { adminCreditHref, adminTasksHref, adminUserDetailHref, cn, fmtTime, yuan } from './utils';
 import { useOne } from './useOne';
-import type { AdminOrderDetail, AdminOrderRefund, AdminOrderRow } from './types';
+import type { AdminOrderDetail, AdminOrderRow } from './types';
 
 /** 详情抽屉里的一条时间线记录：状态点 + 主行 + 灰色补充行 */
 function RecordRow({
@@ -73,7 +71,6 @@ function rowFromDetail(detail: AdminOrderDetail): AdminOrderRow {
      * 退款状态与列表列同源：命中任意一笔退款单即取最需要人管的那个。
      * 详情里带了完整退款单列表，这里直接聚合。
      */
-    refundState: aggregateRefundState(detail.refunds.map((refund) => refund.status)),
     membershipPlanCode: detail.membershipPlan?.code ?? null,
     membershipPlanName: detail.membershipPlan?.name ?? null,
     createdAt: detail.createdAt,
@@ -95,14 +92,12 @@ function OrderIntentAutoOpen({
   detail,
   intent,
   canMarkPaid,
-  canRefund,
   onAction,
 }: {
   detail: AdminOrderDetail;
   intent: 'markPaid' | 'refund' | 'confirmRefund';
   canMarkPaid: boolean;
-  canRefund: boolean;
-  onAction: (kind: 'markPaid' | 'refund', row: AdminOrderRow) => void;
+  onAction: (kind: 'markPaid', row: AdminOrderRow) => void;
 }) {
   const fired = useRef(false);
 
@@ -113,17 +108,7 @@ function OrderIntentAutoOpen({
       onAction('markPaid', rowFromDetail(detail));
       return;
     }
-    if (
-      intent === 'refund' &&
-      canRefund &&
-      (detail.status === 'paid' || detail.status === 'partial_refunded') &&
-      !detail.refunds.some((refund) => refund.status === 'processing') &&
-      detail.paidCents > detail.refundedCents
-    ) {
-      fired.current = true;
-      onAction('refund', rowFromDetail(detail));
-    }
-  }, [canMarkPaid, canRefund, detail, intent, onAction]);
+  }, [canMarkPaid, detail, intent, onAction]);
 
   return null;
 }
@@ -141,30 +126,22 @@ export function ShowView({
   detailId,
   rows,
   canMarkPaid,
-  canRefund,
   canPaymentOperate,
   initialIntent,
   onClose,
   onAction,
   onPaymentAction,
-  onConfirmRefund,
 }: {
   detailId: string | null;
   rows: AdminOrderRow[];
   canMarkPaid: boolean;
-  canRefund: boolean;
   /** `payment.operate`：渠道查单 / 关单 */
   canPaymentOperate: boolean;
   /** 从工单/工作台带 `intent` 进入时，详情加载后自动打开对应动作 */
-  initialIntent?: 'markPaid' | 'refund' | 'confirmRefund' | null;
+  initialIntent?: 'markPaid' | null;
   onClose: () => void;
-  onAction: (kind: 'markPaid' | 'refund', row: AdminOrderRow) => void;
+  onAction: (kind: 'markPaid', row: AdminOrderRow) => void;
   onPaymentAction: (kind: 'query' | 'close', row: AdminOrderRow) => void;
-  onConfirmRefund: (
-    orderId: string,
-    refund: AdminOrderRefund,
-    outcome: 'succeeded' | 'failed',
-  ) => void;
 }) {
   const detailFetcher = useOne(detailId);
 
@@ -177,10 +154,6 @@ export function ShowView({
       footer={(d) => {
         const row = rows.find((o) => o.id === d.id) ?? rowFromDetail(d);
         const markPaid = canMarkPaid && d.status === 'pending';
-        const refund =
-          canRefund &&
-          (d.status === 'paid' || d.status === 'partial_refunded') &&
-          d.paidCents > d.refundedCents;
         /*
          * 查单/关单只对未支付订单成立（后端硬校验）。免费订单没有支付渠道可查，
          * 仍可关闭 —— 与后端 `canQuery` 的口径一致。
@@ -188,7 +161,7 @@ export function ShowView({
         const syncPayment = canPaymentOperate && d.status === 'pending' && d.channel !== 'free';
         const closePayment = canPaymentOperate && d.status === 'pending';
         // 无可执行动作时不渲染空页脚，避免详情底部留下无意义的空白操作条
-        if (!markPaid && !refund && !syncPayment && !closePayment) return null;
+        if (!markPaid && !syncPayment && !closePayment) return null;
         return (
           <>
             {markPaid && (
@@ -214,15 +187,6 @@ export function ShowView({
                 关闭订单
               </ActionButton>
             )}
-            {refund && !d.refunds.some((row) => row.status === 'processing') && (
-              <ActionButton
-                variant="destructive"
-                size="sm"
-                onClick={() => onAction('refund', row)}
-              >
-                退款
-              </ActionButton>
-            )}
           </>
         );
       }}
@@ -234,16 +198,6 @@ export function ShowView({
               detail={d}
               intent={initialIntent}
               canMarkPaid={canMarkPaid}
-              canRefund={canRefund}
-              onAction={onAction}
-            />
-          )}
-          {initialIntent && (
-            <OrderIntentAutoOpen
-              detail={d}
-              intent={initialIntent}
-              canMarkPaid={canMarkPaid}
-              canRefund={canRefund}
               onAction={onAction}
             />
           )}
@@ -261,9 +215,10 @@ export function ShowView({
               {d.lastError}
             </div>
           )}
-          <DetailSection title="订单概要" note="金额以「分」存储，展示按「元」">
+          <DetailSection title="订单信息">
             <Descriptions
               columns={2}
+              inline
               items={[
                 {
                   label: '订单号',
@@ -273,140 +228,119 @@ export function ShowView({
                   label: '状态',
                   value: <StatusTag status={d.status} label={STATUS_LABEL_OVERRIDE[d.status]} />,
                 },
-                {
-                  label: '用户',
-                  value: (
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <span>
-                        {d.user.name ? `${d.user.name} · ` : ''}
-                        <Link
-                          className="text-foreground hover:underline"
-                          to={adminUserDetailHref(d.userId)}
-                        >
-                          {d.user.email}
-                        </Link>
-                      </span>
-                      <Link
-                        className="text-[12px] text-foreground hover:underline"
-                        to={adminCreditHref({ userId: d.userId, email: d.user.email })}
-                      >
-                        积分账本
-                      </Link>
-                      <Link
-                        className="text-[12px] text-foreground hover:underline"
-                        to={adminTasksHref({ email: d.user.email })}
-                      >
-                        任务记录
-                      </Link>
-                    </div>
-                  ),
-                },
-                {
-                  label: '订单金额',
-                  value: (
-                    <span className="tabular-nums">
-                      ¥ {yuan(d.totalCents)}（{d.totalCents} 分）
-                    </span>
-                  ),
-                },
-                {
-                  label: '优惠',
-                  value: (
-                    <span>
-                      ¥ {yuan(d.discountCents)}
-                      {d.coupon ? ` · 券 ${d.coupon.code}` : ''}
-                      {d.campaign ? ` · 活动 ${d.campaign.name}` : ''}
-                    </span>
-                  ),
-                },
-                {
-                  label: '实付',
-                  value: <span className="tabular-nums">¥ {yuan(d.paidCents)}</span>,
-                },
-                {
-                  label: '已退',
-                  value: <span className="tabular-nums">¥ {yuan(d.refundedCents)}</span>,
-                },
-                {
-                  label: '发放积分',
-                  value: <span className="tabular-nums">{d.grantedCredits}</span>,
-                },
-                {
-                  label: '渠道',
-                  value: d.channel ? CHANNEL_LABELS[d.channel] ?? d.channel : '—',
-                },
                 { label: '下单时间', value: fmtTime(d.createdAt) },
-                {
-                  label: '支付时间',
-                  value: d.paidAt ? fmtTime(d.paidAt) : '未支付',
-                },
-                { label: '支付时限', value: fmtTime(d.expiresAt) },
-                ...(d.membershipPlan
-                  ? [
-                      {
-                        label: '会员套餐',
-                        value: (
-                          <>
-                            {d.membershipPlan.name}（{d.membershipPlan.durationDays} 天 · 每月{' '}
-                            {d.membershipPlan.monthlyCredits} 积分）
-                            {d.membershipAppliedAt ? (
-                              <>
-                                <span className="text-[12px] text-muted-foreground"> · 权益已发放</span>
-                                {d.membershipPeriodStartAt && d.membershipPeriodEndAt ? (
-                                  <span className="text-[12px] text-muted-foreground">
-                                    {' '}· 周期 {fmtTime(d.membershipPeriodStartAt)} 至{' '}
-                                    {fmtTime(d.membershipPeriodEndAt)}
-                                  </span>
-                                ) : (
-                                  <span className="text-[12px] text-muted-foreground"> · 历史订单无周期快照</span>
-                                )}
-                                {d.membershipPeriodRevokedAt ? (
-                                  <span className="text-[12px] text-danger-text">
-                                    {' '}· 周期已撤销（{fmtTime(d.membershipPeriodRevokedAt)}）
-                                  </span>
-                                ) : (
-                                  <span className="text-[12px] text-success-text"> · 周期有效</span>
-                                )}
-                              </>
-                            ) : (
-                              <span className="text-[12px] text-danger-text"> · 权益尚未发放</span>
-                            )}
-                          </>
-                        ),
-                      },
-                    ]
-                  : []),
               ]}
             />
           </DetailSection>
 
-          {d.items.length > 0 && (
-            <DetailSection title="商品明细" note="下单时的快照，不随后续改价变化">
-              <ul className="divide-y divide-border-row rounded-lg border border-border">
+          <DetailSection title="用户信息">
+            <div className="rounded-lg border border-border bg-card px-3 py-3">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex min-w-0 items-baseline gap-2">
+                    <span className="shrink-0 text-[12px] text-muted-foreground">用户名称</span>
+                    <span className="truncate font-medium text-foreground" title={d.user.name ?? undefined}>
+                      {d.user.name || '未设置'}
+                    </span>
+                  </div>
+                  <div className="mt-1 flex min-w-0 items-baseline gap-2">
+                    <span className="shrink-0 text-[12px] text-muted-foreground">邮箱</span>
+                    <Link
+                      className="truncate text-[13px] text-foreground hover:underline"
+                      to={adminUserDetailHref(d.userId)}
+                      title={d.user.email}
+                    >
+                      {d.user.email}
+                    </Link>
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-2 text-[12px]">
+                  <Link
+                    className="rounded-md border border-border px-2 py-1 text-foreground hover:bg-surface-hover"
+                    to={adminCreditHref({ userId: d.userId, email: d.user.email })}
+                  >
+                    积分账本
+                  </Link>
+                  <Link
+                    className="rounded-md border border-border px-2 py-1 text-foreground hover:bg-surface-hover"
+                    to={adminTasksHref({ email: d.user.email })}
+                  >
+                    任务记录
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </DetailSection>
+
+          <DetailSection title="商品信息">
+            {d.membershipPlan && (
+              <div className="mb-3 rounded-lg border border-border bg-surface-muted px-3 py-2.5">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <div className="min-w-0">
+                    <span className="mr-2 text-[12px] text-muted-foreground">会员套餐</span>
+                    <span className="font-medium text-foreground">{d.membershipPlan.name}</span>
+                  </div>
+                  <span className="text-[12px] text-muted-foreground">
+                    {d.membershipPlan.durationDays} 天 · 每月 {d.membershipPlan.monthlyCredits} 积分
+                    <span className={d.membershipAppliedAt ? 'text-success-text' : 'text-danger-text'}>
+                      {' '}· {d.membershipAppliedAt ? '权益已发放' : '权益尚未发放'}
+                    </span>
+                  </span>
+                </div>
+              </div>
+            )}
+            {d.items.length > 0 ? (
+              <ul className="flex flex-col gap-2">
                 {d.items.map((it) => (
-                  <RecordRow
+                  <li
                     key={it.id}
-                    head={
-                      <>
-                        {it.nameSnapshot}{' '}
-                        <code className="font-mono text-[12px] text-muted-foreground">
+                    className="grid gap-3 rounded-lg border border-border bg-card px-3 py-3"
+                  >
+                    <div className="grid min-w-0 gap-1.5">
+                      <div className="grid min-w-0 grid-cols-[52px_minmax(0,1fr)] items-baseline gap-2">
+                        <span className="text-[12px] text-muted-foreground">商品名称</span>
+                        <span className="truncate font-medium text-foreground" title={it.nameSnapshot}>
+                          {it.nameSnapshot}
+                        </span>
+                      </div>
+                      <div className="grid min-w-0 grid-cols-[52px_minmax(0,1fr)] items-baseline gap-2">
+                        <span className="text-[12px] text-muted-foreground">SKU</span>
+                        <code className="truncate font-mono text-[12px] text-muted-foreground" title={it.skuSnapshot}>
                           {it.skuSnapshot}
                         </code>
-                      </>
-                    }
-                    meta={
-                      <span className="tabular-nums">
-                        ¥ {yuan(it.priceCentsSnapshot)} × {it.quantity} · +{it.creditsSnapshot}{' '}
-                        积分
-                      </span>
-                    }
-                  />
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2 border-t border-border-row pt-2.5 text-[12px]">
+                      <div className="min-w-0">
+                        <div className="text-muted-foreground">单价</div>
+                        <div className="mt-0.5 truncate tabular-nums text-foreground">¥ {yuan(it.priceCentsSnapshot)}</div>
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-muted-foreground">数量</div>
+                        <div className="mt-0.5 truncate tabular-nums text-foreground">{it.quantity}</div>
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-muted-foreground">积分</div>
+                        <div className="mt-0.5 truncate tabular-nums text-foreground">+{it.creditsSnapshot}</div>
+                      </div>
+                    </div>
+                  </li>
                 ))}
               </ul>
-            </DetailSection>
-          )}
+            ) : !d.membershipPlan ? <p className="text-xs text-muted-foreground">暂无商品明细</p> : null}
+          </DetailSection>
 
-          <DetailSection title="支付流水" note="渠道回调的原始记录">
+          <DetailSection title="支付信息">
+            <Descriptions columns={2} inline items={[
+              { label: '订单金额', value: <span className="tabular-nums">¥ {yuan(d.totalCents)}（{d.totalCents} 分）</span> },
+              { label: '优惠', value: <span>¥ {yuan(d.discountCents)}{d.coupon ? ` · 券 ${d.coupon.code}` : ''}{d.campaign ? ` · 活动 ${d.campaign.name}` : ''}</span> },
+              { label: '实付', value: <span className="tabular-nums">¥ {yuan(d.paidCents)}</span> },
+              { label: '发放积分', value: <span className="tabular-nums">{d.grantedCredits}</span> },
+              { label: '支付渠道', value: d.channel ? CHANNEL_LABELS[d.channel] ?? d.channel : '—' },
+              { label: '支付时间', value: d.paidAt ? fmtTime(d.paidAt) : '未支付' },
+              { label: '支付时限', value: fmtTime(d.expiresAt) },
+            ]} />
+            <h3 className="mt-4 mb-2 text-xs font-medium text-foreground">支付流水</h3>
             {d.payments.length === 0 ? (
               <p className="rounded-lg border border-dashed border-border px-3 py-4 text-center text-xs text-muted-foreground">
                 尚无支付记录。订单未支付，或渠道回调尚未到达。
@@ -450,83 +384,6 @@ export function ShowView({
               </ul>
             )}
           </DetailSection>
-
-          {d.refunds.length > 0 && (
-            <DetailSection title="退款记录">
-              {/*
-               * 有退款卡在渠道侧时必须显式提示：订单此时仍是「已支付」，
-               * 运营容易以为退款没生效而重复发起。结论要由渠道商户后台给出，
-               * 这里不替渠道判定。
-               */}
-              {d.refunds.some((r) => r.status === 'processing') && (
-                <p className="mb-2 rounded-lg border border-border bg-surface-muted px-3 py-2 text-[12px] leading-5 text-foreground">
-                  有退款仍在<b>渠道处理中</b>：订单状态与积分尚未变化。请先到渠道商户后台核对最终结果，
-                  再在下方选择「确认渠道已退款」或「确认退款失败」。
-                </p>
-              )}
-              <ul className="divide-y divide-border-row rounded-lg border border-border">
-                {d.refunds.map((r) => (
-                  <RecordRow
-                    key={r.id}
-                    state={r.status === 'succeeded' ? 'done' : 'pending'}
-                    head={
-                      <>
-                        ¥ {yuan(r.amountCents)}
-                        {/* 失败/处理中的退款行必须显示状态: 它们没有动过订单与积分 */}
-                        {r.status !== 'succeeded' && (
-                          <span className="text-[12px] text-warn-text">
-                            {' '}
-                            · {REFUND_STATUS_LABELS[r.status] ?? r.status}
-                          </span>
-                        )}
-                      </>
-                    }
-                    meta={
-                      <>
-                        {r.reason} · {fmtTime(r.createdAt)}
-                        {r.providerRefundId ? (
-                          <>
-                            {' '}· 渠道退款号 <code className="font-mono">{r.providerRefundId}</code>
-                          </>
-                        ) : null}
-                        {r.status === 'succeeded' ? (
-                          <>
-                            {' '}· 回收积分 {r.creditsReclaimed}
-                            {r.creditsUnreclaimable > 0
-                              ? `，另有 ${r.creditsUnreclaimable} 已消耗无法回收`
-                              : ''}
-                            {r.creditsExpired > 0
-                              ? `，另有 ${r.creditsExpired} 已过期作废`
-                              : ''}
-                          </>
-                        ) : null}
-                      </>
-                    }
-                    action={
-                      r.status === 'processing' && canRefund ? (
-                        <div className="flex items-center gap-1">
-                          <ActionButton
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => onConfirmRefund(d.id, r, 'succeeded')}
-                          >
-                            确认渠道已退款
-                          </ActionButton>
-                          <ActionButton
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => onConfirmRefund(d.id, r, 'failed')}
-                          >
-                            确认退款失败
-                          </ActionButton>
-                        </div>
-                      ) : undefined
-                    }
-                  />
-                ))}
-              </ul>
-            </DetailSection>
-          )}
         </div>
       )}
     </AdminDrawer>
