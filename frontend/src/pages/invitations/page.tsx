@@ -40,7 +40,7 @@ import { InviteStepsBlock } from './InviteStepsBlock';
  * 文案派生落 `utils.ts`，取数、绑定、签到与海报等写操作仍留在本文件。
  */
 export function InvitationsPage() {
-  useDocumentMeta('邀请有奖 · 货觉AI', '邀请好友注册并首次付费，双方获得积分奖励。');
+  useDocumentMeta('邀请奖励与签到 · 货觉AI', '邀请好友完成注册或首次付费，按规则获得积分奖励；每日签到也可领取积分。');
   const { message } = useApp();
   const { token, openLogin } = useAuth();
   const [data, setData] = useState<MyInvites | null>(null);
@@ -136,7 +136,7 @@ export function InvitationsPage() {
       .bindInvite(code)
       .then((result) => {
         if (!alive || !result.bound) return;
-        message.success('邀请关系已绑定，好友首次付费后自动发放奖励');
+        message.success('邀请关系已建立，奖励将在满足规则后自动发放');
         // 绑上即清地址栏: 刷新不重复提交, 也不把码带进后续分享
         window.history.replaceState({}, '', '/invitations');
         load();
@@ -210,8 +210,8 @@ export function InvitationsPage() {
       const claim = !data.enabled
         ? '邀请好友一起用货觉AI'
         : data.rule.inviterCredits > 0
-          ? `邀请好友，可获得 ${data.rule.inviterCredits} 积分`
-          : `好友注册得 ${data.rule.inviteeCredits} 积分`;
+          ? `邀请好友，完成指定动作可得 ${data.rule.inviterCredits} 积分`
+          : `新用户完成指定动作可领取 ${data.rule.inviteeCredits} 积分`;
       const url = await buildInvitePoster({
         qrDataUrl: qr,
         code: data.inviteCode,
@@ -243,7 +243,7 @@ export function InvitationsPage() {
       if (result.alreadyCheckedIn) {
         message.info('今天已经签过到了');
       } else {
-        message.success(`签到成功，获得 ${result.credits} 积分`);
+        message.success(`签到成功，已领取 ${result.credits} 积分`);
         // 顶栏余额由 CreditsContext 持有：不发广播会一直显示签到前的数字
         notifyCreditsChanged();
       }
@@ -270,7 +270,7 @@ export function InvitationsPage() {
    */
   if (loading) {
     return (
-      <PersonalPage title="邀请有奖" description="邀请好友注册，双方都能获得积分；每天签到也能领积分。">
+      <PersonalPage title="邀请奖励与签到" description="邀请好友完成注册或首次付费，按规则获得积分奖励；每日签到也可领取积分。">
         <StateSkeleton variant="panel" count={4} />
       </PersonalPage>
     );
@@ -287,8 +287,8 @@ export function InvitationsPage() {
 
   return (
     <PersonalPage
-      title="邀请有奖"
-      description="分享专属链接，好友完成指定动作后奖励自动到账；每天签到也能积累积分。"
+      title="邀请奖励与签到"
+      description="分享专属链接，好友完成注册或首次付费后按规则发放奖励；每日签到也可领取积分。"
     >
       <div className="flex flex-col gap-4 py-6 pb-2">
       <InviteHero

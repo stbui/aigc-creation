@@ -10,10 +10,10 @@ interface InviteMetricsBlockProps {
 /** 数据明细：四项指标都来自真实关系表，没有占位数字。 */
 export function InviteMetricsBlock({ metrics }: InviteMetricsBlockProps) {
   const rows = [
-    { label: '已邀请人数', value: metrics.totalInvited, Icon: Users, highlight: false },
-    { label: '已获奖励（积分）', value: metrics.earnedCredits, Icon: Coins, highlight: true },
-    { label: '已发放奖励', value: metrics.rewardedCount, Icon: BadgeCheck, highlight: false },
-    { label: '待发放奖励', value: metrics.pendingCount, Icon: Clock3, highlight: false },
+    { label: '已建立邀请关系', value: metrics.totalInvited, Icon: Users, highlight: false },
+    { label: '已领取奖励（积分）', value: metrics.earnedCredits, Icon: Coins, highlight: true },
+    { label: '已发放奖励笔数', value: metrics.rewardedCount, Icon: BadgeCheck, highlight: false },
+    { label: '待发放奖励笔数', value: metrics.pendingCount, Icon: Clock3, highlight: false },
   ];
 
   return (

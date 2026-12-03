@@ -35,11 +35,11 @@ export function InviteHero({
         <p className="mt-3 mb-0 max-w-[560px] text-sm leading-6 text-muted-foreground">
           {enabled ? (
             <>
-              好友通过链接注册并完成
-              {rule.triggerOn === 'first_pay' ? '首次付费' : '注册'}后，奖励自动发放到你的积分账户。
+              新用户通过链接完成
+              {rule.triggerOn === 'first_pay' ? '注册并首次付费' : '注册'}后，邀请奖励按规则发放到你的积分账户。
             </>
           ) : (
-            '邀请奖励规则尚未配置，当前分享链接仅记录邀请关系，不发放积分。'
+            '邀请奖励规则尚未配置，当前分享链接仅记录邀请关系，不发放邀请积分。'
           )}
         </p>
         <div className="mt-[22px] flex flex-wrap gap-3 [&_[data-slot=button]]:h-9 [&_[data-slot=button]]:rounded-md [&_[data-slot=button]]:px-4">

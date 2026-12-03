@@ -26,7 +26,7 @@ export function InviteRelationsBlock({
           <UserCheck size={16} aria-hidden /> 邀请记录
         </h2>
         <span className="text-xs leading-[18px] text-muted-foreground">
-          共 {totalInvited} 人
+          已建立 {totalInvited} 条关系
           {relations.length < totalInvited ? `（已显示 ${relations.length} 条）` : ''}
         </span>
       </div>
@@ -57,7 +57,7 @@ export function InviteRelationsBlock({
         <div className="my-4 mb-2 flex justify-center">
           <Button disabled={loadingMore} onClick={onLoadMore}>
             {loadingMore && <span className={STATE_SPINNER_SMALL_ALL} aria-hidden />}
-            加载更多记录（已显示 {relations.length} / {totalInvited}）
+            加载更多关系（已显示 {relations.length} / {totalInvited}）
           </Button>
         </div>
       )}

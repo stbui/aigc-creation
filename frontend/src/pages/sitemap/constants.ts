@@ -71,7 +71,7 @@ export const SECTIONS: SitemapSection[] = [
       { name: '积分明细', to: '/credits', path: '/credits' },
       { name: '我的订单', to: '/orders', path: '/orders' },
       { name: '账户设置', to: '/account', path: '/account' },
-      { name: '邀请有奖', to: '/invitations', path: '/invitations' },
+      { name: '邀请奖励与签到', to: '/invitations', path: '/invitations' },
       { name: '我的工单', to: '/tickets', path: '/tickets' },
       { name: '多图融合', to: '/multi-image-fusion', path: '/multi-image-fusion', capability: 'multi_fusion' },
       { name: '商品SKU图', to: '/product-sku', path: '/product-sku', capability: 'sku_image' },

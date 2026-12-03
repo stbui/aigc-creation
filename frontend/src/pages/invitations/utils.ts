@@ -22,9 +22,9 @@ export { formatNumber } from '../../lib/format';
  * 规则关闭时也不能承诺任何积分。
  */
 export function inviteHeroTitle(rule: MyInvites['rule'], enabled: boolean): string {
-  if (!enabled) return '邀请好友一起用货觉AI';
-  if (rule.inviterCredits > 0) return `邀请好友可获得 ${rule.inviterCredits} 积分`;
-  return '邀请好友，注册即得积分';
+  if (!enabled) return '邀请好友一起使用货觉AI';
+  if (rule.inviterCredits > 0) return `邀请好友，完成指定动作可得 ${rule.inviterCredits} 积分`;
+  return '邀请好友，新用户完成指定动作可领取积分';
 }
 
 /** 邀请步骤文案里的一条 */
@@ -40,22 +40,22 @@ export function buildInviteSteps(
   inviteCode: string,
 ): InviteStep[] {
   return [
-    { title: '分享邀请链接', desc: `复制含专属邀请码的链接发送给好友：${inviteCode}` },
+    { title: '分享专属链接', desc: `复制含邀请码的链接发送给好友：${inviteCode}` },
     {
-      title: '好友注册',
+      title: '新用户完成注册',
       desc:
         rule.inviteeCredits > 0
-          ? `好友通过链接注册即得 ${rule.inviteeCredits} 积分`
-          : '好友通过链接注册后自动与你的账号绑定',
+          ? `新用户通过链接注册后可领取 ${rule.inviteeCredits} 积分`
+          : '新用户通过链接注册后自动建立邀请关系',
     },
     {
-      title: '奖励自动发放',
+      title: '按规则发放奖励',
       desc:
         !enabled || rule.inviterCredits <= 0
-          ? '当前未配置邀请人奖励，分享仅记录邀请关系'
+          ? '当前未设置邀请方奖励，仅记录邀请关系'
           : rule.triggerOn === 'first_pay'
-            ? `好友首次付费成功后，你得 ${rule.inviterCredits} 积分`
-            : `好友注册成功后，你得 ${rule.inviterCredits} 积分`,
+            ? `新用户首次付费成功后，邀请方可得 ${rule.inviterCredits} 积分`
+            : `新用户注册成功后，邀请方可得 ${rule.inviterCredits} 积分`,
     },
   ];
 }
