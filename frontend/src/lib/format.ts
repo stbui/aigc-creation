@@ -11,7 +11,7 @@ export { formatYuan } from './money';
 
 const SHANGHAI_OFFSET_MS = 8 * 60 * 60 * 1000;
 
-function shanghaiParts(iso: string): [string, string, string, string, string] | null {
+function shanghaiParts(iso: string): [string, string, string, string, string, string] | null {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;
   const shifted = new Date(date.getTime() + SHANGHAI_OFFSET_MS);
@@ -22,6 +22,7 @@ function shanghaiParts(iso: string): [string, string, string, string, string] | 
     pad(shifted.getUTCDate()),
     pad(shifted.getUTCHours()),
     pad(shifted.getUTCMinutes()),
+    pad(shifted.getUTCSeconds()),
   ];
 }
 

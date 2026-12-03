@@ -10,7 +10,8 @@ import type { FormState } from './constants';
 export { formatDate } from '~/admin-ui/components/admin';
 export const yuan = formatYuanPlain;
 
-const COUPON_CODE_ALPHABET = `${Array.from({ length: 26 }, (_, index) => String.fromCharCode(65 + index)).join('')}23456789`;
+// 大写字母去掉 O/I，数字去掉 0/1：避免人工核对时把券码看错。
+const COUPON_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no O I 0 1
 
 /** 生成 12 位大写券码；排除容易混淆的 O/0/I/1，降低人工核对成本。 */
 export function generateCouponCode(length = 12): string {

@@ -18,7 +18,7 @@ describe('formatCompactDateTime', () => {
     expect(formatCompactDateTime('2026-11-03T14:30:00Z')).toBe('11/03 22:30');
     expect(
       formatCompactDateTime('2026-11-03T14:30:00Z', { withYear: true, separator: '-' }),
-    ).toBe('2026-11-03 14:30');
+    ).toBe('2026-11-03 22:30');
     expect(formatCompactDateTime(undefined, { fallback: '' })).toBe('');
   });
 });

@@ -245,7 +245,7 @@ export function AdminSchedulerPage() {
                     ariaLabel={`${task.label}自动执行`}
                   />
                   <NumberField
-                    value={typeof config[`scheduler.${task.name}.intervalMinutes`] === 'number' ? config[`scheduler.${task.name}.intervalMinutes`] : undefined}
+                    value={config[`scheduler.${task.name}.intervalMinutes`] as number | undefined}
                     min={1}
                     max={10080}
                     disabled={!writable || config[`scheduler.${task.name}.intervalMinutes`] === undefined}
