@@ -3,6 +3,7 @@ import { adminPaymentProvidersApi, adminPaymentReconciliationApi } from './api';
 import {
   ActionButton,
   AdminDataTable,
+  RefreshButton,
   ConfirmDialog,
   DateField,
   FilePicker,
@@ -60,8 +61,6 @@ export function PaymentsReconciliationTab({ refreshNonce }: { refreshNonce: numb
   const toast = useToast();
   const { can } = useAdmin();
   const canReconcile = can('finance.reconcile');
-  const canExport = can('data.export');
-
   const {
     data,
     loading,
@@ -73,8 +72,6 @@ export function PaymentsReconciliationTab({ refreshNonce }: { refreshNonce: numb
     replaceFilters,
     draftChanged,
     appliedChips,
-    exporting,
-    exportCsv,
     setPage,
     reload,
   } = useReconciliationFilters();
@@ -194,18 +191,18 @@ export function PaymentsReconciliationTab({ refreshNonce }: { refreshNonce: numb
     },
     {
       key: 'provider',
-      title: '收款来源 / 通道',
+      title: '收款来源',
+      width: 130,
+      render: (row) => <span>{providerLabel(row.providerId)}</span>,
+    },
+    {
+      key: 'providerInstance',
+      title: '收款通道',
       width: 170,
       render: (row) => (
-        <div className="min-w-0">
-          <div className="truncate text-foreground">{providerLabel(row.providerId)}</div>
-          <div
-            className="truncate text-[12px] text-muted-foreground"
-            title={`${runInstanceText(row)} · ${row.providerInstanceId}`}
-          >
-            {runInstanceText(row)}
-          </div>
-        </div>
+        <span className="truncate" title={`${runInstanceText(row)} · ${row.providerInstanceId}`}>
+          {runInstanceText(row)}
+        </span>
       ),
     },
     {
@@ -268,8 +265,13 @@ export function PaymentsReconciliationTab({ refreshNonce }: { refreshNonce: numb
       title: '操作',
       width: 80,
       render: (row) => (
-        <ActionButton onClick={() => setDetailId(row.id)} ariaLabel="查看交易核对明细">
-          查看
+        <ActionButton
+          variant="outline"
+          size="sm"
+          onClick={() => setDetailId(row.id)}
+          ariaLabel="查看交易核对明细"
+        >
+          查看明细
         </ActionButton>
       ),
     },
@@ -304,9 +306,6 @@ export function PaymentsReconciliationTab({ refreshNonce }: { refreshNonce: numb
           setImportFile(null);
           setImportOpen(true);
         }}
-        onExport={exportCsv}
-        exporting={exporting}
-        exportDisabled={!canExport || loading || !data || data.total === 0}
         appliedChips={appliedChips}
       />
 
@@ -334,6 +333,7 @@ export function PaymentsReconciliationTab({ refreshNonce }: { refreshNonce: numb
       <Panel
         title="交易核对记录"
         note="系统每天 10:15 后自动核对昨日交易；发现已付款未入账会自动补单，失败可在同一账单日重新核对"
+        extra={<RefreshButton loading={loading} onRefresh={() => void reload()} />}
       >
         {error && data && <StaleError error={error} onRetry={() => void reload()} />}
         <AdminDataTable
