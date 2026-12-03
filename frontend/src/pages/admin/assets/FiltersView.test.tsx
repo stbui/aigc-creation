@@ -55,7 +55,11 @@ vi.mock('./components', () => ({
     </div>
   ),
   FilterActions: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  FilterBar: ({ children }: { children: React.ReactNode }) => <section data-testid="admin-filter">{children}</section>,
+  FilterBar: ({ children, className }: { children: React.ReactNode; className?: string }) => (
+    <section data-testid="admin-filter" className={className}>
+      {children}
+    </section>
+  ),
   SelectField: ({
     ariaLabel,
     value,
