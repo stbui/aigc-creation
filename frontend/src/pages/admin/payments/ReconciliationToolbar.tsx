@@ -45,9 +45,6 @@ export function ReconciliationToolbar({
   onReset: () => void;
   onRun: () => void;
   onOpenImport: () => void;
-  onExport: () => void;
-  exporting: boolean;
-  exportDisabled: boolean;
   appliedChips: AppliedFilter[];
 }) {
   return (
