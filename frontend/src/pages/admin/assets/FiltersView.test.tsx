@@ -49,12 +49,31 @@ vi.mock('./components', () => ({
     to: string;
     onChange: (range: { from: string; to: string }) => void;
   }) => (
-    <div aria-label={ariaLabel}>
+    <div aria-label={ariaLabel} data-testid="admin-date-range">
       <input aria-label={`${ariaLabel}开始`} value={from} onChange={(event) => onChange({ from: event.target.value, to })} />
       <input aria-label={`${ariaLabel}结束`} value={to} onChange={(event) => onChange({ from, to: event.target.value })} />
     </div>
   ),
   FilterActions: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  SegmentedGroup: ({
+    ariaLabel,
+    value,
+    onChange,
+    options,
+  }: {
+    ariaLabel: string;
+    value: string;
+    onChange: (value: string) => void;
+    options: { value: string; label: string }[];
+  }) => (
+    <div role="group" aria-label={ariaLabel} data-value={value}>
+      {options.map((option) => (
+        <button key={option.value} type="button" onClick={() => onChange(option.value)}>
+          {option.label}
+        </button>
+      ))}
+    </div>
+  ),
   FilterBar: ({ children, className }: { children: React.ReactNode; className?: string }) => (
     <section data-testid="admin-filter" className={className}>
       {children}
@@ -110,12 +129,33 @@ describe('素材管理筛选条', () => {
     const view = render(<FiltersView {...props()} onApply={onApply} appliedChips={[{ key: 'kind', label: '原始上传' }]} />);
 
     expect(view.getByTestId('admin-filter')).toBeVisible();
-    expect(screen.getByRole('combobox', { name: '按类型筛选' })).toBeVisible();
-    expect(screen.getByRole('combobox', { name: '按存储后端筛选' })).toBeVisible();
+    expect(screen.getByRole('group', { name: '按状态筛选' })).toBeVisible();
+    expect(screen.getByRole('group', { name: '按类型筛选' })).toBeVisible();
+    expect(screen.getByRole('group', { name: '按存储类型筛选' })).toBeVisible();
+    expect(screen.getByRole('group', { name: '按能力筛选' })).toBeVisible();
+    expect(screen.getByRole('group', { name: '日期快捷筛选' })).toBeVisible();
+    expect(screen.getByRole('textbox', { name: '按用户邮箱筛选' })).toBeVisible();
     expect(screen.getByTestId('admin-filter-chips')).toHaveTextContent('原始上传');
 
     fireEvent.click(screen.getByRole('button', { name: '查询' }));
     expect(onApply).toHaveBeenCalledTimes(1);
+  });
+
+  it('提供五个日期快捷项，并将快捷项转换为日期范围', () => {
+    const onRangeChange = vi.fn();
+    render(<FiltersView {...props()} onRangeChange={onRangeChange} />);
+
+    for (const label of ['今天', '昨天', '近 7 天', '近 30 天']) {
+      expect(screen.getByRole('button', { name: label })).toBeVisible();
+    }
+    expect(screen.getByTestId('admin-date-range')).toBeVisible();
+
+    fireEvent.click(screen.getByRole('button', { name: '今天' }));
+
+    expect(onRangeChange).toHaveBeenCalledTimes(1);
+    const range = onRangeChange.mock.calls[0][0] as { from: string; to: string };
+    expect(range.from).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(range.to).toBe(range.from);
   });
 
   it('已有草稿或已生效条件时可重置', () => {

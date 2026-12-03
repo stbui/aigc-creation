@@ -1,3 +1,4 @@
+import { format, subDays } from 'date-fns';
 import {
   ActionButton,
   AppliedFilters,
@@ -5,11 +6,49 @@ import {
   DateRangeField,
   FilterActions,
   FilterBar,
-  SelectField,
+  SegmentedGroup,
   type SelectFieldOption,
   type AppliedFilter,
 } from './components';
 import { BACKEND_OPTIONS, KIND_OPTIONS, STATUS_OPTIONS } from './constants';
+
+const ALL_DATE_VALUE = '__all_dates__';
+const ALL_STATUS_VALUE = '__all_status__';
+const ALL_KIND_VALUE = '__all_kinds__';
+const ALL_BACKEND_VALUE = '__all_backends__';
+const ALL_CAPABILITY_VALUE = '__all_capabilities__';
+const DATE_PRESET_OPTIONS = [
+  { value: ALL_DATE_VALUE, label: '全部日期' },
+  { value: 'today', label: '今天' },
+  { value: 'yesterday', label: '昨天' },
+  { value: 'last7', label: '近 7 天' },
+  { value: 'last30', label: '近 30 天' },
+];
+
+function dateValue(date: Date): string {
+  return format(date, 'yyyy-MM-dd');
+}
+
+function dateRangeForPreset(value: string, now = new Date()): { from: string; to: string } | null {
+  const today = dateValue(now);
+  if (value === 'today') return { from: today, to: today };
+  if (value === 'yesterday') {
+    const yesterday = dateValue(subDays(now, 1));
+    return { from: yesterday, to: yesterday };
+  }
+  if (value === 'last7') return { from: dateValue(subDays(now, 6)), to: today };
+  if (value === 'last30') return { from: dateValue(subDays(now, 29)), to: today };
+  return null;
+}
+
+function activeDatePreset(from: string, to: string): string {
+  if (!from && !to) return ALL_DATE_VALUE;
+  const active = DATE_PRESET_OPTIONS.find((option) => {
+    const range = dateRangeForPreset(option.value);
+    return range?.from === from && range.to === to;
+  });
+  return active?.value ?? '';
+}
 
 interface FiltersViewProps {
   keyword: string;
@@ -61,48 +100,62 @@ export function FiltersView({
 
   return (
     <FilterBar>
-      <div className="flex basis-full flex-wrap items-center gap-2">
-        <SelectField
-          className="w-32"
-          ariaLabel="按类型筛选"
-          allowClear
-          clearLabel="全部类型"
-          value={kind}
-          onChange={onKindChange}
-          options={KIND_OPTIONS}
-        />
-        <SelectField
-          className="w-32"
+      <div className="flex basis-full items-center gap-2">
+        <SegmentedGroup
           ariaLabel="按状态筛选"
-          allowClear
-          clearLabel="全部状态"
-          value={status}
-          onChange={onStatusChange}
-          options={STATUS_OPTIONS}
-        />
-        <SelectField
-          className="w-36"
-          ariaLabel="按存储后端筛选"
-          allowClear
-          clearLabel="全部存储后端"
-          value={backend}
-          onChange={onBackendChange}
-          options={BACKEND_OPTIONS}
-        />
-        <SelectField
-          className="w-40"
-          ariaLabel="按能力筛选"
-          allowClear
-          clearLabel="全部能力"
-          value={capability}
-          onChange={onCapabilityChange}
-          options={capabilityOptions}
+          value={status ?? ALL_STATUS_VALUE}
+          onChange={(value) =>
+            onStatusChange(value === ALL_STATUS_VALUE ? undefined : value)
+          }
+          options={[{ value: ALL_STATUS_VALUE, label: '全部状态' }, ...STATUS_OPTIONS]}
         />
       </div>
-      <div className="flex basis-full items-center gap-2">
+      <div className="flex basis-full flex-wrap items-center gap-2">
+        <SegmentedGroup
+          ariaLabel="按类型筛选"
+          value={kind ?? ALL_KIND_VALUE}
+          onChange={(value) => onKindChange(value === ALL_KIND_VALUE ? undefined : value)}
+          options={[{ value: ALL_KIND_VALUE, label: '全部类型' }, ...KIND_OPTIONS]}
+        />
+      </div>
+      <div className="flex basis-full flex-wrap items-center gap-2">
+        <SegmentedGroup
+          ariaLabel="按存储类型筛选"
+          value={backend ?? ALL_BACKEND_VALUE}
+          onChange={(value) => onBackendChange(value === ALL_BACKEND_VALUE ? undefined : value)}
+          options={[{ value: ALL_BACKEND_VALUE, label: '全部存储类型' }, ...BACKEND_OPTIONS]}
+        />
+      </div>
+      <div className="flex basis-full flex-wrap items-center gap-2">
+        <SegmentedGroup
+          ariaLabel="按能力筛选"
+          value={capability ?? ALL_CAPABILITY_VALUE}
+          onChange={(value) =>
+            onCapabilityChange(value === ALL_CAPABILITY_VALUE ? undefined : value)
+          }
+          options={[
+            { value: ALL_CAPABILITY_VALUE, label: '全部能力' },
+            ...capabilityOptions,
+          ]}
+        />
+      </div>
+      <div className="flex basis-full flex-wrap items-center gap-2">
+        <SegmentedGroup
+          ariaLabel="日期快捷筛选"
+          value={activeDatePreset(from, to)}
+          onChange={(value) => {
+            if (value === ALL_DATE_VALUE) {
+              onRangeChange({ from: '', to: '' });
+              return;
+            }
+            const range = dateRangeForPreset(value);
+            if (range) onRangeChange(range);
+          }}
+          options={DATE_PRESET_OPTIONS}
+        />
         <DateRangeField
-          className="w-56"
-          ariaLabel="按上传时间筛选"
+          className="w-60"
+          ariaLabel="按上传日期筛选"
           from={from}
           to={to}
           onChange={onRangeChange}
@@ -110,20 +163,19 @@ export function FiltersView({
       </div>
       <div className="flex basis-full flex-wrap items-center gap-2">
         <ClearableField
-          className="w-56"
-          placeholder="ID / 能力关键词"
-          ariaLabel="按素材 ID 或能力关键词筛选"
-          value={keyword}
-          onChange={onKeywordChange}
-          onEnter={onApply}
-        />
-        {/* 邮箱是可直接粘贴的等值条件；日期沿用全站 YYYY-MM-DD 口径。 */}
-        <ClearableField
           className="w-44"
           ariaLabel="按用户邮箱筛选"
           placeholder="用户邮箱"
           value={email}
           onChange={onEmailChange}
+          onEnter={onApply}
+        />
+        <ClearableField
+          className="w-56"
+          placeholder="ID / 能力关键词"
+          ariaLabel="按素材 ID 或能力关键词筛选"
+          value={keyword}
+          onChange={onKeywordChange}
           onEnter={onApply}
         />
         <FilterActions>
