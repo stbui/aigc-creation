@@ -1,3 +1,4 @@
+import { format, subDays } from 'date-fns';
 import { useCallback, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
@@ -9,6 +10,7 @@ import {
   FilterBar,
   Panel,
   RefreshButton,
+  SegmentedGroup,
   StaleError,
   type AdminColumn,
 } from './components';
@@ -20,6 +22,39 @@ import { checkinSummaryNote } from './utils';
 import type { CheckinRow } from './constants';
 import type { AdminCheckinListResult } from './types';
 
+const ALL_DATE_VALUE = '__all_dates__';
+const DATE_PRESET_OPTIONS = [
+  { value: ALL_DATE_VALUE, label: '全部日期' },
+  { value: 'today', label: '今天' },
+  { value: 'yesterday', label: '昨天' },
+  { value: 'last7', label: '近 7 天' },
+  { value: 'last30', label: '近 30 天' },
+];
+
+function dateValue(date: Date) {
+  return format(date, 'yyyy-MM-dd');
+}
+
+function dateRangeForPreset(value: string, now = new Date()) {
+  const today = dateValue(now);
+  if (value === 'today') return { from: today, to: today };
+  if (value === 'yesterday') {
+    const yesterday = dateValue(subDays(now, 1));
+    return { from: yesterday, to: yesterday };
+  }
+  if (value === 'last7') return { from: dateValue(subDays(now, 6)), to: today };
+  if (value === 'last30') return { from: dateValue(subDays(now, 29)), to: today };
+  return { from: '', to: '' };
+}
+
+function activeDatePreset(from: string, to: string) {
+  if (!from && !to) return ALL_DATE_VALUE;
+  return DATE_PRESET_OPTIONS.find((option) => {
+    const range = dateRangeForPreset(option.value);
+    return range.from === from && range.to === to;
+  })?.value ?? '';
+}
+
 /**
  * 签到记录流水（`?tab=checkins`）。
  *
@@ -30,11 +65,11 @@ import type { AdminCheckinListResult } from './types';
 export function CheckinRecordsTab() {
   // 深链/刷新后保留筛选。初始值同时喂给 useAdminList，首次请求即带筛选。
   const [searchParams] = useSearchParams();
-  const initialUserId = searchParams.get('userId') ?? '';
+  const initialEmail = searchParams.get('email') ?? '';
   const initialFrom = searchParams.get('from') ?? '';
   const initialTo = searchParams.get('to') ?? '';
 
-  const [userId, setUserId] = useState(initialUserId);
+  const [email, setEmail] = useState(initialEmail);
   const [from, setFrom] = useState(initialFrom);
   const [to, setTo] = useState(initialTo);
 
@@ -43,7 +78,7 @@ export function CheckinRecordsTab() {
       marketingApi.checkins({
         page: params.page as number,
         pageSize: params.pageSize as number,
-        userId: params.userId as string | undefined,
+        email: params.email as string | undefined,
         from: params.from as string | undefined,
         to: params.to as string | undefined,
       }),
@@ -51,19 +86,19 @@ export function CheckinRecordsTab() {
   );
 
   const { data, loading, error, params, setQuery, setPage, reload } =
-    useAdminList<AdminCheckinListResult>(fetcher, { userId: initialUserId || undefined, from: initialFrom || undefined, to: initialTo || undefined });
+    useAdminList<AdminCheckinListResult>(fetcher, { email: initialEmail || undefined, from: initialFrom || undefined, to: initialTo || undefined });
 
-  useAdminUrlFilterSync({ userId: params.userId as string | undefined, from: params.from as string | undefined, to: params.to as string | undefined });
+  useAdminUrlFilterSync({ email: params.email as string | undefined, from: params.from as string | undefined, to: params.to as string | undefined });
 
   const rows = data?.items ?? [];
-  const hasFilter = Boolean(params.userId || params.from || params.to);
+  const hasFilter = Boolean(params.email || params.from || params.to);
 
-  const applyFilters = () => setQuery({ userId: userId.trim() || undefined, from: from || undefined, to: to || undefined });
+  const applyFilters = () => setQuery({ email: email.trim() || undefined, from: from || undefined, to: to || undefined });
   const resetFilters = () => {
-    setUserId('');
+    setEmail('');
     setFrom('');
     setTo('');
-    setQuery({ userId: undefined, from: undefined, to: undefined });
+    setQuery({ email: undefined, from: undefined, to: undefined });
   };
 
   const columns: Array<AdminColumn<CheckinRow>> = [
@@ -116,13 +151,34 @@ export function CheckinRecordsTab() {
       <FilterBar>
         <ClearableField
           className="w-64"
-          ariaLabel="按用户 ID 筛选"
-          placeholder="用户 ID（完整匹配）"
-          value={userId}
-          onChange={setUserId}
+          ariaLabel="按用户邮箱筛选"
+          placeholder="用户邮箱（完整匹配）"
+          value={email}
+          onChange={setEmail}
           onEnter={applyFilters}
         />
-        <DateRangeField ariaLabel="按签到日期筛选" from={from} to={to} onChange={({ from: nextFrom, to: nextTo }) => { setFrom(nextFrom); setTo(nextTo); }} />
+        <div className="flex basis-full items-center gap-2">
+          <SegmentedGroup
+            ariaLabel="签到日期快捷筛选"
+            value={activeDatePreset(from, to)}
+            onChange={(value) => {
+              const range = dateRangeForPreset(value);
+              setFrom(range.from);
+              setTo(range.to);
+            }}
+            options={DATE_PRESET_OPTIONS}
+          />
+          <DateRangeField
+            className="w-60"
+            ariaLabel="按签到日期筛选"
+            from={from}
+            to={to}
+            onChange={({ from: nextFrom, to: nextTo }) => {
+              setFrom(nextFrom);
+              setTo(nextTo);
+            }}
+          />
+        </div>
         <FilterActions>
           <ActionButton variant="default" onClick={applyFilters}>
             查询
@@ -162,7 +218,7 @@ export function CheckinRecordsTab() {
           }}
           emptyText={
             hasFilter
-              ? '没有该用户的签到记录。用户 ID 需完整匹配，可从用户详情页复制。'
+              ? '没有符合条件的签到记录，请检查邮箱或日期范围。'
               : '还没有签到记录。C 端签到入口上线后，流水会出现在这里。'
           }
           emptyAction={

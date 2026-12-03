@@ -9,7 +9,7 @@ import {
   Put,
   Query,
 } from "@nestjs/common";
-import { IsOptional, IsString, MaxLength } from "class-validator";
+import { IsEmail, IsOptional, IsString, MaxLength } from "class-validator";
 import { RequirePermission } from "./admin.decorator";
 import { MarketingService } from "../marketing/marketing.service";
 import { PERMISSIONS } from "./permissions";
@@ -50,6 +50,11 @@ class CheckinListQueryDto extends PageQueryDto {
   @IsString()
   @MaxLength(64)
   userId?: string;
+
+  @IsOptional()
+  @IsEmail()
+  @MaxLength(254)
+  email?: string;
 
   @IsOptional()
   @IsString()
@@ -298,6 +303,7 @@ export class AdminCheckinController {
       page: query.page ?? 1,
       pageSize: query.pageSize ?? 20,
       userId: query.userId,
+      email: query.email,
       from: query.from,
       to: query.to,
     });

@@ -2291,7 +2291,7 @@ export class MarketingService {
   }
 
   /** 签到记录 (后台/用户) */
-  async listCheckins(query: { page?: number; pageSize?: number; userId?: string; from?: string; to?: string }) {
+  async listCheckins(query: { page?: number; pageSize?: number; userId?: string; email?: string; from?: string; to?: string }) {
     const page = Math.max(1, query.page ?? 1);
     const pageSize = Math.min(100, query.pageSize ?? 20);
     const dayFilter = query.from || query.to
@@ -2299,6 +2299,7 @@ export class MarketingService {
       : undefined;
     const where: Prisma.CheckinRecordWhereInput = {
       ...(query.userId ? { userId: query.userId } : {}),
+      ...(query.email ? { user: { email: query.email } } : {}),
       ...(dayFilter ? { day: dayFilter } : {}),
     };
 
