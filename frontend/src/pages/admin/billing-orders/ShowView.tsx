@@ -71,7 +71,6 @@ export function ShowView({
       onClose={onClose}
       size="lg"
       title="账单详情"
-      description="账单金额、用量与人工核对"
       footer={
         <>
           <ActionButton variant="secondary" size="sm" onClick={onClose} disabled={resolving}>
@@ -105,6 +104,7 @@ export function ShowView({
               <DetailSection title="账单与身份">
                 <Descriptions
                   columns={2}
+                  inline
                   items={[
                     {
                       label: '账单 ID',
@@ -180,6 +180,7 @@ export function ShowView({
               <DetailSection title="金额（只读快照）" note="口径由计费服务决定，页面不重算。">
                 <Descriptions
                   columns={2}
+                  inline
                   items={[
                     {
                       label: '计费方式',
@@ -209,6 +210,7 @@ export function ShowView({
               <DetailSection title="用量与追踪">
                 <Descriptions
                   columns={2}
+                  inline
                   items={[
                     {
                       label: 'Token 用量',

@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { AdminPage, ContextBanner, SavedViewBar } from './components';
+import { AdminPage, ContextBanner } from './components';
 import { useAdmin, useAdminDetailParam } from './hooks';
 import { readAdminActionContext, readAdminDone, withAdminDone } from './utils';
 import { BillingStats } from './BillingStats';
@@ -102,17 +102,8 @@ export function AdminBillingOrdersPage() {
         from={list.from}
         to={list.to}
         onRangeChange={list.setRange}
-        appliedChips={list.appliedChips}
         onApply={list.applyFilters}
         onReset={list.resetFilters}
-      />
-
-      <SavedViewBar
-        pageKey="billing-orders"
-        appliedFilters={list.appliedFilters}
-        draftFilters={list.draftFilters}
-        onApplyDraft={list.applyFilters}
-        onApply={list.applyView}
       />
 
       <ListView

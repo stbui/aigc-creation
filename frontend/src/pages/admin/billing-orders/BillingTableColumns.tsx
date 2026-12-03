@@ -35,58 +35,45 @@ export function useBillingTableColumns({
         key: 'user',
         title: '用户',
         width: 180,
-        cellTitle: (row) => `${row.userEmail || '—'} · ${row.userId}`,
-        render: (row) => (
-          <div className="min-w-0">
-            <div className="truncate text-xs text-foreground">{row.userEmail || '—'}</div>
-            <div className="truncate font-mono text-xs text-muted-foreground">{row.userId}</div>
-          </div>
-        ),
+        cellTitle: (row) => row.userEmail || row.userId,
+        render: (row) => <span className="truncate text-xs">{row.userEmail || row.userId || '—'}</span>,
       },
       {
         key: 'model',
-        title: '模型 / 能力',
-        width: 170,
-        cellTitle: (row) => `${row.model || '—'} · ${row.capability}`,
-        render: (row) => (
-          <div className="min-w-0">
-            <div className="truncate font-mono text-xs text-foreground">{row.model || '—'}</div>
-            <div className="truncate text-xs text-muted-foreground">
-              {row.capability}
-              {row.scene ? ` · ${row.scene}` : ''}
-            </div>
-          </div>
-        ),
+        title: '前台模型',
+        width: 150,
+        render: (row) => <span className="truncate font-mono text-xs">{row.model || '—'}</span>,
+      },
+      {
+        key: 'capability',
+        title: '能力',
+        width: 130,
+        render: (row) => <span className="truncate text-xs">{row.capability}{row.scene ? ` · ${row.scene}` : ''}</span>,
       },
       {
         key: 'channel',
         title: '渠道',
-        width: 180,
-        cellTitle: (row) => `${row.channelName || '—'} · ${row.channelModelName || '—'}`,
-        render: (row) => (
-          <div className="min-w-0">
-            <div className="truncate text-xs text-foreground">{row.channelName || '—'}</div>
-            <div className="truncate text-xs text-muted-foreground">
-              {row.channelModelName || '—'}
-            </div>
-          </div>
-        ),
+        width: 150,
+        render: (row) => <span className="truncate text-xs">{row.channelName || '—'}</span>,
+      },
+      {
+        key: 'channelModel',
+        title: '渠道模型',
+        width: 160,
+        render: (row) => <span className="truncate text-xs">{row.channelModelName || '—'}</span>,
       },
       {
         key: 'billing',
-        title: '计费',
-        width: 120,
-        render: (row) => (
-          <div className="flex flex-col gap-0.5 text-xs">
-            <span className="text-foreground">
-              {BILLING_MODE_LABELS[row.billingMode] ?? row.billingMode}
-            </span>
-            <span className="tabular-nums text-muted-foreground">
-              数量 {row.quantity}
-              {row.multiplierBasisPoints !== 10000 ? ` · 倍率 ${row.multiplierBasisPoints / 100}%` : ''}
-            </span>
-          </div>
-        ),
+        title: '计费方式',
+        width: 110,
+        render: (row) => <span className="text-xs">{BILLING_MODE_LABELS[row.billingMode] ?? row.billingMode}</span>,
+      },
+      {
+        key: 'quantity',
+        title: '数量',
+        width: 70,
+        align: 'right',
+        render: (row) => <span className="text-xs tabular-nums">{row.quantity}</span>,
       },
       {
         key: 'amount',
