@@ -1,7 +1,6 @@
 import { useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { AppliedFilter } from './components';
-import { useAdminExport, useToast } from './hooks';
 import type { AdminPageResult, AdminReconciliationRun } from './types';
 import { adminPaymentReconciliationApi } from './api';
 import {
@@ -15,7 +14,7 @@ import { isValidReconciliationBillDate, providerLabel } from './utils';
 import { useDraftList, type ListParams } from './useDraftList';
 
 /**
- * 交易核对列表的筛选、URL 同步与导出。
+ * 交易核对列表的筛选与 URL 同步。
  *
  * 收款来源与通道、账单日既是筛选条件，也是「开始核对 / 导入 CSV」的入参。执行成功
  * 后页面调用 `applyFilters()` 把列表切到本次执行的条件，不再另设一组重复控件。
@@ -107,7 +106,6 @@ function reconciliationChips(
 }
 
 export function useReconciliationFilters() {
-  const toast = useToast();
   const [searchParams] = useSearchParams();
 
   const list = useDraftList<
@@ -141,21 +139,6 @@ export function useReconciliationFilters() {
     buildChips: reconciliationChips,
   });
 
-  const { exporting, runExport } = useAdminExport(toast);
-
-  const exportCsv = () =>
-    runExport(
-      () =>
-        adminPaymentReconciliationApi.exportCsv({
-          providerId: list.applied.providerId,
-          providerInstanceId: list.applied.providerInstanceId,
-          status: list.applied.status,
-          from: list.applied.billDate || undefined,
-          to: list.applied.billDate || undefined,
-        }),
-      '导出已开始下载',
-    );
-
   const updateFilter = useCallback(
     (key: ReconciliationFilterKey, value: string | undefined) => {
       if (key === 'providerId') {
@@ -170,8 +153,6 @@ export function useReconciliationFilters() {
 
   return {
     ...list,
-    exporting,
-    exportCsv,
     updateFilter,
   };
 }

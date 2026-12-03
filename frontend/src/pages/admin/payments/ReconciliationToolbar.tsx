@@ -2,7 +2,6 @@ import {
   ActionButton,
   AppliedFilters,
   DateField,
-  ExportCsvButton,
   FilterActions,
   FilterBar,
   SelectField,
@@ -13,9 +12,8 @@ import type { ReconciliationFilterKey, ReconciliationFilterValues } from './cons
 /**
  * 交易核对工具栏：收款来源 + 通道 + 账单日 + 状态是页面**唯一**一套条件。
  *
- * 收款来源与账单日同时喂给「开始核对」和列表筛选 —— 早期版本在执行区与筛选条各
- * 放一组来源 + 日期，同一屏出现两个来源下拉、两个日期控件，改了一处忘了另一处
- * 就会「按 A 的来源查询、按 B 的来源执行」。执行成功后由页面把当前条件写入
+ * 收款来源与账单日同时喂给「开始核对」和列表筛选 —— 执行区与筛选条共用同一套条件，
+ * 避免出现两套来源与日期控件。执行成功后由页面把当前条件写入
  * 已生效筛选，列表随即切到本次核对的来源与账单日。
  *
  * 日期是单日账单（对账的最小粒度），列表查询时按 `from = to` 展开成区间。
@@ -33,9 +31,6 @@ export function ReconciliationToolbar({
   onReset,
   onRun,
   onOpenImport,
-  onExport,
-  exporting,
-  exportDisabled,
   appliedChips,
 }: {
   values: ReconciliationFilterValues;
@@ -124,7 +119,6 @@ export function ReconciliationToolbar({
         <ActionButton variant="ghost" onClick={onReset}>
           重置
         </ActionButton>
-        <ExportCsvButton onExport={onExport} exporting={exporting} disabled={exportDisabled} />
       </FilterActions>
       <AppliedFilters items={appliedChips} />
     </FilterBar>

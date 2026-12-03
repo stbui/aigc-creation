@@ -13,15 +13,13 @@ import {
   type AdminColumn,
 } from './components';
 import { adminPaymentReconciliationApi } from './api';
-import { useAdmin, useAdminResource, useToast } from './hooks';
+import { useAdminResource } from './hooks';
 import { RECONCILIATION_RESULT_LABELS } from './constants';
 import type { AdminReconciliationItem } from './types';
 import { adminOrderDetailHref, moneyText } from './utils';
 
 /** 交易核对明细抽屉。 */
 export function ReconciliationDetailDrawer({ runId, onClose }: { runId: string; onClose: () => void }) {
-  const toast = useToast();
-  const { can } = useAdmin();
   const [result, setResult] = useState<string | undefined>();
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
@@ -113,16 +111,6 @@ export function ReconciliationDetailDrawer({ runId, onClose }: { runId: string; 
             ariaLabel="结果筛选"
           />
           <RefreshButton variant="default" onRefresh={reload} />
-          <ActionButton
-            onClick={() => {
-              void adminPaymentReconciliationApi
-                .exportItemsCsv(runId, result ? { result } : {})
-                .catch((e: Error) => toast.error(e.message));
-            }}
-            disabled={!can('data.export') || items.length === 0}
-          >
-            导出明细 CSV
-          </ActionButton>
         </div>
 
         {error && data && <StaleError error={error} onRetry={() => void reload()} />}
