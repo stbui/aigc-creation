@@ -37,10 +37,7 @@ export function useBillingTableColumns({
         width: 180,
         cellTitle: (row) => `${row.userEmail || '—'} · ${row.userId}`,
         render: (row) => (
-          <div className="min-w-0">
-            <div className="truncate text-xs text-foreground">{row.userEmail || '—'}</div>
-            <div className="truncate font-mono text-xs text-muted-foreground">{row.userId}</div>
-          </div>
+          <span className="truncate text-xs text-foreground">{row.userEmail || row.userId || '—'}</span>
         ),
       },
       {
@@ -49,13 +46,9 @@ export function useBillingTableColumns({
         width: 170,
         cellTitle: (row) => `${row.model || '—'} · ${row.capability}`,
         render: (row) => (
-          <div className="min-w-0">
-            <div className="truncate font-mono text-xs text-foreground">{row.model || '—'}</div>
-            <div className="truncate text-xs text-muted-foreground">
-              {row.capability}
-              {row.scene ? ` · ${row.scene}` : ''}
-            </div>
-          </div>
+          <span className="truncate text-xs text-foreground">
+            {row.model || '—'} · {row.capability}{row.scene ? ` · ${row.scene}` : ''}
+          </span>
         ),
       },
       {

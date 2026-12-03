@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { AdminPage, ContextBanner, SavedViewBar } from './components';
+import { AdminPage, ContextBanner } from './components';
 import { useAdmin, useAdminDetailParam } from './hooks';
 import { readAdminActionContext, readAdminDone, withAdminDone } from './utils';
 import { BillingStats } from './BillingStats';
@@ -70,7 +70,7 @@ export function AdminBillingOrdersPage() {
   return (
     <AdminPage
       title="生成账单"
-      description="一次任务一条账单。人工核对只做结算或全额退款，金额口径完全由计费服务决定。"
+      description="查看生成任务的计费记录，并处理结果不明账单的结算或退款。"
     >
       {(actionContext.from || done) && (
         <ContextBanner
@@ -105,14 +105,6 @@ export function AdminBillingOrdersPage() {
         appliedChips={list.appliedChips}
         onApply={list.applyFilters}
         onReset={list.resetFilters}
-      />
-
-      <SavedViewBar
-        pageKey="billing-orders"
-        appliedFilters={list.appliedFilters}
-        draftFilters={list.draftFilters}
-        onApplyDraft={list.applyFilters}
-        onApply={list.applyView}
       />
 
       <ListView
