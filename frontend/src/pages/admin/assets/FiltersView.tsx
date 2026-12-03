@@ -60,20 +60,8 @@ export function FiltersView({
     Boolean(keyword || kind || status || backend || capability || email || from || to);
 
   return (
-    <FilterBar className="flex-col items-stretch gap-2">
-      {/*
-       * 素材筛选项比一般列表更多。把控件与操作固定在同一行、把条件芯片
-       * 独立到下一行，避免宽度不足时 `ml-auto` 把查询按钮挤到不易发现的位置。
-       */}
-      <div className="flex flex-wrap items-end gap-2">
-        <ClearableField
-          className="w-56"
-          placeholder="ID / 能力关键词"
-          ariaLabel="按素材 ID 或能力关键词筛选"
-          value={keyword}
-          onChange={onKeywordChange}
-          onEnter={onApply}
-        />
+    <FilterBar>
+      <div className="flex basis-full flex-wrap items-center gap-2">
         <SelectField
           className="w-32"
           ariaLabel="按类型筛选"
@@ -110,6 +98,25 @@ export function FiltersView({
           onChange={onCapabilityChange}
           options={capabilityOptions}
         />
+      </div>
+      <div className="flex basis-full items-center gap-2">
+        <DateRangeField
+          className="w-56"
+          ariaLabel="按上传时间筛选"
+          from={from}
+          to={to}
+          onChange={onRangeChange}
+        />
+      </div>
+      <div className="flex basis-full flex-wrap items-center gap-2">
+        <ClearableField
+          className="w-56"
+          placeholder="ID / 能力关键词"
+          ariaLabel="按素材 ID 或能力关键词筛选"
+          value={keyword}
+          onChange={onKeywordChange}
+          onEnter={onApply}
+        />
         {/* 邮箱是可直接粘贴的等值条件；日期沿用全站 YYYY-MM-DD 口径。 */}
         <ClearableField
           className="w-44"
@@ -118,13 +125,6 @@ export function FiltersView({
           value={email}
           onChange={onEmailChange}
           onEnter={onApply}
-        />
-        <DateRangeField
-          className="w-56"
-          ariaLabel="按上传时间筛选"
-          from={from}
-          to={to}
-          onChange={onRangeChange}
         />
         <FilterActions>
           <ActionButton variant="default" size="sm" onClick={onApply}>
