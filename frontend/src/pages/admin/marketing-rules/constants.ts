@@ -22,14 +22,14 @@ export type RewardStatus = InviteRow['rewardStatus'];
  * 列表要横向铺开 —— 叠在同一屏里表格会被挤进窄面板的宽度。
  */
 export const TAB_OPTIONS = [
-  { value: 'rules', label: '规则配置' },
-  { value: 'invites', label: '邀请关系' },
   { value: 'checkins', label: '签到记录' },
+  { value: 'invites', label: '邀请关系' },
+  { value: 'rules', label: '规则配置' },
 ] as const;
 
 export type TabValue = (typeof TAB_OPTIONS)[number]['value'];
 
-export const DEFAULT_TAB: TabValue = 'rules';
+export const DEFAULT_TAB: TabValue = 'checkins';
 
 /**
  * 邀请奖励状态。

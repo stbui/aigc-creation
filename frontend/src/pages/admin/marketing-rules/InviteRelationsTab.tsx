@@ -5,6 +5,7 @@ import {
   AdminDataTable,
   ClearableField,
   ConfirmDialog,
+  DateRangeField,
   FilterActions,
   FilterBar,
   Panel,
@@ -49,9 +50,13 @@ export function InviteRelationsTab() {
     rawStatus && Object.prototype.hasOwnProperty.call(REWARD_STATUS_META, rawStatus)
       ? (rawStatus as RewardStatus)
       : undefined;
+  const initialFrom = searchParams.get('from') ?? '';
+  const initialTo = searchParams.get('to') ?? '';
 
   const [keyword, setKeyword] = useState(initialKeyword);
   const [rewardStatus, setRewardStatus] = useState<RewardStatus | undefined>(initialStatus);
+  const [from, setFrom] = useState(initialFrom);
+  const [to, setTo] = useState(initialTo);
   const [granting, setGranting] = useState<InviteRow | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -62,6 +67,8 @@ export function InviteRelationsTab() {
         pageSize: params.pageSize as number,
         keyword: params.keyword as string | undefined,
         rewardStatus: params.rewardStatus as string | undefined,
+        from: params.from as string | undefined,
+        to: params.to as string | undefined,
       }),
     [],
   );
@@ -70,22 +77,28 @@ export function InviteRelationsTab() {
     useAdminList<AdminInviteListResult>(fetcher, {
       keyword: initialKeyword || undefined,
       rewardStatus: initialStatus,
+      from: initialFrom || undefined,
+      to: initialTo || undefined,
     });
 
   // 只同步已生效的筛选，不同步分页；`?tab=` 由 useAdminUrlFilterSync 原样保留
   useAdminUrlFilterSync({
     keyword: params.keyword as string | undefined,
     rewardStatus: params.rewardStatus as string | undefined,
+    from: params.from as string | undefined,
+    to: params.to as string | undefined,
   });
 
   const rows = data?.items ?? [];
-  const hasFilter = Boolean(params.keyword || params.rewardStatus);
+  const hasFilter = Boolean(params.keyword || params.rewardStatus || params.from || params.to);
 
-  const applyFilters = () => setQuery({ keyword: keyword.trim() || undefined, rewardStatus });
+  const applyFilters = () => setQuery({ keyword: keyword.trim() || undefined, rewardStatus, from: from || undefined, to: to || undefined });
   const resetFilters = () => {
     setKeyword('');
     setRewardStatus(undefined);
-    setQuery({ keyword: undefined, rewardStatus: undefined });
+    setFrom('');
+    setTo('');
+    setQuery({ keyword: undefined, rewardStatus: undefined, from: undefined, to: undefined });
   };
 
   const confirmGrant = async () => {
@@ -195,6 +208,7 @@ export function InviteRelationsTab() {
           onChange={(value) => setRewardStatus(value as RewardStatus | undefined)}
           options={REWARD_STATUS_OPTIONS}
         />
+        <DateRangeField ariaLabel="按绑定日期筛选" from={from} to={to} onChange={({ from: nextFrom, to: nextTo }) => { setFrom(nextFrom); setTo(nextTo); }} />
         <FilterActions>
           <ActionButton variant="default" onClick={applyFilters}>
             查询
