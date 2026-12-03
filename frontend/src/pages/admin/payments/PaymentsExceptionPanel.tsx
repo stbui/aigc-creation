@@ -11,7 +11,7 @@ import {
   FormField,
   Notice,
   Panel,
-  SelectField,
+  SegmentedGroup,
   StaleError,
   StatusTag,
   TextField,
@@ -362,33 +362,29 @@ export function PaymentsExceptionPanel({ refreshNonce }: { refreshNonce: number 
       </Notice>
 
       <FilterBar>
-        <SelectField
-          value={values.status}
-          onChange={(value) => updateFilter('status', value)}
-          options={PAYMENT_EXCEPTION_STATUS_OPTIONS}
-          allowClear
-          className="w-[140px]" ariaLabel="筛选待办状态" clearLabel="全部状态"
+        <SegmentedGroup
+          value={values.status ?? '__all_exception_status__'}
+          onChange={(value) => updateFilter('status', value === '__all_exception_status__' ? undefined : value)}
+          options={[{ value: '__all_exception_status__', label: '全部状态' }, ...PAYMENT_EXCEPTION_STATUS_OPTIONS]}
+          ariaLabel="筛选待办状态"
         />
-        <SelectField
-          value={values.providerId}
-          onChange={(value) => updateFilter('providerId', value)}
-          options={ORDER_PROVIDERS}
-          allowClear
-          className="w-[130px]" ariaLabel="筛选收款来源" clearLabel="全部来源"
+        <SegmentedGroup
+          value={values.providerId ?? '__all_exception_provider__'}
+          onChange={(value) => updateFilter('providerId', value === '__all_exception_provider__' ? undefined : value)}
+          options={[{ value: '__all_exception_provider__', label: '全部来源' }, ...ORDER_PROVIDERS]}
+          ariaLabel="筛选收款来源"
         />
-        <SelectField
-          value={values.priority}
-          onChange={(value) => updateFilter('priority', value)}
-          options={PAYMENT_EXCEPTION_PRIORITY_OPTIONS}
-          allowClear
-          className="w-[120px]" ariaLabel="筛选待办优先级" clearLabel="全部优先级"
+        <SegmentedGroup
+          value={values.priority ?? '__all_exception_priority__'}
+          onChange={(value) => updateFilter('priority', value === '__all_exception_priority__' ? undefined : value)}
+          options={[{ value: '__all_exception_priority__', label: '全部优先级' }, ...PAYMENT_EXCEPTION_PRIORITY_OPTIONS]}
+          ariaLabel="筛选待办优先级"
         />
-        <SelectField
-          value={values.overdue}
-          onChange={(value) => updateFilter('overdue', value)}
-          options={PAYMENT_EXCEPTION_OVERDUE_OPTIONS}
-          allowClear
-          className="w-[120px]" ariaLabel="筛选处理时限" clearLabel="全部时限"
+        <SegmentedGroup
+          value={values.overdue ?? '__all_exception_overdue__'}
+          onChange={(value) => updateFilter('overdue', value === '__all_exception_overdue__' ? undefined : value)}
+          options={[{ value: '__all_exception_overdue__', label: '全部时限' }, ...PAYMENT_EXCEPTION_OVERDUE_OPTIONS]}
+          ariaLabel="筛选处理时限"
         />
         <FilterActions>
           <ActionButton onClick={applyFilters}>查询</ActionButton>

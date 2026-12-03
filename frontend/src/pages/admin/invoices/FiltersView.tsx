@@ -4,7 +4,7 @@ import {
   ClearableField,
   FilterActions,
   FilterBar,
-  SelectField,
+  SegmentedGroup,
   type AppliedFilter,
 } from './components';
 import { STATUS_OPTIONS } from './constants';
@@ -36,31 +36,34 @@ export function FiltersView({
 }) {
   return (
     <FilterBar>
-      <SelectField
-        className="w-32"
-        ariaLabel="按状态筛选"
-        clearLabel="全部状态"
-        allowClear
-        value={status}
-        onChange={(value) => onStatusChange(value as InvoiceStatus | undefined)}
-        options={STATUS_OPTIONS}
-      />
-      <ClearableField
+      <div className="flex basis-full flex-wrap items-center gap-2">
+        <SegmentedGroup
+          ariaLabel="按状态筛选"
+          value={status ?? '__all_status__'}
+          onChange={(value) => onStatusChange(value === '__all_status__' ? undefined : (value as InvoiceStatus))}
+          options={[{ value: '__all_status__', label: '全部状态' }, ...STATUS_OPTIONS]}
+        />
+      </div>
+      <div className="flex basis-full flex-wrap items-center gap-2">
+        <ClearableField
         className="w-64"
         ariaLabel="按发票号或抬头搜索"
         placeholder="发票号 / 订单号 / 抬头"
         value={keyword}
         onChange={onKeywordChange}
         onEnter={onApply}
-      />
-      <FilterActions>
-        <ActionButton variant="default" size="sm" onClick={onApply}>
-          查询
-        </ActionButton>
-        <ActionButton variant="secondary" size="sm" onClick={onReset}>
-          重置
-        </ActionButton>
-      </FilterActions>
+        />
+      </div>
+      <div className="flex basis-full flex-wrap items-center gap-2">
+        <FilterActions>
+          <ActionButton variant="default" size="sm" onClick={onApply}>
+            查询
+          </ActionButton>
+          <ActionButton variant="secondary" size="sm" onClick={onReset}>
+            重置
+          </ActionButton>
+        </FilterActions>
+      </div>
       <AppliedFilters items={appliedChips} onClearAll={onReset} />
     </FilterBar>
   );

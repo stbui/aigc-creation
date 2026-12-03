@@ -230,45 +230,6 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
     });
   };
 
-  /**
-   * 应用保存视图：一次性覆盖输入草稿与已生效筛选。
-   *
-   * 不能复用 `updateFilter` + `applyQuery` —— 两次 setState 之间读不到新值，
-   * 会把用户的视图应用成上一组条件。
-   */
-  const applyView = (next: {
-    status?: string;
-    orderNo?: string;
-    email?: string;
-    channel?: string;
-    productId?: string;
-    productName?: string;
-    from?: string;
-    to?: string;
-  }) => {
-    appliedOrderNoRef.current = next.orderNo ?? '';
-    appliedProductIdRef.current = next.productId ?? '';
-    setStatus(next.status);
-    setOrderNo(next.orderNo ?? '');
-    setEmail(next.email ?? '');
-    setChannel(next.channel);
-    setProductId(next.productId ?? '');
-    setProductName(next.productName ?? '');
-    setFrom(next.from ?? '');
-    setTo(next.to ?? '');
-    notifyQueryChange();
-    setQuery({
-      status: next.status,
-      orderNo: next.orderNo,
-      email: next.email,
-      channel: next.channel,
-      productId: next.productId,
-      productName: next.productName,
-      from: next.from,
-      to: next.to,
-    });
-  };
-
   const values: OrderFilterValues = {
     status,
     orderNo,
@@ -278,37 +239,10 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
     to,
   };
 
-  /*
-   * 保存视图只看已生效查询；草稿单独传给组件，用来提示“改了但还没查询”。
-   */
-  const appliedFilters = {
-    status: appliedStatus,
-    orderNo: appliedOrderNo || undefined,
-    email: appliedEmail || undefined,
-    channel: appliedChannel,
-    productId: appliedProductId || undefined,
-    productName: appliedProductName || undefined,
-    from: appliedFrom || undefined,
-    to: appliedTo || undefined,
-  };
-  const draftFilters = {
-    status,
-    orderNo: orderNo.trim() || undefined,
-    email: email.trim() || undefined,
-    channel,
-    productId: productId || undefined,
-    productName: productName || undefined,
-    from: from || undefined,
-    to: to || undefined,
-  };
-
   return {
     values,
-    appliedFilters,
-    draftFilters,
     updateFilter,
     applyQuery,
-    applyView,
     reset,
     hasFilter,
     data,

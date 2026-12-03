@@ -17,7 +17,7 @@ import { assetLabel, cn, fmtBytes, generationLine, thumbSrc } from './utils';
 import type { AssetRow } from './constants';
 
 /**
- * 缩略图网格视图。
+ * 素材列表的网格视图。
  *
  * 网格用来「扫图」：一页 60 张，勾选直接叠在缩略图左上角，点图打开大图预览，
  * 在网格上拖拽可框选（交互细节见 `useMarqueeSelect`）；图片不加圆角，避免裁掉
@@ -120,7 +120,7 @@ export function AssetGrid({
             loading && 'opacity-60',
             selectable && 'select-none',
           )}
-          aria-label="素材网格"
+          aria-label="素材列表"
           aria-busy={loading}
           onPointerDown={selectable ? onPointerDown : undefined}
         >
@@ -203,9 +203,9 @@ export function AssetGrid({
                     )}
                     <CardDescription
                       className="truncate text-[12px] leading-4"
-                      title={`${a.ownerEmail} · ${a.projectName}`}
+                      title={`${a.ownerEmail} · 项目分类：${a.projectName}`}
                     >
-                      {a.ownerEmail} · {a.projectName}
+                      {a.ownerEmail} · 项目分类：{a.projectName}
                     </CardDescription>
                   </CardContent>
                 </Card>

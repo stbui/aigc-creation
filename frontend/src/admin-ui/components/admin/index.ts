@@ -35,7 +35,6 @@ export {
   type AdminForm,
 } from '../../hooks/useZodForm';
 export { useDetailData } from './detail-data';
-export { useSavedViewBar } from './saved-view-state';
 
 /* ── 格式化 ── */
 export {
@@ -137,7 +136,6 @@ export {
 export { BatchDeleteDialog } from './confirm-dialog';
 export { FormDrawer } from './formDrawer';
 export { AdminDrawer, AdminModal } from './DetailDialog';
-export { SavedViewBar } from './SavedViewBar';
 
 /* ── 数据表格与占位 ── */
 export { AdminDataTable, type AdminColumn, type AdminDataTableProps } from './table';

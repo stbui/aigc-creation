@@ -34,6 +34,7 @@ export {
   NumberField,
   Panel,
   RefreshButton,
+  SegmentedGroup,
   SelectField,
   SkeletonBody,
   Spinner,

@@ -141,7 +141,7 @@ export function AssetTable({
       },
       {
         key: 'projectName',
-        title: '项目',
+        title: '项目分类',
         width: 130,
         cellTitle: (row) => row.projectName,
         render: (row) => <span className="block max-w-[120px] truncate">{row.projectName}</span>,

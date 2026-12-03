@@ -1,7 +1,6 @@
 import {
   AdminPage,
   ConfirmDialog,
-  SavedViewBar,
   TextField,
   useAdminExport,
 } from './components';
@@ -59,13 +58,6 @@ export function AdminInvoicesPage() {
         onReset={list.reset}
       />
 
-      <SavedViewBar
-        pageKey="invoices"
-        appliedFilters={list.appliedFilters}
-        draftFilters={list.draftFilters}
-        onApply={(next) => list.applyView(next as { status?: string; keyword?: string })}
-        onApplyDraft={list.applyQuery}
-      />
 
       <ListView
         rows={list.rows}

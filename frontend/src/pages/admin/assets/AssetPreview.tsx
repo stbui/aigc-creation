@@ -242,7 +242,7 @@ export function AssetPreview({
                   value: BACKEND_LABEL[asset.storageBackend] ?? asset.storageBackend,
                 },
                 { label: '所属用户', value: asset.ownerEmail },
-                { label: '项目', value: asset.projectName },
+                { label: '项目分类', value: asset.projectName },
               ]}
             />
           </section>

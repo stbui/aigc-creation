@@ -4,10 +4,14 @@ import {
   ClearableField,
   FilterActions,
   FilterBar,
-  SelectField,
+  SegmentedGroup,
   type AppliedFilter,
 } from './components';
 import { ENABLED_OPTIONS, MODALITY_OPTIONS } from './constants';
+
+const ALL_CATEGORY_VALUE = '__all_categories__';
+const ALL_MODALITY_VALUE = '__all_modalities__';
+const ALL_ENABLED_VALUE = '__all_enabled__';
 
 interface FiltersViewProps {
   keyword: string;
@@ -48,49 +52,54 @@ export function FiltersView({
 
   return (
     <FilterBar>
-      <ClearableField
-        className="w-56"
-        ariaLabel="按提示词标题或内容搜索"
-        placeholder="标题 / 内容 / 标签"
-        value={keyword}
-        onChange={onKeywordChange}
-        onEnter={onApply}
-      />
-      <SelectField
-        className="w-36"
-        ariaLabel="按分类筛选"
-        clearLabel="全部分类"
-        allowClear
-        value={category}
-        onChange={onCategoryChange}
-        options={categoryOptions}
-      />
-      <SelectField
-        className="w-32"
-        ariaLabel="按适用模态筛选"
-        clearLabel="全部模态"
-        allowClear
-        value={modality}
-        onChange={onModalityChange}
-        options={MODALITY_OPTIONS}
-      />
-      <SelectField
-        className="w-32"
-        ariaLabel="按启用状态筛选"
-        clearLabel="全部状态"
-        allowClear
-        value={enabled}
-        onChange={onEnabledChange}
-        options={ENABLED_OPTIONS}
-      />
-      <FilterActions>
-        <ActionButton variant="default" onClick={onApply}>
-          查询
-        </ActionButton>
-        <ActionButton variant="secondary" onClick={onReset}>
-          重置
-        </ActionButton>
-      </FilterActions>
+      <div className="flex basis-full flex-wrap items-center gap-2">
+        <SegmentedGroup
+          ariaLabel="按分类筛选"
+          value={category ?? ALL_CATEGORY_VALUE}
+          onChange={(value) =>
+            onCategoryChange(value === ALL_CATEGORY_VALUE ? undefined : value)
+          }
+          options={[{ value: ALL_CATEGORY_VALUE, label: '全部分类' }, ...categoryOptions]}
+        />
+      </div>
+      <div className="flex basis-full flex-wrap items-center gap-2">
+        <SegmentedGroup
+          ariaLabel="按适用模态筛选"
+          value={modality ?? ALL_MODALITY_VALUE}
+          onChange={(value) =>
+            onModalityChange(value === ALL_MODALITY_VALUE ? undefined : value)
+          }
+          options={[{ value: ALL_MODALITY_VALUE, label: '全部模态' }, ...MODALITY_OPTIONS]}
+        />
+      </div>
+      <div className="flex basis-full flex-wrap items-center gap-2">
+        <SegmentedGroup
+          ariaLabel="按启用状态筛选"
+          value={enabled ?? ALL_ENABLED_VALUE}
+          onChange={(value) =>
+            onEnabledChange(value === ALL_ENABLED_VALUE ? undefined : value)
+          }
+          options={[{ value: ALL_ENABLED_VALUE, label: '全部状态' }, ...ENABLED_OPTIONS]}
+        />
+      </div>
+      <div className="flex basis-full flex-wrap items-center gap-2">
+        <ClearableField
+          className="w-56"
+          ariaLabel="按提示词标题或内容搜索"
+          placeholder="标题 / 内容 / 标签"
+          value={keyword}
+          onChange={onKeywordChange}
+          onEnter={onApply}
+        />
+        <FilterActions>
+          <ActionButton variant="default" onClick={onApply}>
+            查询
+          </ActionButton>
+          <ActionButton variant="secondary" onClick={onReset}>
+            重置
+          </ActionButton>
+        </FilterActions>
+      </div>
       <AppliedFilters items={appliedChips} onClearAll={onReset} />
     </FilterBar>
   );

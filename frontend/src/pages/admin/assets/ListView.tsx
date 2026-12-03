@@ -84,7 +84,7 @@ export function ListView({
 
   return (
     <Panel
-      title={view === 'grid' ? '缩略图网格' : '素材列表'}
+      title="素材列表"
       extra={
         <AssetViewToolbar
           view={view}

@@ -161,40 +161,6 @@ export function useList() {
     });
   };
 
-  /** 应用保存视图：草稿与已生效查询一次性覆盖，避免两次 setState 读到旧值。 */
-  const applyView = (filters: {
-    status?: string;
-    type?: string;
-    priority?: string;
-    assigneeId?: string;
-    userEmail?: string;
-    from?: string;
-    to?: string;
-    q?: string;
-  }) => {
-    appliedUrlStatus.current = filters.status;
-    setKeyword(filters.q ?? '');
-    setDraft({
-      status: filters.status,
-      type: filters.type,
-      priority: filters.priority,
-      assigneeId: filters.assigneeId,
-      userEmail: filters.userEmail ?? '',
-      from: filters.from ?? '',
-      to: filters.to ?? '',
-    });
-    setQuery({
-      status: filters.status,
-      type: filters.type,
-      priority: filters.priority,
-      assigneeId: filters.assigneeId,
-      userEmail: filters.userEmail,
-      from: filters.from,
-      to: filters.to,
-      q: filters.q,
-    });
-  };
-
   const appliedStatus = stringValue(params.status);
   const appliedType = stringValue(params.type);
   const appliedPriority = stringValue(params.priority);
@@ -277,27 +243,6 @@ export function useList() {
   ];
   const appliedChips = chipCandidates.filter((item): item is AppliedFilter => item !== null);
 
-  const appliedFilters = {
-    status: appliedStatus,
-    type: appliedType,
-    priority: appliedPriority,
-    assigneeId: appliedAssignee,
-    userEmail: appliedUserEmail || undefined,
-    from: appliedFrom || undefined,
-    to: appliedTo || undefined,
-    q: appliedQ || undefined,
-  };
-  const draftFilters = {
-    status: draft.status,
-    type: draft.type,
-    priority: draft.priority,
-    assigneeId: draft.assigneeId,
-    userEmail: draft.userEmail.trim() || undefined,
-    from: draft.from || undefined,
-    to: draft.to || undefined,
-    q: keyword.trim() || undefined,
-  };
-
   return {
     draft,
     patchDraft,
@@ -310,12 +255,9 @@ export function useList() {
     setQuery,
     setPage,
     reload,
-    appliedFilters,
-    draftFilters,
     appliedChips,
     hasFilter: appliedChips.length > 0,
     applyFilters,
-    applyView,
     resetFilters,
   };
 }

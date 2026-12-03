@@ -30,6 +30,7 @@ export {
   ListError,
   Pagination,
   RefreshButton,
+  SegmentedGroup,
   SelectField,
   Separator,
   SkeletonCards,

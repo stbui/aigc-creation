@@ -5,7 +5,7 @@ import {
   ClearableField,
   FilterActions,
   FilterBar,
-  SelectField,
+  SegmentedGroup,
   type AppliedFilter,
 } from './components';
 import { GRANT_TYPE_FILTER_OPTIONS, STATUS_OPTIONS } from './constants';
@@ -42,37 +42,37 @@ export function FiltersView({
 }: FiltersViewProps) {
   return (
     <FilterBar>
-      <ClearableField
-        className="w-64"
-        ariaLabel="搜索商品"
-        placeholder="商品名称 / SKU"
-        icon={<Search className="size-3.5" aria-hidden />}
-        value={q}
-        onChange={onQChange}
-      />
-      <SelectField
-        className="w-32"
-        ariaLabel="按状态筛选"
-        allowClear
-        clearLabel="全部状态"
-        value={status}
-        onChange={(value) => onStatusChange(value as 'active' | 'offline' | undefined)}
-        options={STATUS_OPTIONS}
-      />
-      <SelectField
-        className="w-40"
-        ariaLabel="按发放方式筛选"
-        allowClear
-        clearLabel="全部发放方式"
-        value={grantType}
-        onChange={(value) => onGrantTypeChange(value as 'immediate' | 'manual' | undefined)}
-        options={GRANT_TYPE_FILTER_OPTIONS}
-      />
-      <FilterActions>
-        <ActionButton variant="secondary" size="sm" onClick={onReset} disabled={!hasFilter}>
-          重置
-        </ActionButton>
-      </FilterActions>
+      <div className="flex basis-full flex-wrap items-center gap-2">
+        <SegmentedGroup
+          ariaLabel="按状态筛选"
+          value={status ?? '__all_status__'}
+          onChange={(value) => onStatusChange(value === '__all_status__' ? undefined : (value as 'active' | 'offline'))}
+          options={[{ value: '__all_status__', label: '全部状态' }, ...STATUS_OPTIONS]}
+        />
+      </div>
+      <div className="flex basis-full flex-wrap items-center gap-2">
+        <SegmentedGroup
+          ariaLabel="按发放方式筛选"
+          value={grantType ?? '__all_grant_types__'}
+          onChange={(value) => onGrantTypeChange(value === '__all_grant_types__' ? undefined : (value as 'immediate' | 'manual'))}
+          options={[{ value: '__all_grant_types__', label: '全部发放方式' }, ...GRANT_TYPE_FILTER_OPTIONS]}
+        />
+      </div>
+      <div className="flex basis-full flex-wrap items-center gap-2">
+        <ClearableField
+          className="w-64"
+          ariaLabel="搜索商品"
+          placeholder="商品名称 / SKU"
+          icon={<Search className="size-3.5" aria-hidden />}
+          value={q}
+          onChange={onQChange}
+        />
+        <FilterActions>
+          <ActionButton variant="secondary" size="sm" onClick={onReset} disabled={!hasFilter}>
+            重置
+          </ActionButton>
+        </FilterActions>
+      </div>
       <AppliedFilters items={appliedChips} onClearAll={onReset} />
     </FilterBar>
   );

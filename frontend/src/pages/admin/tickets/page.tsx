@@ -1,4 +1,4 @@
-import { AdminPage, ConfirmDialog, Panel, RefreshButton, SavedViewBar, StaleError } from './components';
+import { AdminPage, ConfirmDialog, Panel, RefreshButton, StaleError } from './components';
 import { useAdmin } from './hooks';
 import { FiltersView } from './FiltersView';
 import { ListView } from './ListView';
@@ -60,13 +60,6 @@ export function AdminTicketsPage() {
         onReset={filters.resetFilters}
       />
 
-      <SavedViewBar
-        pageKey="tickets"
-        appliedFilters={filters.appliedFilters}
-        draftFilters={filters.draftFilters}
-        onApplyDraft={filters.applyFilters}
-        onApply={filters.applyView}
-      />
 
       <Panel title="工单列表" note="按日期、状态、类型、优先级、用户邮箱与关键词筛选">
         <ListView

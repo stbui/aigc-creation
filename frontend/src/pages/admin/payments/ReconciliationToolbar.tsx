@@ -4,7 +4,7 @@ import {
   DateField,
   FilterActions,
   FilterBar,
-  SelectField,
+  SegmentedGroup,
   type AppliedFilter,
 } from './components';
 import type { ReconciliationFilterKey, ReconciliationFilterValues } from './constants';
@@ -49,33 +49,22 @@ export function ReconciliationToolbar({
 }) {
   return (
     <FilterBar>
-      <SelectField
-        value={values.providerId}
-        onChange={(value) => onChange('providerId', value)}
-        options={providerOptions}
-        allowClear
-        clearLabel="全部收款来源"
-        className="w-[140px]"
+      <SegmentedGroup
+        value={values.providerId ?? '__all_provider__'}
+        onChange={(value) => onChange('providerId', value === '__all_provider__' ? undefined : value)}
+        options={[{ value: '__all_provider__', label: '全部收款来源' }, ...providerOptions]}
         ariaLabel="交易核对收款来源"
       />
-      <SelectField
-        value={values.providerInstanceId}
-        onChange={(value) => onChange('providerInstanceId', value)}
-        options={instanceOptions}
-        allowClear
-        clearLabel="选择通道"
-        placeholder={values.providerId ? '选择通道' : '先选收款来源'}
-        className="w-[170px]"
+      <SegmentedGroup
+        value={values.providerInstanceId ?? '__all_instance__'}
+        onChange={(value) => onChange('providerInstanceId', value === '__all_instance__' ? undefined : value)}
+        options={[{ value: '__all_instance__', label: values.providerId ? '全部通道' : '先选收款来源' }, ...instanceOptions]}
         ariaLabel="交易核对收款通道"
-        disabled={!values.providerId}
       />
-      <SelectField
-        value={values.status}
-        onChange={(value) => onChange('status', value)}
-        options={statusOptions}
-        allowClear
-        clearLabel="全部状态"
-        className="w-[120px]"
+      <SegmentedGroup
+        value={values.status ?? '__all_reconcile_status__'}
+        onChange={(value) => onChange('status', value === '__all_reconcile_status__' ? undefined : value)}
+        options={[{ value: '__all_reconcile_status__', label: '全部状态' }, ...statusOptions]}
         ariaLabel="交易核对状态"
       />
       <DateField

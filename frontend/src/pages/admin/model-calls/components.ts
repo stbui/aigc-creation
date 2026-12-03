@@ -25,6 +25,7 @@ export {
   Notice,
   Panel,
   RefreshButton,
+  SegmentedGroup,
   SelectField,
   StatusTag,
   StaleError,

@@ -64,14 +64,6 @@ export function useList() {
 
   const appliedStatus = params.status as InvoiceStatus | undefined;
   const appliedKeyword = (params.keyword as string | undefined) ?? '';
-  const appliedFilters = {
-    status: appliedStatus,
-    keyword: appliedKeyword || undefined,
-  };
-  const draftFilters = {
-    status,
-    keyword: keyword.trim() || undefined,
-  };
 
   const clearStatus = () => {
     setStatus(undefined);
@@ -96,14 +88,6 @@ export function useList() {
   ];
   const appliedChips = chipCandidates.filter((item): item is AppliedFilter => item !== null);
 
-  /** 应用保存视图：草稿与已生效查询一次性覆盖。 */
-  const applyView = (next: { status?: string; keyword?: string }) => {
-    const nextStatus = next.status as InvoiceStatus | undefined;
-    setStatus(nextStatus);
-    setKeyword(next.keyword ?? '');
-    setQuery({ status: nextStatus, keyword: next.keyword });
-  };
-
   return {
     rows: data?.items ?? [],
     data,
@@ -118,9 +102,6 @@ export function useList() {
     setKeyword,
     applyQuery,
     reset,
-    applyView,
-    appliedFilters,
-    draftFilters,
     appliedChips,
     exportParams: {
       status: params.status as InvoiceStatus | undefined,

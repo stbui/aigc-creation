@@ -31,7 +31,7 @@ export {
   FilterBar,
   Notice,
   RefreshButton,
-  SavedViewBar,
+  SegmentedGroup,
   SelectField,
   SkeletonBody,
   StaleError,

@@ -20,7 +20,7 @@ export {
   FilterBar,
   Panel,
   RefreshButton,
-  SavedViewBar,
+  SegmentedGroup,
   SelectField,
   StaleError,
   StatusTag,

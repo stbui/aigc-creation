@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { AdminPage } from './components';
-import { ContextBanner, Notice, SavedViewBar } from './components';
+import { ContextBanner, Notice } from './components';
 import { readAdminDone } from './utils';
 import { useAdmin, useAdminDetailParam, useSelectionPrune } from './hooks';
 import { TaskActionDialogs } from './TaskActionDialogs';
@@ -87,20 +87,6 @@ function GenerationTasksTab() {
         onReset={filters.resetFilters}
       />
 
-      <SavedViewBar
-        pageKey="tasks"
-        className="mb-2"
-        appliedFilters={filters.appliedFilters}
-        draftFilters={filters.draftFilters}
-        onApplyDraft={filters.applyFilters}
-        onApply={filters.applyView}
-        viewCounts={{
-          'task-failed-24h': filters.data?.congestion.failedLastHour,
-          'task-running': filters.data?.congestion.running,
-          'task-uncertain': filters.data?.failureGroups.find((group) => group.errorCode === '42206')
-            ?.count,
-        }}
-      />
 
       <ListView
         data={filters.data}

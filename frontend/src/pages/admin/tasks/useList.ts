@@ -190,37 +190,6 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
     });
   };
 
-  /** 应用保存视图：草稿与已生效查询一次性覆盖，避免两次 setState 读到旧值。 */
-  const applyView = (next: {
-    status?: string;
-    capability?: string;
-    email?: string;
-    projectId?: string;
-    errorCode?: string;
-    from?: string;
-    to?: string;
-  }) => {
-    appliedUrlStatus.current = next.status;
-    appliedUrlProject.current = next.projectId ?? '';
-    setStatus(next.status);
-    setCapability(next.capability);
-    setOwner(next.email ?? '');
-    setProject(next.projectId ?? '');
-    setErrorCode(next.errorCode ?? '');
-    setFrom(next.from ?? '');
-    setTo(next.to ?? '');
-    notifyQueryChange();
-    setQuery({
-      status: next.status,
-      capability: next.capability,
-      email: next.email,
-      projectId: next.projectId,
-      errorCode: next.errorCode,
-      from: next.from,
-      to: next.to,
-    });
-  };
-
   const clearStatus = () => {
     appliedUrlStatus.current = undefined;
     setStatus(undefined);
@@ -314,25 +283,6 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
     (item): item is AppliedFilter => item !== null,
   );
 
-  const appliedFilters = {
-    status: appliedStatus,
-    capability: appliedCapability,
-    email: appliedOwner || undefined,
-    projectId: appliedProject || undefined,
-    errorCode: appliedErrorCode || undefined,
-    from: appliedFrom || undefined,
-    to: appliedTo || undefined,
-  };
-  const draftFilters = {
-    status,
-    capability,
-    email: owner.trim() || undefined,
-    projectId: project.trim() || undefined,
-    errorCode: errorCode.trim() || undefined,
-    from: from || undefined,
-    to: to || undefined,
-  };
-
   return {
     status,
     setStatus,
@@ -348,8 +298,6 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
     to,
     setRange,
     capOptions,
-    appliedFilters,
-    draftFilters,
     appliedChips,
     hasFilter,
     data,
@@ -361,7 +309,6 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
     setPage,
     reload,
     applyFilters,
-    applyView,
     resetFilters,
   };
 }

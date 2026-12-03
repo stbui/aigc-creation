@@ -87,7 +87,7 @@ export function AssetViewToolbar({
           {
             value: 'grid',
             label: (
-              <span className="inline-flex items-center gap-1" title="缩略图网格">
+              <span className="inline-flex items-center gap-1" title="素材列表">
                 <Grid3x3 className="size-3.5" aria-hidden />
                 网格
               </span>

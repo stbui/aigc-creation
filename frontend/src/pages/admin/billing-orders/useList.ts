@@ -17,11 +17,8 @@ function numberValue(value: unknown, fallback: number): number {
 /**
  * 账单列表的筛选字段：草稿态与已生效查询共用同一形状。
  *
- * 用 type alias 而不是 interface —— `SavedViewBar` 收 `AdminViewFilters`
- * （`Record<string, string | undefined>`），只有对象类型别名带隐式索引签名，
- * interface 会在传参处报缺索引签名。
  */
-export type BillingFilterValues = {
+type BillingFilterValues = {
   status?: string;
   billingMode?: string;
   model?: string;
@@ -161,19 +158,6 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
     });
   };
 
-  /** 应用保存视图：草稿与已生效查询一次性覆盖，避免两次 setState 读到旧值。 */
-  const applyView = (next: BillingFilterValues) => {
-    setStatus(next.status);
-    setBillingMode(next.billingMode);
-    setModel(next.model ?? '');
-    setUserEmail(next.userEmail ?? '');
-    setTaskId(next.taskId ?? '');
-    setFrom(next.from ?? '');
-    setTo(next.to ?? '');
-    notifyQueryChange();
-    setQuery(queryOf(next));
-  };
-
   const setRange = (range: { from: string; to: string }) => {
     setFrom(range.from);
     setTo(range.to);
@@ -245,8 +229,6 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
     from,
     to,
     setRange,
-    appliedFilters: applied,
-    draftFilters: draft,
     appliedChips,
     data,
     rows,
@@ -261,6 +243,5 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
     reload,
     applyFilters,
     resetFilters,
-    applyView,
   };
 }
