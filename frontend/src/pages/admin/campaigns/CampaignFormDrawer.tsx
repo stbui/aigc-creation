@@ -86,7 +86,7 @@ export function CampaignFormDrawer({
       open={open}
       onClose={onClose}
       size="md"
-      title={editing ? `编辑活动 · ${editing.name}` : '新建活动'}
+      title={editing ? `编辑限时活动 · ${editing.name}` : '新建限时活动'}
       busy={busy}
       dirty={dirty}
       showDirtyState={false}
@@ -120,7 +120,7 @@ export function CampaignFormDrawer({
           <FormField
             label="目标商品"
             required
-            hint={productId ? '已选择商品；提交时使用商品 ID' : '选择活动期间使用的商品'}
+            hint={productId ? '已选择商品，保存后活动期间使用该商品' : '选择活动期间使用的商品'}
             error={form.formState.errors.productId?.message as string | undefined}
           >
             <div className="flex flex-col gap-2 rounded-md border border-border p-3">
@@ -170,9 +170,9 @@ export function CampaignFormDrawer({
           <ControlledTextField
             control={form.control}
             name="priceCents"
-            label="活动价（元）"
+            label="活动售价（元）"
             required
-            hint="表单内填元，入库换算成分"
+            hint="活动期间按此价格售卖"
             ariaLabel="活动价"
             inputMode="decimal"
             placeholder="9.90"
@@ -184,7 +184,7 @@ export function CampaignFormDrawer({
         <FormField
           label="免费能力"
           required
-          hint="选择活动期内免费的能力；保存时仍使用能力 ID 提交。"
+          hint="选择活动期间可免费使用的能力"
           error={form.formState.errors.capabilityIds?.message as string | undefined}
         >
           <div className="flex flex-col gap-3 rounded-md border border-border p-3">
@@ -288,8 +288,8 @@ export function CampaignFormDrawer({
         <ControlledSelectField
           control={form.control}
           name="status"
-          label="状态"
-          ariaLabel="状态"
+          label="上线状态"
+          ariaLabel="上线状态"
           options={STATUS_OPTIONS}
         />
         <div className="pt-6">
@@ -304,8 +304,8 @@ export function CampaignFormDrawer({
 
       {editing && (
         <p className="text-[12px] leading-4 text-muted-foreground">
-          当前派生状态：{derivative}
-          {outsideWindow && '（不在时间窗内，实际不会曝光）'}
+          当前生效状态：{derivative}
+          {outsideWindow && '（已上线，但当前不在活动时间内）'}
         </p>
       )}
     </FormDrawer>

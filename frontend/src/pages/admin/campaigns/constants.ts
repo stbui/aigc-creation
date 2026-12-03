@@ -114,7 +114,7 @@ export function campaignFormSchema() {
 
       if (form.type === 'limited_price') {
         if (!form.productId.trim()) {
-          ctx.addIssue({ code: 'custom', path: ['productId'], message: '请填写目标商品 ID' });
+          ctx.addIssue({ code: 'custom', path: ['productId'], message: '请选择目标商品' });
         }
         const cents = Math.round(Number(form.priceCents) * 100);
         if (form.priceCents.trim() === '' || !Number.isFinite(cents) || cents < 0) {
