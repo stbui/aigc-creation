@@ -4,6 +4,7 @@ import {
   ActionButton,
   AdminDataTable,
   ClearableField,
+  DateRangeField,
   FilterActions,
   FilterBar,
   Panel,
@@ -30,8 +31,12 @@ export function CheckinRecordsTab() {
   // 深链/刷新后保留筛选。初始值同时喂给 useAdminList，首次请求即带筛选。
   const [searchParams] = useSearchParams();
   const initialUserId = searchParams.get('userId') ?? '';
+  const initialFrom = searchParams.get('from') ?? '';
+  const initialTo = searchParams.get('to') ?? '';
 
   const [userId, setUserId] = useState(initialUserId);
+  const [from, setFrom] = useState(initialFrom);
+  const [to, setTo] = useState(initialTo);
 
   const fetcher = useCallback(
     (params: Record<string, unknown>) =>
@@ -39,22 +44,26 @@ export function CheckinRecordsTab() {
         page: params.page as number,
         pageSize: params.pageSize as number,
         userId: params.userId as string | undefined,
+        from: params.from as string | undefined,
+        to: params.to as string | undefined,
       }),
     [],
   );
 
   const { data, loading, error, params, setQuery, setPage, reload } =
-    useAdminList<AdminCheckinListResult>(fetcher, { userId: initialUserId || undefined });
+    useAdminList<AdminCheckinListResult>(fetcher, { userId: initialUserId || undefined, from: initialFrom || undefined, to: initialTo || undefined });
 
-  useAdminUrlFilterSync({ userId: params.userId as string | undefined });
+  useAdminUrlFilterSync({ userId: params.userId as string | undefined, from: params.from as string | undefined, to: params.to as string | undefined });
 
   const rows = data?.items ?? [];
-  const hasFilter = Boolean(params.userId);
+  const hasFilter = Boolean(params.userId || params.from || params.to);
 
-  const applyFilters = () => setQuery({ userId: userId.trim() || undefined });
+  const applyFilters = () => setQuery({ userId: userId.trim() || undefined, from: from || undefined, to: to || undefined });
   const resetFilters = () => {
     setUserId('');
-    setQuery({ userId: undefined });
+    setFrom('');
+    setTo('');
+    setQuery({ userId: undefined, from: undefined, to: undefined });
   };
 
   const columns: Array<AdminColumn<CheckinRow>> = [
@@ -113,6 +122,7 @@ export function CheckinRecordsTab() {
           onChange={setUserId}
           onEnter={applyFilters}
         />
+        <DateRangeField ariaLabel="按签到日期筛选" from={from} to={to} onChange={({ from: nextFrom, to: nextTo }) => { setFrom(nextFrom); setTo(nextTo); }} />
         <FilterActions>
           <ActionButton variant="default" onClick={applyFilters}>
             查询

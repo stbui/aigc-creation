@@ -15,6 +15,7 @@ interface FiltersViewProps {
   to: string;
   onEmailChange: (value: string) => void;
   onDateChange: (range: { from: string; to: string }) => void;
+  onDatePreset: (preset: 'today' | 'yesterday' | '7d' | '30d') => void;
   status: string;
   onStatusChange: (value: string) => void;
   appliedChips: AppliedFilter[];
@@ -36,6 +37,7 @@ export function FiltersView({
   to,
   onEmailChange,
   onDateChange,
+  onDatePreset,
   status,
   onStatusChange,
   appliedChips,
@@ -56,8 +58,19 @@ export function FiltersView({
           ]}
         />
       </div>
-      <div className="flex items-center gap-2">
-        <DateRangeField ariaLabel="按注册日期筛选" from={from} to={to} onChange={onDateChange} />
+      <div className="flex flex-wrap items-center gap-2">
+        <Segmented
+          ariaLabel="日期快捷筛选"
+          value=""
+          onChange={(value) => value && onDatePreset(value as 'today' | 'yesterday' | '7d' | '30d')}
+          options={[
+            { value: 'today', label: '今天' },
+            { value: 'yesterday', label: '昨天' },
+            { value: '7d', label: '近 7 天' },
+            { value: '30d', label: '近 30 天' },
+          ]}
+        />
+        <DateRangeField ariaLabel="按日期范围筛选" from={from} to={to} onChange={onDateChange} />
       </div>
       <div className="flex items-center gap-2">
         <ClearableField

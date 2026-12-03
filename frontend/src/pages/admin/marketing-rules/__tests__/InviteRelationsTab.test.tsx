@@ -96,6 +96,7 @@ describe('InviteRelationsTab', () => {
     renderTab();
 
     expect(await screen.findByText('ABCD1234')).toBeInTheDocument();
+    expect(invitesMock).toHaveBeenCalledWith(expect.objectContaining({ from: undefined, to: undefined }));
     expect(screen.getByText('WXYZ9876')).toBeInTheDocument();
     // 人这一列是两行：姓名 + 可点的邮箱（跳用户页）
     const [inviterLink] = screen.getAllByRole('link', {

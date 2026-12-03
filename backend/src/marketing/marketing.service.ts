@@ -1965,10 +1965,14 @@ export class MarketingService {
   }
 
   /** 邀请关系列表 (后台) */
-  async listInvites(query: { page?: number; pageSize?: number; rewardStatus?: string; keyword?: string }) {
+  async listInvites(query: { page?: number; pageSize?: number; rewardStatus?: string; keyword?: string; from?: string; to?: string }) {
     const page = Math.max(1, query.page ?? 1);
     const pageSize = Math.min(100, query.pageSize ?? 20);
+    const dateFilter = query.from || query.to
+      ? { gte: query.from ? new Date(`${query.from}T00:00:00.000+08:00`) : undefined, lte: query.to ? new Date(`${query.to}T23:59:59.999+08:00`) : undefined }
+      : undefined;
     const where: Prisma.InviteRelationWhereInput = {
+      ...(dateFilter ? { boundAt: dateFilter } : {}),
       ...(query.rewardStatus ? { rewardStatus: query.rewardStatus } : {}),
       ...(query.keyword
         ? {
@@ -2287,10 +2291,16 @@ export class MarketingService {
   }
 
   /** 签到记录 (后台/用户) */
-  async listCheckins(query: { page?: number; pageSize?: number; userId?: string }) {
+  async listCheckins(query: { page?: number; pageSize?: number; userId?: string; from?: string; to?: string }) {
     const page = Math.max(1, query.page ?? 1);
     const pageSize = Math.min(100, query.pageSize ?? 20);
-    const where: Prisma.CheckinRecordWhereInput = query.userId ? { userId: query.userId } : {};
+    const dayFilter = query.from || query.to
+      ? { gte: query.from, lte: query.to }
+      : undefined;
+    const where: Prisma.CheckinRecordWhereInput = {
+      ...(query.userId ? { userId: query.userId } : {}),
+      ...(dayFilter ? { day: dayFilter } : {}),
+    };
 
     const [rows, total, stat] = await Promise.all([
       this.prisma.checkinRecord.findMany({

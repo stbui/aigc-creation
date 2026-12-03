@@ -34,6 +34,14 @@ class InviteListQueryDto extends PageQueryDto {
   @IsString()
   @MaxLength(64)
   keyword?: string;
+
+  @IsOptional()
+  @IsString()
+  from?: string;
+
+  @IsOptional()
+  @IsString()
+  to?: string;
 }
 
 /** 签到记录列表查询 */
@@ -42,6 +50,14 @@ class CheckinListQueryDto extends PageQueryDto {
   @IsString()
   @MaxLength(64)
   userId?: string;
+
+  @IsOptional()
+  @IsString()
+  from?: string;
+
+  @IsOptional()
+  @IsString()
+  to?: string;
 }
 
 /**
@@ -237,6 +253,8 @@ export class AdminInvitesController {
       pageSize: query.pageSize ?? 20,
       rewardStatus: query.rewardStatus,
       keyword: query.keyword,
+      from: query.from,
+      to: query.to,
     });
   }
 
@@ -280,6 +298,8 @@ export class AdminCheckinController {
       page: query.page ?? 1,
       pageSize: query.pageSize ?? 20,
       userId: query.userId,
+      from: query.from,
+      to: query.to,
     });
   }
 }
