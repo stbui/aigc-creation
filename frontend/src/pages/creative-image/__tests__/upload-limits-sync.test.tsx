@@ -17,10 +17,6 @@ describe('自由创作上传区运行时限制同步', () => {
       upload: {
         maxSizeMb: 1,
         maxBytes: 1024 * 1024,
-        maxPixels: 1_000_000,
-        allowedTypes: 'gif',
-        allowedMimes: ['image/gif'],
-        allowedLabels: ['GIF'],
       },
     });
 
@@ -41,6 +37,6 @@ describe('自由创作上传区运行时限制同步', () => {
 
     expect(await screen.findByText(/单张不超过 1MB/)).toBeInTheDocument();
     const input = document.querySelector('input[type="file"]');
-    expect(input).toHaveAttribute('accept', 'image/gif');
+    expect(input).toHaveAttribute('accept', 'image/jpeg,image/png,image/webp');
   });
 });

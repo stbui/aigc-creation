@@ -9,10 +9,6 @@ describe('SettingsController', () => {
     const upload: UploadLimits = {
       maxSizeMb: 20,
       maxBytes: 20 * 1024 * 1024,
-      maxPixels: 40_000_000,
-      allowedTypes: 'jpg,png,webp',
-      allowedMimes: ['image/jpeg', 'image/png', 'image/webp'],
-      allowedLabels: ['JPG', 'PNG', 'WebP'],
     };
     const settings = {
       uploadLimits: vi.fn().mockResolvedValue(upload),

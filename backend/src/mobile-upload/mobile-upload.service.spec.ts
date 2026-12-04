@@ -36,10 +36,6 @@ function setup(options: { transactionError?: unknown } = {}) {
     uploadLimits: vi.fn().mockResolvedValue({
       maxSizeMb: 10,
       maxBytes: 10 * 1024 * 1024,
-      maxPixels: 40_000_000,
-      allowedTypes: 'jpg,png,webp',
-      allowedMimes: ['image/jpeg', 'image/png', 'image/webp'],
-      allowedLabels: ['JPG', 'PNG', 'WebP'],
     }),
   };
   const service = new MobileUploadService(

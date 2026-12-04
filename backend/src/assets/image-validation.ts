@@ -145,7 +145,7 @@ export function inspectUploadedImage(
 
   if (!buf.length) throw new AppError(40001, '上传文件为空', 400);
 
-  // 必须先按文件头识别真实格式，再检查运营白名单；客户端 MIME 与扩展名都不可信。
+  // 必须按文件头识别真实格式；客户端 MIME 与扩展名都不可信。
   const mime = detectImageMime(buf);
   if (!mime) {
     throw new AppError(40001, '文件内容不是有效的 PNG、JPG 或 WebP 图片', 400);

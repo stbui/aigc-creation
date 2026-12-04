@@ -4,11 +4,6 @@ import { request } from './api';
 export interface PublicUploadLimits {
   maxSizeMb: number;
   maxBytes: number;
-  maxPixels: number;
-  /** 归一化后的扩展名列表，例如 `jpg,png,webp` */
-  allowedTypes: string;
-  allowedMimes: string[];
-  allowedLabels: string[];
 }
 
 export interface PublicSettingsSnapshot {

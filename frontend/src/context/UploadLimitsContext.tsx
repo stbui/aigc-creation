@@ -15,7 +15,6 @@ import {
   type PublicBrand,
   type PublicUploadLimits,
 } from '../lib/api-settings';
-import { formatNumber } from '../lib/format';
 import {
   MAX_IMAGE_BYTES,
   MAX_IMAGE_MB,
@@ -25,15 +24,9 @@ import {
 } from '../lib/constants';
 
 /** 与后端默认值一致；接口失败时页面继续可用，不做阻断。 */
-const DEFAULT_MAX_IMAGE_PIXELS = 40_000_000;
-
 const FALLBACK_LIMITS: PublicUploadLimits = {
   maxSizeMb: MAX_IMAGE_MB,
   maxBytes: MAX_IMAGE_BYTES,
-  maxPixels: DEFAULT_MAX_IMAGE_PIXELS,
-  allowedTypes: 'jpg,png,webp',
-  allowedMimes: [...SUPPORTED_IMAGE_TYPES],
-  allowedLabels: SUPPORTED_IMAGE_LABEL.split(' / '),
 };
 
 const FALLBACK_BRAND: PublicBrand = {
@@ -46,16 +39,13 @@ export interface UploadLimitsValue extends PublicUploadLimits {
   timezone: string;
   /** `maxSizeMb` 的短别名，供上传组件直接消费。 */
   maxMb: number;
-  /** file input 的 accept；由当前允许格式生成。 */
+  /** file input 的 accept；使用后端固定支持的安全格式。 */
   accept: string;
-  /** 提示文案使用的格式名，例如 `PNG / JPG / WebP`。 */
+  /** 提示文案使用的固定支持格式名。 */
   allowedLabel: string;
   /** 同步格式校验，适合 onChange / drop 的第一道过滤。 */
   isSupportedImageFile: (file: { type: string; name?: string }) => boolean;
-  /**
-   * 完整前端预检：格式、字节数和像素总数。
-   * 返回可直接展示的错误文案；通过时返回 null。后端仍会独立复核真实文件。
-   */
+  /** 完整前端预检：格式与字节数。后端仍会独立复核真实文件。 */
   validateImageFile: (file: File) => Promise<string | null>;
   /** 重新读取公开配置。失败时保留当前快照。 */
   refresh: () => Promise<void>;
@@ -76,56 +66,9 @@ function normalizeSnapshot(raw: PublicUploadLimits): PublicUploadLimits {
     Number.isFinite(raw.maxBytes) && raw.maxBytes > 0
       ? raw.maxBytes
       : Math.min(maxSizeMb * 1024 * 1024, MAX_IMAGE_BYTES);
-  const maxPixels =
-    Number.isFinite(raw.maxPixels) && raw.maxPixels > 0
-      ? raw.maxPixels
-      : DEFAULT_MAX_IMAGE_PIXELS;
-  const allowedMimes =
-    Array.isArray(raw.allowedMimes) && raw.allowedMimes.length > 0
-      ? raw.allowedMimes.map(normalizeMime)
-      : [...SUPPORTED_IMAGE_TYPES];
-  const allowedLabels =
-    Array.isArray(raw.allowedLabels) && raw.allowedLabels.length > 0
-      ? raw.allowedLabels
-      : allowedMimes.map((mime) => mime.replace('image/', '').toUpperCase());
-  return {
-    maxSizeMb,
-    maxBytes,
-    maxPixels,
-    allowedTypes: raw.allowedTypes || 'jpg,png,webp',
-    allowedMimes,
-    allowedLabels,
-  };
+  return { maxSizeMb, maxBytes };
 }
 
-async function readImagePixels(file: File): Promise<number | null> {
-  if (typeof createImageBitmap === 'function') {
-    try {
-      const bitmap = await createImageBitmap(file);
-      const pixels = bitmap.width * bitmap.height;
-      bitmap.close();
-      return pixels;
-    } catch {
-      /* 回退到 <img> 解码，兼容不支持 createImageBitmap 的浏览器。 */
-    }
-  }
-  if (typeof Image === 'undefined') return null;
-
-  return new Promise((resolve) => {
-    const url = URL.createObjectURL(file);
-    const image = new Image();
-    image.onload = () => {
-      const pixels = image.naturalWidth * image.naturalHeight;
-      URL.revokeObjectURL(url);
-      resolve(pixels > 0 ? pixels : null);
-    };
-    image.onerror = () => {
-      URL.revokeObjectURL(url);
-      resolve(null);
-    };
-    image.src = url;
-  });
-}
 
 /**
  * 设置请求未返回或失败时使用的兜底值 —— 故意保留，不做「加载中禁止上传」。
@@ -199,8 +142,8 @@ export function UploadLimitsProvider({ children }: { children: ReactNode }) {
   }, [refresh]);
 
   const value = useMemo<UploadLimitsValue>(() => {
-    const allowedMimeSet = new Set(limits.allowedMimes.map(normalizeMime));
-    const allowedExtSet = new Set(limits.allowedTypes.split(',').map((item) => item.trim()));
+    const allowedMimeSet = new Set(SUPPORTED_IMAGE_TYPES.map(normalizeMime));
+    const allowedExtSet = new Set(['jpg', 'jpeg', 'png', 'webp']);
     const isSupportedImageFile = (file: { type: string; name?: string }) => {
       const mime = normalizeMime(file.type);
       if (mime) return allowedMimeSet.has(mime);
@@ -211,19 +154,15 @@ export function UploadLimitsProvider({ children }: { children: ReactNode }) {
       brand,
       timezone,
       maxMb: limits.maxSizeMb,
-      accept: limits.allowedMimes.join(','),
-      allowedLabel: limits.allowedLabels.join(' / '),
+      accept: SUPPORTED_IMAGE_ACCEPT,
+      allowedLabel: SUPPORTED_IMAGE_LABEL,
       isSupportedImageFile,
       validateImageFile: async (file) => {
         if (!isSupportedImageFile(file)) {
-          return `请选择 ${limits.allowedLabels.join(' / ')} 格式的图片`;
+          return `请选择 ${SUPPORTED_IMAGE_LABEL} 格式的图片`;
         }
         if (file.size > limits.maxBytes) {
           return `单张图片不能超过 ${limits.maxSizeMb}MB`;
-        }
-        const pixels = await readImagePixels(file);
-        if (pixels !== null && pixels > limits.maxPixels) {
-          return `图片像素总数不能超过 ${formatNumber(limits.maxPixels)}`;
         }
         return null;
       },

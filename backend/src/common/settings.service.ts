@@ -12,14 +12,7 @@ import {
   type SettingDef,
   type SettingValue,
 } from './setting-defs';
-import {
-  allowedTypeLabels,
-  canonicalAllowedTypes,
-  deploymentUploadMaxBytes,
-  deploymentUploadMaxPixels,
-  parseAllowedMimes,
-  type SupportedImageMime,
-} from './image-formats';
+import { deploymentUploadMaxBytes } from './image-formats';
 
 /**
  * 系统设置的运行时读取 —— **业务侧读设置值只走这里**。
@@ -176,27 +169,12 @@ export class SettingsService implements OnModuleInit {
    * 数据库中的值可能被手工改坏；这里统一归一，并且始终以部署硬上限封顶。
    */
   async uploadLimits(): Promise<UploadLimits> {
-    const [rawMaxSizeMb, rawMaxPixels, rawAllowedTypes] = await Promise.all([
-      this.getNumber('upload.maxSizeMb'),
-      this.getNumber('upload.maxPixels'),
-      this.get<string>('upload.allowedTypes'),
-    ]);
-
+    const rawMaxSizeMb = await this.getNumber('upload.maxSizeMb');
     const maxSizeMb = Math.min(Math.max(Math.round(rawMaxSizeMb), 1), 100);
-    const maxPixels = Math.min(
-      Math.max(Math.round(rawMaxPixels), 1_000_000),
-      deploymentUploadMaxPixels(),
-    );
-    const allowedTypes = canonicalAllowedTypes(rawAllowedTypes) || 'jpg,png,webp';
-    const allowedMimes = parseAllowedMimes(allowedTypes);
 
     return {
       maxSizeMb,
       maxBytes: Math.min(maxSizeMb * 1024 * 1024, deploymentUploadMaxBytes()),
-      maxPixels,
-      allowedTypes,
-      allowedMimes,
-      allowedLabels: allowedTypeLabels(allowedMimes),
     };
   }
 
@@ -338,11 +316,7 @@ export class SettingsService implements OnModuleInit {
 
 export interface UploadLimits {
   maxBytes: number;
-  maxPixels: number;
-  allowedMimes: SupportedImageMime[];
   maxSizeMb: number;
-  allowedTypes: string;
-  allowedLabels: string[];
 }
 
 export interface PaymentRules {

@@ -14,7 +14,6 @@ import {
   type SettingDef,
   type SettingValue,
 } from "../common/setting-defs";
-import { canonicalAllowedTypes, unknownAllowedExts } from "../common/image-formats";
 
 /**
  * 后台系统设置 —— 写路径。
@@ -340,25 +339,6 @@ export class AdminSettingsService {
    * 与读路径共用 `validateSettingValue` —— 读写的合法性判断必须一致。
    */
   private validate(def: SettingDef, raw: unknown): SettingValue {
-    if (def.key === "upload.allowedTypes") {
-      // 允许类型是「后端认识的格式」的子集。写入一个后端不认识的格式
-      // (如 gif) 会让页面显示「已允许 GIF」而上传依然被拒 —— 分叉。
-      const unknown = unknownAllowedExts(String(raw ?? ""));
-      if (unknown.length > 0) {
-        throw new AppError(
-          40001,
-          `不支持的文件类型: ${unknown.join(", ")}（仅支持 jpg,jpeg,png,webp）`,
-          400,
-        );
-      }
-      // 落库前统一别名与顺序，避免 jpeg/jpg、重复值等写法让页面显示与实际
-      // 生效格式不一致。空串与纯分隔符归一后也为空，必须拒绝。
-      const canonical = canonicalAllowedTypes(String(raw ?? ""));
-      if (!canonical) {
-        throw new AppError(40001, "至少要允许一种文件类型", 400);
-      }
-      return validateSettingValue(def, canonical);
-    }
     return validateSettingValue(def, raw);
   }
 

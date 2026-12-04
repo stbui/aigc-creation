@@ -12,15 +12,11 @@ vi.mock('../../lib/api-settings', () => ({
 }));
 
 describe('ToolImageDropzone 运行时限制同步', () => {
-  it('后台调小 maxSizeMb 且收窄 allowedTypes 后，accept 与默认提示同步变化', async () => {
+  it('后台调小 maxSizeMb 后，accept 与默认提示同步变化', async () => {
     settings.read.mockResolvedValue({
       upload: {
         maxSizeMb: 1,
         maxBytes: 1024 * 1024,
-        maxPixels: 1_000_000,
-        allowedTypes: 'gif',
-        allowedMimes: ['image/gif'],
-        allowedLabels: ['GIF'],
       },
     });
 
@@ -41,6 +37,6 @@ describe('ToolImageDropzone 运行时限制同步', () => {
 
     expect(await screen.findByText(/单张不超过 1MB/)).toBeInTheDocument();
     const input = document.querySelector('input[type="file"]');
-    await waitFor(() => expect(input).toHaveAttribute('accept', 'image/gif'));
+    await waitFor(() => expect(input).toHaveAttribute('accept', 'image/jpeg,image/png,image/webp'));
   });
 });

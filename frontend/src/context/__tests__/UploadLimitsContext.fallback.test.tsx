@@ -35,7 +35,6 @@ describe('UploadLimits 兜底路径', () => {
     expect(result.current.accept).toBe('image/png,image/jpeg,image/webp');
     expect(result.current.allowedLabel).toBe('PNG / JPG / WebP');
     expect(result.current.maxMb).toBe(10);
-    expect(result.current.maxPixels).toBeGreaterThan(0);
 
     await expect(
       result.current.validateImageFile(imageFile('big.png', 10 * 1024 * 1024 + 1)),

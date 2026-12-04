@@ -66,40 +66,11 @@ describe('useImageUpload 真实 Provider 运行时拦截', () => {
       upload: {
         maxSizeMb: 1,
         maxBytes: 1024 * 1024,
-        maxPixels: 100,
-        allowedTypes: 'jpg,png,webp',
-        allowedMimes: ['image/jpeg', 'image/png', 'image/webp'],
-        allowedLabels: ['JPG', 'PNG', 'WebP'],
       },
     });
-    Object.defineProperty(globalThis, 'createImageBitmap', {
-      configurable: true,
-      writable: true,
-      value: mocks.createImageBitmap,
-    });
-  });
-
-  it('超过运行时 maxPixels 时在上传请求前被拦截', async () => {
-    mocks.createImageBitmap.mockResolvedValue({ width: 20, height: 20, close: vi.fn() });
-    const { result } = renderHook(() => useImageUpload({ max: 3 }), { wrapper });
-
-    await act(async () => {
-      await Promise.resolve();
-    });
-
-    await act(async () => {
-      await result.current.uploadFiles([imageFile('huge.png')]);
-    });
-
-    expect(mocks.message.error).toHaveBeenCalledWith(
-      'huge.png：图片像素总数不能超过 100',
-    );
-    expect(mocks.ensureProject).not.toHaveBeenCalled();
-    expect(mocks.upload).not.toHaveBeenCalled();
   });
 
   it('超过运行时 maxSizeMb 时同样不发请求', async () => {
-    mocks.createImageBitmap.mockResolvedValue({ width: 1, height: 1, close: vi.fn() });
     const { result } = renderHook(() => useImageUpload({ max: 3 }), { wrapper });
 
     await act(async () => {
