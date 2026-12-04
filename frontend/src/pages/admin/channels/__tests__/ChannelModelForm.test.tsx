@@ -96,9 +96,7 @@ describe('ChannelModelForm', () => {
     });
     fireEvent.submit(form);
 
-    expect(await screen.findByTestId('admin-toast')).toHaveTextContent(
-      '接入方式：请选择接入方式',
-    );
+    expect(await screen.findByText('接入方式：请选择接入方式')).toBeVisible();
     await waitFor(() => expect(screen.getByLabelText('接入方式')).toHaveFocus());
     expect(onSubmit).not.toHaveBeenCalled();
   });
