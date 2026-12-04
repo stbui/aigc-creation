@@ -44,7 +44,7 @@
 ## 4. 硬约束
 
 - 改源头，不改调用点：能力补 `definitions/<id>.ts` 并由 `index.ts` 聚合；权限补 `admin/permissions.ts`；账单状态补 `BILLING_STATUSES`；工单状态补 `TRANSITIONS`；环境变量补 `ENV_SPECS`。
-- 不建第二份实现：运行期积分价只走 `CreditPriceService.resolve()`；业务代码不直接读 `creditCost`；错误码挂在定义处。
+- 不建第二份实现：运行期目录与售价快照只走 `CapabilityCatalogService`；业务代码不直接读定义里的 `creditCost`；错误码挂在定义处。
 - 无可用线路必须失败并退款，不交占位图、假成功或本地生成结果。
 - 新增字段必须有 DTO 白名单；金额与计费字段一律快照；状态迁移只走状态机。
 - 后台接口必须校验权限点；越权、未登录、资源不存在按 `docs/security.md` 的语义返回，不靠前端隐藏按钮。
