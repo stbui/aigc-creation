@@ -17,7 +17,7 @@
 
 ## 快速开始
 
-要求 Node.js 18+，并且机器上已经能使用 Codex CLI。
+要求 Node.js 22.12+，并且机器上已经能使用 Codex CLI。
 
 ```bash
 cd agent
