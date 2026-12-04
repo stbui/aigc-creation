@@ -11,6 +11,7 @@ import {
 import { createPortal } from 'react-dom';
 import { CheckCircle2, Info, TriangleAlert, X, XCircle } from 'lucide-react';
 import { cn } from '../lib/cn';
+import { Alert, AlertDescription, AlertTitle } from '../components/ui/alert';
 import { Button } from '../components/ui/button';
 
 /**
@@ -132,35 +133,26 @@ export function ToastProvider({
           {items.map((item) => {
             const { icon: Icon, className } = TONE_META[item.tone];
             return (
-              <div
+              <Alert
                 key={item.id}
                 data-testid="admin-toast"
                 role={item.tone === 'error' ? 'alert' : 'status'}
-                className={cn(
-                  // 后台与 C 端共用语义浮层层级，避免提示在内容层显得飘浮或过轻。
-                  'pointer-events-none flex items-start gap-3 rounded-lg border border-border bg-popover p-3.5 text-popover-foreground shadow-md',
-                )}
+                variant={item.tone === 'error' ? 'destructive' : 'default'}
+                className="pointer-events-auto"
               >
-                <Icon className={cn('mt-0.5 size-4 shrink-0', className)} aria-hidden />
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium text-foreground">{item.message}</p>
-                  {item.description && (
-                    <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
-                      {item.description}
-                    </p>
-                  )}
-                </div>
+                <Icon className={className} aria-hidden />
+                <AlertTitle>{item.message}</AlertTitle>
+                {item.description && <AlertDescription>{item.description}</AlertDescription>}
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon-xs"
                   aria-label="关闭提示"
-                  className="pointer-events-auto rounded-md p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground"
                   onClick={() => dismiss(item.id)}
                 >
-                  <X className="size-3.5" aria-hidden />
+                  <X aria-hidden />
                 </Button>
-              </div>
+              </Alert>
             );
           })}
         </div>,
