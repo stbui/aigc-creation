@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { MobileUploadService, MOBILE_UPLOAD_MAX_TOTAL_BYTES } from './mobile-upload.service';
+import { MobileUploadService } from './mobile-upload.service';
 
 const PNG_1X1 = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
@@ -23,7 +23,11 @@ function setup(options: { transactionError?: unknown } = {}) {
   };
   const provider = {
     backend: 'local',
-    put: vi.fn().mockResolvedValue({ key: '', sizeBytes: PNG_1X1.length, contentType: 'image/png' }),
+    put: vi.fn().mockImplementation(async (_key: string, data: Buffer, contentType: string) => ({
+      key: '',
+      sizeBytes: data.length,
+      contentType,
+    })),
     url: vi.fn().mockResolvedValue('/uploads/original/test.png'),
     delete: vi.fn().mockResolvedValue(undefined),
   };
@@ -32,19 +36,12 @@ function setup(options: { transactionError?: unknown } = {}) {
     buildKey: vi.fn((_category: string, ext: string) => `original/test.${ext}`),
   };
   const signedUrl = { sign: vi.fn().mockReturnValue('signed://asset') };
-  const settings = {
-    uploadLimits: vi.fn().mockResolvedValue({
-      maxSizeMb: 10,
-      maxBytes: 10 * 1024 * 1024,
-    }),
-  };
   const service = new MobileUploadService(
     prisma as never,
     storage as never,
     signedUrl as never,
-    settings as never,
   );
-  return { service, prisma, provider, create, settings };
+  return { service, prisma, provider, create };
 }
 
 async function newSession(service: MobileUploadService) {
@@ -52,37 +49,41 @@ async function newSession(service: MobileUploadService) {
 }
 
 describe('MobileUploadService 手机上传边界', () => {
-  it('完整校验后写入真实 MIME 与像素尺寸', async () => {
-    const { service, create } = setup();
+  it('原样写入输入 Buffer，不做图片解码或缩略图预热', async () => {
+    const { service, create, provider } = setup();
     const session = await newSession(service);
+    const input = Buffer.from('not an image, but valid upload bytes');
 
     const result = await service.receive(session.id, session.token, [
-      { filename: 'phone.png', mimetype: 'application/octet-stream', size: PNG_1X1.length, data: PNG_1X1 },
+      { filename: 'phone.png', mimetype: 'image/png', size: input.length, data: input },
     ]);
 
     expect(result.status).toBe('received');
+    expect(provider.put).toHaveBeenCalledOnce();
+    const stored = provider.put.mock.calls[0][1] as Buffer;
+    expect(stored).not.toBe(input);
+    expect(stored.equals(input)).toBe(true);
     expect(create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         format: 'image/png',
-        width: 1,
-        height: 1,
-        sizeBytes: PNG_1X1.length,
+        width: null,
+        height: null,
+        sizeBytes: input.length,
       }),
     });
   });
 
-  it('只有图片魔数但无法解码时整批拒绝，并恢复 waiting', async () => {
+  it('不因文件内容不是图片而拒绝上传', async () => {
     const { service, provider } = setup();
     const session = await newSession(service);
-    const fake = Buffer.concat([PNG_1X1.subarray(0, 8), Buffer.alloc(32)]);
+    const fake = Buffer.from('plain bytes');
 
     await expect(
       service.receive(session.id, session.token, [
         { filename: 'fake.png', mimetype: 'image/png', size: fake.length, data: fake },
       ]),
-    ).rejects.toMatchObject({ code: 40001 });
-    expect(provider.put).not.toHaveBeenCalled();
-    expect(service.status('owner-1', session.id).status).toBe('waiting');
+    ).resolves.toMatchObject({ status: 'received' });
+    expect(provider.put).toHaveBeenCalledOnce();
   });
 
   it('并发提交只有一个进入 receiving，另一个立即冲突', async () => {
@@ -106,17 +107,13 @@ describe('MobileUploadService 手机上传边界', () => {
     await expect(first).resolves.toMatchObject({ status: 'received' });
   });
 
-  it('超过整批总大小时在读取和写存储前拒绝', async () => {
+  it('不在应用层按总字节数拒绝', async () => {
     const { service, provider } = setup();
     const session = await newSession(service);
-    const half = MOBILE_UPLOAD_MAX_TOTAL_BYTES / 2 + 1;
-    const file = { filename: 'phone.png', mimetype: 'image/png', size: half, data: PNG_1X1 };
+    const file = { filename: 'phone.png', mimetype: 'image/png', size: 60 * 1024 * 1024, data: PNG_1X1 };
 
-    await expect(service.receive(session.id, session.token, [file, file])).rejects.toMatchObject({
-      code: 40001,
-      message: expect.stringContaining('总大小'),
-    });
-    expect(provider.put).not.toHaveBeenCalled();
+    await expect(service.receive(session.id, session.token, [file, file])).resolves.toMatchObject({ status: 'received' });
+    expect(provider.put).toHaveBeenCalledTimes(2);
   });
 
   it('事务失败时清理已写入对象并允许重试', async () => {

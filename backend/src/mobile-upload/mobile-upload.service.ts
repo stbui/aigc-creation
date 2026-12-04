@@ -5,10 +5,6 @@ import { PrismaService } from '../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
 import { AppError } from '../common/app.exception';
 import { SignedUrlService } from '../common/signed-url.service';
-import { SettingsService, type UploadLimits } from '../common/settings.service';
-import { inspectUploadedImage, verifyDecodableImage } from '../assets/image-validation';
-import { warmThumbnails } from '../assets/thumb-render';
-import { resolveUploadsDir } from '../config/env-files';
 
 /**
  * 手机上传会话服务 —— 线上实拍「手机上传」的会话侧。
@@ -44,7 +40,6 @@ export class MobileUploadService {
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
     private readonly signedUrl: SignedUrlService,
-    private readonly settings: SettingsService,
   ) {}
 
   /**
@@ -174,15 +169,6 @@ export class MobileUploadService {
     files: MobileUploadInputFile[],
   ): Promise<MobileUploadSession> {
     // 同一批上传共用一份配置快照：保存设置后，下一次 receive 才读取新值。
-    const limits: UploadLimits = await this.settings.uploadLimits();
-    const declaredTotal = files.reduce((sum, file) => sum + Math.max(0, file.size ?? 0), 0);
-    if (declaredTotal > MOBILE_UPLOAD_MAX_TOTAL_BYTES) {
-      throw new AppError(
-        40001,
-        `一次上传总大小不能超过 ${Math.floor(MOBILE_UPLOAD_MAX_TOTAL_BYTES / 1024 / 1024)}MB`,
-        400,
-      );
-    }
 
     /*
      * 写入前**再验一次项目归属**。
@@ -206,32 +192,18 @@ export class MobileUploadService {
       file: MobileUploadInputFile;
       mime: string;
       ext: string;
-      width: number;
-      height: number;
+      width: number | null;
+      height: number | null;
       sizeBytes: number;
     }> = [];
-    let actualTotal = 0;
     for (const file of files) {
       const data = await readUploadFile(file);
-      if (!data.length) throw new AppError(40001, '图片内容为空', 400);
-      actualTotal += data.length;
-      if (actualTotal > MOBILE_UPLOAD_MAX_TOTAL_BYTES) {
-        throw new AppError(
-          40001,
-          `一次上传总大小不能超过 ${Math.floor(MOBILE_UPLOAD_MAX_TOTAL_BYTES / 1024 / 1024)}MB`,
-          400,
-        );
-      }
-      // 不信任扩展名和客户端 mimetype：文件头判真实格式，再完整解码一次，
-      // 防止只有 PNG 魔数但像素数据损坏的“伪图”进入素材库。
-      const info = inspectUploadedImage(data, limits);
-      await verifyDecodableImage(data, info);
       prepared.push({
         file,
-        mime: info.mime,
-        ext: info.ext,
-        width: info.width,
-        height: info.height,
+        mime: file.mimetype || 'application/octet-stream',
+        ext: extensionFromName(file.filename),
+        width: null,
+        height: null,
         sizeBytes: data.length,
       });
     }
@@ -260,19 +232,6 @@ export class MobileUploadService {
         }
         const key = this.storage.buildKey('original', item.ext);
         await provider.put(key, data, item.mime);
-        /*
-         * 缩略图预热：手机拍的原图多为 5–12MP，按需生成时一张解码就要 1s 以上，
-         * 用户回到电脑端打开素材库会看到长时间的空格子。这里趁 `data` 还在手里
-         * 就算掉（fire-and-forget），浏览时变成纯磁盘读。
-         * 只对本地存储有意义 —— 云端 URL 带签名，前端不走 ?w= 通道。
-         */
-        if (provider.backend === 'local') {
-          void warmThumbnails({
-            uploadsDir: resolveUploadsDir(),
-            key,
-            source: data,
-          }).catch(() => undefined);
-        }
         const url = await provider.url(key);
         storedFiles.push({ key, url, ...item });
       }
@@ -371,6 +330,11 @@ export interface MobileUploadInputFile {
   size?: number;
   path?: string;
   data?: Buffer;
+}
+
+function extensionFromName(name: string): string {
+  const match = /\.([a-z0-9]{1,10})$/i.exec(name || '');
+  return match?.[1].toLowerCase() || 'bin';
 }
 
 /** 会话状态 */
