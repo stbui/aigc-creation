@@ -2,8 +2,10 @@ import { AppError } from '../common/app.exception';
 import type { JimpInstance } from 'jimp';
 import {
   DEPLOYMENT_UPLOAD_MAX_BYTES,
+  DEPLOYMENT_UPLOAD_MAX_PIXELS,
   MIME_TO_EXT,
   deploymentUploadMaxBytes,
+  deploymentUploadMaxPixels,
   type SupportedImageMime,
 } from '../common/image-formats';
 
@@ -27,7 +29,9 @@ export interface UploadedImageInfo {
 
 export {
   DEPLOYMENT_UPLOAD_MAX_BYTES as DEPLOYMENT_MAX_UPLOAD_BYTES,
+  DEPLOYMENT_UPLOAD_MAX_PIXELS as DEPLOYMENT_MAX_UPLOAD_PIXELS,
   deploymentUploadMaxBytes,
+  deploymentUploadMaxPixels,
 };
 
 /** 受支持图片的真实格式；无法识别时返回 null，不做“按 JPEG 猜”的兜底。 */
@@ -134,6 +138,11 @@ function boundedUploadLimit(value: number | undefined, deploymentLimit: number):
   return Math.min(value, deploymentLimit);
 }
 
+/** 像素上限是部署级安全边界，不随运营的字节设置放宽。 */
+function deploymentPixelLimit(): number {
+  return deploymentUploadMaxPixels();
+}
+
 /** 校验用户上传图；失败抛 40001，调用方不得继续落库或扣费。 */
 export function inspectUploadedImage(
   buf: Buffer,
@@ -159,6 +168,13 @@ export function inspectUploadedImage(
     throw new AppError(40001, '图片文件头损坏或缺少有效尺寸', 400);
   }
   const pixels = dims.width * dims.height;
+  if (!Number.isSafeInteger(pixels) || pixels > deploymentPixelLimit()) {
+    throw new AppError(
+      40001,
+      `图片像素总量超过部署限制（${dims.width}×${dims.height}，最多 ${deploymentPixelLimit().toLocaleString('en-US')} 像素）`,
+      400,
+    );
+  }
   return {
     mime,
     ext: MIME_TO_EXT[mime] as UploadedImageInfo['ext'],

@@ -23,11 +23,9 @@ describe('inspectUploadedImage 运行时限制', () => {
     ).toThrow('图片不能超过 1 MB');
   });
 
-  it('不因像素数量或格式配置额外拒绝图片', () => {
-    expect(inspectUploadedImage(pngBuffer(20_000, 20_000))).toMatchObject({
-      mime: 'image/png',
-      width: 20_000,
-      height: 20_000,
-    });
+  it('在 Jimp 解码前拒绝超过部署像素上限的图片', () => {
+    expect(() => inspectUploadedImage(pngBuffer(20_000, 20_000))).toThrow(
+      '图片像素总量超过部署限制',
+    );
   });
 });
