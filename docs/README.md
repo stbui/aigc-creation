@@ -6,7 +6,7 @@
 
 1. **代码 > 现行文档**。文档与实现冲突时，以 `backend/src` / `frontend/src` 为准，并顺手改掉过时描述。
 2. **只写现状**。文档里的数量、接口、脚本名必须能在仓库里核对到；尚未实现的内容标「规划中」，不写成现状。
-3. **不留过程记录**。交付批次、逐轮实施记录、一次性审计与取证日志不进入仓库文档；取舍理由随提交说明记录。
+3. **不留过程记录**。交付批次、逐轮实施记录、一次性审计与取证日志不进入仓库文档。
 
 ## 0. Agent 协作入口
 
@@ -15,13 +15,11 @@
 | 根 `README.md` | 对外产品介绍、能力概览、快速启动 | 首次了解项目或对外分享时 |
 | 根 `AGENTS.md` | 线路分工、文件归属、并行与交接 | 任何跨目录改动、开新线程前 |
 | `CLAUDE.md` | 仓库不变量、单一事实源、易腐化数量、环境踩坑 | 定位事实源、判断硬约束时 |
-| [`development-workflow.md`](development-workflow.md) | 13 阶段总览、阶段执行卡、按变更类型裁剪 | 走从需求到交付的完整流程时 |
 | [`agent-execution.md`](agent-execution.md) | 指令映射、默认禁令、自主边界、常见失败模式 | 判断 agent 能自主做什么时 |
 | [`testing.md`](testing.md) | 闸口矩阵、按域专项、覆盖矩阵与已知缺口 | 找验证命令时 |
-| [`git-workflow.md`](git-workflow.md) | 分支、提交、PR、回滚、git 权限边界 | 提交、开 PR、处理冲突时 |
 | 本文件 | 文档索引、命名与放置规则 | 新增、改名、查找文档时 |
 
-后三份构成**开发流程三件套**（阶段 / 边界 / Git），同一事实只在其中一份维护；闸口与证据标准分别由 `testing.md` §3–§4 与根 `AGENTS.md` §7–§8 承担。读法优先级：用户当轮指令 > 根 `AGENTS.md` > `CLAUDE.md` > 开发流程三件套 > 领域文档。
+编码 agent 的执行边界以 `agent-execution.md` 为准，测试闸口以 `testing.md` 为准，跨线分工与交接以根 `AGENTS.md` 为准；不在索引中保留不存在的流程文档。读法优先级：用户当轮指令 > 根 `AGENTS.md` > `CLAUDE.md` > `docs/` 领域文档。
 
 ## 1. 需求文档（Requirements）
 
@@ -111,9 +109,7 @@
 | [`api-contract.md`](api-contract.md) | 统一响应信封、跨模块错误码、主要接口清单、令牌时长 |
 | [`error-copy.md`](error-copy.md) | 错误文案映射：分层归属、码段、生成任务码表、码复用清单、新增流程与已知缺口 |
 | [`payment-detailed-design.md`](payment-detailed-design.md) | 支付域详细设计（后端契约）：数据模型、接口契约、文件职责、类型与服务签名、Prisma 模型 |
-| [`development-workflow.md`](development-workflow.md) | 开发流程（阶段篇）：13 阶段总览、阶段执行卡、按变更类型裁剪、紧急修复通道、需求条目与缺陷卡模板 |
-| [`agent-execution.md`](agent-execution.md) | Agent 执行边界：指令映射、开工固定三步、默认禁令、自主边界、常见失败模式 |
-| [`git-workflow.md`](git-workflow.md) | Git 工作流：分支、提交信息、提交粒度、PR 与合并、同步与冲突、回滚、git 权限边界 |
+| [`agent-execution.md`](agent-execution.md) | 编码 Agent 执行边界：指令映射、开工固定三步、默认禁令、自主边界、常见失败模式 |
 | [`product-detail-generation.md`](product-detail-generation.md) | `/product-detail` 商品详情图：模块拆批、任务与账单、提示词、执行状态机、轮询聚合、删除与失败边界 |
 | [`gen-prompt.md`](gen-prompt.md) | 生图链路与提示词：主图 / 详情图字段映射、变体与模块拆批、提示词结构、并发生图与配额、可见性与效果评估现状 |
 | [`backend-nestjs-conventions.md`](backend-nestjs-conventions.md) | 后端 NestJS 结构规范：模块分层、Controller / Service 边界、DTO、异常、鉴权、事务、日志与测试 |
@@ -134,7 +130,7 @@
 | --- | --- |
 | [`testing.md`](testing.md) | L1–L4 分层测试（含 L1.5 / L1.6）、闸口清单、Vitest / E2E 用例清单、覆盖矩阵、已知缺口、测试数据清理 |
 
-`testing.md` 只维护清单、覆盖矩阵与已知缺口；单次运行的真实结果（通过 / 失败数、定性结论）随提交说明记录。
+`testing.md` 只维护清单、覆盖矩阵与已知缺口；单次运行的真实结果（通过 / 失败数、定性结论）放在交付说明中。
 
 ## 6. 设计与规划
 
@@ -161,7 +157,7 @@
 ### 7.2 禁止事项
 
 - 文件名不带版本号、日期、状态词：`-v2` / `-2026-10-28` / `-final` / `-new` / `-wip` / `-draft` 一律不出现。状态写在正文首行。
-- 过程产物不建文件：审计报告、取证日志、逐轮实施记录、单次运行结果随提交说明或仓库外的临时目录，不进 `docs/`（对应本文件开头第 3 条原则）。
+- 过程产物不建文件：审计报告、取证日志、逐轮实施记录、单次运行结果放在交付说明或仓库外的临时目录，不进 `docs/`（对应本文件开头第 3 条原则）。
 - 不按人名、批次号、需求单号命名。
 
 ### 7.3 放置约定

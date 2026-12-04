@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-本文件是仓库的常驻作业上下文，Claude Code 会自动读取，Codex / Cursor 等经根 `AGENTS.md` 指向阅读。只保留**坐标、硬约束、踩坑**；跨线分工与完成定义见 `AGENTS.md`，阶段流程见 `docs/development-workflow.md`，执行边界与 Git 见 `docs/agent-execution.md`、`docs/git-workflow.md`，闸口命令见 `docs/testing.md` §3，文档索引见 `docs/README.md`。
+本文件是仓库的常驻作业上下文，Claude Code 会自动读取，Codex / Cursor 等经根 `AGENTS.md` 指向阅读。只保留**坐标、硬约束、踩坑**；跨线分工、完成定义与交接见 `AGENTS.md`，编码 agent 执行边界见 `docs/agent-execution.md`，闸口命令见 `docs/testing.md` §3，文档索引见 `docs/README.md`。
 
 ## 0. 仓库不变量
 
@@ -213,23 +213,20 @@ npx biome format --write <files>
 - 用户明确说“跑 / 验证 / 检查”后才执行相应的 build、tsc 或 test；未授权时不自作主张跑闸口。
 - 获授权后，先让目标用例或复现步骤呈红，再做最小修复，最后提供真实命令与输出证据；不以 checklist 自评替代运行结果。
 - “改”只修复当前问题，“继续”只推进下一批；不借单字指令扩大改动范围。
-- 不主动 commit、push 或 tag。用户明确要求才提交；提交信息与分支规则见 `docs/git-workflow.md`。
 - 用户保留现有未提交改动。只修改任务相关文件，不清理或覆盖无关 diff。
 - 交付使用中文、结论优先、精炼结构化；引用 `file:line` 与校验结果，不使用 emoji。
 
 ## 9. 文档指针
 
-- Agent 协作入口：根 `AGENTS.md`（分工、交接与完成定义）、开发流程三件套（`docs/development-workflow.md` / `agent-execution.md` / `git-workflow.md`）、`docs/testing.md`（闸口矩阵）、`docs/README.md`（索引）。
+- Agent 协作入口：根 `AGENTS.md`（分工、交接与完成定义）、`docs/agent-execution.md`（编码 agent 边界）、`docs/testing.md`（闸口矩阵）、`docs/README.md`（索引）。
 - 需求与产品边界：`docs/prd.md`、`docs/admin-prd.md`。
 - 环境、数据库、Docker 与部署：`docs/environments.md`、`docs/docker-deployment.md`。
 - 模型、选路、失败语义与计费：`docs/model-architecture.md`。
 - 接口、统一响应与错误码：`docs/api-contract.md`、`docs/error-copy.md`。
 - 商品、订单、支付、退款、积分与会员：`docs/payment-detailed-design.md`（支付域契约）+ 本文 §1 单一事实源表。
 - 测试闸口、覆盖矩阵与已知缺口：`docs/testing.md`。
-- Agent 执行卡与阶段裁剪：`docs/development-workflow.md`。
 - Agent 指令映射、禁令、自主边界与失败模式：`docs/agent-execution.md`。
 - 闸口命令与覆盖矩阵：`docs/testing.md` §3–§4；证据标准与完成定义：`AGENTS.md` §7。
-- 分支、提交、PR、回滚与 git 权限边界：`docs/git-workflow.md`。
 - 后端 NestJS 结构、DTO、异常、鉴权与事务：`docs/backend-nestjs-conventions.md`。
 - 前端模块分层：`docs/design/standards/frontend-module-conventions.md`。
 - 用户可见文案：`docs/design/standards/copywriting.md`。

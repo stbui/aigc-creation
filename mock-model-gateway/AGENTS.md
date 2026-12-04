@@ -78,7 +78,7 @@ npm run smoke:spawn   # 自己起临时实例
 - 测试前确认库路径：`cd backend && node -e "console.log(require('./scripts/db-url').resolveDbPath())"`。
 - 开发档与测试档端口相同（后端 4100 / 前端 5100），不能同时跑。
 - 先跑红再修订；不得为了让用例变绿而修改断言。断言与实现冲突时先定性脚本错还是实现错。
-- 每条结论带三件套：命令、关键输出、落库或落盘记录。单次结果随提交说明记录，不写进 `docs/testing.md`。
+- 每条结论带三件套：命令、关键输出、落库或落盘记录。单次结果不写进 `docs/testing.md`。
 - 测试轮不改业务代码；发现缺陷登记缺陷卡，修复轮再改。新问题不当场扩修。
 - 清理现场：`backend/scripts/clear-ops-data.js` 或按 `docs/testing.md` 的外键顺序，避免种子残留把下一轮伪造成通过。
 - 后台 E2E 必须用 `playwright.admin.config.ts`；`frontend/tests/*.spec.ts` 与 `src/**/*.test.*` 互不混用。
