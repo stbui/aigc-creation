@@ -12,10 +12,9 @@ export const SETTINGS_TABS = [
   { value: 'system', label: '系统配置' },
   { value: 'brand', label: '产品品牌' },
   { value: 'model', label: '模型运行' },
-  { value: 'generate', label: '冻结退回' },
-  { value: 'upload', label: '上传限制' },
-  { value: 'backup', label: '自动备份' },
-  { value: 'security', label: '安全策略' },
+  { value: 'generate', label: '冻结积分退回' },
+  { value: 'upload', label: '图片上传限制' },
+  { value: 'backup', label: '自动备份周期' },
 ] as const;
 
 /**

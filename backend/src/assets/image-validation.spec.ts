@@ -30,4 +30,12 @@ describe('inspectUploadedImage 运行时限制', () => {
       height: 20_000,
     });
   });
+
+  it('超大非图片按格式拒绝，不套用图片字节上限', () => {
+    const buffer = Buffer.alloc(2 * 1024 * 1024 + 1, 0x41);
+
+    expect(() => inspectUploadedImage(buffer, { maxBytes: 1024 * 1024 })).toThrow(
+      '文件内容不是有效的 PNG、JPG 或 WebP 图片',
+    );
+  });
 });
