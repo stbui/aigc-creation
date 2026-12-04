@@ -412,7 +412,9 @@ export function MattingResultEditor({
                 : ''
           }${loading || loadError ? ' invisible' : ''}`}
           style={{
-            backgroundColor: previewBackground,
+            // Keep the transparent option transparent in the preview; the checkerboard is CSS-only
+            // and must never become pixels in the exported PNG.
+            backgroundColor: previewBackground ?? 'transparent',
             transform: `translate(${canvasPan.x}px, ${canvasPan.y}px) scale(${canvasZoom / 100})`,
           }}
           onPointerDown={startPan}
