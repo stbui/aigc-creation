@@ -6,8 +6,12 @@
  * 鼠标 / 触屏都能拖动分割线。
  */
 
+/**
+ * Transparent results must remain transparent in the DOM preview. The checkerboard
+ * is only a presentation layer on the frame; it is never painted into either image.
+ */
 export const ICMP_FRAME =
-  'relative m-0 w-full touch-none overflow-hidden bg-[var(--surface-5)] select-none';
+  'relative m-0 w-full touch-none overflow-hidden bg-[var(--card-bg)] bg-[linear-gradient(45deg,var(--media-checker-mark)_25%,transparent_25%),linear-gradient(-45deg,var(--media-checker-mark)_25%,transparent_25%),linear-gradient(45deg,transparent_75%,var(--media-checker-mark)_75%),linear-gradient(-45deg,transparent_75%,var(--media-checker-mark)_75%)] bg-[length:24px_24px] bg-[position:0_0,0_12px,12px_-12px,-12px_0] select-none';
 
 export const ICMP_AFTER = 'pointer-events-none block h-auto w-full';
 
