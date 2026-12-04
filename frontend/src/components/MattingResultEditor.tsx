@@ -26,6 +26,7 @@ import { MattingResultToolbar } from './MattingResultToolbar';
 import { MattingResultFooter } from './MattingResultFooter';
 import { MattingResultOverlay } from './MattingResultOverlay';
 import { useMattingSource } from './useMattingSource';
+import { MATTING_CHECKERBOARD } from './mattingClasses';
 
 /**
  * 一键抠图结果编辑器 —— 对齐线上实拍 background-remove 的结果态。
@@ -404,7 +405,7 @@ export function MattingResultEditor({
       >
         {/* 画布必须常驻：加载 effect 的首轮就要拿 canvasRef 写入像素，不能用加载态把它卸载。 */}
         <div
-          className={`relative flex items-center justify-center overflow-hidden bg-[var(--card-bg)] bg-[linear-gradient(45deg,var(--media-checker-mark)_25%,transparent_25%),linear-gradient(-45deg,var(--media-checker-mark)_25%,transparent_25%),linear-gradient(45deg,transparent_75%,var(--media-checker-mark)_75%),linear-gradient(-45deg,transparent_75%,var(--media-checker-mark)_75%)] bg-[length:24px_24px] bg-[position:0_0,0_12px,12px_-12px,-12px_0] transition-transform duration-160 [transform-origin:50%] overscroll-contain w-[min(680px,calc(100%-80px))] h-[min(520px,calc(100%-150px))] max-[640px]:h-[calc(100%-190px)] max-[640px]:w-[calc(100%-24px)] ${
+          className={`relative flex items-center justify-center overflow-hidden ${MATTING_CHECKERBOARD} transition-transform duration-160 [transform-origin:50%] overscroll-contain w-[min(680px,calc(100%-80px))] h-[min(520px,calc(100%-150px))] max-[640px]:h-[calc(100%-190px)] max-[640px]:w-[calc(100%-24px)] ${
             compare || tool === 'hand'
               ? 'cursor-grab touch-none select-none active:cursor-grabbing'
               : tool === 'eraser' || tool === 'repair'

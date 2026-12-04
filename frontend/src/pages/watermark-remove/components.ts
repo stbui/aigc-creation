@@ -21,3 +21,12 @@ export {
 } from '../../components/WatermarkMaskEditor';
 /** 历史产出面板 */
 export { ToolHistoryPane } from '../../components/ToolHistoryPane';
+/** 画布系工具页共享页面根栅格与上传区皮肤（局部重绘 / 去水印 / 抠图同源） */
+export {
+  CANVAS_PAGE_BASE,
+  CANVAS_PAGE_COLUMNS,
+  CANVAS_PAGE_MOBILE,
+  CANVAS_TOOL_DROPZONE,
+} from '../../components/canvasToolPageClasses';
+/** 画布系工具页共享「未上传」空态（演示视频 + 标题 + 说明） */
+export { CanvasToolIntro } from '../../components/CanvasToolIntro';

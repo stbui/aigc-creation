@@ -24,6 +24,12 @@ vi.mock('../../../context/UploadLimitsContext', () => ({
 }));
 
 vi.mock('../components', () => ({
+  CANVAS_PAGE_BASE: '',
+  CANVAS_PAGE_COLUMNS: '',
+  CANVAS_PAGE_COLUMNS_COLLAPSED: '',
+  CANVAS_PAGE_MOBILE: '',
+  CANVAS_TOOL_DROPZONE_WITH_CARD: '',
+  CanvasToolIntro: () => null,
   ToolShell: ({
     children,
   }: {
