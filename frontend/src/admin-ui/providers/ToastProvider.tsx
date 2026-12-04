@@ -124,7 +124,7 @@ export function ToastProvider({
       {createPortal(
         <div
           className={cn(
-            'admin-portal pointer-events-none fixed right-6 bottom-6 z-[1200] flex w-[380px] max-w-[calc(100vw-32px)] flex-col gap-2',
+            'admin-portal pointer-events-none fixed right-4 bottom-4 z-[1200] flex w-[360px] max-w-[calc(100vw-32px)] flex-col gap-3',
             admin && 'admin-scope',
           )}
           aria-live="polite"
@@ -137,9 +137,8 @@ export function ToastProvider({
                 data-testid="admin-toast"
                 role={item.tone === 'error' ? 'alert' : 'status'}
                 className={cn(
-                  'pointer-events-none flex items-start gap-2.5 rounded-lg border border-border bg-popover p-3 text-popover-foreground',
-                  // 内容层反馈零阴影；外壳/C 端保持原有浮层层级提示。
-                  admin ? 'shadow-none' : 'shadow-lg',
+                  // 后台与 C 端共用语义浮层层级，避免提示在内容层显得飘浮或过轻。
+                  'pointer-events-none flex items-start gap-3 rounded-lg border border-border bg-popover p-3.5 text-popover-foreground shadow-md',
                 )}
               >
                 <Icon className={cn('mt-0.5 size-4 shrink-0', className)} aria-hidden />

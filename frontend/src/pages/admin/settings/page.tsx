@@ -19,14 +19,12 @@ import { SETTING_SECTIONS, SETTINGS_TABS } from './constants';
 import { useAdmin } from './hooks';
 import { SettingsSaveDialog } from './SettingsSaveDialog';
 import { SettingsSection } from './SettingsSection';
-import { SettingsSecuritySection } from './SettingsSecuritySection';
 import { useSettingsDraft } from './useSettingsDraft';
 
 /**
  * 系统设置：按职责切换页签。
  *
- * 运行时分区（产品品牌、模型运行、冻结积分退回、图片上传限制、自动备份周期）与一段只读的安全说明
- * 分别放进页签，避免设置项较多时首屏堆叠过长。草稿仍由同一个模型持有，切换页签不会丢失未保存修改。
+ * 运行时分区（产品品牌、模型运行、冻结积分退回、图片上传限制、自动备份周期）分别放进页签，避免设置项较多时首屏堆叠过长。草稿仍由同一个模型持有，切换页签不会丢失未保存修改。
  *
  * 旧页签深链（`/admin/settings/generate` 等）在后台路由里重定向到本页，见 `layout.tsx`。
  *
@@ -113,9 +111,6 @@ export function AdminSettingsPage() {
             />
           </TabsContent>
         ))}
-        <TabsContent value="security" className="m-0">
-          <SettingsSecuritySection />
-        </TabsContent>
       </AdminTabs>
 
       {editable && model.dirtyCount > 0 && (
