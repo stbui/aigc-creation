@@ -151,7 +151,6 @@ export function AdminTasksPage() {
     <AdminPage
       title="任务监控"
       description="查看生成任务状态，处理失败、积压和结果不明任务。"
-      hideHeader
     >
       <GenerationTasksTab />
     </AdminPage>

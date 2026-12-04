@@ -70,6 +70,7 @@ describe("AdminUsersService 用户生命周期与角色", () => {
         findUnique: vi.fn().mockResolvedValue({
           _count: { projects: 1, tasks: 2, assets: 2 },
         }),
+        count: vi.fn().mockResolvedValue(1),
         update: vi.fn().mockResolvedValue({}),
         delete: vi.fn().mockResolvedValue({}),
       },
@@ -247,6 +248,7 @@ describe("AdminUsersService 用户生命周期与角色", () => {
       status: "active",
     });
     tx.$executeRaw.mockResolvedValue(0);
+    tx.user.findUnique.mockResolvedValue({ id: "user-1", role: "admin", status: "active" });
 
     await expect(
       service.remove("user-1", true, "删除", "operator-1"),
@@ -347,6 +349,7 @@ describe("AdminUsersService 用户生命周期与角色", () => {
       status: "active",
     });
     tx.$executeRaw.mockResolvedValue(0);
+    tx.user.findUnique.mockResolvedValue({ id: "user-1", role: "admin", status: "active" });
 
     await expect(
       service.changeRole("user-1", { role: "operator" }, {
@@ -386,6 +389,7 @@ describe("AdminUsersService 用户生命周期与角色", () => {
       status: "active",
     });
     tx.$executeRaw.mockResolvedValue(0);
+    tx.user.findUnique.mockResolvedValue({ id: "user-1", role: "admin", status: "active" });
 
     await expect(
       service.changeStatus("user-1", { status: "disabled" }, "actor-1"),

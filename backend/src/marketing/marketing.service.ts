@@ -877,6 +877,8 @@ export class MarketingService {
     status?: string;
     effective?: string;
     keyword?: string;
+    from?: string;
+    to?: string;
   }): Prisma.CampaignWhereInput {
     const now = new Date();
     const effectiveWhere: Prisma.CampaignWhereInput =

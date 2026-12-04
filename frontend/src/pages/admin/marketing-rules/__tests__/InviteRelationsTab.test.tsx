@@ -107,8 +107,8 @@ describe('InviteRelationsTab', () => {
       '/admin/users?q=inviter%40example.com',
     );
     expect(inviterLink.closest('td')).toHaveTextContent('邀请人');
-    expect(screen.getByText('待发放')).toBeInTheDocument();
-    expect(screen.getByText('已发放')).toBeInTheDocument();
+    expect(screen.getAllByText('待发放')).toHaveLength(2);
+    expect(screen.getAllByText('已发放')).toHaveLength(2);
     expect(screen.getByText(/全量待发放 1 · 全量已发放 1/)).toBeInTheDocument();
   });
 

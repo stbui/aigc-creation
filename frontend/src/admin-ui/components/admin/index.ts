@@ -114,6 +114,14 @@ export {
 } from './rhf';
 export { focusFirstInvalidField } from './focusFirstInvalidField';
 export { ActionButton, IconButton, ToneBadge, HelpTip } from './action-bits';
+export { Button } from '../ui/button';
+export {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '../ui/dropdown-menu';
 export { FilePicker, ColorField, SuggestField } from './fields';
 export { DateField, DateRangeField } from './date-fields';
 export {
@@ -140,6 +148,12 @@ export { AdminDrawer, AdminModal } from './DetailDialog';
 /* ── 数据表格与占位 ── */
 export { AdminDataTable, type AdminColumn, type AdminDataTableProps } from './table';
 export {
+  Card,
+  CardContent,
+  CardDescription,
+  CardTitle,
+} from '../ui/card';
+export {
   PageSkeleton,
   SkeletonPanel,
   SkeletonStats,
@@ -148,3 +162,4 @@ export {
   SkeletonBody,
   Skeleton,
 } from './skeleton';
+export { Skeleton as SkeletonBar } from '../ui/skeleton';

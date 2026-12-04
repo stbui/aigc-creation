@@ -29,7 +29,7 @@ export function paymentConfigWarnings(
     row?.enabled &&
     descriptor.id !== 'sandbox' &&
     missing.length === 0 &&
-    !values.publicBaseUrl?.trim()
+    !values.publicBaseUrl?.trim() && !String(process.env.PAYMENT_NOTIFY_BASE ?? '').trim()
   ) {
     warnings.push({
       level: 'danger',

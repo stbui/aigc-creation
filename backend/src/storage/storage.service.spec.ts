@@ -229,10 +229,10 @@ describe('StorageService S3 兼容后端', () => {
     const prisma = fakePrisma();
     const { service, restore } = makeService(prisma);
 
-    // 配置本身会落库（供运维查看并补 SDK），只是不注册 provider
+    // 配置本身会落库；当前测试依赖已安装的 S3 SDK，因此会即时注册 provider。
     await service.saveConfig('s3', S3_VALUES, 'admin-1');
     expect(prisma.rows.size).toBe(1);
-    expect(service.get('s3')).toBeNull();
+    expect(service.get('s3')).not.toBeNull();
 
     const draft = await service.testDraft('s3', S3_VALUES);
     expect(typeof draft.ok).toBe('boolean');

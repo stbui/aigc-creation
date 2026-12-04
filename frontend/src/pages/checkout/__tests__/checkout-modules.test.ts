@@ -62,7 +62,7 @@ describe('C 端错误文案不回显原始错误', () => {
   );
 
   it('渠道读取失败与「没有可用渠道」仍分开，且原始报错进日志', async () => {
-    const code = await readSource('src/pages/checkout/hooks.ts');
+    const code = await readSource('src/pages/checkout/useCheckoutPayment.ts');
     expect(code).toMatch(/暂时无法获取支付方式/);
     expect(code).toMatch(/暂无可用支付方式，请联系管理员/);
     expect(code).toMatch(/console\.warn\('\[checkout\] 支付渠道加载失败', e\)/);

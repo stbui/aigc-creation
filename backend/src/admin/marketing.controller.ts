@@ -21,6 +21,7 @@ import {
   UpdateInviteRuleDto,
   UpsertCampaignDto,
   UpsertCouponDto,
+  IsValidISODate,
 } from "./dto/marketing.dto";
 
 /** 邀请关系列表查询 */
@@ -36,11 +37,11 @@ class InviteListQueryDto extends PageQueryDto {
   keyword?: string;
 
   @IsOptional()
-  @IsString()
+  @IsValidISODate({ message: "开始日期格式非法" })
   from?: string;
 
   @IsOptional()
-  @IsString()
+  @IsValidISODate({ message: "结束日期格式非法" })
   to?: string;
 }
 
@@ -57,11 +58,11 @@ class CheckinListQueryDto extends PageQueryDto {
   email?: string;
 
   @IsOptional()
-  @IsString()
+  @IsValidISODate({ message: "开始日期格式非法" })
   from?: string;
 
   @IsOptional()
-  @IsString()
+  @IsValidISODate({ message: "结束日期格式非法" })
   to?: string;
 }
 
@@ -170,6 +171,8 @@ export class AdminCampaignsController {
       status: query.status,
       effective: query.effective,
       keyword: query.keyword,
+      from: query.from,
+      to: query.to,
     });
   }
 

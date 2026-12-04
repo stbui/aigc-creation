@@ -46,4 +46,4 @@ export {
   StatusTag,
   TextField,
   ToneBadge,
-} from '~/admin-ui/components/admin/internal';
+} from '~/admin-ui/components/admin';

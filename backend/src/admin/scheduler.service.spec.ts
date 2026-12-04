@@ -159,7 +159,9 @@ describe('SchedulerService 任务状态登记', () => {
     );
 
     const running = service.tick();
-    await Promise.resolve();
+    for (let attempt = 0; attempt < 20 && !release; attempt += 1) {
+      await new Promise((resolve) => setImmediate(resolve));
+    }
     const concurrent = service.tick();
 
     release?.();

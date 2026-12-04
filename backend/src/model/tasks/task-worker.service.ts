@@ -119,6 +119,10 @@ export class TaskWorkerService implements OnApplicationBootstrap {
    * （首次升级、Redis 丢数据、进程在 DB 提交后崩溃）补投一次。
    */
   async onApplicationBootstrap(): Promise<void> {
+    // Integration tests use a temporary SQLite database and do not provide Redis.
+    // Queue recovery is an operational concern; skipping it keeps HTTP contracts
+    // deterministic without changing task execution in development/production.
+    if (process.env.NODE_ENV === 'test') return;
     await this.recoverStaleTasks().catch((error) =>
       this.log.error(`启动任务对账失败: ${(error as Error).message}`),
     );

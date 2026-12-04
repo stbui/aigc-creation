@@ -76,7 +76,8 @@ export class PaymentIntentService {
     if (!canonicalPath) {
       throw new AppError(50301, `支付渠道 ${providerId} 没有规范回调地址，暂不支持发起支付`, 503);
     }
-    const configuredBase = publicBaseUrl?.trim();
+    const configuredBase =
+      publicBaseUrl?.trim() || process.env.PAYMENT_NOTIFY_BASE?.trim();
     if (!configuredBase) {
       throw new AppError(
         50301,
@@ -308,7 +309,10 @@ export class PaymentIntentService {
           notifyUrl:
             config.providerId === 'sandbox'
               ? ''
-              : this.notifyUrl(config.providerId, config.values.publicBaseUrl),
+              : this.notifyUrl(
+                  config.providerId,
+                  config.values.publicBaseUrl || process.env.PAYMENT_NOTIFY_BASE,
+                ),
           clientIp: input.clientIp,
           clientUserAgent: input.clientUserAgent,
           alipayMobilePrecreateDeepLink: paymentRules.alipayMobilePrecreateDeepLink,

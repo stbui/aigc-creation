@@ -39,13 +39,6 @@
   --auth-benefit-shadow: rgba(85, 70, 216, 0.24);
   --auth-benefit-inset: rgba(255, 255, 255, 0.7);
   --auth-qr-overlay: rgba(255, 255, 255, 0.72);
-  --landing-border-soft: rgba(255, 255, 255, 0.1);
-  --landing-border-muted: rgba(255, 255, 255, 0.15);
-  --landing-border-strong: rgba(255, 255, 255, 0.2);
-  --landing-surface-soft: rgba(255, 255, 255, 0.1);
-  --landing-surface-faint: rgba(255, 255, 255, 0.05);
-  --landing-text-soft: rgba(255, 255, 255, 0.7);
-  --landing-text-muted: rgba(255, 255, 255, 0.6);
   --video-result-glow: rgba(127, 101, 255, 0.11);
   --video-loading-glow: rgba(129, 104, 255, 0.16);
   --video-loading-ring: rgba(119, 91, 242, 0.32);
@@ -267,7 +260,6 @@
   /* 成功态描边 (2026-10-20 新增;
        色相取 success-text 的浅调, 与 success-soft-bg 搭配不刺眼) */
   --success-border: #bfe6d6;
-  --info-soft-bg: #93c5fd;
   /* 零散部位 */
   --misc-text-danger: #c81e1e;
   --misc-text-success: #147d55;

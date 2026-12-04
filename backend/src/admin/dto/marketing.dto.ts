@@ -8,11 +8,14 @@ import {
   IsISO8601,
   IsOptional,
   IsString,
+  isISO8601,
   Matches,
   Max,
   MaxLength,
   Min,
+  registerDecorator,
   ValidateNested,
+  ValidationOptions,
 } from 'class-validator';
 import { PageQueryDto } from './page-query.dto';
 
@@ -56,10 +59,36 @@ type InviteTriggerValue = (typeof INVITE_TRIGGERS)[number];
 /** 券码: 4~24 位大写字母数字, 去掉容易混淆的 0/O/1/I */
 const CODE_PATTERN = /^[A-Z0-9]{4,24}$/;
 
+/** ISO 字符串格式之外，校验日期部分确实存在（例如拒绝 2026-02-30）。 */
+export function IsValidISODate(options?: ValidationOptions): PropertyDecorator {
+  return (target, propertyKey) => {
+    registerDecorator({
+      name: 'isValidISODate',
+      target: target.constructor,
+      propertyName: propertyKey.toString(),
+      options,
+      validator: {
+        validate(value: unknown) {
+          if (typeof value !== 'string' || !isISO8601(value, { strict: true })) return false;
+          const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+          if (!match) return false;
+          const [, year, month, day] = match.map(Number);
+          const date = new Date(Date.UTC(year, month - 1, day));
+          return (
+            date.getUTCFullYear() === year &&
+            date.getUTCMonth() === month - 1 &&
+            date.getUTCDate() === day
+          );
+        },
+      },
+    });
+  };
+}
+
 /** 券列表查询 */
 export class CouponListQueryDto extends PageQueryDto {
-  @IsOptional() @IsString() from?: string;
-  @IsOptional() @IsString() to?: string;
+  @IsOptional() @IsValidISODate({ message: '开始日期格式非法' }) from?: string;
+  @IsOptional() @IsValidISODate({ message: '结束日期格式非法' }) to?: string;
   @IsOptional()
   @IsIn(COUPON_TYPES, { message: 'type 取值非法' })
   type?: string;
@@ -153,8 +182,8 @@ export class UpsertCouponDto {
 
 /** 活动列表查询 */
 export class CampaignListQueryDto extends PageQueryDto {
-  @IsOptional() @IsString() from?: string;
-  @IsOptional() @IsString() to?: string;
+  @IsOptional() @IsValidISODate({ message: '开始日期格式非法' }) from?: string;
+  @IsOptional() @IsValidISODate({ message: '结束日期格式非法' }) to?: string;
   @IsOptional()
   @IsIn(CAMPAIGN_TYPES, { message: 'type 取值非法' })
   type?: string;
