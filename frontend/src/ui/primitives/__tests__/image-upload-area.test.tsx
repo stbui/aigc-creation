@@ -122,14 +122,16 @@ describe('ImageUploadArea', () => {
     expect(fileInput(container)).not.toHaveAttribute('multiple');
   });
 
-  it('上传中渲染遮罩', () => {
+  it('上传中渲染遮罩并阻止重复选择', () => {
+    const click = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => undefined);
+    const onFiles = vi.fn();
     const { container } = render(
       <ImageUploadArea
         images={[]}
         max={3}
         uploading
         ariaLabel="上传商品图"
-        onFiles={() => undefined}
+        onFiles={onFiles}
         onRemove={() => undefined}
       />,
     );
@@ -138,6 +140,14 @@ describe('ImageUploadArea', () => {
     expect(loading).toHaveAttribute('aria-live', 'polite');
     expect(loading).toHaveTextContent('上传中，请稍候');
     expect(loading?.querySelector('svg')).not.toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: '添加图片' }));
+    expect(click).not.toHaveBeenCalled();
+    const file = new File(['image'], 'during-upload.png', { type: 'image/png' });
+    fireEvent.change(container.querySelector<HTMLInputElement>('input[type="file"]')!, {
+      target: { files: [file] },
+    });
+    expect(onFiles).not.toHaveBeenCalled();
   });
 
   it('禁用态拖拽仍阻止浏览器默认行为，但不回传文件', () => {

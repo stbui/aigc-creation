@@ -22,6 +22,7 @@ import {
   MASK_LAYER,
   MASK_MARK_BASE,
   MASK_MARK_BRUSH,
+  MASK_MARK_ERASER,
   MASK_MARK_INDEX,
   MASK_MARK_INDEX_BRUSH,
   MASK_MARK_SELECTED,
@@ -35,7 +36,7 @@ import {
   RD_MASK_TRANSFORM,
 } from '../../components/redrawClasses';
 import { cn } from '../../ui';
-import { MaskSession, sourcePoint } from './utils';
+import { MaskSession, sampleStrokeDots, sourcePoint } from './utils';
 
 /**
  * 遮罩画布 —— 页面侧适配层。
@@ -329,10 +330,12 @@ export const MaskPainter = memo(function MaskPainter({
           />
           <div className={MASK_LAYER} aria-hidden="true">
             {renderedMarks.map((mark) => {
-              if (mark.kind === 'stroke' && mark.tool === 'eraser') return null;
               const index = regionIndex.get(mark.id);
               if (mark.kind === 'stroke') {
-                const dots = dotsById.get(mark.id) ?? [];
+                const dots =
+                  mark.tool === 'eraser'
+                    ? sampleStrokeDots(mark.points, mark.width)
+                    : (dotsById.get(mark.id) ?? []);
                 const widthPct = (mark.width / sourceWidth) * 100;
                 const first = dots[0];
                 return (
@@ -341,20 +344,18 @@ export const MaskPainter = memo(function MaskPainter({
                       {dots.map((point, pointIndex) => (
                         <i
                           key={pointIndex}
-                          className={`${MASK_MARK_BASE} ${MASK_MARK_BRUSH}`}
+                          className={`${MASK_MARK_BASE} ${
+                            mark.tool === 'eraser' ? MASK_MARK_ERASER : MASK_MARK_BRUSH
+                          }`}
                           style={{
                             left: `${(point.x / sourceWidth) * 100}%`,
                             top: `${(point.y / sourceHeight) * 100}%`,
                             width: `${widthPct}%`,
                           }}
-                          onPointerDown={(e) => beginMarkInteraction(e, mark, 'move')}
-                          onPointerMove={onMarkPointerMove}
-                          onPointerUp={endMarkInteraction}
-                          onPointerCancel={endMarkInteraction}
                         />
                       ))}
                     </span>
-                    {first && index ? (
+                    {mark.tool === 'brush' && first && index ? (
                       <span
                         className={`${MASK_MARK_INDEX} ${MASK_MARK_INDEX_BRUSH}`}
                         style={{

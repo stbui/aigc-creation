@@ -99,10 +99,14 @@ export function useImageUploadArea({
 
   const onInputChange = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => {
+      if (disabled) {
+        event.target.value = '';
+        return;
+      }
       pick(event.target.files);
       event.target.value = '';
     },
-    [pick],
+    [disabled, pick],
   );
 
   return {

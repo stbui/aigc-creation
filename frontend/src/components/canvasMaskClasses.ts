@@ -7,13 +7,17 @@
 /** 标注层：与底图严格重合，自身不吃指针事件 */
 export const MASK_LAYER = 'pointer-events-none absolute inset-0 z-2';
 
-/** 矩形 / 椭圆 / 画笔标记的公共外观 */
+/** 矩形 / 椭圆 / 画笔标记的公共外观；形状圆角由渲染方按工具显式声明。 */
 export const MASK_MARK_BASE =
-  'absolute box-border cursor-move rounded-full border-2 border-[var(--mask-mark-border)] bg-[var(--mask-mark-bg)] pointer-events-auto touch-none -translate-x-1/2 -translate-y-1/2';
+  'absolute box-border cursor-move border-2 border-[var(--mask-mark-border)] bg-[var(--mask-mark-bg)] pointer-events-auto touch-none -translate-x-1/2 -translate-y-1/2';
 
 export const MASK_MARK_SELECTED = 'z-12 shadow-[var(--ring-brand-strong)]';
 
 export const MASK_MARK_BRUSH = 'aspect-square border-0 bg-[var(--surface-brand-3)]';
+
+/** 橡皮擦轨迹：只作为可见反馈，不参与区域拖动。 */
+export const MASK_MARK_ERASER =
+  'aspect-square border-2 border-dashed border-[var(--mask-mark-border)] bg-[var(--surface-2)] opacity-80 pointer-events-none';
 
 export const MASK_MARK_INDEX =
   'absolute top-[3px] left-[3px] z-10 grid size-4 place-items-center rounded-full bg-brand text-xs leading-none font-semibold text-card not-italic pointer-events-none';

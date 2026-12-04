@@ -99,10 +99,13 @@ export function ImageUploadArea({
   const filled = images.length > 0;
   const room = images.length < max;
   const plain = variant === 'plain';
+  // Keep the upload surface inert while its current files are being persisted.
+  // This prevents a second file picker/drop from racing the page-level upload hook.
+  const interactionDisabled = disabled || uploading;
 
   const { inputRef, dragging, open, onZoneClick, onDragOver, onDragLeave, onDrop, onInputChange } =
     useImageUploadArea({
-      disabled,
+      disabled: interactionDisabled,
       room,
       filled,
       renderPreviewProvided: Boolean(renderPreview),
@@ -124,7 +127,7 @@ export function ImageUploadArea({
   const addTile = room && (
     <ImageUploadAddTile
       label={addLabel ?? '添加图片'}
-      disabled={disabled}
+      disabled={interactionDisabled}
       onClick={open}
     />
   );
@@ -144,7 +147,7 @@ export function ImageUploadArea({
         !plain && filled && 'min-h-0',
         !plain && dragging && 'border-brand-light bg-brand-bg',
         plain && dragging && 'ring-2 ring-brand/30',
-        disabled && 'pointer-events-none opacity-60',
+        interactionDisabled && 'pointer-events-none opacity-60',
         className,
       )}
       onClick={onZoneClick}
@@ -154,14 +157,14 @@ export function ImageUploadArea({
       role="group"
       aria-label={ariaLabel}
       title={title}
-      aria-disabled={disabled || undefined}
+      aria-disabled={interactionDisabled || undefined}
       aria-busy={uploading || undefined}
     >
       <ImageUploadInput
         inputRef={inputRef}
         accept={accept}
         multiple={!single}
-        disabled={disabled}
+        disabled={interactionDisabled}
         onChange={onInputChange}
       />
 
