@@ -37,6 +37,6 @@ describe('自由创作上传区运行时限制同步', () => {
 
     expect(await screen.findByText(/单张不超过 1MB/)).toBeInTheDocument();
     const input = document.querySelector('input[type="file"]');
-    expect(input).toHaveAttribute('accept', 'image/jpeg,image/png,image/webp');
+    expect(input).toHaveAttribute('accept', 'image/png,image/jpeg,image/webp');
   });
 });
