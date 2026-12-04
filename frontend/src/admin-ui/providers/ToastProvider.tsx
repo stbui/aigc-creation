@@ -2,46 +2,34 @@ import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Toaster } from '../components/ui/sonner';
 
-/** Project toast API backed by the standard shadcn Sonner wrapper. */
-
+/**
+ * 全局轻提示。
+ *
+ * 通过 Sonner 的官方状态方法统一处理位置、动画、自动消失、关闭按钮和无障碍语义。
+ * 保留现有 ToastApi 形状，后台与 C 端业务调用方无需迁移。
+ */
 export interface ToastApi {
   success: (message: string, description?: string) => void;
   error: (message: string, description?: string) => void;
   info: (message: string, description?: string) => void;
   warning: (message: string, description?: string) => void;
-  dismiss: (id: number) => void;
+  dismiss: (id: number | string) => void;
 }
 
 const ToastContext = createContext<ToastApi | null>(null);
 
-export function ToastProvider({
-  children,
-  surface: _surface = 'shell',
-}: {
-  children: ReactNode;
-  /** 保留旧参数，视觉与定位统一交由项目 Sonner 封装。 */
-  surface?: 'shell' | 'admin';
-}) {
-  const seq = useMemo(() => ({ current: 0 }), []);
+function withDescription(description?: string) {
+  return description ? { description } : undefined;
+}
 
-  const dismiss = (id: number) => toast.dismiss(id);
-  const push = (tone: 'success' | 'error' | 'info' | 'warning', message: string, description?: string) => {
-    const id = ++seq.current;
-    toast[tone](message, {
-      id,
-      description,
-      duration: tone === 'error' ? 6000 : tone === 'warning' ? 5000 : 4000,
-      closeButton: true,
-    });
-  };
-
+export function ToastProvider({ children }: { children: ReactNode; surface?: 'shell' | 'admin' }) {
   const api = useMemo<ToastApi>(
     () => ({
-      success: (message, description) => push('success', message, description),
-      error: (message, description) => push('error', message, description),
-      info: (message, description) => push('info', message, description),
-      warning: (message, description) => push('warning', message, description),
-      dismiss,
+      success: (message, description) => toast.success(message, withDescription(description)),
+      error: (message, description) => toast.error(message, withDescription(description)),
+      info: (message, description) => toast.info(message, withDescription(description)),
+      warning: (message, description) => toast.warning(message, withDescription(description)),
+      dismiss: (id) => toast.dismiss(id),
     }),
     [],
   );
@@ -49,7 +37,7 @@ export function ToastProvider({
   return (
     <ToastContext.Provider value={api}>
       {children}
-      <Toaster position="bottom-right" visibleToasts={4} />
+      <Toaster />
     </ToastContext.Provider>
   );
 }
