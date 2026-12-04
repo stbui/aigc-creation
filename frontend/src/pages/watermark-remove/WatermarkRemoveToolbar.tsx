@@ -29,7 +29,7 @@ function toolButtonClass({ active, className }: ToolButtonProps): string {
 /** 画布工具栏：抓手 / 对比（未出结果时禁用）/ 框选。 */
 export function WatermarkRemoveToolbar({ tool, onToolChange }: WatermarkRemoveToolbarProps) {
   return (
-    <div className={TOOLBAR} role="toolbar" aria-label="重绘工具" data-testid="redraw-toolbar">
+    <div className={TOOLBAR} role="toolbar" aria-label="水印标注工具" data-testid="redraw-toolbar">
       <span className="contents">
         <button
           type="button"

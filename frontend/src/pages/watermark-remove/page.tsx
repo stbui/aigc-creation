@@ -3,6 +3,10 @@ import { Plus } from 'lucide-react';
 
 import { ZOOM_DEFAULT, ZOOM_STEP } from './constants';
 import {
+  CANVAS_PAGE_BASE,
+  CANVAS_PAGE_COLUMNS,
+  CANVAS_PAGE_MOBILE,
+  CANVAS_TOOL_DROPZONE,
   ToolHistoryPane,
   ToolShell,
   type ToolAsset,
@@ -32,24 +36,12 @@ import { WatermarkRemoveUploadPreview } from './WatermarkRemoveUploadPreview';
  */
 
 /**
- * 页面根栅格：与局部重绘同一套画布三栏骨架（输入 432 / 画布 / 历史 192）。
+ * 页面根栅格：与局部重绘同一套画布三栏骨架（输入 390 / 画布 / 历史 176）。
  *
- * 根节点同时带 `local-redraw-page` —— 右侧历史栏与画布结果骨架按这个类挂载；
- * 本页只覆盖工具栏宽度与画布高度等自己的差异。
+ * 骨架与上传区皮肤来自共享 `canvasToolPageClasses`；根节点同时带 `local-redraw-page`
+ * —— 右侧历史栏与画布结果骨架按这个类挂载。本页只覆盖工具栏宽度与画布高度等差异。
  */
-const PAGE_BASE =
-  'box-border min-h-0! p-4! gap-4! items-stretch! overflow-hidden! grid-rows-[minmax(0,1fr)]! bg-[var(--page-bg)] max-h-[calc(100vh_-_var(--workspace-topbar-height))]';
-
-// 栅格断点一律写 max-[N+1px]：这是 ≤N 的闭区间写法（§1.2），与手写 CSS 的 max-width: N 逐像素对齐。
-const PAGE_COLUMNS =
-  'grid-cols-[390px_minmax(520px,1fr)_176px]! max-[1367px]:grid-cols-[minmax(340px,420px)_minmax(0,1fr)_192px]! max-[1201px]:grid-cols-[minmax(340px,420px)_minmax(0,1fr)]!';
-
-const PAGE_MOBILE =
-  'max-[901px]:grid-cols-1! max-[901px]:mx-0! max-[901px]:mt-0! max-[901px]:mb-0! max-[901px]:h-auto max-[901px]:max-h-none max-[901px]:gap-3! max-[901px]:grid-rows-[auto]! max-[901px]:content-start max-[901px]:overflow-visible! max-[901px]:p-4';
-
-/** 上传区底色 #f6f7f9 / 虚线边 #d9dee8，与局部重绘同源 */
-const DROPZONE =
-  'bg-[var(--surface-5)]! border-[var(--tool-border-4)]! p-0! gap-2! [&>[data-slot=image-upload-prompt]]:w-full [&>[data-slot=image-upload-prompt]]:min-h-0 [&>[data-slot=image-upload-prompt]]:gap-2 [&_[data-slot=image-upload-thumbs][data-single]]:w-40! [&_[data-slot=image-upload-thumbs][data-single]]:max-w-full!';
+const PAGE_CLASS = `watermark-removal-page local-redraw-page ${CANVAS_PAGE_BASE} ${CANVAS_PAGE_COLUMNS} ${CANVAS_PAGE_MOBILE}`;
 
 export function WatermarkRemovePage() {
   const { message } = useApp();
@@ -220,7 +212,7 @@ export function WatermarkRemovePage() {
       <h1 className="sr-only">去除水印</h1>
       <ToolShell
         capability="remove_watermark"
-        pageClass={`watermark-removal-page local-redraw-page ${PAGE_BASE} ${PAGE_COLUMNS} ${PAGE_MOBILE}`}
+        pageClass={PAGE_CLASS}
         title="去除水印"
         desc="框选、圈选或涂抹水印区域，即可去除图片中的水印"
         upload={{
@@ -229,7 +221,7 @@ export function WatermarkRemovePage() {
           max: 1,
           hint: '点击、拖拽或粘贴图片上传，最多 1 张',
           promptIcon: <Plus size={22} />,
-          dropzoneClassName: DROPZONE,
+          dropzoneClassName: CANVAS_TOOL_DROPZONE,
         }}
         requiredInputs={['mask']}
         replaceUpload

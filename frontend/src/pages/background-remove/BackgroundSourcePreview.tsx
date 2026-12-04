@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import type { ToolAsset } from './components';
+import { MATTING_CHECKERBOARD, type ToolAsset } from './components';
 
 /**
  * 原图预览 —— 按图片真实宽高比撑开预览框。
@@ -17,7 +17,7 @@ export function BackgroundSourcePreview({ image }: { image: ToolAsset }) {
 
   return (
     <div
-      className="background-remove-preview background-remove-source-preview relative flex items-center justify-center overflow-hidden bg-[var(--card-bg)] bg-[linear-gradient(45deg,var(--media-checker-mark)_25%,transparent_25%),linear-gradient(-45deg,var(--media-checker-mark)_25%,transparent_25%),linear-gradient(45deg,transparent_75%,var(--media-checker-mark)_75%),linear-gradient(-45deg,transparent_75%,var(--media-checker-mark)_75%)] bg-[length:24px_24px] bg-[position:0_0,0_12px,12px_-12px,-12px_0]"
+      className={`background-remove-preview background-remove-source-preview relative flex items-center justify-center overflow-hidden ${MATTING_CHECKERBOARD}`}
       style={{
         aspectRatio: aspect,
         width: 'min(680px, calc(100% - 80px), calc((100vh - var(--workspace-topbar-height) - 144px) * var(--source-aspect, 1.6)))',

@@ -5,7 +5,7 @@ import { BackgroundSourcePreview } from './BackgroundSourcePreview';
 import { BackgroundRemoveIntro } from './BackgroundRemoveIntro';
 import { BackgroundRemoveUploadPreview } from './BackgroundRemoveUploadPreview';
 import { BackgroundResultPane } from './BackgroundResultPane';
-import { ColorStudio, ToolCard, ToolShell } from './components';
+import { ColorStudio, CANVAS_TOOL_DROPZONE_WITH_PLAIN, ToolCard, ToolShell } from './components';
 import { BACKGROUND_REMOVE_PAGE } from './backgroundRemovePageClasses';
 import { DEFAULT_CUSTOM_COLOR, MATTING_COLOR_SWATCHES } from './constants';
 import { useApp, useCreditCost, useToolTask } from './hooks';
@@ -29,16 +29,6 @@ import { colorLabelOf, isValidHexColor, normalizeHexColor } from './utils';
  * `BackgroundRemoveUploadPreview`、空态 `BackgroundRemoveIntro`、结果面板
  * `BackgroundResultPane`；颜色状态与提交仍留在 `page.tsx`。
  */
-
-/** 上传区线上实拍底色 #f6f7f9 / 虚线边 #d9dee8；有图后收成 160px 居中预览 */
-const DROPZONE = [
-  'bg-[var(--surface-5)]! border-[var(--tool-border-4)]! p-0! gap-2!',
-  '[&_[data-slot=image-upload-thumbs][data-single]]:w-40! [&_[data-slot=image-upload-thumbs][data-single]]:max-w-full!',
-  '[&[data-filled]]:box-border [&[data-filled]]:h-40! [&[data-filled]]:min-h-40!',
-  '[&[data-filled]]:p-0! [&[data-filled]]:border-0! [&[data-filled]]:rounded-none!',
-  '[&[data-filled]]:bg-transparent! [&[data-filled]]:shadow-none! [&[data-filled]]:cursor-default!',
-  '[&[data-filled]]:hover:border-0! [&[data-filled]]:hover:bg-transparent! [&[data-filled]]:hover:ring-0!',
-].join(' ');
 
 /** 平板档：上传标题行与动作组收紧到 4px（与产品系工具页一致） */
 const PAGE_TW =
@@ -76,7 +66,7 @@ export function BackgroundRemovePage() {
         max: 1,
         hint: '点击、拖拽或粘贴图片上传，最多 1 张',
         promptIcon: <Plus size={22} />,
-        dropzoneClassName: DROPZONE,
+        dropzoneClassName: CANVAS_TOOL_DROPZONE_WITH_PLAIN,
       }}
       replaceUpload
       renderUploadPreview={(uploads, controls) => {

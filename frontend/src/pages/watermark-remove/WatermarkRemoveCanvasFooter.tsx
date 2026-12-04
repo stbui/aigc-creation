@@ -1,7 +1,7 @@
 import { Minus, Plus, Redo2, Trash2, Undo2 } from 'lucide-react';
 
 import { cn } from '../../ui';
-import { SHORTCUT_HINT } from '../local-redraw/constants';
+import { SHORTCUT_HINT } from './constants';
 import {
   RD_FOOTER_BTN,
   RD_ZOOM_BTN,

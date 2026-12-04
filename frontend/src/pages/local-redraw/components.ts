@@ -17,3 +17,13 @@ export { ToolCard } from '../../components/ToolWidgets';
 export { ToolHistoryGrid } from '../../components/ToolHistoryPane';
 /** 窄屏历史抽屉 */
 export { ImageUploadArea, Sheet, SheetContent, SheetHeader, SheetTitle } from '../../ui';
+/** 画布系工具页共享页面根栅格与上传区皮肤（局部重绘 / 去水印 / 抠图同源） */
+export {
+  CANVAS_PAGE_BASE,
+  CANVAS_PAGE_COLUMNS,
+  CANVAS_PAGE_COLUMNS_COLLAPSED,
+  CANVAS_PAGE_MOBILE,
+  CANVAS_TOOL_DROPZONE_WITH_CARD,
+} from '../../components/canvasToolPageClasses';
+/** 画布系工具页共享「未上传」空态（演示视频 + 标题 + 说明） */
+export { CanvasToolIntro } from '../../components/CanvasToolIntro';
