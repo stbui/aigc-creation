@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { MobileUploadService } from './mobile-upload.service';
+import { MobileUploadService, MOBILE_UPLOAD_MAX_TOTAL_BYTES } from './mobile-upload.service';
 
 const PNG_1X1 = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
@@ -23,11 +23,7 @@ function setup(options: { transactionError?: unknown } = {}) {
   };
   const provider = {
     backend: 'local',
-    put: vi.fn().mockImplementation(async (_key: string, data: Buffer, contentType: string) => ({
-      key: '',
-      sizeBytes: data.length,
-      contentType,
-    })),
+    put: vi.fn().mockResolvedValue({ key: '', sizeBytes: PNG_1X1.length, contentType: 'image/png' }),
     url: vi.fn().mockResolvedValue('/uploads/original/test.png'),
     delete: vi.fn().mockResolvedValue(undefined),
   };
@@ -36,12 +32,23 @@ function setup(options: { transactionError?: unknown } = {}) {
     buildKey: vi.fn((_category: string, ext: string) => `original/test.${ext}`),
   };
   const signedUrl = { sign: vi.fn().mockReturnValue('signed://asset') };
+  const settings = {
+    uploadLimits: vi.fn().mockResolvedValue({
+      maxSizeMb: 10,
+      maxBytes: 10 * 1024 * 1024,
+      maxPixels: 40_000_000,
+      allowedTypes: 'jpg,png,webp',
+      allowedMimes: ['image/jpeg', 'image/png', 'image/webp'],
+      allowedLabels: ['JPG', 'PNG', 'WebP'],
+    }),
+  };
   const service = new MobileUploadService(
     prisma as never,
     storage as never,
     signedUrl as never,
+    settings as never,
   );
-  return { service, prisma, provider, create };
+  return { service, prisma, provider, create, settings };
 }
 
 async function newSession(service: MobileUploadService) {
@@ -49,34 +56,43 @@ async function newSession(service: MobileUploadService) {
 }
 
 describe('MobileUploadService 手机上传边界', () => {
-  it('原样写入输入 Buffer，不做图片解码或缩略图预热', async () => {
-    const { service, create, provider } = setup();
+  it('完整校验后写入真实 MIME 与像素尺寸', async () => {
+    const { service, create } = setup();
     const session = await newSession(service);
-    const input = Buffer.from('not an image, but valid upload bytes');
 
     const result = await service.receive(session.id, session.token, [
-      { filename: 'phone.png', mimetype: 'image/png', size: input.length, data: input },
+      { filename: 'phone.png', mimetype: 'application/octet-stream', size: PNG_1X1.length, data: PNG_1X1 },
     ]);
 
     expect(result.status).toBe('received');
-    expect(provider.put).toHaveBeenCalledOnce();
-    const stored = provider.put.mock.calls[0][1] as Buffer;
-    expect(stored).not.toBe(input);
-    expect(stored.equals(input)).toBe(true);
     expect(create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         format: 'image/png',
-        width: null,
-        height: null,
-        sizeBytes: input.length,
+        width: 1,
+        height: 1,
+        sizeBytes: PNG_1X1.length,
       }),
     });
   });
 
-  it('不因文件内容不是图片而拒绝上传', async () => {
+  it('保留真实格式和尺寸校验，但不因 Jimp 无法解码而丢弃原始字节', async () => {
     const { service, provider } = setup();
     const session = await newSession(service);
-    const fake = Buffer.from('plain bytes');
+    // PNG 文件头和 IHDR 合法，像素流故意损坏：这是 Jimp 会拒绝、但原图仍应保存的场景。
+    const fake = Buffer.alloc(33);
+    PNG_1X1.copy(fake, 0, 0, 8);
+    fake.write('IHDR', 12, 4, 'ascii');
+    fake.writeUInt32BE(1, 16);
+    fake.writeUInt32BE(1, 20);
+    fake[24] = 8;
+    fake[25] = 6;
+    fake[26] = 0;
+    fake[27] = 0;
+    fake[28] = 0;
+    fake[29] = 0;
+    fake[30] = 0;
+    fake[31] = 0;
+    fake[32] = 0;
 
     await expect(
       service.receive(session.id, session.token, [
@@ -84,6 +100,21 @@ describe('MobileUploadService 手机上传边界', () => {
       ]),
     ).resolves.toMatchObject({ status: 'received' });
     expect(provider.put).toHaveBeenCalledOnce();
+    expect(provider.put.mock.calls[0][1]).toEqual(fake);
+  });
+
+  it('没有受支持的真实文件头时拒绝伪装文件', async () => {
+    const { service, provider } = setup();
+    const session = await newSession(service);
+    const fake = Buffer.from('<script>alert(1)</script>');
+
+    await expect(
+      service.receive(session.id, session.token, [
+        { filename: 'fake.png', mimetype: 'image/png', size: fake.length, data: fake },
+      ]),
+    ).rejects.toMatchObject({ code: 40001 });
+    expect(provider.put).not.toHaveBeenCalled();
+    expect(service.status('owner-1', session.id).status).toBe('waiting');
   });
 
   it('并发提交只有一个进入 receiving，另一个立即冲突', async () => {
@@ -107,13 +138,17 @@ describe('MobileUploadService 手机上传边界', () => {
     await expect(first).resolves.toMatchObject({ status: 'received' });
   });
 
-  it('不在应用层按总字节数拒绝', async () => {
+  it('超过整批总大小时在读取和写存储前拒绝', async () => {
     const { service, provider } = setup();
     const session = await newSession(service);
-    const file = { filename: 'phone.png', mimetype: 'image/png', size: 60 * 1024 * 1024, data: PNG_1X1 };
+    const half = MOBILE_UPLOAD_MAX_TOTAL_BYTES / 2 + 1;
+    const file = { filename: 'phone.png', mimetype: 'image/png', size: half, data: PNG_1X1 };
 
-    await expect(service.receive(session.id, session.token, [file, file])).resolves.toMatchObject({ status: 'received' });
-    expect(provider.put).toHaveBeenCalledTimes(2);
+    await expect(service.receive(session.id, session.token, [file, file])).rejects.toMatchObject({
+      code: 40001,
+      message: expect.stringContaining('总大小'),
+    });
+    expect(provider.put).not.toHaveBeenCalled();
   });
 
   it('事务失败时清理已写入对象并允许重试', async () => {
