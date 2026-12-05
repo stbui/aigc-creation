@@ -3,7 +3,13 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { auditNamedImports, PROJECT_ROOT } from '../../../test/namedImportAudit';
-import type { Mark, StrokeMark } from '../constants';
+import {
+  HISTORY_COLUMNS,
+  HISTORY_COLUMNS_COLLAPSED,
+  WORKSPACE_CLASSES,
+  type Mark,
+  type StrokeMark,
+} from '../constants';
 import { regionBoundsForMark, strokeHasLength, visibleRegionMarks } from '../utils';
 
 /**
@@ -34,6 +40,31 @@ describe('局部重绘页具名导入', () => {
   });
 });
 
+describe('局部重绘分栏布局', () => {
+  it('保留桌面的历史栏宽度和折叠档位', () => {
+    expect(HISTORY_COLUMNS).toContain('min-[1367px]:grid-cols-[390px_minmax(520px,1fr)_176px]!');
+    expect(HISTORY_COLUMNS).toContain(
+      'min-[1201px]:max-[1367px]:grid-cols-[minmax(340px,420px)_minmax(0,1fr)_192px]!',
+    );
+    expect(HISTORY_COLUMNS_COLLAPSED).toContain(
+      'min-[1367px]:grid-cols-[432px_minmax(560px,1fr)_192px]!',
+    );
+    expect(HISTORY_COLUMNS_COLLAPSED).toContain(
+      'min-[1201px]:max-[1367px]:grid-cols-[216px_minmax(0,1fr)_192px]!',
+    );
+  });
+
+  it('平板使用双栏，定高和移动端单列由 SplitPanel 定义', () => {
+    const splitPanel = readFileSync(resolve(__dirname, '../../../components/SplitPanel.tsx'), 'utf8');
+    expect(WORKSPACE_CLASSES).toContain(
+      'min-[901px]:max-[1201px]:grid-cols-[minmax(340px,420px)_minmax(0,1fr)]!',
+    );
+    expect(splitPanel).toContain('h-[calc(100vh_-_var(--workspace-topbar-height))]');
+    expect(splitPanel).toContain('max-[901px]:h-auto');
+    expect(splitPanel).toContain('max-[901px]:grid-cols-1');
+  });
+});
+
 describe('局部重绘画布形状样式', () => {
   it('框选保持矩形而圈选明确使用椭圆轮廓', () => {
     const source = readFileSync(resolve(__dirname, '../MaskPainter.tsx'), 'utf8');
@@ -54,7 +85,7 @@ describe('局部重绘画布形状样式', () => {
 
 describe('局部重绘参考图运行时限制接线', () => {
   it('参考图上传接入运行时校验，不再使用静态上传常量', () => {
-    const source = readFileSync(resolve(__dirname, '../page.tsx'), 'utf8');
+    const source = readFileSync(resolve(__dirname, '../hooks.ts'), 'utf8');
 
     expect(source).toContain('useUploadLimits()');
     expect(source).not.toMatch(/MAX_IMAGE_/);

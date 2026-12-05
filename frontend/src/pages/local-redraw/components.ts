@@ -9,21 +9,26 @@
  * 本页自己的画布组件直接以 `MaskPainter` 具名文件存在, 同样不经本文件。
  */
 
-/** 工具页外壳 (左表单 / 右结果) */
-export { ToolShell, type ToolAsset } from '../../components/ToolShell';
+/** 工具页骨架、表单栏与结果栏 */
+export { SplitPanel } from '../../components/SplitPanel';
+export { ToolResultPane } from '../../components/ToolResultPane';
+export { ToolTrailingContext, type ToolAsset, type UploadSpec } from '../../components/toolShellTypes';
+/** 上传与预览弹窗 */
+export { AssetLibraryModal } from '../../components/AssetLibraryModal';
+export { ImageLightbox } from '../../components/ImageLightbox';
+export { MobileUploadModal } from '../../components/MobileUploadModal';
+/** 左栏上传、设置与提交 */
+export { ModelPicker } from '../../components/ModelPicker';
+export { ToolSettingsPopover } from '../../components/ToolSettingsPopover';
+export { ToolSubmitBar } from '../../components/ToolSubmitBar';
+export { ToolUploadCard } from '../../components/ToolUploadCard';
 /** 表单卡片 */
 export { ToolCard } from '../../components/ToolWidgets';
 /** 历史产出网格 */
 export { ToolHistoryGrid } from '../../components/ToolHistoryPane';
 /** 窄屏历史抽屉 */
 export { ImageUploadArea, Sheet, SheetContent, SheetHeader, SheetTitle } from '../../ui';
-/** 画布系工具页共享页面根栅格与上传区皮肤（局部重绘 / 去水印 / 抠图同源） */
-export {
-  CANVAS_PAGE_BASE,
-  CANVAS_PAGE_COLUMNS,
-  CANVAS_PAGE_COLUMNS_COLLAPSED,
-  CANVAS_PAGE_MOBILE,
-  CANVAS_TOOL_DROPZONE_WITH_CARD,
-} from '../../components/canvasToolPageClasses';
+/** 画布系工具页共享上传区皮肤 */
+export { CANVAS_TOOL_DROPZONE_WITH_CARD } from '../../components/canvasToolPageClasses';
 /** 画布系工具页共享「未上传」空态（演示视频 + 标题 + 说明） */
 export { CanvasToolIntro } from '../../components/CanvasToolIntro';

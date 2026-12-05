@@ -3,7 +3,7 @@ import { ChevronUp, Download, History, ImageOff, RefreshCw } from 'lucide-react'
 import { assetSrc, assetThumbSrc } from '../lib/api';
 import { useToolHistory, type ToolHistoryTask } from '../hooks/useToolHistory';
 import { ImageLightbox } from './ImageLightbox';
-import { ToolTrailingContext } from './ToolShell';
+import { ToolTrailingContext } from './toolShellTypes';
 import { StateError } from './StateViews';
 import { useApp, Sheet, SheetContent, SheetHeader, SheetTitle, Spinner } from '../ui';
 import {

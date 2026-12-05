@@ -11,7 +11,7 @@
  *   - 选中态用 Tailwind 类而非 `.active`
  *   - 媒体查询用闭区间 `[@media(max-width:900px)]:`
  *   - 「按原图比例布局」分别由 `RD_LOCAL_CANVAS_WRAP`（标注）与
- *     `RD_RESULT_CANVAS_WRAP`（结果）承担，不再依赖 `.pk-workspace.local-redraw-page` 后代选择器
+ *     `RD_RESULT_CANVAS_WRAP`（结果）承担
  *   - `data-testid`：e2e 查询画布骨架不再依赖 class 名
  */
 
@@ -51,9 +51,7 @@ export const RD_STAGE_MAIN = 'absolute inset-0 flex items-center justify-center'
 
 /**
  * 结果舞台右上角的动作组（「重新标注」「重新生成」）。
- * 按钮皮肤原本由 `.pk-workspace.local-redraw-page .stage-actions button` 提供，
- * 现在挂在容器上用 `[&_button]:` / `[&_a]:` 后代变体，页面传入的
- * `className="tool-result-action"` 按钮无需再各自带皮肤。
+ * 容器通过 `[&_button]:` / `[&_a]:` 统一设置操作按钮和链接的样式。
  */
 export const RD_STAGE_ACTIONS =
   'flex items-center gap-2 ml-0 [&_button]:box-border [&_button]:inline-flex [&_button]:h-8 [&_button]:cursor-pointer [&_button]:items-center [&_button]:justify-center [&_button]:gap-1 [&_button]:rounded-[var(--radius-control)] [&_button]:border [&_button]:border-[var(--brand)] [&_button]:bg-[var(--card-bg)] [&_button]:px-[10px] [&_button]:text-xs [&_button]:leading-[18px] [&_button]:text-[color:var(--brand)] [&_button:hover:not(:disabled)]:bg-[var(--brand-bg)] [&_button:disabled]:cursor-not-allowed [&_button:disabled]:opacity-50 [&_a]:box-border [&_a]:inline-flex [&_a]:h-8 [&_a]:cursor-pointer [&_a]:items-center [&_a]:justify-center [&_a]:gap-1 [&_a]:rounded-[var(--radius-control)] [&_a]:border [&_a]:border-[var(--brand)] [&_a]:bg-[var(--card-bg)] [&_a]:px-[10px] [&_a]:text-xs [&_a]:leading-[18px] [&_a]:text-[color:var(--brand)] [&_a]:no-underline [&_a:hover]:bg-[var(--brand-bg)]';

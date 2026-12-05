@@ -24,24 +24,39 @@ vi.mock('../../../context/UploadLimitsContext', () => ({
 }));
 
 vi.mock('../components', () => ({
-  CANVAS_PAGE_BASE: '',
-  CANVAS_PAGE_COLUMNS: '',
-  CANVAS_PAGE_COLUMNS_COLLAPSED: '',
-  CANVAS_PAGE_MOBILE: '',
   CANVAS_TOOL_DROPZONE_WITH_CARD: '',
-  CanvasToolIntro: () => null,
-  ToolShell: ({
-    children,
-  }: {
-    children: (images: Array<{ id: string; url: string; name: string }>) => React.ReactNode;
-  }) => <div>{children([{ id: 'src-1', url: '/uploads/source.png', name: 'source.png' }])}</div>,
+  AssetLibraryModal: () => null,
+  ImageLightbox: () => null,
+  MobileUploadModal: () => null,
+  ModelPicker: () => null,
+  ToolResultPane: () => null,
+  ToolSettingsPopover: () => null,
+  ToolSubmitBar: () => null,
+  ToolTrailingContext: { Provider: () => null },
+  ToolUploadCard: () => null,
+  SplitPanel: ({ pane }: { pane: React.ReactNode }) => <div>{pane}</div>,
 }));
 
-vi.mock('../hooks', () => ({
-  useApp: () => ({ message: mocks.message }),
+vi.mock('../../../ui', () => ({ useApp: () => ({ message: mocks.message }) }));
+vi.mock('../../../context/AuthContext', () => ({ useAuth: () => ({ token: null }) }));
+vi.mock('../../../hooks/useCapabilityRuntime', () => ({
+  useCapabilityRuntime: () => ({ blocked: false }),
+}));
+vi.mock('../../../hooks/useCreditLabel', () => ({ useCreditLabel: () => undefined }));
+vi.mock('../../../hooks/useProject', () => ({
   useProject: () => ({ ensureProject: mocks.ensureProject }),
+}));
+vi.mock('../../../hooks/useToolHistory', () => ({
   useToolHistory: () => ({ tasks: [], loading: false, error: null, retry: vi.fn() }),
-  useToolTask: () => ({ submitting: false, result: null, run: vi.fn() }),
+}));
+vi.mock('../../../hooks/useToolTask', () => ({
+  useToolTask: () => ({ submitting: false, result: null }),
+}));
+vi.mock('../../../hooks/useToolUploadSlots', () => ({
+  useToolUploadSlots: () => ({
+    images: [{ id: 'src-1', url: '/uploads/source.png', name: 'source.png' }],
+    library: {},
+  }),
 }));
 
 vi.mock('../api', () => ({

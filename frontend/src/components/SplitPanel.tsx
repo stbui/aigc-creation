@@ -26,8 +26,7 @@ export interface SplitPanelProps {
  * 骨架约定（与 `docs/design/standards/responsive-layout.md`、`AppLayout.css`
  * 的工作台契约一致）:
  * - 根节点带 `data-tool-workspace`, 外壳据此把 `.app-content` 收成单屏滚动;
- * - 负边距抵消 `.app-content` 的 24/24/32 内边距（须与其逐值相等, 见 AppLayout.css
- *   注释）, 再套线上实拍的 16 24 16 16; ≤900px 内边距档位变了, 归零负边距;
+ * - `.app-content` 的内边距由外壳归零，工作区根节点自行声明 16 / 24 / 16 / 16；
  * - 高度取「视口减顶栏」, 行轨锁在 `minmax(0,1fr)` 内, 让两栏各自内部滚动,
  *   不被左栏长表单撑出第二层页面滚动;
  * - ≤900px 转单列文档流, 高度交回内容。
@@ -56,7 +55,8 @@ export const SplitPanel = ({
         ? 'grid-cols-[var(--split-pane-width)_minmax(0,1fr)_var(--split-trailing-width,192px)]'
         : 'grid-cols-[var(--split-pane-width)_minmax(0,1fr)]',
       'grid-rows-[minmax(0,1fr)] items-start gap-[var(--space-16)]',
-      'max-[900px]:mx-0 max-[900px]:mt-0 max-[900px]:mb-0 max-[900px]:h-auto max-[900px]:min-h-0 max-[900px]:grid-cols-1 max-[900px]:grid-rows-[auto]',
+      // Tailwind 的 max 为开区间，901px 写法让 900px 整点进入单列。
+      'max-[901px]:h-auto max-[901px]:min-h-0 max-[901px]:grid-cols-1 max-[901px]:grid-rows-[auto]',
       className,
     ].join(' ')}
   >

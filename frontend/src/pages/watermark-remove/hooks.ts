@@ -1,7 +1,7 @@
 /**
  * 去除水印页面的 hooks —— 目录内文件的唯一 hooks 入口。
  *
- * 本文件持有遮罩会话、上传位、模型报价与任务提交的页面状态。
+ * 各 hook 只维护一个职责，`useWatermarkRemove` 只负责把它们连接成页面状态。
  *
  * 约定: `watermark-remove/` 下的文件不从 `src/hooks` / `src/context` 直接取 hook,
  * 一律经由本文件 —— 目录内新增通用 hook 时在这里补一行 re-export。
@@ -31,25 +31,11 @@ import { clampZoom } from './utils';
 
 const CAPABILITY = 'remove_watermark';
 
-export function useWatermarkRemove(upload: UploadSpec) {
-  const { message } = useApp();
-  const { ensureProject } = useProject();
-  const { token } = useAuth();
-  const { blocked: capabilityBlocked, reason: unavailableReason } =
-    useCapabilityRuntime(CAPABILITY);
-  const autoCreditLabel = useCreditLabel(CAPABILITY);
-  const creditCost = useCreditCost(CAPABILITY);
-  const { submitting, result, setResult, run, invalidate } = useToolTask({
-    capability: CAPABILITY,
-    successMessage: '处理结果已生成',
-  });
+type ToolTaskRun = ReturnType<typeof useToolTask>['run'];
 
+/** 遮罩编辑器的可见交互状态与键盘操作。 */
+function useMaskEditorState() {
   const painter = useRef<WatermarkMaskHandle | null>(null);
-  const maskBlobRef = useRef<Blob | null>(null);
-  const maskAssetIdRef = useRef<string | null>(null);
-  const maskSourceIdRef = useRef<string | null>(null);
-  const lastSourceIdRef = useRef<string | null>(null);
-
   const [tool, setTool] = useState<WatermarkMaskTool>('rect');
   const [zoom, setZoom] = useState(ZOOM_DEFAULT);
   const [pan, setPan] = useState({ x: 0, y: 0 });
@@ -57,22 +43,8 @@ export function useWatermarkRemove(upload: UploadSpec) {
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
   const [regions, setRegions] = useState<WatermarkMaskRegion[]>([]);
-  const [preparing, setPreparing] = useState(false);
-  const [sourceImage, setSourceImage] = useState<ToolAsset | null>(null);
-  const [sourceUrl, setSourceUrl] = useState('');
-  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
-  const [ratio] = useState('original');
-  const [resolution] = useState('1k');
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [modelQuote, setModelQuote] = useState<number | null>(null);
-  const [quoteFingerprint, setQuoteFingerprint] = useState<string | null>(null);
-  const [selectedModelId, setSelectedModelId] = useState('');
-  const [selectedModelAvailable, setSelectedModelAvailable] = useState(false);
 
-  const resetMaskSession = useCallback(() => {
-    maskBlobRef.current = null;
-    maskAssetIdRef.current = null;
-    maskSourceIdRef.current = null;
+  const reset = useCallback(() => {
     setPainted(false);
     setCanUndo(false);
     setCanRedo(false);
@@ -82,45 +54,10 @@ export function useWatermarkRemove(upload: UploadSpec) {
     setTool('rect');
   }, []);
 
-  const handleImagesChange = useCallback(
-    (images: ToolAsset[]) => {
-      const next = images[0] ?? null;
-      setSourceImage(next);
-      if (lastSourceIdRef.current === (next?.id ?? null)) return;
-      lastSourceIdRef.current = next?.id ?? null;
-      resetMaskSession();
-      setSourceUrl('');
-      setResult(null);
-      invalidate();
-    },
-    [invalidate, resetMaskSession, setResult],
-  );
-
-  const handleHistoryReuse = useCallback(() => {
+  const clear = useCallback(() => {
     painter.current?.clear();
-    resetMaskSession();
-    setSourceUrl('');
-    setResult(null);
-  }, [resetMaskSession, setResult]);
-
-  const {
-    allowedAccept,
-    images,
-    uploading,
-    mobileOpen,
-    setMobileOpen,
-    library,
-    pickFromLibrary,
-    uploadFiles,
-    removeImage,
-    addMobileAssets,
-    reuseHistoryTask,
-  } = useToolUploadSlots({
-    upload,
-    replaceUpload: true,
-    onImagesChange: handleImagesChange,
-    onHistoryReuse: handleHistoryReuse,
-  });
+    reset();
+  }, [reset]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -169,9 +106,60 @@ export function useWatermarkRemove(upload: UploadSpec) {
     [],
   );
 
+  const removeRegion = useCallback((id: number) => {
+    painter.current?.remove(id);
+  }, []);
+  const zoomIn = useCallback(() => setZoom((value) => clampZoom(value, ZOOM_STEP)), []);
+  const zoomOut = useCallback(() => setZoom((value) => clampZoom(value, -ZOOM_STEP)), []);
+
+  return {
+    painter,
+    tool,
+    setTool,
+    zoom,
+    pan,
+    setPan,
+    painted,
+    canUndo,
+    canRedo,
+    regions,
+    handleMaskState,
+    removeRegion,
+    zoomIn,
+    zoomOut,
+    reset,
+    clear,
+  };
+}
+
+/**
+ * 遮罩产物缓存、遮罩上传与任务投递。
+ *
+ * 这里不持有任务轮询结果，也不管理编辑器工具状态。
+ */
+function useMaskSubmission({
+  painter,
+  run,
+}: {
+  painter: ReturnType<typeof useMaskEditorState>['painter'];
+  run: ToolTaskRun;
+}) {
+  const { message } = useApp();
+  const { ensureProject } = useProject();
+  const maskBlobRef = useRef<Blob | null>(null);
+  const maskAssetIdRef = useRef<string | null>(null);
+  const maskSourceIdRef = useRef<string | null>(null);
+  const [preparing, setPreparing] = useState(false);
+
+  const reset = useCallback(() => {
+    maskBlobRef.current = null;
+    maskAssetIdRef.current = null;
+    maskSourceIdRef.current = null;
+    setPreparing(false);
+  }, []);
+
   const submit = useCallback(
     async (inputs: ToolAsset[]) => {
-      setSourceUrl(inputs[0]?.url ?? '');
       let maskAssetId: string | undefined;
       try {
         setPreparing(true);
@@ -218,14 +206,75 @@ export function useWatermarkRemove(upload: UploadSpec) {
         outputFormat: 'PNG',
       });
     },
-    [ensureProject, message, run],
+    [ensureProject, message, painter, run],
   );
 
+  return { preparing, reset, submit };
+}
+
+/** 能力可用状态与登录后的提交拦截。 */
+function useWatermarkAvailability() {
+  const { token } = useAuth();
+  const { blocked: capabilityBlocked, reason } = useCapabilityRuntime(CAPABILITY);
+  return {
+    blocked: Boolean(token) && capabilityBlocked,
+    unavailableReason: reason,
+  };
+}
+
+/** 模型选择、实时报价、设置浮层与积分价签。 */
+function useWatermarkPricing() {
+  const autoCreditLabel = useCreditLabel(CAPABILITY);
+  const creditCost = useCreditCost(CAPABILITY);
+  const [ratio] = useState('original');
+  const [resolution] = useState('1k');
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [modelQuote, setModelQuote] = useState<number | null>(null);
+  const [quoteFingerprint, setQuoteFingerprint] = useState<string | null>(null);
+  const [selectedModelId, setSelectedModelId] = useState('');
+  const [selectedModelAvailable, setSelectedModelAvailable] = useState(false);
+
+  const currentQuoteFingerprint = `${selectedModelId}:${JSON.stringify({ ratio, resolution })}`;
+  const quoteReady =
+    modelQuote !== null &&
+    selectedModelAvailable &&
+    quoteFingerprint === currentQuoteFingerprint;
+  const creditLabel =
+    modelQuote === null
+      ? creditCost === 0
+        ? '限时免费'
+        : (autoCreditLabel ?? undefined)
+      : modelQuote === 0
+        ? '免费'
+        : `本次约 ${modelQuote} 积分（按所选模型）`;
+
+  const toggleSettings = () => setSettingsOpen((value) => !value);
+  const handleModelChange = useCallback((model: PublicModelGroup | null) => {
+    setSelectedModelId(model?.id ?? '');
+    setSelectedModelAvailable(Boolean(model?.available));
+  }, []);
+
+  return {
+    ratio,
+    resolution,
+    settingsOpen,
+    toggleSettings,
+    quoteReady,
+    creditLabel,
+    onModelQuoteChange: setModelQuote,
+    onQuoteFingerprintChange: setQuoteFingerprint,
+    onModelChange: handleModelChange,
+  };
+}
+
+/** 任务结果归一化与结果灯箱导航。 */
+function useWatermarkLightbox(result: ToolResult | null) {
+  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
   const results = useMemo<ToolResult[]>(
     () => (result === null ? [] : Array.isArray(result) ? result : [result]),
     [result],
   );
-  const lightboxItems = useMemo(
+  const items = useMemo(
     () =>
       results
         .filter((item) => item.status === 'succeeded' && item.url && item.modality !== 'video')
@@ -237,99 +286,131 @@ export function useWatermarkRemove(upload: UploadSpec) {
         })),
     [results],
   );
-  const lightboxIndex = lightboxUrl
-    ? lightboxItems.findIndex((item) => item.url === lightboxUrl)
-    : -1;
+  const index = lightboxUrl ? items.findIndex((item) => item.url === lightboxUrl) : -1;
 
-  const blocked = Boolean(token) && capabilityBlocked;
-  const currentQuoteFingerprint = `${selectedModelId}:${JSON.stringify({ ratio, resolution })}`;
-  const quoteReady =
-    modelQuote !== null &&
-    selectedModelAvailable &&
-    quoteFingerprint === currentQuoteFingerprint;
+  return { results, items, index, url: lightboxUrl, setUrl: setLightboxUrl };
+}
+
+/** 去除水印页面的状态组合：只负责连接各单一职责 hook。 */
+export function useWatermarkRemove(upload: UploadSpec) {
+  const { message } = useApp();
+  const mask = useMaskEditorState();
+  const availability = useWatermarkAvailability();
+  const pricing = useWatermarkPricing();
+  const { submitting, result, setResult, run, invalidate } = useToolTask({
+    capability: CAPABILITY,
+    successMessage: '处理结果已生成',
+  });
+  const maskSubmission = useMaskSubmission({ painter: mask.painter, run });
+
+  const [sourceImage, setSourceImage] = useState<ToolAsset | null>(null);
+  const [sourceUrl, setSourceUrl] = useState('');
+  const lastSourceIdRef = useRef<string | null>(null);
+  const resetMask = mask.reset;
+  const clearMask = mask.clear;
+  const resetMaskSubmission = maskSubmission.reset;
+
+  const handleImagesChange = useCallback(
+    (nextImages: ToolAsset[]) => {
+      const next = nextImages[0] ?? null;
+      setSourceImage(next);
+      if (lastSourceIdRef.current === (next?.id ?? null)) return;
+      lastSourceIdRef.current = next?.id ?? null;
+      resetMask();
+      resetMaskSubmission();
+      setSourceUrl('');
+      setResult(null);
+      invalidate();
+    },
+    [invalidate, resetMask, resetMaskSubmission, setResult],
+  );
+
+  const handleHistoryReuse = useCallback(() => {
+    clearMask();
+    resetMaskSubmission();
+    setSourceUrl('');
+    setResult(null);
+  }, [clearMask, resetMaskSubmission, setResult]);
+
+  const uploadSlots = useToolUploadSlots({
+    upload,
+    replaceUpload: true,
+    onImagesChange: handleImagesChange,
+    onHistoryReuse: handleHistoryReuse,
+  });
+  const lightbox = useWatermarkLightbox(result);
+
   const canSubmit =
-    painted && !preparing && images.length > 0 && !uploading && quoteReady && !blocked;
-  const creditLabel =
-    modelQuote === null
-      ? creditCost === 0
-        ? '限时免费'
-        : (autoCreditLabel ?? undefined)
-      : modelQuote === 0
-        ? '免费'
-        : `本次约 ${modelQuote} 积分（按所选模型）`;
+    mask.painted &&
+    !maskSubmission.preparing &&
+    uploadSlots.images.length > 0 &&
+    !uploadSlots.uploading &&
+    pricing.quoteReady &&
+    !availability.blocked;
 
   const submitCurrent = async () => {
     if (!canSubmit || submitting) return;
-    if (blocked) {
-      message.warning(unavailableReason || '该创作工具当前不可提交');
+    if (availability.blocked) {
+      message.warning(availability.unavailableReason || '该创作工具当前不可提交');
       return;
     }
-    await submit(images);
+    setSourceUrl(uploadSlots.images[0]?.url ?? '');
+    await maskSubmission.submit(uploadSlots.images);
   };
 
   const startReannotation = () => {
-    painter.current?.clear();
-    resetMaskSession();
+    clearMask();
+    resetMaskSubmission();
     setResult(null);
   };
 
-  const removeRegion = useCallback((id: number) => {
-    painter.current?.remove(id);
-  }, []);
-  const zoomIn = useCallback(() => setZoom((value) => clampZoom(value, ZOOM_STEP)), []);
-  const zoomOut = useCallback(() => setZoom((value) => clampZoom(value, -ZOOM_STEP)), []);
-  const handleModelChange = useCallback((model: PublicModelGroup | null) => {
-    setSelectedModelId(model?.id ?? '');
-    setSelectedModelAvailable(Boolean(model?.available));
-  }, []);
-
   return {
-    allowedAccept,
-    images,
-    uploading,
-    mobileOpen,
-    setMobileOpen,
-    library,
-    pickFromLibrary,
-    uploadFiles,
-    removeImage,
-    addMobileAssets,
-    reuseHistoryTask,
-    painter,
-    tool,
-    setTool,
-    zoom,
-    pan,
-    setPan,
-    painted,
-    canUndo,
-    canRedo,
-    regions,
-    sourceImage,
-    sourceUrl,
-    lightboxUrl,
-    setLightboxUrl,
-    lightboxItems,
-    lightboxIndex,
-    ratio,
-    resolution,
-    settingsOpen,
-    setSettingsOpen,
-    onModelQuoteChange: setModelQuote,
-    onQuoteFingerprintChange: setQuoteFingerprint,
-    onModelChange: handleModelChange,
-    handleMaskState,
-    removeRegion,
-    zoomIn,
-    zoomOut,
-    blocked,
-    unavailableReason,
-    submitting,
-    result,
-    results,
-    canSubmit,
-    creditLabel,
-    submitCurrent,
-    startReannotation,
+    mask: {
+      painter: mask.painter,
+      tool: mask.tool,
+      setTool: mask.setTool,
+      zoom: mask.zoom,
+      pan: mask.pan,
+      setPan: mask.setPan,
+      painted: mask.painted,
+      canUndo: mask.canUndo,
+      canRedo: mask.canRedo,
+      regions: mask.regions,
+      onState: mask.handleMaskState,
+      onRemoveRegion: mask.removeRegion,
+      onZoomIn: mask.zoomIn,
+      onZoomOut: mask.zoomOut,
+    },
+    upload: {
+      ...uploadSlots,
+      sourceImage,
+    },
+    pricing: {
+      ratio: pricing.ratio,
+      resolution: pricing.resolution,
+      settingsOpen: pricing.settingsOpen,
+      toggleSettings: pricing.toggleSettings,
+      creditLabel: pricing.creditLabel,
+      onModelQuoteChange: pricing.onModelQuoteChange,
+      onQuoteFingerprintChange: pricing.onQuoteFingerprintChange,
+      onModelChange: pricing.onModelChange,
+    },
+    task: {
+      blocked: availability.blocked,
+      unavailableReason: availability.unavailableReason,
+      submitting,
+      result,
+      results: lightbox.results,
+      sourceUrl,
+      canSubmit,
+      submitCurrent,
+      startReannotation,
+    },
+    lightbox: {
+      items: lightbox.items,
+      index: lightbox.index,
+      url: lightbox.url,
+      setUrl: lightbox.setUrl,
+    },
   };
 }

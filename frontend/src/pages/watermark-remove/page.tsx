@@ -24,7 +24,7 @@ import { Stage } from './Stage';
  * 板块拆分见 `docs/design/standards/frontend-module-conventions.md`：画布舞台 `Stage`
  * （工具栏 `Toolbar` / 底部操作条 `CanvasFooter`）、水印标记面板 `AnnotationPanel`
  * （逐条 `AnnotationRow`）、上传预览 `UploadPreview` 与空态 `Intro`；
- * 遮罩会话、键盘操作与提交链路由 `useWatermarkRemove` 持有，本文件只做页面编排。
+ * 遮罩、报价、上传与任务分别由单一职责 hook 维护，本文件只做页面编排。
  */
 
 const UPLOAD_SPEC: UploadSpec = {
@@ -37,120 +37,74 @@ const UPLOAD_SPEC: UploadSpec = {
 };
 
 export function WatermarkRemovePage() {
-  const {
-    allowedAccept,
-    images,
-    uploading,
-    mobileOpen,
-    setMobileOpen,
-    library,
-    pickFromLibrary,
-    uploadFiles,
-    removeImage,
-    addMobileAssets,
-    reuseHistoryTask,
-    painter,
-    tool,
-    setTool,
-    zoom,
-    pan,
-    setPan,
-    painted,
-    canUndo,
-    canRedo,
-    regions,
-    sourceImage,
-    sourceUrl,
-    lightboxUrl,
-    setLightboxUrl,
-    lightboxItems,
-    lightboxIndex,
-    ratio,
-    resolution,
-    settingsOpen,
-    setSettingsOpen,
-    onModelQuoteChange,
-    onQuoteFingerprintChange,
-    onModelChange,
-    handleMaskState,
-    removeRegion,
-    zoomIn,
-    zoomOut,
-    blocked,
-    unavailableReason,
-    submitting,
-    result,
-    results,
-    canSubmit,
-    creditLabel,
-    submitCurrent,
-    startReannotation,
-  } = useWatermarkRemove(UPLOAD_SPEC);
+  const { mask, upload, pricing, task, lightbox } = useWatermarkRemove(UPLOAD_SPEC);
 
   return (
     <SplitPanel
       title="去除水印"
       className="min-[901px]:max-[1200px]:grid-cols-[var(--split-pane-width)_minmax(0,1fr)]!"
-      trailing={<HistoryPane refreshKey={result?.url} reuseTask={reuseHistoryTask} />}
+      trailing={
+        <HistoryPane refreshKey={task.result?.url} reuseTask={upload.reuseHistoryTask} />
+      }
       pane={
         <LeftInputPane
           upload={UPLOAD_SPEC}
-          images={images}
-          uploading={uploading}
-          allowedAccept={allowedAccept}
-          sourceImage={sourceImage}
-          regions={regions}
-          onRemoveRegion={removeRegion}
-          onFiles={(files) => void uploadFiles(files)}
-          onOpenLibrary={library.openLibrary}
-          onOpenMobile={() => setMobileOpen(true)}
-          onRemove={removeImage}
-          onPreview={(image) => setLightboxUrl(image.url)}
-          blocked={blocked}
-          unavailableReason={unavailableReason}
-          submitting={submitting}
-          canSubmit={canSubmit}
+          images={upload.images}
+          uploading={upload.uploading}
+          allowedAccept={upload.allowedAccept}
+          sourceImage={upload.sourceImage}
+          regions={mask.regions}
+          onRemoveRegion={mask.onRemoveRegion}
+          onFiles={(files) => void upload.uploadFiles(files)}
+          onOpenLibrary={upload.library.openLibrary}
+          onOpenMobile={() => upload.setMobileOpen(true)}
+          onRemove={upload.removeImage}
+          onPreview={(image) => lightbox.setUrl(image.url)}
+          blocked={task.blocked}
+          unavailableReason={task.unavailableReason}
+          submitting={task.submitting}
+          canSubmit={task.canSubmit}
           submitLabel="开始去除"
-          creditLabel={creditLabel}
+          creditLabel={pricing.creditLabel}
           capability="remove_watermark"
           requiredInputs={['mask']}
           settings={{}}
-          settingsOpen={settingsOpen}
-          onToggleSettings={() => setSettingsOpen((value) => !value)}
-          ratio={ratio}
+          settingsOpen={pricing.settingsOpen}
+          onToggleSettings={pricing.toggleSettings}
+          ratio={pricing.ratio}
           onRatioChange={() => undefined}
-          resolution={resolution}
+          resolution={pricing.resolution}
           onResolutionChange={() => undefined}
-          onModelQuoteChange={onModelQuoteChange}
-          onQuoteFingerprintChange={onQuoteFingerprintChange}
-          onModelChange={onModelChange}
-          onSubmit={() => void submitCurrent()}
+          onModelQuoteChange={pricing.onModelQuoteChange}
+          onQuoteFingerprintChange={pricing.onQuoteFingerprintChange}
+          onModelChange={pricing.onModelChange}
+          onSubmit={() => void task.submitCurrent()}
         />
       }
       overlays={
         <>
-          {lightboxIndex >= 0 && (
+          {lightbox.index >= 0 && (
             <ImageLightbox
-              items={lightboxItems}
-              index={lightboxIndex}
-              onIndexChange={(index) => setLightboxUrl(lightboxItems[index]?.url ?? null)}
-              onClose={() => setLightboxUrl(null)}
+              items={lightbox.items}
+              index={lightbox.index}
+              onIndexChange={(index) => lightbox.setUrl(lightbox.items[index]?.url ?? null)}
+              onClose={() => lightbox.setUrl(null)}
             />
           )}
           <AssetLibraryModal
-            open={library.open}
-            loading={library.loading}
-            items={library.items}
-            error={library.error}
-            onRetry={library.openLibrary}
-            onCancel={library.closeLibrary}
-            onPick={pickFromLibrary}
+            open={upload.library.open}
+            loading={upload.library.loading}
+            items={upload.library.items}
+            error={upload.library.error}
+            onRetry={upload.library.openLibrary}
+            onCancel={upload.library.closeLibrary}
+            onPick={upload.pickFromLibrary}
             maxSelectable={1}
           />
           <MobileUploadModal
-            open={mobileOpen}
-            onReceived={addMobileAssets}
-            onCancel={() => setMobileOpen(false)}
+            open={upload.mobileOpen}
+            onReceived={upload.addMobileAssets}
+            onCancel={() => upload.setMobileOpen(false)}
           />
         </>
       }
@@ -160,21 +114,25 @@ export function WatermarkRemovePage() {
         desc="框选、圈选或涂抹水印区域，即可去除图片中的水印"
         emptyDesc="上传图片并标注水印区域后，处理结果将在此处展示"
         capability="remove_watermark"
-        submitting={submitting}
-        results={results}
-        images={images}
+        submitting={task.submitting}
+        results={task.results}
+        images={upload.images}
         resultView="canvas"
         resultTag="手动遮罩"
         resultActions={
-          result ? (
-            <button type="button" onClick={startReannotation}>
+          task.result ? (
+            <button type="button" onClick={task.startReannotation}>
               重新标注
             </button>
           ) : null
         }
         resultCompare={
-          result?.status === 'succeeded' && result.url && sourceUrl
-            ? { beforeUrl: sourceUrl, beforeLabel: '参考图片', afterLabel: '去水印结果' }
+          task.result?.status === 'succeeded' && task.result.url && task.sourceUrl
+            ? {
+                beforeUrl: task.sourceUrl,
+                beforeLabel: '参考图片',
+                afterLabel: '去水印结果',
+              }
             : undefined
         }
         sourcePane={(currentImages) => {
@@ -183,25 +141,25 @@ export function WatermarkRemovePage() {
           return (
             <Stage
               image={image}
-              tool={tool}
-              zoom={zoom}
-              pan={pan}
-              submitting={submitting}
-              painted={painted}
-              canUndo={canUndo}
-              canRedo={canRedo}
-              painter={painter}
-              onToolChange={setTool}
-              onPanChange={setPan}
-              onState={handleMaskState}
-              onZoomIn={zoomIn}
-              onZoomOut={zoomOut}
+              tool={mask.tool}
+              zoom={mask.zoom}
+              pan={mask.pan}
+              submitting={task.submitting}
+              painted={mask.painted}
+              canUndo={mask.canUndo}
+              canRedo={mask.canRedo}
+              painter={mask.painter}
+              onToolChange={mask.setTool}
+              onPanChange={mask.setPan}
+              onState={mask.onState}
+              onZoomIn={mask.onZoomIn}
+              onZoomOut={mask.onZoomOut}
             />
           );
         }}
         keepSourceWhileSubmitting
-        onPreview={setLightboxUrl}
-        onRegenerate={() => void submitCurrent()}
+        onPreview={lightbox.setUrl}
+        onRegenerate={() => void task.submitCurrent()}
       />
     </SplitPanel>
   );

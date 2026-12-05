@@ -21,7 +21,7 @@ export function LocalRedrawUploadPreview({
     'h-10 cursor-pointer whitespace-nowrap rounded-[var(--radius-control)] border border-border bg-card px-4 text-sm text-[color:var(--text-body)] hover:border-brand hover:text-brand disabled:cursor-not-allowed disabled:opacity-50 min-[901px]:max-[1366px]:w-full min-[901px]:max-[1366px]:min-w-0 min-[901px]:max-[1366px]:px-1.5 min-[901px]:max-[1366px]:text-xs max-[900px]:w-[88px] max-[900px]:min-w-[88px] max-[900px]:px-3';
 
   return (
-    <div className="source-row relative flex h-40 w-full items-center justify-center gap-6 min-[901px]:max-[1366px]:flex-col min-[901px]:max-[1366px]:gap-2.5 max-[900px]:gap-3">
+    <div className="relative flex h-40 w-full items-center justify-center gap-6 min-[901px]:max-[1366px]:flex-col min-[901px]:max-[1366px]:gap-2.5 max-[900px]:gap-3">
       {uploading && (
         <span className="pointer-events-none absolute inset-0 z-2 flex items-center justify-center rounded-[var(--radius-control)] bg-[var(--media-preview-scrim)] text-xs text-card">
           处理中…

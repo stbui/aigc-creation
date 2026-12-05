@@ -15,7 +15,7 @@ import {
   RD_PROMPT_TOOLS,
   RD_REMOVE_ANNOTATION,
 } from '../../components/redrawClasses';
-import { useUploadLimits } from '../../context/UploadLimitsContext';
+import { useUploadLimits } from './hooks';
 import { assetThumbUrl } from './api';
 import { ImageUploadArea } from './components';
 

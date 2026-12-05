@@ -20,7 +20,7 @@ interface LocalRedrawHistoryPaneProps {
   tasks: ToolHistoryTask[];
   loading: boolean;
   error: string | null;
-  /** 桌面右栏是否收起；页面根类 `history-collapsed` 依赖它 */
+  /** 桌面右栏是否收起 */
   collapsed: boolean;
   /** 窄屏抽屉开关；选中历史产出后由页面关闭 */
   drawerOpen: boolean;
@@ -54,7 +54,11 @@ export const LocalRedrawHistoryPane = memo(function LocalRedrawHistoryPane({
   return (
     <>
       <aside
-        className={`${HP_HISTORY_PANE}${collapsed ? ` ${HP_PANE_COLLAPSED}` : ''}`}
+        className={cn(
+          HP_HISTORY_PANE,
+          '[@media(max-width:1200px)]:hidden',
+          collapsed && HP_PANE_COLLAPSED,
+        )}
         aria-label="局部重绘历史记录"
         data-testid="redraw-history-pane"
       >

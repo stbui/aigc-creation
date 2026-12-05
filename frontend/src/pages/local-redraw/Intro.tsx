@@ -1,4 +1,4 @@
-import { CanvasToolIntro } from '../../components/CanvasToolIntro';
+import { CanvasToolIntro } from './components';
 
 /** 未上传原图时的画布占位：演示视频 + 一句话说明。结构与去水印页同源，仅文案不同。 */
 export function LocalRedrawIntro() {

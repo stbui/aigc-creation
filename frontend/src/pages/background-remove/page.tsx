@@ -207,7 +207,6 @@ export function BackgroundRemovePage() {
   return (
     <SplitPanel
       title="一键抠图"
-      className={`pk-workspace ${BACKGROUND_REMOVE_PAGE} ${PAGE_TW}`}
       pane={
         <aside className="pk-input-pane w-full!">
           <div className="pk-form-card h-auto! min-h-0 flex-1">

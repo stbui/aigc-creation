@@ -23,6 +23,18 @@ export type {
   StrokeTool,
 } from '../../mask-sdk';
 
+export const CAPABILITY = 'local_redraw';
+
+/** SplitPanel 的局部重绘覆盖：仅调整间距、桌面裁切和历史栏轨道。 */
+export const WORKSPACE_CLASSES =
+  'min-h-0! pr-[var(--space-16)]! max-[901px]:gap-3 min-[901px]:overflow-hidden min-[901px]:max-[1201px]:grid-cols-[minmax(340px,420px)_minmax(0,1fr)]!';
+
+export const HISTORY_COLUMNS =
+  'min-[1367px]:grid-cols-[390px_minmax(520px,1fr)_176px]! min-[1201px]:max-[1367px]:grid-cols-[minmax(340px,420px)_minmax(0,1fr)_192px]!';
+
+export const HISTORY_COLUMNS_COLLAPSED =
+  'min-[1367px]:grid-cols-[432px_minmax(560px,1fr)_192px]! min-[1201px]:max-[1367px]:grid-cols-[216px_minmax(0,1fr)_192px]!';
+
 /** 页面只有 3 条描述位，遮罩也必须与之一致，不能多圈区域却没有描述。 */
 export const MAX_ANNOTATIONS = 3;
 
@@ -31,7 +43,7 @@ export const ZOOM_MIN = 70;
 export const ZOOM_MAX = 140;
 export const ZOOM_STEP = 10;
 
-/** 画布底部快捷键提示；与 `page.tsx` 的键盘监听保持同一份文案。 */
+/** 画布底部快捷键提示；与 `hooks.ts` 的键盘监听保持同一份文案。 */
 export const SHORTCUT_HINT =
   '快捷键：H 抓手 · B 涂抹 · E 擦除 · Ctrl+Z 撤回 · Ctrl+Shift+Z 恢复 · +/- 缩放';
 
