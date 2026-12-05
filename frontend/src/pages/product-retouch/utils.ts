@@ -7,7 +7,7 @@ import { MODE_TO_TEMPLATE } from './constants';
  * `hooks.ts`; 这里只放不依赖 React 的提交参数拼装。
  */
 
-/** 提交给 `useToolTask` 的高级设置 (与 `ToolShell` 回传一致) */
+/** 提交给 `useToolTask` 的高级设置 */
 export interface RetouchSettings {
   ratio: string;
   resolution: string;

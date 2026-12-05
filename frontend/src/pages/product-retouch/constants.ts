@@ -9,6 +9,9 @@
  * 一律经由本文件或 `./components` —— 目录内新增共享常量时在这里补一行。
  */
 
+export const CAPABILITY = 'enhance';
+export const SOURCE_LABEL = '待精修商品图';
+
 /** 精修模式选项 (页面单选 pill) */
 export const MODE_OPTIONS = [
   { value: 'comprehensive', label: '综合精修' },
