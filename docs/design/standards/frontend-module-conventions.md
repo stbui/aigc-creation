@@ -157,8 +157,9 @@ hook 名）**在轮到它迁移前保持原样**，不批量改名 —— 目录
   在页面文件顶部引入。两者都随路由 chunk 懒加载，不要在组件里另行引入。
 - **整页骨架没有手写 CSS 时不再建 `style.css`**。菜单注册名 → 场景网关 → 工作区
   这类两步流页面（`pages/multi-image-fusion/`）把几何类串放在 `page.tsx` 的文件级
-  常量里；共用 `ToolShell` 骨架的页面（`pages/background-remove/`）把覆盖
-  `.pk-*` 的差异类串收进 `<pageName>Classes.ts`，作为 `pageClass` 传入
+  常量里；共用 `SplitPanel` 骨架的页面（`pages/background-remove/`、
+  `pages/watermark-remove/`）把覆盖栅格的差异类串收进 `<pageName>Classes.ts`，
+  作为 `className` 传入
   （先例：`pages/product-sku/skuPageClasses.ts`、`pages/viral-clone/viralCloneClasses.ts`）。
   这类类串必须显式带 `!` 才能压过未分层的 `tool-workspace.css`；断点写
   `max-[901px]:`（= ≤900 闭区间），理由同 §1.2。页面内若仍有 e2e 依赖的

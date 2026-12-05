@@ -52,6 +52,10 @@ function setup(options: { existing?: unknown[]; createError?: unknown } = {}) {
 }
 
 const VIDEO_OUTPUT = { buffer: Buffer.from('video'), format: 'video/mp4', durationMs: 1000 };
+const ONE_PIXEL_TRANSPARENT_PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M/wHwAF/gL+ZQqVvwAAAABJRU5ErkJggg==',
+  'base64',
+);
 
 describe('TaskMediaService 产物落盘', () => {
   it('产出使用任务内确定性 key', async () => {
@@ -134,6 +138,67 @@ describe('TaskMediaService 产物落盘', () => {
     await expect(service.persist(TASK, outputs)).resolves.toHaveLength(2);
     expect(provider.put).toHaveBeenCalledTimes(3);
     expect(prisma.asset.create).toHaveBeenCalledTimes(2);
+  });
+
+  it('协议要求公网地址时使用存储后端的安全 HTTPS 地址', async () => {
+    const { service, provider } = setup();
+    provider.url.mockResolvedValue('https://cdn.example.com/original/a.png');
+
+    await expect(
+      service.toReference(Buffer.from('png'), 'image/png', {
+        id: 'asset-1',
+        preferUrl: true,
+        publicUrl: await (service as any).publicAssetUrl({
+          storageKey: 'original/a.png',
+          storageBackend: 'local',
+        }),
+      }),
+    ).resolves.toMatchObject({ url: 'https://cdn.example.com/original/a.png' });
+  });
+
+  it('协议要求公网地址但未配置时拒绝，不静默退回 data URL', async () => {
+    const { service } = setup();
+
+    await expect(
+      service.toReference(Buffer.from('png'), 'image/png', { preferUrl: true }),
+    ).rejects.toThrow('未配置安全的公网素材 URL');
+  });
+
+  it('未要求公网地址时保留 data URL 兼容行为', async () => {
+    const { service } = setup();
+
+    await expect(
+      service.toReference(Buffer.from('png'), 'image/png'),
+    ).resolves.toMatchObject({ dataUrl: 'data:image/png;base64,cG5n' });
+  });
+
+  it('协议要求公网地址时，遮罩也使用安全 HTTPS 地址', async () => {
+    const { service, provider, prisma } = setup();
+    provider.url.mockResolvedValue('https://cdn.example.com/masks/mask.png');
+    prisma.asset.findFirst.mockResolvedValue({
+      id: 'mask-1',
+      sourceUrl: '/uploads/mask.png',
+      storageKey: 'original/mask.png',
+      storageBackend: 'local',
+      format: 'image/png',
+    });
+    vi.spyOn(service, 'readAssetBytes').mockResolvedValue(ONE_PIXEL_TRANSPARENT_PNG);
+
+    const result = await service.maskReference(
+      'mask-1',
+      'owner-1',
+      {
+        id: 'source-1',
+        format: 'image/png',
+        sourceUrl: '/uploads/source.png',
+        storageKey: 'original/source.png',
+        storageBackend: 'local',
+      },
+      { requiresPublicMediaUrls: true },
+    );
+
+    expect(result).toMatchObject({ role: 'mask', url: 'https://cdn.example.com/masks/mask.png' });
+    expect(result).not.toHaveProperty('dataUrl');
   });
 
   it('任务 id 会清洗为安全路径段', () => {

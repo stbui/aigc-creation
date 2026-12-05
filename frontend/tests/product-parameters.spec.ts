@@ -468,7 +468,10 @@ test.describe('8 个工具页参数与结果态', () => {
     // 后端 mode 枚举只认 auto / region，误传 manual 会被扣费前 40001 拒绝。
     // 本用例把 /generate mock 成 200，只能靠 payload 断言守住前端契约。
     expect(posted.params).not.toHaveProperty('mode');
-    await expect(page.locator('.pk-result-card-detail')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId('redraw-result-stage')).toBeVisible({ timeout: 15000 });
+    await expect(
+      page.getByRole('slider', { name: '调整原图与结果图的对比位置' }),
+    ).toBeVisible();
   });
 
   test('产品精修：模板码、补充要求与参考比例', async ({ page, request }) => {

@@ -1,6 +1,7 @@
 import type { SkuBatchGroup } from '../../lib/skuBatches';
 import type { SkuRegion, SkuResultItem, ToolAsset } from './components';
 import type { GalleryItem } from './hooks';
+import { downloadAsset } from '../../lib/download';
 import {
   MAX_REGIONS,
   type SkuItem,
@@ -267,12 +268,7 @@ export function skuZipFilename(): string {
 }
 
 /** 单张结果直接下载 */
-export function downloadDirect(item: SkuResultItem) {
+export async function downloadDirect(item: SkuResultItem) {
   if (!item.url) return;
-  const anchor = document.createElement('a');
-  anchor.href = item.url;
-  anchor.download = `${safeFilename(item.label)}.png`;
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
+  await downloadAsset(item.url, `${safeFilename(item.label)}.png`, item.assetId);
 }

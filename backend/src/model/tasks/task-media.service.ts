@@ -81,7 +81,7 @@ export class TaskMediaService {
    */
   async inputReferences(
     inputAssetIds: string[],
-    options: { absoluteBaseUrl?: string } = {},
+    options: { absoluteBaseUrl?: string; requiresPublicMediaUrls?: boolean } = {},
   ): Promise<MediaReference[]> {
     const assets = await this.prisma.asset.findMany({
       where: {
@@ -102,6 +102,10 @@ export class TaskMediaService {
         name: `${asset.id}${extOfFormat(asset.format)}`,
         absoluteBaseUrl: options.absoluteBaseUrl,
         sourceUrl: asset.sourceUrl,
+        publicUrl: options.requiresPublicMediaUrls
+          ? await this.publicAssetUrl(asset)
+          : undefined,
+        preferUrl: options.requiresPublicMediaUrls,
       }));
     }
     return references;
@@ -122,6 +126,7 @@ export class TaskMediaService {
     maskAssetId: unknown,
     ownerId: string,
     sourceAsset: { id: string; format: string; sourceUrl: string; storageKey?: string | null; storageBackend?: string } | undefined,
+    options: { requiresPublicMediaUrls?: boolean } = {},
   ): Promise<MediaReference | null> {
     const id = typeof maskAssetId === 'string' ? maskAssetId.trim() : '';
     if (!id) return null;
@@ -157,14 +162,32 @@ export class TaskMediaService {
     }
     if (transparent === 0) throw new Error('遮罩没有任何透明区域，无法确定重绘范围');
 
-    return {
+    return this.toReference(buffer, 'image/png', {
       id: asset.id,
       kind: 'mask',
       role: 'mask',
-      mimeType: 'image/png',
       name: `mask-${asset.id}.png`,
-      dataUrl: `data:image/png;base64,${buffer.toString('base64')}`,
-    };
+      publicUrl: options.requiresPublicMediaUrls
+        ? await this.publicAssetUrl(asset)
+        : undefined,
+      preferUrl: options.requiresPublicMediaUrls,
+    });
+  }
+
+  private async publicAssetUrl(asset: {
+    storageKey: string | null;
+    storageBackend: string;
+  }): Promise<string> {
+    const key = asset.storageKey;
+    const provider = this.storage.get(asset.storageBackend as StorageBackend);
+    if (!provider || !key) {
+      throw new Error('当前协议要求素材公网地址，但存储后端未配置安全公网 URL');
+    }
+    const url = await provider.url(key);
+    if (!/^https:\/\//i.test(url)) {
+      throw new Error('当前协议要求素材公网地址，但未配置安全的公网素材 URL');
+    }
+    return url;
   }
 
   // ── 产出 ──────────────────────────────────────────────────────────
@@ -396,6 +419,7 @@ export class TaskMediaService {
       kind?: string;
       absoluteBaseUrl?: string;
       sourceUrl?: string;
+      publicUrl?: string;
       preferUrl?: boolean;
     } = {},
   ): Promise<MediaReference> {
@@ -408,8 +432,15 @@ export class TaskMediaService {
       kind: options.kind,
       mimeType,
     };
-    if (options.preferUrl && options.sourceUrl && options.absoluteBaseUrl) {
-      return { ...base, url: `${options.absoluteBaseUrl}${options.sourceUrl}` };
+    if (options.preferUrl) {
+      const publicUrl = options.publicUrl ??
+        (options.sourceUrl && options.absoluteBaseUrl
+          ? `${options.absoluteBaseUrl}${options.sourceUrl}`
+          : undefined);
+      if (!publicUrl || !/^https:\/\//i.test(publicUrl)) {
+        throw new Error('当前协议要求素材公网地址，但未配置安全的公网素材 URL');
+      }
+      return { ...base, url: publicUrl };
     }
     return { ...base, dataUrl: `data:${mimeType};base64,${buffer.toString('base64')}` };
   }

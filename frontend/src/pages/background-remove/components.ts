@@ -9,8 +9,15 @@
  * 本页自己的原图预览组件以 `BackgroundSourcePreview.tsx` 具名文件存在, 同样不经本文件。
  */
 
-/** 工具页外壳 (左表单 / 右结果) */
-export { ToolShell, type ToolAsset } from '../../components/ToolShell';
+/** 工具页左右分栏骨架与共享输入 / 结果 DOM 状态 (与去水印页同源) */
+export { SplitPanel, type SplitPanelProps } from '../../components/SplitPanel';
+export {
+  useToolWorkspace,
+  type ToolWorkspaceOptions,
+  type ToolWorkspaceState,
+} from '../../components/useToolWorkspace';
+/** 工具页素材契约 */
+export type { ToolAsset } from '../../components/toolShellTypes';
 /** 表单卡片 */
 export { ToolCard } from '../../components/ToolWidgets';
 /** 背景色工作台: 色板 + 自定义 HEX + 不透明度 */

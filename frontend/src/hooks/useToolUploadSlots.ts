@@ -99,6 +99,10 @@ export function useToolUploadSlots({
         url: assetSrc(asset) ?? toAbsoluteUrl(asset.sourceUrl) ?? '',
         name: asset.sourceUrl.split('/').pop() ?? '素材',
       };
+      if (replacing) {
+        imagesRef.current = [];
+        setImages([]);
+      }
       const nextImages = replacing ? [next] : [...current, next];
       imagesRef.current = nextImages;
       // 用 updater 追加: 一轮多选时前一张还没进 state, 直接读 images 会丢。
@@ -184,6 +188,10 @@ export function useToolUploadSlots({
       const accepted = list.slice(0, room);
       if (list.length > room) message.warning(`超出数量限制，仅取前 ${room} 张`);
       uploadingRef.current = true;
+      if (replacing) {
+        imagesRef.current = [];
+        setImages([]);
+      }
       setUploading(true);
       try {
         for (const file of accepted) {

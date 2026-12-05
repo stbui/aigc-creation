@@ -34,6 +34,24 @@ describe('局部重绘页具名导入', () => {
   });
 });
 
+describe('局部重绘画布形状样式', () => {
+  it('框选保持矩形而圈选明确使用椭圆轮廓', () => {
+    const source = readFileSync(resolve(__dirname, '../MaskPainter.tsx'), 'utf8');
+    const classes = readFileSync(resolve(__dirname, '../../../components/canvasMaskClasses.ts'), 'utf8');
+
+    expect(source).toContain("mark.tool === 'ellipse' ? MASK_MARK_ELLIPSE");
+    expect(classes).toContain("export const MASK_MARK_ELLIPSE = 'rounded-full'");
+    expect(source).toContain("'rounded-[3px]'");
+  });
+
+  it('橡皮擦轨迹使用独立的擦除样式而不成为区域标注', () => {
+    const source = readFileSync(resolve(__dirname, '../../../components/canvasMaskClasses.ts'), 'utf8');
+
+    expect(source).toContain('MASK_MARK_ERASER');
+    expect(source).toContain('pointer-events-none');
+  });
+});
+
 describe('局部重绘参考图运行时限制接线', () => {
   it('参考图上传接入运行时校验，不再使用静态上传常量', () => {
     const source = readFileSync(resolve(__dirname, '../page.tsx'), 'utf8');

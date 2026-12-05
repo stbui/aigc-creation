@@ -147,20 +147,35 @@ export function ToolResultPane({
                 } as CSSProperties
               }
             >
-              <button
-                type="button"
-                className={RD_RESULT_PREVIEW}
-                aria-label={`预览${title}结果`}
-                onClick={() => onPreview(results[0].url!)}
-              >
-                <ResultMedia
-                  url={results[0].url}
-                  modality={results[0].modality}
-                  alt={`${title}结果`}
-                  className={RD_RESULT_IMAGE}
-                  priority
-                />
-              </button>
+              {resultCompare ? (
+                <div className={`${RD_RESULT_PREVIEW} pointer-events-auto`}>
+                  <ImageCompare
+                    beforeUrl={resultCompare.beforeUrl}
+                    afterUrl={results[0].url}
+                    afterAssetId={results[0].assetId}
+                    beforeLabel={resultCompare.beforeLabel}
+                    afterLabel={resultCompare.afterLabel}
+                    fill
+                    className="size-full cursor-default"
+                  />
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className={RD_RESULT_PREVIEW}
+                  aria-label={`预览${title}结果`}
+                  onClick={() => onPreview(results[0].url!)}
+                >
+                  <ResultMedia
+                    url={results[0].url}
+                    assetId={results[0].assetId}
+                    modality={results[0].modality}
+                    alt={`${title}结果`}
+                    className={RD_RESULT_IMAGE}
+                    priority
+                  />
+                </button>
+              )}
               <a
                 className={RD_RESULT_DOWNLOAD}
                 href={results[0].url}
@@ -213,6 +228,7 @@ export function ToolResultPane({
                       ) : r.modality === 'video' ? (
                         <ResultMedia
                           url={r.url}
+                          assetId={r.assetId}
                           modality={r.modality}
                           alt={`${title}结果 ${i + 1}`}
                         />
@@ -225,6 +241,7 @@ export function ToolResultPane({
                         >
                           <ResultMedia
                             url={r.url}
+                            assetId={r.assetId}
                             modality={r.modality}
                             alt={`${title}结果 ${i + 1}`}
                           />

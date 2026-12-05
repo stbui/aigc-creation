@@ -7,8 +7,12 @@ export interface SplitPanelProps {
   children: ReactNode;
   /** 页面可见标题, 渲染为屏读用的 sr-only h1 */
   title: string;
+  /** 已有页面标题时关闭骨架自带标题，避免重复的 landmark */
+  showTitle?: boolean;
   /** 左栏定宽（px）, 默认 432 */
   paneWidth?: number;
+  /** 第三栏内容（历史记录等附加面板）；不传时保持标准左右两栏 */
+  trailing?: ReactNode;
   /** 弹窗等覆盖层, 渲染在骨架根末尾（Radix Portal 不进栅格轨道） */
   overlays?: ReactNode;
   /** 追加在骨架根上的类: 只放页面专属的内/外边距, 不覆盖骨架本身 */
@@ -34,7 +38,9 @@ export const SplitPanel = ({
   pane,
   children,
   title,
+  showTitle = true,
   paneWidth = 432,
+  trailing,
   overlays,
   className = '',
 }: SplitPanelProps) => (
@@ -46,14 +52,18 @@ export const SplitPanel = ({
       'py-[var(--space-16)] pr-[var(--space-24)] pl-[var(--space-16)]',
       'box-border grid min-h-[620px]',
       'h-[calc(100vh_-_var(--workspace-topbar-height))]',
-      'grid-cols-[var(--split-pane-width)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] items-start gap-[var(--space-16)]',
+      trailing
+        ? 'grid-cols-[var(--split-pane-width)_minmax(0,1fr)_var(--split-trailing-width,192px)]'
+        : 'grid-cols-[var(--split-pane-width)_minmax(0,1fr)]',
+      'grid-rows-[minmax(0,1fr)] items-start gap-[var(--space-16)]',
       'max-[900px]:mx-0 max-[900px]:mt-0 max-[900px]:mb-0 max-[900px]:h-auto max-[900px]:min-h-0 max-[900px]:grid-cols-1 max-[900px]:grid-rows-[auto]',
       className,
     ].join(' ')}
   >
-    <h1 className="sr-only">{title}</h1>
-    <div className="h-full min-h-0 min-w-0">{pane}</div>
-    <div className="h-full min-h-0 min-w-0">{children}</div>
+    {showTitle && <h1 className="sr-only">{title}</h1>}
+    {pane}
+    {children}
+    {trailing}
     {overlays}
   </div>
 );

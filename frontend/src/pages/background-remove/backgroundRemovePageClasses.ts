@@ -1,56 +1,40 @@
 /**
- * 一键抠图页面的骨架皮肤 —— 原 `./style.css` 的整页覆盖逐条转为 Tailwind。
+ * 一键抠图页面的 `SplitPanel` 覆盖 —— 页面只声明骨架差异。
  *
- * 本页共用工具页骨架（`ToolShell` 的 `.pk-workspace`），差异只有三处：
- *   1. 桌面固定两栏 `432px + minmax(560px,1fr)`（无历史栏）；901–1366 收成
- *      `minmax(340px,420px)`；≤900 单列文档流，结果栏至少 720px；
- *   2. 结果区没有内边距，抠图编辑器要铺满整块；
- *   3. 色卡标题行走 `ToolWidgets.css` 的页面级选择器（`.background-color-card`），
- *      该文件按页名挂规则，本次保留（不属于本页样式表）。
+ * `SplitPanel` 已承担定高、内边距、单行栅格与 ≤900 单列；本页只补两处：
+ *   1. 桌面左栏 432 + 右栏自适应，901–1366 收成 340–420；
+ *   2. 色卡标题在平板档降一档字号，移动端保留色卡最小高度。
  *
- * 为什么仍然需要 `!`：`styles/tool-workspace.css` 未进 `@layer`，未分层规则
- * 优先于 Tailwind 的 `@layer utilities`；页面类只表达差异，必须显式压过骨架。
- * 断点写法统一 `max-[901px]:`（= `width < 901px`，即 ≤900 的闭区间），
- * 见 docs/design/standards/responsive-layout.md §1.2。
+ * 覆盖类必须带 `!`：`SplitPanel` 的栅格与 `tool-workspace.css` 的未分层规则
+ * 都按普通优先级参与，页面差异需要显式压过。断点统一写 `max-[901px]`
+ * （= width < 901px，即 ≤900 的闭区间），见
+ * docs/design/standards/responsive-layout.md §1.2。
  */
 
-const ROOT = [
-  // 定高两栏 + 无历史栏：432 / 560-1fr
-  'box-border h-[calc(100vh_-_var(--workspace-topbar-height))]! min-h-0! max-h-[calc(100vh_-_var(--workspace-topbar-height))]!',
-  'p-[var(--space-16)]! gap-[var(--space-16)]!',
-  'grid-cols-[432px_minmax(560px,1fr)]! grid-rows-[minmax(0,1fr)]! items-stretch!',
-  'bg-[var(--page-bg)]! text-[color:var(--wb-text)]! overflow-hidden!',
-  // 两栏铺满轨道
-  '[&_.pk-input-pane]:h-full! [&_.pk-input-pane]:w-full! [&_.pk-input-pane]:min-h-0!',
-  '[&_.pk-result-pane]:h-full! [&_.pk-result-pane]:w-full! [&_.pk-result-pane]:min-h-0!',
-  // 结果栏去掉白底卡片外观，交给抠图编辑器自己铺满
-  '[&_.pk-result-pane-editor]:overflow-hidden!',
-  // 空态：透明底、无圆角，演示视频自带底色
-  '[&_.pk-preview-placeholder]:rounded-none! [&_.pk-preview-placeholder]:bg-transparent!',
-  // 901–1366：控制列上限收一档，色卡标题字号降一档
-  'min-[901px]:max-[1367px]:grid-cols-[minmax(340px,420px)_minmax(0,1fr)]!',
-  'min-[901px]:max-[1367px]:[&_.pk-section-title]:text-xs!',
+const PAGE_COLUMNS = [
+  'items-stretch! min-h-0! overflow-hidden! max-[901px]:overflow-visible!',
+  'bg-[var(--page-bg)]! text-[color:var(--wb-text)]!',
+  'grid-cols-[432px_minmax(0,1fr)]!',
+  'max-[1367px]:grid-cols-[minmax(340px,420px)_minmax(0,1fr)]!',
+  'max-[901px]:grid-cols-1!',
 ].join(' ');
 
-const MOBILE = [
-  // ≤900：单列文档流，保持页面根自身的内边距
-  'max-[901px]:mx-0! max-[901px]:mt-0! max-[901px]:mb-0! max-[901px]:h-auto!',
-  'max-[901px]:max-h-none! max-[901px]:min-h-0! max-[901px]:w-auto!',
-  'max-[901px]:grid-cols-1! max-[901px]:grid-rows-[auto]! max-[901px]:content-start!',
-  'max-[901px]:gap-3! max-[901px]:p-[var(--space-16)]! max-[901px]:overflow-visible!',
-  'max-[901px]:[&_.pk-input-pane]:block! max-[901px]:[&_.pk-input-pane]:h-max!',
-  'max-[901px]:[&_.pk-input-pane]:w-full! max-[901px]:[&_.pk-input-pane]:min-h-0!',
-  'max-[901px]:[&_.pk-result-pane]:block! max-[901px]:[&_.pk-result-pane]:h-auto!',
-  'max-[901px]:[&_.pk-result-pane]:min-h-[720px]! max-[901px]:[&_.pk-result-pane]:w-full!',
-  'max-[901px]:[&_.pk-form-card]:block! max-[901px]:[&_.pk-form-card]:h-auto!',
-  'max-[901px]:[&_.pk-form-scroll]:mb-3! max-[901px]:[&_.pk-form-scroll]:grid!',
-  'max-[901px]:[&_.pk-form-scroll]:flex-none! max-[901px]:[&_.pk-form-scroll]:overflow-visible!',
-  'max-[901px]:[&_.pk-submit-actions]:px-3.5! max-[901px]:[&_.pk-submit-actions]:pt-3! max-[901px]:[&_.pk-submit-actions]:pb-3.5!',
+const PAGE_TABLET = 'min-[901px]:max-[1367px]:[&_.pk-section-title]:text-xs!';
+
+const PAGE_MOBILE = [
+  'max-[901px]:gap-3!',
+  'max-[901px]:p-[var(--space-16)]!',
+  // 结果编辑器在单列文档流里没有桌面行高可继承，按原页面保留 720px 舞台。
+  'max-[901px]:[&_.pk-result-pane]:h-auto!',
+  'max-[901px]:[&_.pk-result-pane]:min-h-[720px]!',
+  'max-[901px]:[&_.pk-result-pane]:w-full!',
+  'max-[901px]:[&_.pk-form-scroll]:mb-3!',
+  'max-[901px]:[&_.pk-form-scroll]:flex-none!',
+  'max-[901px]:[&_.pk-submit-actions]:px-3.5!',
+  'max-[901px]:[&_.pk-submit-actions]:pt-3!',
+  'max-[901px]:[&_.pk-submit-actions]:pb-3.5!',
   'max-[901px]:[&_.background-color-card]:min-h-[176px]!',
-  // ≤640 / ≤480：继续收内边距
-  'max-[641px]:mx-0! max-[641px]:mt-0! max-[641px]:mb-0!',
-  'max-[481px]:mx-0! max-[481px]:mt-0! max-[481px]:mb-0!',
 ].join(' ');
 
-/** 传给 `ToolShell.pageClass` 的完整骨架类串 */
-export const BACKGROUND_REMOVE_PAGE = `${ROOT} ${MOBILE}`;
+/** 传给 `SplitPanel.className` 的完整覆盖类串 */
+export const BACKGROUND_REMOVE_PAGE = `${PAGE_COLUMNS} ${PAGE_TABLET} ${PAGE_MOBILE}`;

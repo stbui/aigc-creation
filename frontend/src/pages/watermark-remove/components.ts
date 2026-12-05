@@ -8,10 +8,28 @@
  * 第三方库 (lucide-react) 不经本文件 —— 它们不是本项目的共享控件。
  */
 
-/** 工具页外壳 (左表单 / 右结果 / 尾部历史) */
-export { ToolShell, type ToolAsset } from '../../components/ToolShell';
+export type { ToolAsset } from '../../components/toolShellTypes';
+/** 工具页左右分栏骨架 */
+export { SplitPanel, type SplitPanelProps } from '../../components/SplitPanel';
 /** 表单卡片 */
 export { ToolCard } from '../../components/ToolWidgets';
+/** 上传卡：标题行 + 素材库 / 手机上传入口 + 已上传预览 */
+export { ToolUploadCard } from '../../components/ToolUploadCard';
+/** 左栏底部提交区（高级设置 + 模型选择 + 主按钮） */
+export { ToolSubmitBar } from '../../components/ToolSubmitBar';
+/** 高级设置浮层（比例 / 画质 + 模型选择） */
+export { ToolSettingsPopover } from '../../components/ToolSettingsPopover';
+/** 模型选择与实时报价 */
+export { ModelPicker } from '../../components/ModelPicker';
+export type { PublicModelGroup } from '../../lib/models';
+/** 左栏输入侧的类型契约 */
+export {
+  ToolTrailingContext,
+  type SettingsSpec,
+  type ToolTrailingControl,
+  type UploadPreviewControls,
+  type UploadSpec,
+} from '../../components/toolShellTypes';
 /** 水印遮罩画布: 抓手 / 框选 / 撤回恢复 / 导出透明 PNG */
 export {
   WatermarkMaskEditor,

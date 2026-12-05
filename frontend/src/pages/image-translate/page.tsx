@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 import { DEFAULT_TARGET_LANG } from './constants';
 import {
@@ -39,7 +39,8 @@ import { languageLabelOf, languageOptions, translatePayload } from './utils';
  */
 
 export function ImageTranslatePage() {
-  const { submitting, result, setResult, run } = useToolTask({ capability: 'image_translate', successMessage: '翻译结果已生成' });
+  const { submitting, result, setResult, run, invalidate } = useToolTask({ capability: 'image_translate', successMessage: '翻译结果已生成' });
+  const lastImageId = useRef<string | null>(null);
 
   const [targetLang, setTargetLang] = useState(DEFAULT_TARGET_LANG);
   const [protect, setProtect] = useState(true);
@@ -66,6 +67,13 @@ export function ImageTranslatePage() {
         dropzoneClassName: PRODUCT_TOOL_DROPZONE,
       }}
       replaceUpload
+      onImagesChange={useCallback((images) => {
+        const id = images[0]?.id ?? null;
+        if (lastImageId.current === id) return;
+        lastImageId.current = id;
+        setSourceUrl('');
+        invalidate();
+      }, [invalidate])}
       renderUploadPreview={productSourceUploadPreview('待翻译图片')}
       settings={{ resolution: true }}
       submitLabel="立即翻译"

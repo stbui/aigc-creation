@@ -7,9 +7,12 @@
 /** 标注层：与底图严格重合，自身不吃指针事件 */
 export const MASK_LAYER = 'pointer-events-none absolute inset-0 z-2';
 
-/** 矩形 / 椭圆 / 画笔标记的公共外观；形状圆角由渲染方按工具显式声明。 */
+/** 矩形 / 椭圆 / 画笔标记的公共外观。 */
 export const MASK_MARK_BASE =
   'absolute box-border cursor-move border-2 border-[var(--mask-mark-border)] bg-[var(--mask-mark-bg)] pointer-events-auto touch-none -translate-x-1/2 -translate-y-1/2';
+
+/** 圈选必须保持椭圆轮廓；不能依赖框选的矩形外观。 */
+export const MASK_MARK_ELLIPSE = 'rounded-full';
 
 export const MASK_MARK_SELECTED = 'z-12 shadow-[var(--ring-brand-strong)]';
 

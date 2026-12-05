@@ -42,6 +42,11 @@ export const RD_PAGE_STAGE =
 export const RD_STAGE_TOPBAR =
   'absolute top-0 left-0 z-5 flex min-h-10 w-full items-center justify-center';
 
+/**
+ * 舞台主体铺满画布区域；顶栏与底栏都是 absolute 浮层，不参与 flex 排版。
+ * 若改成普通 flex 子项，舞台没有非绝对内容可分配高度，内部 size-full
+ * 画布会计算成 0 高度，上传图片后右侧只剩空白。
+ */
 export const RD_STAGE_MAIN = 'absolute inset-0 flex items-center justify-center';
 
 /**
@@ -91,7 +96,7 @@ export const RD_REMOVE_ANNOTATION =
 
 /** 结果舞台：按原图比例布局，宽度受可用宽高共同约束 */
 export const RD_RESULT_STAGE =
-  'relative flex min-h-0 flex-1 items-center justify-center gap-0! overflow-hidden! rounded-[var(--radius-panel)] bg-[var(--page-bg)] p-0!';
+  'relative flex min-h-0 flex-1 flex-col items-stretch justify-start gap-0! overflow-hidden! rounded-[var(--radius-panel)] bg-[var(--page-bg)] p-0! max-[900px]:min-h-[720px]';
 
 /** 结果舞台的画布容器：宽度受可用宽高共同约束，并按 `--redraw-image-aspect` 锁原图比例 */
 export const RD_RESULT_CANVAS_WRAP =

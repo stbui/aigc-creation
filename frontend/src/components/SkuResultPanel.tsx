@@ -27,6 +27,7 @@ export interface SkuResultItem {
   label: string;
   status: TaskStatus;
   url?: string;
+  assetId?: string;
   width?: number | null;
   height?: number | null;
   errorCode?: string | null;

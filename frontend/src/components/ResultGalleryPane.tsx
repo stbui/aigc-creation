@@ -21,7 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import { toAbsoluteUrl } from '../lib/api';
-import { triggerDownload } from '../lib/download';
+import { downloadAsset } from '../lib/download';
 import { ImageLightbox } from './ImageLightbox';
 import { assetThumbUrl } from '../lib/api';
 import { ImageContextMenu, type ImageMenuItem } from './ImageContextMenu';
@@ -366,10 +366,10 @@ export function ResultGalleryPane({
     }
   };
 
-  const downloadImage = (item: GalleryItem) => {
+  const downloadImage = async (item: GalleryItem) => {
     // 扩展名跟真实格式走: 厂商返回的链接常常没有后缀, 猜后缀会把 PNG 存成 .jpg
     const ext = (item.format || 'png').toLowerCase().replace(/^\./, '') || 'png';
-    triggerDownload(item.url, `${downloadNamePrefix}-${item.id.slice(-6)}.${ext}`);
+    await downloadAsset(item.url, `${downloadNamePrefix}-${item.id.slice(-6)}.${ext}`, item.assetId);
   };
 
   const isEmpty = items.length === 0 && pending.length === 0;
@@ -577,7 +577,7 @@ export function ResultGalleryPane({
         key: 'download',
         label: '下载图片',
         icon: Download,
-        onSelect: () => downloadImage(item),
+        onSelect: () => void downloadImage(item),
       },
       {
         key: 'delete',

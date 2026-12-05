@@ -76,6 +76,7 @@ export function ProductCardResult({
           >
             <ResultMedia
               url={result.url!}
+              assetId={result.assetId}
               modality={result.modality}
               alt={`${title}结果`}
               className="block size-full object-contain object-center"

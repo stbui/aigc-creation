@@ -35,6 +35,8 @@ export interface TaskExecutionContext {
   channelModelId: string;
   /** 渠道模型对外模型键（发给上游） */
   providerModelKey: string;
+  /** 协议清单声明：上游只能抓取公网素材地址 */
+  requiresPublicMediaUrls?: boolean;
 }
 
 /** 构建结果：请求 + 本次线路的能力合同 + 归一后的意图 */
@@ -83,7 +85,9 @@ export class TaskRequestService {
       throw new Error('当前线路不支持遮罩重绘');
     }
 
-    const images = await this.media.inputReferences(context.inputAssetIds);
+    const images = await this.media.inputReferences(context.inputAssetIds, {
+      requiresPublicMediaUrls: context.requiresPublicMediaUrls,
+    });
     const mask = await this.buildMask(context, images[0]);
     // 遮罩与输入图一起进 `images`：协议清单按 `media.role === 'mask'` 过滤
     // （见 plugins/a6api 的 edits 分支），单独放 `inputs` 会被编辑端点漏掉
@@ -140,7 +144,9 @@ export class TaskRequestService {
       },
       select: { id: true, format: true, sourceUrl: true, storageKey: true, storageBackend: true },
     });
-    const mask = await this.media.maskReference(maskId, context.ownerId, source ?? undefined);
+    const mask = await this.media.maskReference(maskId, context.ownerId, source ?? undefined, {
+      requiresPublicMediaUrls: context.requiresPublicMediaUrls,
+    });
     if (!mask) return null;
     // 保持 `sourceImage` 参数用于未来按原图尺寸做遮罩裁切；当前校验已在 maskReference 内完成
     void sourceImage;

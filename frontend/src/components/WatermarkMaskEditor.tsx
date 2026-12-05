@@ -243,7 +243,7 @@ export const WatermarkMaskEditor = memo(function WatermarkMaskEditor({
     >
       <div
         className={cn(
-          'relative size-full touch-none overflow-hidden overscroll-contain select-none bg-[var(--surface-2)]',
+          'relative size-full touch-none overflow-hidden overscroll-contain select-none bg-transparent',
           tool === 'hand' ? 'cursor-grab active:cursor-grabbing' : 'cursor-crosshair',
           panning && 'cursor-grabbing',
         )}
@@ -255,7 +255,7 @@ export const WatermarkMaskEditor = memo(function WatermarkMaskEditor({
       >
         <div
           ref={frameRef}
-          className="absolute touch-none overflow-hidden bg-card"
+          className="absolute touch-none overflow-hidden bg-transparent"
           style={frame}
           data-testid="redraw-image-frame"
         >

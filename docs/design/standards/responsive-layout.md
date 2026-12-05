@@ -214,7 +214,9 @@ C 端页面**铺满** `.app-content`，不使用页面级 `max-width` 居中。�
 
 ## 5. 工具页骨架
 
-工具页共享 `components/ToolShell.tsx`，骨架由 `styles/tool-workspace.css` 的 `.pk-workspace` 定义。
+工具页骨架有两套：商品主图 / 商品详情 / 一键抠图 / 去除水印使用
+`components/SplitPanel.tsx`（`data-tool-workspace`）；其余修图页仍用
+`components/ToolShell.tsx`（`.pk-workspace`）。两者共同遵循下表的高度与单列约束。
 
 | 项 | 桌面 | `≤900px` |
 | --- | --- | --- |

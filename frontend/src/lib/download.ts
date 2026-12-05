@@ -30,3 +30,53 @@ export function triggerDownload(url: string, filename: string): void {
   anchor.download = filename;
   anchor.click();
 }
+import { assetsApi, toAbsoluteUrl } from './api';
+
+/** 下载素材；签名地址失效时按 assetId 刷新一次 URL 后重试。 */
+export async function downloadAsset(
+  url: string,
+  filename: string,
+  assetId?: string,
+): Promise<void> {
+  if (!assetId) {
+    triggerDownload(url, filename);
+    return;
+  }
+  const fetchBlob = async (src: string) => {
+    const response = await fetch(src);
+    if (!response.ok) throw new Error(`download failed: ${response.status}`);
+    return response.blob();
+  };
+  let blob: Blob;
+  try {
+    blob = await fetchBlob(url);
+  } catch (error) {
+    if (!assetId) throw error;
+    const asset = await assetsApi.get(assetId);
+    const refreshed = toAbsoluteUrl(asset.signedUrl || asset.sourceUrl);
+    if (!refreshed) throw error;
+    blob = await fetchBlob(refreshed);
+  }
+  const objectUrl = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = objectUrl;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 0);
+}
+
+/** 获取可下载 URL；签名失效时按 assetId 刷新一次。 */
+export async function resolveDownloadUrl(url: string, assetId?: string): Promise<string> {
+  if (!assetId) return url;
+  try {
+    const response = await fetch(url, { method: 'HEAD' });
+    if (response.ok) return url;
+  } catch {
+    // 继续走素材刷新；无 assetId 时由调用方决定是否回退原 URL。
+  }
+  if (!assetId) return url;
+  const asset = await assetsApi.get(assetId);
+  return toAbsoluteUrl(asset.signedUrl || asset.sourceUrl) ?? url;
+}

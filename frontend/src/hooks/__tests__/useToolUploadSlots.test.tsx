@@ -144,6 +144,28 @@ describe('useToolUploadSlots 上传互斥', () => {
     ]);
   });
 
+  it('替换上传开始时立即清空旧图片，避免旧预览继续显示', async () => {
+    uploadMock.mockResolvedValueOnce({ id: 'asset-1', signedUrl: '/uploads/first.png' });
+    const pending = deferred<{ id: string; signedUrl: string }>();
+    uploadMock.mockReturnValueOnce(pending.promise);
+    const { result } = renderSlots({ replaceUpload: true });
+
+    await act(async () => {
+      await result.current.uploadFiles([imageFile('first.png')]);
+    });
+    let secondUpload!: Promise<void>;
+    act(() => {
+      secondUpload = result.current.uploadFiles([imageFile('second.png')]);
+    });
+    await waitFor(() => expect(result.current.uploading).toBe(true));
+    expect(result.current.images).toEqual([]);
+
+    await act(async () => {
+      pending.resolve({ id: 'asset-2', signedUrl: '/uploads/second.png' });
+      await secondUpload;
+    });
+  });
+
   it('上传异常后释放锁，第二批可以重试成功', async () => {
     uploadMock
       .mockRejectedValueOnce(new Error('网络断开'))

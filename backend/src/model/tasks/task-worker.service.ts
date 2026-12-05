@@ -817,6 +817,7 @@ export class TaskWorkerService implements OnApplicationBootstrap {
         inputAssetIds: inputIds,
         channelModelId: attempt.channelModelId,
         providerModelKey: channel.providerModelKey,
+        requiresPublicMediaUrls: channel.adapter.metadata.requiresPublicMediaUrls,
       });
       request = built.request;
     } catch (error) {
@@ -1005,6 +1006,7 @@ export class TaskWorkerService implements OnApplicationBootstrap {
         inputAssetIds: inputIds,
         channelModelId: attempt.channelModelId,
         providerModelKey: channel.providerModelKey,
+        requiresPublicMediaUrls: channel.adapter.metadata.requiresPublicMediaUrls,
       });
       request = built.request;
     } catch (error) {

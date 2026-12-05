@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 import { DEFAULT_PITCH, DEFAULT_YAW, DEFAULT_ZOOM, type RotateTab } from './constants';
 import {
@@ -45,10 +45,11 @@ import { useUploadLimits } from '../../context/UploadLimitsContext';
 export function RotateAnglePage() {
   const { message } = useApp();
   const { allowedLabel } = useUploadLimits();
-  const { submitting, result, setResult, run } = useToolTask({
+  const { submitting, result, setResult, run, invalidate } = useToolTask({
     capability: 'rotate',
     successMessage: '旋转结果已生成',
   });
+  const lastImageId = useRef<string | null>(null);
 
   const [tab, setTab] = useState<RotateTab>('subject');
   const [yaw, setYaw] = useState(DEFAULT_YAW);
@@ -84,6 +85,13 @@ export function RotateAnglePage() {
         dropzoneClassName: PRODUCT_TOOL_DROPZONE,
       }}
       replaceUpload
+      onImagesChange={useCallback((images) => {
+        const id = images[0]?.id ?? null;
+        if (lastImageId.current === id) return;
+        lastImageId.current = id;
+        setSourceUrl('');
+        invalidate();
+      }, [invalidate])}
       renderUploadPreview={productSourceUploadPreview('待生成商品图')}
       settings={{ ratio: true, resolution: true }}
       submitLabel="立即生成"

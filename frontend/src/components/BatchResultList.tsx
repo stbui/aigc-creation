@@ -6,6 +6,7 @@ import { ToolEmptyState } from './ToolEmptyState';
 import { Spinner, useApp } from '../ui';
 import { assetThumbUrl } from '../lib/api';
 import { downloadUrlsAsZip } from '../lib/zip';
+import { downloadAsset, resolveDownloadUrl } from '../lib/download';
 import type { GalleryItem } from '../hooks/useResultGallery';
 import { cellState, formatBatchDate, type BatchRowBase } from './batchResult';
 import { FC_RESULT_LOADING } from './resultListClasses';
@@ -162,10 +163,7 @@ function safeFilename(value: string): string {
 }
 
 function triggerDownload(item: GalleryItem, prefix: string, label: string) {
-  const a = document.createElement('a');
-  a.href = item.url;
-  a.download = downloadName(item, prefix, label);
-  a.click();
+  return downloadAsset(item.url, downloadName(item, prefix, label), item.assetId);
 }
 
 function BatchResultListImpl<Row extends BatchRow>({
@@ -212,7 +210,7 @@ function BatchResultListImpl<Row extends BatchRow>({
     if (readyItems.length === 1) {
       const item = readyItems[0];
       const index = row.cells.indexOf(item);
-      triggerDownload(item, downloadNamePrefix, cellLabelOf?.(item, index) ?? labelOf(item));
+      await triggerDownload(item, downloadNamePrefix, cellLabelOf?.(item, index) ?? labelOf(item));
       message.success('已开始下载 1 张生成图片');
       return;
     }
@@ -225,11 +223,16 @@ function BatchResultListImpl<Row extends BatchRow>({
         return {
           name: `${String(readyIndex + 1).padStart(2, '0')}-${safeFilename(label)}.${extensionOf(item)}`,
           url: item.url,
+          assetId: item.assetId,
         };
       });
+      const refreshedFiles = await Promise.all(files.map(async (file) => ({
+        name: file.name,
+        url: await resolveDownloadUrl(file.url, file.assetId),
+      })));
       await downloadUrlsAsZip(
         `${downloadNamePrefix}-${new Date().toISOString().slice(0, 10)}.zip`,
-        files,
+        refreshedFiles,
       );
       message.success(`已打包下载 ${readyItems.length} 张生成图片`);
     } catch {
@@ -237,7 +240,7 @@ function BatchResultListImpl<Row extends BatchRow>({
       readyItems.forEach((item, index) => {
         const cellIndex = row.cells.indexOf(item);
         const label = cellLabelOf?.(item, cellIndex) ?? labelOf(item);
-        window.setTimeout(() => triggerDownload(item, downloadNamePrefix, label), index * 180);
+        window.setTimeout(() => void triggerDownload(item, downloadNamePrefix, label), index * 180);
       });
       message.warning('打包下载失败，已改为逐张下载');
     } finally {
@@ -277,14 +280,14 @@ function BatchResultListImpl<Row extends BatchRow>({
             >
               <img
                 src={assetThumbUrl(item.url, 640, true)}
-                alt={`${label}生成图片`}
+                alt={`${label}生成图`}
                 loading="lazy"
               />
             </button>
             <button
               type="button"
               className={PD_RESULT_DOWNLOAD}
-              aria-label={`下载${label}生成图片`}
+              aria-label={`下载${label}结果图`}
               title="下载图片"
               onClick={() => downloadImage(item, label)}
             >
@@ -458,7 +461,7 @@ function BatchResultListImpl<Row extends BatchRow>({
                             ? '正在打包本次生成的图片'
                             : `一键下载本次生成的 ${row.cells.filter(
                                 (item) => Boolean(item.url),
-                              ).length} 张图片`
+                              ).length} 张结果图`
                         }
                         title="下载本次生成的全部图片"
                         aria-busy={downloadingRow === row.key}

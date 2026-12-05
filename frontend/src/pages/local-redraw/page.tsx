@@ -75,7 +75,7 @@ export function LocalRedrawPage() {
   const { message } = useApp();
   const { allowedLabel, isSupportedImageFile, validateImageFile } = useUploadLimits();
   const { ensureProject } = useProject();
-  const { submitting, result, setResult, run } = useToolTask({
+  const { submitting, result, setResult, run, invalidate } = useToolTask({
     capability: 'local_redraw',
     successMessage: '重绘结果已生成',
   });
@@ -184,9 +184,10 @@ export function LocalRedrawPage() {
       lastSourceIdRef.current = nextId;
       setSourceAspect(1);
       clearMaskSession();
+      invalidate();
       setReferenceUploading(() => new Set());
     },
-    [clearMaskSession],
+    [clearMaskSession, invalidate],
   );
 
   /**

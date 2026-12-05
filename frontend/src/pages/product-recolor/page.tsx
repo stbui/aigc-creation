@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 import {
   PRODUCT_TOOL_DROPZONE,
@@ -41,7 +41,8 @@ const DEFAULT_COLOR = RECOLOR_COLOR_SWATCHES[0].value;
 
 export function ProductRecolorPage() {
   const { message } = useApp();
-  const { submitting, result, setResult, run } = useToolTask({ capability: 'recolor', successMessage: '换色结果已生成' });
+  const { submitting, result, setResult, run, invalidate } = useToolTask({ capability: 'recolor', successMessage: '换色结果已生成' });
+  const lastImageId = useRef<string | null>(null);
 
   const [color, setColor] = useState(DEFAULT_COLOR);
   const [customColor, setCustomColor] = useState(DEFAULT_CUSTOM_COLOR);
@@ -69,6 +70,13 @@ export function ProductRecolorPage() {
         dropzoneClassName: PRODUCT_TOOL_DROPZONE,
       }}
       replaceUpload
+      onImagesChange={useCallback((images) => {
+        const id = images[0]?.id ?? null;
+        if (lastImageId.current === id) return;
+        lastImageId.current = id;
+        setSourceAspect(undefined);
+        invalidate();
+      }, [invalidate])}
       renderUploadPreview={productSourceUploadPreview('待换色商品图')}
       settings={{ ratio: true, resolution: true }}
       submitLabel="立即换色"

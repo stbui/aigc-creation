@@ -50,12 +50,22 @@ export function useToolTask({ capability, successMessage, minInputs = 1 }: UseTo
 
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<ToolResult | null>(null);
+  /** 异步任务代数；换图/移除图片时递增，旧轮询完成后不得回写新输入的状态。 */
+  const generationRef = useRef(0);
   /** 网络结果未知时保留同一幂等键，避免用户重试造成重复任务与重复扣费。 */
   const pendingRequest = useRef<{ fingerprint: string; key: string } | null>(null);
+
+  const invalidate = useCallback(() => {
+    generationRef.current += 1;
+    pendingRequest.current = null;
+    setResult(null);
+    setSubmitting(false);
+  }, []);
 
   const run = useCallback(
     async (inputs: ToolAsset[], params: Record<string, unknown>) => {
       if (inputs.length < minInputs) return;
+      const generation = ++generationRef.current;
       setSubmitting(true);
       setResult(null);
       try {
@@ -79,8 +89,9 @@ export function useToolTask({ capability, successMessage, minInputs = 1 }: UseTo
 
         const { taskId } = await generateApi.start({ ...payload, idempotencyKey });
         // 已拿到服务端任务句柄：之后的轮询/网络失败都不需要重放创建请求。
-        pendingRequest.current = null;
+        if (generationRef.current === generation) pendingRequest.current = null;
         const done = await poll(taskId);
+        if (generationRef.current !== generation) return;
         setResult(done);
         if (done.status === 'failed') {
           message.error(taskErrorText(done.errorCode));
@@ -92,9 +103,9 @@ export function useToolTask({ capability, successMessage, minInputs = 1 }: UseTo
         if (e instanceof ApiError && e.status >= 400 && e.status < 500) {
           pendingRequest.current = null;
         }
-        reportError(e);
+        if (generationRef.current === generation) reportError(e);
       } finally {
-        setSubmitting(false);
+        if (generationRef.current === generation) setSubmitting(false);
         /*
          * 无论成功失败都要刷新余额。
          *
@@ -109,5 +120,5 @@ export function useToolTask({ capability, successMessage, minInputs = 1 }: UseTo
     [capability, successMessage, minInputs, ensureProject, message, poll, reportError],
   );
 
-  return { submitting, result, setResult, run };
+  return { submitting, result, setResult, run, invalidate };
 }

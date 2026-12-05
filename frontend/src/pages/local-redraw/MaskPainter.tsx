@@ -21,6 +21,7 @@ import {
   MASK_BRUSH_STROKE,
   MASK_LAYER,
   MASK_MARK_BASE,
+  MASK_MARK_ELLIPSE,
   MASK_MARK_BRUSH,
   MASK_MARK_ERASER,
   MASK_MARK_INDEX,
@@ -375,9 +376,9 @@ export const MaskPainter = memo(function MaskPainter({
               return (
                 <i
                   key={mark.id}
-                  className={`${MASK_MARK_BASE} z-10 ${mark.tool === 'rect' ? 'rounded-[3px]' : ''}${
-                    selectedId === mark.id ? ` ${MASK_MARK_SELECTED}` : ''
-                  }`}
+                  className={`${MASK_MARK_BASE} z-10 ${
+                    mark.tool === 'ellipse' ? MASK_MARK_ELLIPSE : 'rounded-[3px]'
+                  }${selectedId === mark.id ? ` ${MASK_MARK_SELECTED}` : ''}`}
                   style={{
                     left: `${(centerX / sourceWidth) * 100}%`,
                     top: `${(centerY / sourceHeight) * 100}%`,

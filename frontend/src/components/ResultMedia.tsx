@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { toAbsoluteUrl } from '../lib/api';
+import { assetsApi, toAbsoluteUrl } from '../lib/api';
 import { aigcBadgeStyle } from '../lib/aigc-label';
 import { useAigcLabel } from '../hooks/useAigcLabel';
 import type { AigcMeta, Modality } from '../types/api';
@@ -22,6 +22,7 @@ import type { AigcMeta, Modality } from '../types/api';
  */
 export function ResultMedia({
   url,
+  assetId,
   modality,
   alt,
   className,
@@ -30,6 +31,7 @@ export function ResultMedia({
   fallback,
 }: {
   url: string;
+  assetId?: string;
   modality?: Modality;
   alt: string;
   className?: string;
@@ -50,7 +52,14 @@ export function ResultMedia({
    */
   aigc?: AigcMeta | null;
 }) {
-  const src = toAbsoluteUrl(url);
+  const [refreshedSrc, setRefreshedSrc] = useState<string | undefined>();
+  const src = refreshedSrc ?? toAbsoluteUrl(url);
+  const refreshAttempted = useRef(false);
+  useEffect(() => {
+    refreshAttempted.current = false;
+    setRefreshedSrc(undefined);
+    setFailedSrc(undefined);
+  }, [url]);
   /*
    * 失败状态按 **src 派生** (记录是哪一张失败), 而不是一个布尔值 ——
    * 列表刷新会换签名 URL, 布尔值不会自动回到「未失败」, 会让同一张图
@@ -115,7 +124,32 @@ export function ResultMedia({
       fetchPriority={priority ? 'high' : 'auto'}
       decoding="async"
       data-broken={failed ? '1' : undefined}
-      onError={() => setFailedSrc(src)}
+      onError={() => {
+        if (!src) return;
+        if (refreshAttempted.current || !assetId) {
+          setFailedSrc(src);
+          return;
+        }
+        refreshAttempted.current = true;
+        void fetch(src)
+          .then(async (response) => {
+            if (response.status !== 410) {
+              let code: unknown;
+              try {
+                code = (await response.json())?.code;
+              } catch {
+                code = undefined;
+              }
+              if (code !== 40104) throw new Error('asset URL is not refreshable');
+            }
+            const asset = await assetsApi.get(assetId);
+            const next = toAbsoluteUrl(asset.signedUrl);
+            if (!next) throw new Error('asset URL is empty');
+            setFailedSrc(undefined);
+            setRefreshedSrc(next);
+          })
+          .catch(() => setFailedSrc(src));
+      }}
     />
   );
 }

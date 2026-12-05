@@ -22,6 +22,7 @@ export interface ToolAsset {
 export interface ToolResult {
   status: TaskStatus;
   url?: string;
+  assetId?: string;
   width?: number;
   height?: number;
   errorCode?: string | null;

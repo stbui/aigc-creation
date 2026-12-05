@@ -39,6 +39,7 @@ export interface ModelPickerProps {
    * 用户选了更贵的模型时，两个数字并存会直接造成“按钮一个价、实际扣另一个价”。
    */
   onQuoteChange?: (credits: number | null) => void;
+  onQuoteFingerprintChange?: (fingerprint: string) => void;
   /**
    * 当前真正会被 `resolveModel` 选中的模型。目录尚未加载或加载失败时为 null。
    * 上传数量等模型相关约束应从这里读，不能假设前端的页面上限就等于模型上限。
@@ -59,6 +60,7 @@ export function ModelPicker({
   requiredInputs = [],
   options,
   onQuoteChange,
+  onQuoteFingerprintChange,
   onModelChange,
   className,
 }: ModelPickerProps) {
@@ -66,10 +68,14 @@ export function ModelPicker({
   const [selectedId, setSelectedId] = useState<string>('');
   // 回调通常是内联 setState，用 ref 避免它进入报价 effect 依赖导致重复请求
   const onQuoteChangeRef = useRef(onQuoteChange);
+  const onQuoteFingerprintChangeRef = useRef(onQuoteFingerprintChange);
   const onModelChangeRef = useRef(onModelChange);
   useEffect(() => {
     onQuoteChangeRef.current = onQuoteChange;
   }, [onQuoteChange]);
+  useEffect(() => {
+    onQuoteFingerprintChangeRef.current = onQuoteFingerprintChange;
+  }, [onQuoteFingerprintChange]);
   useEffect(() => {
     onModelChangeRef.current = onModelChange;
   }, [onModelChange]);
@@ -132,9 +138,11 @@ export function ModelPicker({
    * 此时价签回落到能力基础价，不额外渲染错误。
    */
   const optionsKey = options ? JSON.stringify(options) : '';
+  const quoteFingerprint = `${capability}:${selectedId}:${optionsKey}`;
   useEffect(() => {
+    onQuoteFingerprintChangeRef.current?.(quoteFingerprint);
+    onQuoteChangeRef.current?.(null);
     if (!selectedId || !options) {
-      onQuoteChangeRef.current?.(null);
       return;
     }
     let alive = true;
@@ -166,7 +174,7 @@ export function ModelPicker({
     // optionsKey 是 options 的稳定序列化，直接依赖对象会在每次渲染重发请求；
     // candidates 变化（目录加载完成）时也必须重算报价。
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedId, capability, optionsKey, candidates]);
+  }, [selectedId, capability, optionsKey, candidates, quoteFingerprint]);
 
   const selected = candidates.find((model) => model.id === selectedId) ?? null;
 

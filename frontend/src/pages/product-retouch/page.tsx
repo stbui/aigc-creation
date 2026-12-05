@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 import { MODE_LABEL, MODE_OPTIONS, MODE_PILLS, NOTE_MAX_LENGTH, NOTE_TEXTAREA, RETOUCH_CARD } from './constants';
 import {
@@ -32,7 +32,8 @@ import { retouchPayload } from './utils';
  */
 
 export function ProductRetouchPage() {
-  const { submitting, result, setResult, run } = useToolTask({ capability: 'enhance', successMessage: '精修结果已生成' });
+  const { submitting, result, setResult, run, invalidate } = useToolTask({ capability: 'enhance', successMessage: '精修结果已生成' });
+  const lastImageId = useRef<string | null>(null);
 
   const [mode, setMode] = useState('comprehensive');
   const [note, setNote] = useState('');
@@ -59,6 +60,13 @@ export function ProductRetouchPage() {
         dropzoneClassName: PRODUCT_TOOL_DROPZONE,
       }}
       replaceUpload
+      onImagesChange={useCallback((images) => {
+        const id = images[0]?.id ?? null;
+        if (lastImageId.current === id) return;
+        lastImageId.current = id;
+        setSourceUrl('');
+        invalidate();
+      }, [invalidate])}
       renderUploadPreview={productSourceUploadPreview('待精修商品图')}
       settings={{ ratio: true, resolution: true }}
       submitLabel="立即生成"

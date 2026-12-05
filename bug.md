@@ -98,3 +98,12 @@ redis：
 
 postsql:
 连接地址：ssh root@8.166.109.24
+
+
+<SplitPanel
+      title="去除水印"
+      pane={<LeftInputPane />}
+      overlays={}
+      >
+{/* ── 右:创作 ── */}
+</SplitPanel>

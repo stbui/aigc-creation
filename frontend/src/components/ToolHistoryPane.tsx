@@ -219,7 +219,7 @@ export function ToolHistoryPane({
   return (
     <>
       {!trailing?.collapsed && (
-        <aside className={HP_HISTORY_PANE} aria-label={title}>
+        <aside className={HP_HISTORY_PANE} aria-label={title} data-slot="tool-history-pane">
           <div className={HP_HISTORY_HEAD}>
             <h2 className={HP_HISTORY_HEAD_H2}>
               <History size={15} />

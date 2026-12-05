@@ -13,7 +13,12 @@
 export const ICMP_FRAME =
   'relative m-0 w-full touch-none overflow-hidden bg-[var(--card-bg)] bg-[linear-gradient(45deg,var(--media-checker-mark)_25%,transparent_25%),linear-gradient(-45deg,var(--media-checker-mark)_25%,transparent_25%),linear-gradient(45deg,transparent_75%,var(--media-checker-mark)_75%),linear-gradient(-45deg,transparent_75%,var(--media-checker-mark)_75%)] bg-[length:24px_24px] bg-[position:0_0,0_12px,12px_-12px,-12px_0] select-none';
 
+/** 普通结果卡用文档流底图撑开容器高度。 */
 export const ICMP_AFTER = 'pointer-events-none block h-auto w-full';
+
+/** 固定比例画布用绝对定位底图填满画布。 */
+export const ICMP_AFTER_FILL =
+  'pointer-events-none absolute inset-0 size-full object-contain';
 
 export const ICMP_BEFORE =
   'pointer-events-none absolute inset-0 overflow-hidden [&_img]:absolute [&_img]:inset-0 [&_img]:size-full [&_img]:object-contain';

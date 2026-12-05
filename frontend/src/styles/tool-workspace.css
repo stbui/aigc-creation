@@ -1268,6 +1268,14 @@
   .pk-workspace.pk-workspace-trailing {
     grid-template-columns: minmax(340px, 420px) minmax(0, 1fr);
   }
+
+  /*
+   * 窄桌面 / 平板用浮动按钮打开历史抽屉。历史栏本体必须脱离 Grid，
+   * 否则它会作为第三个子项自动落到第二行，把单行工作区撑成两行。
+   */
+  .pk-workspace.pk-workspace-trailing [data-slot='tool-history-pane'] {
+    display: none;
+  }
 }
 
 @media (max-width: 900px) {
@@ -1278,7 +1286,7 @@
 
 /* 左栏在收窄轨道里必须跟随轨道，不能保留固定 432 把页面撑宽 */
 
-.pk-workspace-trailing > .pk-input-pane {
+.pk-workspace-trailing .pk-input-pane {
   width: 100%;
 }
 

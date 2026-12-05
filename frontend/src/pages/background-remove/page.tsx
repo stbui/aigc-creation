@@ -1,11 +1,18 @@
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 
 import { BackgroundSourcePreview } from './BackgroundSourcePreview';
 import { BackgroundRemoveIntro } from './BackgroundRemoveIntro';
 import { BackgroundRemoveUploadPreview } from './BackgroundRemoveUploadPreview';
 import { BackgroundResultPane } from './BackgroundResultPane';
-import { ColorStudio, CANVAS_TOOL_DROPZONE_WITH_PLAIN, ToolCard, ToolShell } from './components';
+import {
+  CANVAS_TOOL_DROPZONE_WITH_PLAIN,
+  ColorStudio,
+  SplitPanel,
+  ToolCard,
+  useToolWorkspace,
+  type ToolAsset,
+} from './components';
 import { BACKGROUND_REMOVE_PAGE } from './backgroundRemovePageClasses';
 import { DEFAULT_CUSTOM_COLOR, MATTING_COLOR_SWATCHES } from './constants';
 import { useApp, useCreditCost, useToolTask } from './hooks';
@@ -25,6 +32,8 @@ import { colorLabelOf, isValidHexColor, normalizeHexColor } from './utils';
  * 诚实披露: matting 由真实图像模型完成主体分割与背景替换；
  * 抠图边缘质量取决于当前模型通道能力。
  *
+ * 骨架统一走 `SplitPanel`（与商品主图 / 去水印同源），左栏上传与提交由
+ * `ToolWorkspacePane` 渲染，上传位 / 灯箱 / 素材库状态收在 `useToolWorkspace`。
  * 板块拆分见 `docs/design/standards/frontend-module-conventions.md`：上传预览
  * `BackgroundRemoveUploadPreview`、空态 `BackgroundRemoveIntro`、结果面板
  * `BackgroundResultPane`；颜色状态与提交仍留在 `page.tsx`。
@@ -36,97 +45,110 @@ const PAGE_TW =
 
 export function BackgroundRemovePage() {
   const { message } = useApp();
-  const { submitting, result, run } = useToolTask({ capability: 'matting', successMessage: '抠图结果已生成' });
+  const { submitting, result, run, invalidate } = useToolTask({
+    capability: 'matting',
+    successMessage: '抠图结果已生成',
+  });
 
   const [selectedColor, setSelectedColor] = useState('transparent');
   const [customColor, setCustomColor] = useState(DEFAULT_CUSTOM_COLOR);
   const [customAlpha, setCustomAlpha] = useState(100);
   /*
    * 结果编辑器需要原图做对比；提交时记录本次实际输入与比例，避免用户随后
-   * 换图/改设置时把旧结果和新素材拼在一起。比例变更通过 ToolShell 回调实时同步。
+   * 换图/改设置时把旧结果和新素材拼在一起。比例变更通过共享提交区回调实时同步。
    */
   const [sourceUrl, setSourceUrl] = useState('');
   const [outputRatio, setOutputRatio] = useState('original');
+  const lastImageIdRef = useRef<string | null>(null);
   const creditCost = useCreditCost('matting');
   const customColorValid = isValidHexColor(customColor);
 
   const colorLabel = colorLabelOf(selectedColor, customColor, customAlpha);
 
-  return (
-    <>
-      <h1 className="sr-only">一键抠图</h1>
-      <ToolShell
-      capability="matting"
-      pageClass={`${BACKGROUND_REMOVE_PAGE} ${PAGE_TW}`}
-      title="一键抠图"
-      desc="上传图片后，自动去除图片背景"
-      upload={{
-        title: '上传图片',
-        required: true,
-        max: 1,
-        hint: '点击、拖拽或粘贴图片上传，最多 1 张',
-        promptIcon: <Plus size={22} />,
-        dropzoneClassName: CANVAS_TOOL_DROPZONE_WITH_PLAIN,
-      }}
-      replaceUpload
-      renderUploadPreview={(uploads, controls) => {
-        const image = uploads[0];
-        if (!image) return null;
-        return (
-          <BackgroundRemoveUploadPreview
-            image={image}
-            uploading={controls.uploading}
-            onPreview={() => controls.preview(image)}
-            onOpen={controls.open}
-          />
-        );
-      }}
-      settings={{ ratio: true }}
-      submitLabel="开始抠图"
-      creditLabel={creditCost === 0 ? '限时免费' : undefined}
-      emptyDesc="上传图片后，抠除背景的结果将在此处展示"
-      formValid={selectedColor !== 'custom' || customColorValid}
-      submitting={submitting}
-      result={result}
-      resultTag={colorLabel}
-      sourcePane={(images) => {
-        const image = images[0];
-        if (!image) return <BackgroundRemoveIntro />;
-        return (
-          <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-[var(--card-bg)]">
-            <BackgroundSourcePreview key={image.url} image={image} />
-          </div>
-        );
-      }}
-      onSettingsChange={(settings) => setOutputRatio(settings.ratio)}
-      onSubmit={async (inputs, settings) => {
-        if (selectedColor === 'custom' && !customColorValid) {
-          message.error('请输入有效的 HEX 背景色（如 #5546D8）');
-          return;
-        }
-        setSourceUrl(inputs[0]?.url ?? '');
-        setOutputRatio(settings.ratio);
-        await run(inputs, {
-          selectedColor,
-          customColor: normalizeHexColor(customColor) ?? '',
-          customAlpha,
-          ratio: settings.ratio,
-          resolution: settings.resolution,
-        });
-      }}
-      resultPane={
-        result?.status === 'succeeded' && result.url && sourceUrl ? (
-          <BackgroundResultPane
-            resultUrl={result.url}
-            originalUrl={sourceUrl}
-            selectedColor={selectedColor}
-            customColor={customColor}
-            customAlpha={customAlpha}
-            outputRatio={outputRatio}
-          />
-        ) : undefined
+  const handleImagesChange = useCallback(
+    (images: ToolAsset[]) => {
+      const next = images[0];
+      const nextId = next?.id ?? null;
+      if (lastImageIdRef.current === nextId) return;
+      lastImageIdRef.current = nextId;
+      setSourceUrl('');
+      invalidate();
+    },
+    [invalidate],
+  );
+
+  const workspace = useToolWorkspace({
+    capability: 'matting',
+    pageClass: `${BACKGROUND_REMOVE_PAGE} ${PAGE_TW}`,
+    title: '一键抠图',
+    desc: '上传图片后，自动去除图片背景',
+    upload: {
+      title: '上传图片',
+      required: true,
+      max: 1,
+      hint: '点击、拖拽或粘贴图片上传，最多 1 张',
+      promptIcon: <Plus size={22} />,
+      dropzoneClassName: CANVAS_TOOL_DROPZONE_WITH_PLAIN,
+    },
+    replaceUpload: true,
+    onImagesChange: handleImagesChange,
+    renderUploadPreview: (uploads, controls) => {
+      const image = uploads[0];
+      if (!image) return null;
+      return (
+        <BackgroundRemoveUploadPreview
+          image={image}
+          uploading={controls.uploading}
+          onPreview={() => controls.preview(image)}
+          onOpen={controls.open}
+        />
+      );
+    },
+    settings: { ratio: true },
+    submitLabel: '开始抠图',
+    creditLabel: creditCost === 0 ? '限时免费' : undefined,
+    emptyDesc: '上传图片后，抠除背景的结果将在此处展示',
+    formValid: selectedColor !== 'custom' || customColorValid,
+    submitting,
+    result,
+    resultTag: colorLabel,
+    sourcePane: (images) => {
+      const image = images[0];
+      if (!image) return <BackgroundRemoveIntro />;
+      return (
+        <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-transparent">
+          <BackgroundSourcePreview key={image.url} image={image} />
+        </div>
+      );
+    },
+    onSettingsChange: (settings) => setOutputRatio(settings.ratio),
+    onSubmit: async (inputs, settings) => {
+      if (selectedColor === 'custom' && !customColorValid) {
+        message.error('请输入有效的 HEX 背景色（如 #5546D8）');
+        return;
       }
-    >
+      setSourceUrl(inputs[0]?.url ?? '');
+      setOutputRatio(settings.ratio);
+      await run(inputs, {
+        selectedColor,
+        customColor: normalizeHexColor(customColor) ?? '',
+        customAlpha,
+        ratio: settings.ratio,
+        resolution: settings.resolution,
+      });
+    },
+    resultPane:
+      result?.status === 'succeeded' && result.url && sourceUrl ? (
+        <BackgroundResultPane
+          resultUrl={result.url}
+          originalUrl={sourceUrl}
+          selectedColor={selectedColor}
+          customColor={customColor}
+          customAlpha={customAlpha}
+          outputRatio={outputRatio}
+        />
+      ) : undefined,
+    children: (
       <ToolCard title="背景颜色" className="background-color-card">
         <ColorStudio
           options={MATTING_COLOR_SWATCHES}
@@ -141,7 +163,17 @@ export function BackgroundRemovePage() {
           ariaLabel="背景颜色"
         />
       </ToolCard>
-      </ToolShell>
-    </>
+    ),
+  });
+
+  return (
+    <SplitPanel
+      title="一键抠图"
+      className={workspace.className}
+      pane={workspace.pane}
+      overlays={workspace.overlays}
+    >
+      {workspace.resultPane}
+    </SplitPanel>
   );
 }

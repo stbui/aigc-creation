@@ -1,14 +1,21 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 
+import { AssetLibraryModal } from '../../components/AssetLibraryModal';
+import { ImageLightbox } from '../../components/ImageLightbox';
+import { MobileUploadModal } from '../../components/MobileUploadModal';
+import { SplitPanel } from '../../components/SplitPanel';
+import { ToolResultPane } from '../../components/ToolResultPane';
+import type { ToolResult, UploadSpec } from '../../components/toolShellTypes';
+import { useCapabilityRuntime, useCreditLabel } from '../../hooks';
+import { useAuth } from '../../context/AuthContext';
+import { useToolUploadSlots } from '../../hooks/useToolUploadSlots';
 import { ZOOM_DEFAULT, ZOOM_STEP } from './constants';
 import {
   CANVAS_PAGE_BASE,
-  CANVAS_PAGE_COLUMNS,
   CANVAS_PAGE_MOBILE,
   CANVAS_TOOL_DROPZONE,
   ToolHistoryPane,
-  ToolShell,
   type ToolAsset,
   type WatermarkMaskHandle,
   type WatermarkMaskRegion,
@@ -17,6 +24,7 @@ import {
 import { useApp, useCreditCost, useProject, useToolTask } from './hooks';
 import { assetsApi } from './api';
 import { clampZoom } from './utils';
+import { LeftInputPane } from './LeftInputPane';
 import { WatermarkRemoveAnnotationPanel } from './WatermarkRemoveAnnotationPanel';
 import { WatermarkRemoveIntro } from './WatermarkRemoveIntro';
 import { WatermarkRemoveStage } from './WatermarkRemoveStage';
@@ -35,22 +43,31 @@ import { WatermarkRemoveUploadPreview } from './WatermarkRemoveUploadPreview';
  * 遮罩 / 提交 / 删除等写操作仍留在本文件。
  */
 
-/**
- * 页面根栅格：与局部重绘同一套画布三栏骨架（输入 390 / 画布 / 历史 176）。
- *
- * 骨架与上传区皮肤来自共享 `canvasToolPageClasses`；根节点同时带 `local-redraw-page`
- * —— 右侧历史栏与画布结果骨架按这个类挂载。本页只覆盖工具栏宽度与画布高度等差异。
- */
-const PAGE_CLASS = `watermark-removal-page local-redraw-page ${CANVAS_PAGE_BASE} ${CANVAS_PAGE_COLUMNS} ${CANVAS_PAGE_MOBILE}`;
+const PAGE_COLUMNS =
+  'grid-cols-[390px_minmax(0,1fr)]! max-[1367px]:grid-cols-[minmax(340px,420px)_minmax(0,1fr)]!';
+const PAGE_CLASS = `watermark-removal-page local-redraw-page ${CANVAS_PAGE_BASE} ${PAGE_COLUMNS} ${CANVAS_PAGE_MOBILE}`;
+const UPLOAD_SPEC: UploadSpec = {
+  title: '上传图片',
+  required: true,
+  max: 1,
+  hint: '点击、拖拽或粘贴图片上传，最多 1 张',
+  promptIcon: <Plus size={22} />,
+  dropzoneClassName: CANVAS_TOOL_DROPZONE,
+};
 
 export function WatermarkRemovePage() {
   const { message } = useApp();
   const { ensureProject } = useProject();
-  const { submitting, result, setResult, run } = useToolTask({
+  const { token } = useAuth();
+  const { blocked: capabilityBlocked, reason: unavailableReason } =
+    useCapabilityRuntime('remove_watermark');
+  const autoCreditLabel = useCreditLabel('remove_watermark');
+  const creditCost = useCreditCost('remove_watermark');
+  const { submitting, result, setResult, run, invalidate } = useToolTask({
     capability: 'remove_watermark',
     successMessage: '处理结果已生成',
   });
-  const creditCost = useCreditCost('remove_watermark');
+
   const painter = useRef<WatermarkMaskHandle | null>(null);
   const maskBlobRef = useRef<Blob | null>(null);
   const maskAssetIdRef = useRef<string | null>(null);
@@ -66,8 +83,16 @@ export function WatermarkRemovePage() {
   const [regions, setRegions] = useState<WatermarkMaskRegion[]>([]);
   const [preparing, setPreparing] = useState(false);
   const [sourceImage, setSourceImage] = useState<ToolAsset | null>(null);
-  /** 结果对比需要本次实际提交的源图，不能拿换图后的新图与旧结果拼在一起。 */
   const [sourceUrl, setSourceUrl] = useState('');
+  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
+  const [historyCollapsed, setHistoryCollapsed] = useState(false);
+  const [ratio] = useState('original');
+  const [resolution] = useState('1k');
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [modelQuote, setModelQuote] = useState<number | null>(null);
+  const [quoteFingerprint, setQuoteFingerprint] = useState<string | null>(null);
+  const [selectedModelId, setSelectedModelId] = useState('');
+  const [selectedModelAvailable, setSelectedModelAvailable] = useState(false);
 
   const resetMaskSession = useCallback(() => {
     maskBlobRef.current = null;
@@ -91,9 +116,36 @@ export function WatermarkRemovePage() {
       resetMaskSession();
       setSourceUrl('');
       setResult(null);
+      invalidate();
     },
-    [resetMaskSession, setResult],
+    [invalidate, resetMaskSession, setResult],
   );
+
+  const handleHistoryReuse = useCallback(() => {
+    painter.current?.clear();
+    resetMaskSession();
+    setSourceUrl('');
+    setResult(null);
+  }, [resetMaskSession, setResult]);
+
+  const {
+    allowedAccept,
+    images,
+    uploading,
+    mobileOpen,
+    setMobileOpen,
+    library,
+    pickFromLibrary,
+    uploadFiles,
+    removeImage,
+    addMobileAssets,
+    reuseHistoryTask,
+  } = useToolUploadSlots({
+    upload: UPLOAD_SPEC,
+    replaceUpload: true,
+    onImagesChange: handleImagesChange,
+    onHistoryReuse: handleHistoryReuse,
+  });
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -140,7 +192,7 @@ export function WatermarkRemovePage() {
     [],
   );
 
-  const submit = async (inputs: ToolAsset[], settings: { ratio: string; resolution: string }) => {
+  const submit = async (inputs: ToolAsset[]) => {
     setSourceUrl(inputs[0]?.url ?? '');
     let maskAssetId: string | undefined;
     try {
@@ -186,9 +238,53 @@ export function WatermarkRemovePage() {
       detectionMode: 'MANUAL',
       ...(maskAssetId ? { maskAssetId } : {}),
       outputFormat: 'PNG',
-      ratio: settings.ratio,
-      size: settings.resolution,
     });
+  };
+
+  const results = useMemo<ToolResult[]>(
+    () => (result === null ? [] : Array.isArray(result) ? result : [result]),
+    [result],
+  );
+  const lightboxItems = useMemo(
+    () =>
+      results
+        .filter((item) => item.status === 'succeeded' && item.url && item.modality !== 'video')
+        .map((item) => ({
+          id: item.url!,
+          url: item.url!,
+          width: item.width,
+          height: item.height,
+        })),
+    [results],
+  );
+  const lightboxIndex = lightboxUrl
+    ? lightboxItems.findIndex((item) => item.url === lightboxUrl)
+    : -1;
+
+  const blocked = Boolean(token) && capabilityBlocked;
+  const currentQuoteFingerprint = `${selectedModelId}:${JSON.stringify({ ratio, resolution })}`;
+  const quoteReady =
+    modelQuote !== null &&
+    selectedModelAvailable &&
+    quoteFingerprint === currentQuoteFingerprint;
+  const canSubmit =
+    painted && !preparing && images.length > 0 && !uploading && quoteReady && !blocked;
+  const creditLabel =
+    modelQuote === null
+      ? creditCost === 0
+        ? '限时免费'
+        : autoCreditLabel ?? undefined
+      : modelQuote === 0
+        ? '免费'
+        : `本次约 ${modelQuote} 积分（按所选模型）`;
+
+  const submitCurrent = async () => {
+    if (!canSubmit || submitting) return;
+    if (blocked) {
+      message.warning(unavailableReason || '该创作工具当前不可提交');
+      return;
+    }
+    await submit(images);
   };
 
   const startReannotation = () => {
@@ -197,63 +293,123 @@ export function WatermarkRemovePage() {
     setResult(null);
   };
 
-  const handleHistoryReuse = () => {
-    painter.current?.clear();
-    resetMaskSession();
-    setSourceUrl('');
-    setResult(null);
-  };
-
   const zoomIn = () => setZoom((value) => clampZoom(value, ZOOM_STEP));
   const zoomOut = () => setZoom((value) => clampZoom(value, -ZOOM_STEP));
+  const trailingControl = useMemo(
+    () => ({
+      collapsed: historyCollapsed,
+      toggle: () => setHistoryCollapsed((value) => !value),
+      reuseTask: reuseHistoryTask,
+    }),
+    [historyCollapsed, reuseHistoryTask],
+  );
 
   return (
-    <>
-      <h1 className="sr-only">去除水印</h1>
-      <ToolShell
-        capability="remove_watermark"
-        pageClass={PAGE_CLASS}
+    <SplitPanel
+      title="去除水印"
+      pane={
+        <LeftInputPane
+          upload={UPLOAD_SPEC}
+          images={images}
+          uploading={uploading}
+          allowedAccept={allowedAccept}
+          renderUploadPreview={(uploads, controls) => {
+            const image = uploads[0];
+            if (!image) return null;
+            return (
+              <WatermarkRemoveUploadPreview
+                image={image}
+                uploading={controls.uploading}
+                onPreview={() => controls.preview(image)}
+                onRemove={() => controls.remove(image.id)}
+                onOpen={controls.open}
+              />
+            );
+          }}
+          onFiles={(files) => void uploadFiles(files)}
+          onOpenLibrary={library.openLibrary}
+          onOpenMobile={() => setMobileOpen(true)}
+          onRemove={removeImage}
+          onPreview={(image) => setLightboxUrl(image.url)}
+          businessPanel={
+            images.length > 0 ? (
+              <WatermarkRemoveAnnotationPanel
+                regions={regions}
+                sourceImage={sourceImage}
+                onRemove={(id) => painter.current?.remove(id)}
+              />
+            ) : null
+          }
+          history={
+            <ToolHistoryPane
+              capability="remove_watermark"
+              refreshKey={result?.url}
+              emptyText="暂无去水印记录"
+            />
+          }
+          trailingControl={trailingControl}
+          blocked={blocked}
+          unavailableReason={unavailableReason}
+          submitting={submitting}
+          canSubmit={canSubmit}
+          submitLabel="开始去除"
+          creditLabel={creditLabel}
+          capability="remove_watermark"
+          requiredInputs={['mask']}
+          settings={{}}
+          settingsOpen={settingsOpen}
+          onToggleSettings={() => setSettingsOpen((value) => !value)}
+          ratio={ratio}
+          onRatioChange={() => undefined}
+          resolution={resolution}
+          onResolutionChange={() => undefined}
+          onModelQuoteChange={setModelQuote}
+          onQuoteFingerprintChange={setQuoteFingerprint}
+          onModelChange={(model) => {
+            setSelectedModelId(model?.id ?? '');
+            setSelectedModelAvailable(Boolean(model?.available));
+          }}
+          onSubmit={() => void submitCurrent()}
+        />
+      }
+      overlays={
+        <>
+          {lightboxIndex >= 0 && (
+            <ImageLightbox
+              items={lightboxItems}
+              index={lightboxIndex}
+              onIndexChange={(index) => setLightboxUrl(lightboxItems[index]?.url ?? null)}
+              onClose={() => setLightboxUrl(null)}
+            />
+          )}
+          <AssetLibraryModal
+            open={library.open}
+            loading={library.loading}
+            items={library.items}
+            error={library.error}
+            onRetry={library.openLibrary}
+            onCancel={library.closeLibrary}
+            onPick={pickFromLibrary}
+            maxSelectable={1}
+          />
+          <MobileUploadModal
+            open={mobileOpen}
+            onReceived={addMobileAssets}
+            onCancel={() => setMobileOpen(false)}
+          />
+        </>
+      }
+    >
+      <ToolResultPane
         title="去除水印"
         desc="框选、圈选或涂抹水印区域，即可去除图片中的水印"
-        upload={{
-          title: '上传图片',
-          required: true,
-          max: 1,
-          hint: '点击、拖拽或粘贴图片上传，最多 1 张',
-          promptIcon: <Plus size={22} />,
-          dropzoneClassName: CANVAS_TOOL_DROPZONE,
-        }}
-        requiredInputs={['mask']}
-        replaceUpload
-        onImagesChange={handleImagesChange}
-        renderUploadPreview={(uploads, controls) => {
-          const image = uploads[0];
-          if (!image) return null;
-          return (
-            <WatermarkRemoveUploadPreview
-              image={image}
-              uploading={controls.uploading}
-              onPreview={() => controls.preview(image)}
-              onRemove={() => controls.remove(image.id)}
-              onOpen={controls.open}
-            />
-          );
-        }}
-        submitLabel="开始去除"
-        creditLabel={creditCost === 0 ? '限时免费' : undefined}
         emptyDesc="上传图片并标注水印区域后，处理结果将在此处展示"
-        formValid={painted && !preparing}
+        capability="remove_watermark"
         submitting={submitting}
-        keepSourceWhileSubmitting
-        result={result}
+        results={results}
+        images={images}
+        resultView="canvas"
         resultTag="手动遮罩"
-        resultCompare={
-          result?.status === 'succeeded' && result.url && sourceUrl
-            ? { beforeUrl: sourceUrl, beforeLabel: '参考图片', afterLabel: '去水印结果' }
-            : undefined
-        }
-        onSubmit={submit}
-        onHistoryReuse={handleHistoryReuse}
         resultActions={
           result ? (
             <button type="button" className="tool-result-action" onClick={startReannotation}>
@@ -261,25 +417,13 @@ export function WatermarkRemovePage() {
             </button>
           ) : null
         }
-        trailingPane={
-          <ToolHistoryPane
-            capability="remove_watermark"
-            refreshKey={result?.url}
-            emptyText="暂无去水印记录"
-          />
+        resultCompare={
+          result?.status === 'succeeded' && result.url && sourceUrl
+            ? { beforeUrl: sourceUrl, beforeLabel: '参考图片', afterLabel: '去水印结果' }
+            : undefined
         }
-        children={(images) => {
-          if (images.length === 0) return null;
-          return (
-            <WatermarkRemoveAnnotationPanel
-              regions={regions}
-              sourceImage={sourceImage}
-              onRemove={(id) => painter.current?.remove(id)}
-            />
-          );
-        }}
-        sourcePane={(images) => {
-          const image = images[0];
+        sourcePane={(currentImages) => {
+          const image = currentImages[0];
           if (!image) return <WatermarkRemoveIntro />;
           return (
             <WatermarkRemoveStage
@@ -300,7 +444,10 @@ export function WatermarkRemovePage() {
             />
           );
         }}
+        keepSourceWhileSubmitting
+        onPreview={setLightboxUrl}
+        onRegenerate={() => void submitCurrent()}
       />
-    </>
+    </SplitPanel>
   );
 }

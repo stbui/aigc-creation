@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 
 import { DEFAULT_OCCUPY, QUICK_PERCENTS } from './constants';
@@ -36,7 +36,8 @@ import { useApp } from '../../ui';
 
 export function ImageExpandPage() {
   const { message } = useApp();
-  const { submitting, result, setResult, run } = useToolTask({ capability: 'expand', successMessage: '扩图结果已生成' });
+  const { submitting, result, setResult, run, invalidate } = useToolTask({ capability: 'expand', successMessage: '扩图结果已生成' });
+  const lastImageId = useRef<string | null>(null);
 
   const [occupy, setOccupy] = useState(DEFAULT_OCCUPY);
   const [occupyText, setOccupyText] = useState('');
@@ -86,6 +87,12 @@ export function ImageExpandPage() {
         dropzoneClassName: PRODUCT_TOOL_DROPZONE,
       }}
       replaceUpload
+      onImagesChange={useCallback((images) => {
+        const id = images[0]?.id ?? null;
+        if (lastImageId.current === id) return;
+        lastImageId.current = id;
+        invalidate();
+      }, [invalidate])}
       renderUploadPreview={productSourceUploadPreview('待扩图原图')}
       settings={{ ratio: true, resolution: true }}
       submitLabel="立即扩图"
