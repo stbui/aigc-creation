@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
  * L3 工作台标题：桌面 18 / ≤640 16。
  *
  * 两处失败点各自落在不同文件：
- *   - `/works` 的 L2 页头已从 `pages/works/style.css` 迁到 `worksClasses.ts`
+ *   - `/works` 的 L2 页头已从 `pages/works/style.css` 迁到 `classes.ts`
  *     的 Tailwind 类串，桌面 28/40、≤900 28/35、≤640 24/32 三档写在同一常量里。
  *   - `/free-creation` 的 L3 标题在 TSX 里带 Tailwind `text-base`（16/22），
  *     样式层用 `.pk-input-pane h1` 覆盖为 18/26，≤640 再降到 16/24。
@@ -24,7 +24,7 @@ import { describe, expect, it } from 'vitest';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SRC = join(HERE, '..', '..');
 const TOOL_WORKSPACE = readFileSync(join(SRC, 'styles', 'tool-workspace.css'), 'utf8');
-const WORKS_CLASSES = readFileSync(join(SRC, 'pages', 'works', 'worksClasses.ts'), 'utf8');
+const WORKS_CLASSES = readFileSync(join(SRC, 'pages', 'works', 'classes.ts'), 'utf8');
 
 function stripComments(source: string): string {
   return source.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -84,7 +84,7 @@ describe('页头字号分级 · L3 工具页（/free-creation）', () => {
 
 describe('页头字号分级 · L2 作品页（/works）', () => {
   /*
-   * 页面已无样式表：标题三档写在 `worksClasses.ts` 的 `WS_HEADING_H1` 里，
+   * 页面已无样式表：标题三档写在 `classes.ts` 的 `WS_HEADING_H1` 里，
    * 断点用 Tailwind 的 `max-[900px]:` / `max-[640px]:` 变体。断言直接在类串
    * 上取字号，等价于原来在 `@media` 块里取 —— 少一层解析，但守住同一组值。
    */

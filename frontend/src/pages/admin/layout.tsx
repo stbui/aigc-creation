@@ -7,7 +7,7 @@ import { AdminBoardLayout } from '../../admin-ui/shell/AdminBoardLayout';
 import '../../styles/admin.css';
 import { ErrorBoundary } from '../../components/ErrorBoundary';
 import { AdminWorkbenchProvider } from '../../components/admin/WorkbenchContext';
-import { AdminDashboardContent } from './dashboard/AdminDashboardContent';
+import { AdminDashboardContent } from './dashboard/DashboardContent';
 import {
   AdminAlertsPage,
   AdminAssetsPage,
@@ -50,19 +50,19 @@ import {
 
 // 内部展示组件（加载态 / 鉴权失败 / 无权限 / 占位）拆分到 `layout-parts/`，
 // 本文件只留守卫 + 布局壳。
-import { AdminLoading } from './layout-parts/AdminLoading';
+import { AdminLoading } from './layout-parts/Loading';
 import { NoAdminLayoutLoading } from './layout-parts/NoAdminLayoutLoading';
-import { AdminLoadError } from './layout-parts/AdminLoadError';
+import { AdminLoadError } from './layout-parts/LoadError';
 import { NoAdminAccess } from './layout-parts/NoAdminAccess';
 import { NotImplementedPage } from './layout-parts/NotImplementedPage';
-import { AdminRouteGuard } from './layout-parts/AdminRouteGuard';
+import { AdminRouteGuard } from './layout-parts/RouteGuard';
 
 /**
  * 后台布局：路由守卫 + 布局 + 子路由挂载。
  *
- * 从 `AdminDashboardPage.tsx` 抽出。本文件是 `/admin/*` 的唯一装配点，因此
+ * 从 `DashboardPage.tsx` 抽出。本文件是 `/admin/*` 的唯一装配点，因此
  * `styles/admin.css` 也随之落在这里 —— 后台样式只在进入后台时加载。子页懒加载
- * 表见 `routes.ts`，概览内容见 `dashboard/AdminDashboardContent.tsx`，内部展示
+ * 表见 `routes.ts`，概览内容见 `dashboard/DashboardContent.tsx`，内部展示
  * 组件见 `layout-parts/`。
  */
 

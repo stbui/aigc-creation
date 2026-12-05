@@ -15,8 +15,8 @@ import { invoicesApi, ordersApi, paymentsApi } from './api';
 import { useApp, useAuth, useDocumentMeta } from './hooks';
 import { canPay, matchesFilter, notifyCreditsChanged } from './utils';
 import { PersonalPage, StateButton, StateEmpty, StateError, StateSkeleton, Button } from './components';
-import { OrderCard } from './OrderCard';
-import { OrdersFilterBar } from './OrdersFilterBar';
+import { OrderCard } from './Card';
+import { OrdersFilterBar } from './FilterBar';
 
 /**
  * 我的订单。

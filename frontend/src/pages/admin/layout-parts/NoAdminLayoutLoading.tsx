@@ -1,4 +1,4 @@
-import { AdminLoading } from './AdminLoading';
+import { AdminLoading } from './Loading';
 
 /**
  * 身份校验期间的骨架。

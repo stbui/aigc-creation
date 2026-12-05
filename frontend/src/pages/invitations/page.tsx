@@ -12,15 +12,15 @@ import {
   posterFileName,
   qrColors,
 } from './utils';
-import { InviteCheckinBlock } from './InviteCheckinBlock';
-import { InviteErrorState } from './InviteErrorState';
-import { InviteGuestState } from './InviteGuestState';
-import { InviteHero } from './InviteHero';
-import { InviteMetricsBlock } from './InviteMetricsBlock';
-import { InvitePosterModal } from './InvitePosterModal';
-import { InviteRelationsBlock } from './InviteRelationsBlock';
-import { InviteRulesBlock } from './InviteRulesBlock';
-import { InviteStepsBlock } from './InviteStepsBlock';
+import { InviteCheckinBlock } from './CheckinBlock';
+import { InviteErrorState } from './ErrorState';
+import { InviteGuestState } from './GuestState';
+import { InviteHero } from './Hero';
+import { InviteMetricsBlock } from './MetricsBlock';
+import { InvitePosterModal } from './PosterModal';
+import { InviteRelationsBlock } from './RelationsBlock';
+import { InviteRulesBlock } from './RulesBlock';
+import { InviteStepsBlock } from './StepsBlock';
 
 /**
  * 邀请有奖 + 每日签到 (M11 · admin-detailed-design.md §12.3 / §12.4)。

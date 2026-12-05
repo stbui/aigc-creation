@@ -48,7 +48,7 @@ import {
   VC_RESULT_STATUS,
   VC_SOURCE_COUNT,
   VC_SPIN,
-} from './viralCloneClasses';
+} from './classes';
 
 /**
  * 爆款复刻结果列表的「单行对照」。

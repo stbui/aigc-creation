@@ -26,7 +26,7 @@ import {
   SC_TEMPLATE_TITLE,
   SC_TEMPLATE_USE,
   SC_TEMPLATE_USE_SELECTED,
-} from './shoppableCarouselClasses';
+} from './classes';
 
 /**
  * 模板网格（右栏主内容）。

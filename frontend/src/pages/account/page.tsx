@@ -22,14 +22,14 @@ import {
 } from './api';
 import type { OAuthProviderInfo } from './api';
 import { downloadJson, exportFilenameOf, fmtDate } from './utils';
-import { AccountAssetsCard } from './AccountAssetsCard';
-import { AccountDeleteModal } from './AccountDeleteModal';
-import { AccountIdentityCard } from './AccountIdentityCard';
-import { AccountMessagesCard } from './AccountMessagesCard';
-import { AccountOrdersCard } from './AccountOrdersCard';
-import { AccountPasswordModal } from './AccountPasswordModal';
-import { AccountSecurityCard } from './AccountSecurityCard';
-import { AccountStatsCard } from './AccountStatsCard';
+import { AccountAssetsCard } from './AssetsCard';
+import { AccountDeleteModal } from './DeleteModal';
+import { AccountIdentityCard } from './IdentityCard';
+import { AccountMessagesCard } from './MessagesCard';
+import { AccountOrdersCard } from './OrdersCard';
+import { AccountPasswordModal } from './PasswordModal';
+import { AccountSecurityCard } from './SecurityCard';
+import { AccountStatsCard } from './StatsCard';
 import { Button, useApp } from '../../ui';
 import type {
   CreditBalance,

@@ -17,10 +17,10 @@ import { ticketsApi } from './api';
 import { useAuth, useDocumentMeta } from './hooks';
 import { formatDateTime } from './utils';
 import { Button, PersonalPage, StateButton, StateEmpty, StateError, StateSkeleton } from './components';
-import { TicketCard } from './TicketCard';
-import { TicketComposeForm } from './TicketComposeForm';
-import { TicketFilters } from './TicketFilters';
-import { TicketThread } from './TicketThread';
+import { TicketCard } from './Card';
+import { TicketComposeForm } from './ComposeForm';
+import { TicketFilters } from './Filters';
+import { TicketThread } from './Thread';
 
 /**
  * 我的工单 / 反馈。

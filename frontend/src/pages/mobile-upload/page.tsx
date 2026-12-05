@@ -3,7 +3,7 @@ import { AlertCircle, CheckCircle2 } from 'lucide-react';
 
 import { MOBILE_UPLOAD_META } from './constants';
 import { useDocumentMeta, useMobileUpload } from './hooks';
-import { MobileUploadEditor } from './MobileUploadEditor';
+import { MobileUploadEditor } from './Editor';
 
 /**
  * 手机端上传落地页

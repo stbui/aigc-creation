@@ -24,7 +24,7 @@ import {
   useRightTab,
 } from './hooks';
 import { LeftInputPane } from './LeftInputPane';
-import { useProductKitSubmit } from './useProductKitSubmit';
+import { useProductKitSubmit } from './useSubmit';
 import {
   buildVariantPlan,
   countGenerations,

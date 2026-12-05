@@ -311,7 +311,7 @@ export function ToolShell(props: Props) {
  * `from '../components/ToolShell'` 导入无需改动。实现分别落在：
  * `toolShellTypes.ts`（契约）/ `ToolResultCards.tsx`（产品卡）/
  * `ExpandTextModal.tsx`（放大编辑）/ `hooks/useTaskPoller.ts`（轮询）/
- * `hooks/useToolUploadSlots.ts`（图片位）/ `ToolUploadCard.tsx`（上传卡）/
+ * `hooks/useToolUploadSlots.ts`（图片位）/ `UploadCard.tsx`（上传卡）/
  * `ToolResultPane.tsx`（结果三态）。
  */
 export type {

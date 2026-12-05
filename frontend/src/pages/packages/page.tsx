@@ -6,9 +6,9 @@ import { PACKAGES_PAGE_META, SHOP_DISCLOSURE, type PackCounts, type PackFilter }
 import { StateError, StateSkeleton } from './components';
 import { useAuth, useCredits, useDocumentMeta, usePackagesCatalog } from './hooks';
 import { pickBestValueId } from './utils';
-import { PackagesHero } from './PackagesHero';
-import { PackagesPlanSection } from './PackagesPlanSection';
-import { PackagesProductSection } from './PackagesProductSection';
+import { PackagesHero } from './Hero';
+import { PackagesPlanSection } from './PlanSection';
+import { PackagesProductSection } from './ProductSection';
 
 /**
  * 积分商城。

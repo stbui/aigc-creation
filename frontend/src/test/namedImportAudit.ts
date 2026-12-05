@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 /**
  * 具名导入 / 导出的源码级对账工具。
  *
- * 2026-10-30 出过一次真实故障：`AdminDashboardPage` 从共享控件 barrel import 了
+ * 2026-10-30 出过一次真实故障：`DashboardPage` 从共享控件 barrel import 了
  * `AdminPageLoading`，而那一版 barrel 没有再导出这个名字 —— 浏览器里是 ESM 链接失败，
  * 整块 `/admin` 白屏，连骨架都不出。
  *
@@ -14,8 +14,8 @@ import { fileURLToPath } from 'node:url';
  * 所以这里直接读源码做对账：凡 `import { A, B } from './相对路径'` 的每个名字，
  * 都必须能在目标模块的导出里找到。
  *
- * 后台与 C 端共用这一份实现（见 `pages/admin/__tests__/admin-modules.test.ts`
- * 与 `pages/product-detail/__tests__/product-detail-modules.test.ts`）——
+ * 后台与 C 端共用这一份实现（见 `pages/admin/__tests__/modules.test.ts`
+ * 与 `pages/product-detail/__tests__/modules.test.ts`）——
  * 两边的故障形态完全相同, 判据不该有两套。
  */
 

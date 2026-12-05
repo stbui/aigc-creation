@@ -10,13 +10,13 @@ import {
   useMultiFusionTask,
 } from './hooks';
 import { compactCreditLabelOf, multiFusionCreditCost, resolutionOptions } from './utils';
-import { MultiFusionAnalysisCard } from './MultiFusionAnalysisCard';
-import { MultiFusionEditorHeader } from './MultiFusionEditorHeader';
-import { MultiFusionParameterCard } from './MultiFusionParameterCard';
-import { MultiFusionResultPanel } from './MultiFusionResultPanel';
-import { MultiFusionSceneGateway } from './MultiFusionSceneGateway';
-import { MultiFusionSubmitBar } from './MultiFusionSubmitBar';
-import { MultiFusionUploadCard } from './MultiFusionUploadCard';
+import { MultiFusionAnalysisCard } from './AnalysisCard';
+import { MultiFusionEditorHeader } from './EditorHeader';
+import { MultiFusionParameterCard } from './ParameterCard';
+import { MultiFusionResultPanel } from './ResultPanel';
+import { MultiFusionSceneGateway } from './SceneGateway';
+import { MultiFusionSubmitBar } from './SubmitBar';
+import { MultiFusionUploadCard } from './UploadCard';
 
 /**
  * 多图融合 —— 两步流（场景网关 → 工作区）。

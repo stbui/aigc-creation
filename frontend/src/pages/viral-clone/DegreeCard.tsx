@@ -6,12 +6,12 @@ import {
   VC_DEGREE_OPTION,
   VC_DEGREE_OPTIONS,
   VC_DEGREE_TITLE,
-} from './viralCloneClasses';
+} from './classes';
 
 /**
  * 复刻程度两档（独立配置卡，默认高度复刻）。
  *
- * 卡片外壳与标题行走 `SectionCard`；选项皮肤收在 `./viralCloneClasses` 的
+ * 卡片外壳与标题行走 `SectionCard`；选项皮肤收在 `./classes` 的
  * Tailwind 类常量，JSX 只引用语义名 —— 与相邻页面的分组标题、圆角、
  * 16px 列间距才对得上。
  */

@@ -7,9 +7,9 @@ import { IMAGE_TO_VIDEO_CAPABILITY } from './constants';
 import { runtimeOf } from '../../lib/constants';
 import { useUploadLimits } from '../../context/UploadLimitsContext';
 import { useCapabilities, useToolTask } from './hooks';
-import { VideoResultPane } from './VideoResultPane';
-import { VideoSettingsCard } from './VideoSettingsCard';
-import { VideoUploadPreview } from './VideoUploadPreview';
+import { VideoResultPane } from './ResultPane';
+import { VideoSettingsCard } from './SettingsCard';
+import { VideoUploadPreview } from './UploadPreview';
 import { buildImageToVideoPayload, isVideoFormReady, videoParamDefaults, type VideoParamValues } from './utils';
 
 /**

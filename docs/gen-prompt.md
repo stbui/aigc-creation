@@ -324,7 +324,7 @@ worker 每轮从 `queued` 中按创建时间先进先出领取，领取前同时
 | 比例 → 尺寸、画质 → 清晰度、参考图张数 | `backend/src/capabilities/model-mapping.ts` |
 | 参数清洗、拆单、建任务 / 账单 / 预留 | `backend/src/model/tasks/task-admission.service.ts` |
 | 提示词重建与请求构造 | `backend/src/model/tasks/task-request.service.ts` |
-| 页面提交与素材准备 | `frontend/src/pages/product-kit/useProductKitSubmit.ts` / `frontend/src/pages/product-detail/page.tsx` |
+| 页面提交与素材准备 | `frontend/src/pages/product-kit/useSubmit.ts` / `frontend/src/pages/product-detail/page.tsx` |
 
 已知缺口：
 
@@ -339,7 +339,7 @@ worker 每轮从 `queued` 中按创建时间先进先出领取，领取前同时
 
 - **去水印的 `ratio` / `size` 静默失效**：专用页 `page.tsx` 仍提交比例与画质，但能力 params 未声明这两个 key，`sanitizeParams` 会丢弃，`model-mapping.ts` 读不到值 → 输出规格走模型默认、后台溯源显示 null。补声明会改变请求意图与画幅语义（编辑类是否允许改画幅未裁定），需产品 / 契约拍板后单独处理，本轮未改。
 - **去水印上游字段无本地实证**：上游 tools-dom 抓包只捕获 `billing-config?toolType=WATERMARK_REMOVAL` 与 DOM，未捕获 `createWatermarkRemoval` 请求体；`detectionMode` 在后端无消费点、`outputFormat` 在默认线路标 `supported:false`，两者仅落参数快照。专用页强制遮罩，`mode=auto` / `region` 两条分支只在通用工具页可达。涉上游语义不自造。
-- **去水印版权提示未落到专用页**：`RemoveWatermark.help` 的「请仅处理你拥有版权或已获授权的图片」只在通用工具页 `ToolPageHeader.tsx` 渲染，`ToolShell.tsx` 不渲染；help 中「压在商品主体上的水印建议走云端通道」在当前能力定义里也没有对应实现。授权确认属产品层，本轮只补了「商品本体商标 / 合规标签不得一并清除」的画面护栏。
+- **去水印版权提示未落到专用页**：`RemoveWatermark.help` 的「请仅处理你拥有版权或已获授权的图片」只在通用工具页 `PageHeader.tsx` 渲染，`ToolShell.tsx` 不渲染；help 中「压在商品主体上的水印建议走云端通道」在当前能力定义里也没有对应实现。授权确认属产品层，本轮只补了「商品本体商标 / 合规标签不得一并清除」的画面护栏。
 - **智能扩图的 placement 仅为任务参数快照**：页面按 `occupy + position + 源图尺寸` 算出 `placementX/Y/Width/Height` 并下发，`sanitizeParams` 也会保留，但 `buildPrompt` 与模型请求都不消费；构图只由提示词里的「占比 + 中文位置」定性表达，右侧预览盒与模型产出不保证像素级一致。要按几何精确落点，需先裁定：提示词描述几何 / 引入像素级合成 / 明确接受现状；不得在提示词里自造坐标语义。
 - **智能扩图 `occupy=100` 无延展区域**：快捷档含 100%，`expandGeometry.ts` 下 `share=1` 时没有可补全的边缘，但提示词仍要求补全背景、仍按 5 积分计费；`verify-tool-contracts.ts` 已固化「占比 100 通过」，改计费或校验属产品决策，本轮未改。
 - **产品精修 6 个模式的细粒度语义未与产品拍板**：`enhance.ts` 的 6 条动作句只复述线上实拍 pill 的中文名，并用中性措辞收敛（色彩校正写「整体色彩观感与明暗归一」而不写死白平衡 / 色偏口径，材质强化不裁定是否允许改变材质观感）。线上实拍抓取只覆盖 DOM 与 `billing-config?toolType=PRODUCT_REFINEMENT`，未捕获模板展开后的真实提示词；细粒度口径需产品 / 实拍确认后调整，本轮未自造。

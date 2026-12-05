@@ -3,10 +3,10 @@ import type { CapabilityGroup, StatsOverview } from '../../types/api';
 import { statsApi } from './api';
 import { capabilityById, isCapabilityVisible } from './utils';
 import { useAuth, useCredits } from './hooks';
-import { WorkbenchToolGrid } from './WorkbenchToolGrid';
-import { WorkbenchAccountPanel } from './WorkbenchAccountPanel';
-import { WorkbenchRecentPanel } from './WorkbenchRecentPanel';
-import { WorkbenchDashboard } from './WorkbenchDashboard';
+import { WorkbenchToolGrid } from './ToolGrid';
+import { WorkbenchAccountPanel } from './AccountPanel';
+import { WorkbenchRecentPanel } from './RecentPanel';
+import { WorkbenchDashboard } from './Dashboard';
 import {
   WB_BANNER,
   WB_CONTENT,
@@ -14,7 +14,7 @@ import {
   WB_HERO_SUB,
   WB_HERO_TEXT,
   WB_HERO_TITLE,
-} from './workbenchClasses';
+} from './classes';
 
 /**
  * 工作台: 视觉与信息结构对齐线上实拍 (线上实拍/workbench)。

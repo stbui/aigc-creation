@@ -136,7 +136,7 @@
 
 | 位置 | 现状 | 应改为 |
 | --- | --- | --- |
-| `pages/multi-image-fusion/MultiFusionUploadCard.tsx:58`、`pages/creative-image/UploadSection.tsx:102`、`pages/tool/ToolUploadCard.tsx:71` | 三种上传提示句式 | 统一 §3.1 句式，抽共享 helper |
+| `pages/multi-image-fusion/UploadCard.tsx:58`、`pages/creative-image/UploadSection.tsx:102`、`pages/tool/UploadCard.tsx:71` | 三种上传提示句式 | 统一 §3.1 句式，抽共享 helper |
 | `components/ExceptionPage.tsx:126`、`ImageLightbox.tsx:283`、`ResultGalleryPane.tsx:342` | 复制反馈三种形态（按钮态 / 按钮态 / Toast） | 同一组件内二选一并全站记录选型 |
 | `pages/admin/users`、`membership-plans` 等 4 处 | 「（必填）」文字 | 统一 `*` 标记 |
 | 后台列表 6 处 `pageSize: 100` | 纯列表也用 100 | 列表默认 20，全量操作场景除外 |

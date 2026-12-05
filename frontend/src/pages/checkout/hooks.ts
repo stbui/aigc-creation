@@ -3,7 +3,7 @@ export {
   notifyCreditsChanged,
   useCheckoutPayment,
   type UseCheckoutPaymentArgs,
-} from './useCheckoutPayment';
+} from './usePayment';
 
 export { useAuth } from '../../context/AuthContext';
 export { useDocumentMeta } from '../../hooks/useDocumentMeta';

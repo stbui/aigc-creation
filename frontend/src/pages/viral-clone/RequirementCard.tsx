@@ -2,13 +2,13 @@ import { Maximize2 } from 'lucide-react';
 
 import { MAX_REQUIREMENT_LEN, REQUIREMENT_PLACEHOLDER } from './constants';
 import { SectionCard, Textarea } from './components';
-import { VC_DESC_EDITOR, VC_DESC_EDITOR_TEXTAREA, VC_DESC_EXPAND } from './viralCloneClasses';
+import { VC_DESC_EDITOR, VC_DESC_EDITOR_TEXTAREA, VC_DESC_EXPAND } from './classes';
 
 /**
  * 复刻要求（独立配置卡）+ 放大编辑入口。
  *
  * 卡片外壳与标题行走 `SectionCard`，标签仍是 `<label>`（点击标题可聚焦文本域）。
- * 文本域皮肤与商品主图 / 商品详情的「商品描述」同源（`viralCloneClasses` 的
+ * 文本域皮肤与商品主图 / 商品详情的「商品描述」同源（`classes` 的
  * `VC_DESC_EDITOR` / `VC_DESC_EXPAND`）：同一块左栏里出现两种圆角与内边距的
  * 文本域，视觉上会显得像两套组件。
  */

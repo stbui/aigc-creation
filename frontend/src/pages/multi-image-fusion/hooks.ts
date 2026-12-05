@@ -12,15 +12,15 @@
  * 在这里补一行 re-export。
  */
 
-export { useMultiFusionAssets } from './useMultiFusionAssets';
+export { useMultiFusionAssets } from './useAssets';
 export {
   useMultiFusionTask,
   type MultiFusionFailure,
-} from './useMultiFusionTask';
+} from './useTask';
 export {
   useMultiFusionPrompt,
   type MultiFusionAnalysisMessage,
-} from './useMultiFusionPrompt';
+} from './usePrompt';
 
 /** 能力基础价 (再按变体张数与画质倍率换算) */
 export { useCreditCost } from '../../hooks/useCreditLabel';

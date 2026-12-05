@@ -4,18 +4,18 @@ import {
   ModelPicker,
   ToolSettingsPopover,
   ToolSubmitBar,
-  ToolTrailingContext,
   ToolUploadCard,
   type PublicModelGroup,
   type SettingsSpec,
   type ToolAsset,
-  type ToolTrailingControl,
-  type UploadPreviewControls,
   type UploadSpec,
+  type WatermarkMaskRegion,
 } from './components';
+import { AnnotationPanel } from './AnnotationPanel';
+import { UploadPreview } from './UploadPreview';
 
 /**
- * 去除水印页左栏：上传卡 → 水印标记 → 提交区（sticky 底部）→ 历史栏。
+ * 去除水印页左栏：上传卡 → 水印标记 → 提交区（sticky 底部）。
  *
  * 页面持有遮罩、报价与提交状态；本组件只负责左栏结构与事件转发。
  */
@@ -24,15 +24,14 @@ export interface LeftInputPaneProps {
   images: ToolAsset[];
   uploading: boolean;
   allowedAccept: string;
-  renderUploadPreview?: (images: ToolAsset[], controls: UploadPreviewControls) => ReactNode;
+  sourceImage: ToolAsset | null;
+  regions: WatermarkMaskRegion[];
+  onRemoveRegion: (id: number) => void;
   onFiles: (files: FileList | File[]) => void;
   onOpenLibrary: () => void;
   onOpenMobile: () => void;
   onRemove: (id: string) => void;
   onPreview: (image: ToolAsset) => void;
-  businessPanel: ReactNode;
-  history?: ReactNode;
-  trailingControl?: ToolTrailingControl | null;
   blocked: boolean;
   unavailableReason?: string | null;
   submitting: boolean;
@@ -60,15 +59,14 @@ export function LeftInputPane({
   images,
   uploading,
   allowedAccept,
-  renderUploadPreview,
+  sourceImage,
+  regions,
+  onRemoveRegion,
   onFiles,
   onOpenLibrary,
   onOpenMobile,
   onRemove,
   onPreview,
-  businessPanel,
-  history,
-  trailingControl,
   blocked,
   unavailableReason,
   submitting,
@@ -100,7 +98,19 @@ export function LeftInputPane({
               images={images}
               uploading={uploading}
               allowedAccept={allowedAccept}
-              renderUploadPreview={renderUploadPreview}
+              renderUploadPreview={(uploads, controls) => {
+                const image = uploads[0];
+                if (!image) return null;
+                return (
+                  <UploadPreview
+                    image={image}
+                    uploading={controls.uploading}
+                    onPreview={() => controls.preview(image)}
+                    onRemove={() => controls.remove(image.id)}
+                    onOpen={controls.open}
+                  />
+                );
+              }}
               onFiles={onFiles}
               onOpenLibrary={onOpenLibrary}
               onOpenMobile={onOpenMobile}
@@ -108,7 +118,13 @@ export function LeftInputPane({
               onPreview={onPreview}
             />
           )}
-          {businessPanel}
+          {images.length > 0 && (
+            <AnnotationPanel
+              regions={regions}
+              sourceImage={sourceImage}
+              onRemove={onRemoveRegion}
+            />
+          )}
         </div>
 
         {blocked && unavailableReason && !submitting && (
@@ -147,18 +163,8 @@ export function LeftInputPane({
           onSubmit={onSubmit}
         />
       </div>
-
-      {history && (
-        <div className={trailingControl?.collapsed ? 'contents' : 'h-[200px] min-h-0 flex-none'}>
-          {history}
-        </div>
-      )}
     </aside>
   );
 
-  return trailingControl ? (
-    <ToolTrailingContext.Provider value={trailingControl}>{pane}</ToolTrailingContext.Provider>
-  ) : (
-    pane
-  );
+  return pane;
 }

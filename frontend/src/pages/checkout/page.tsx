@@ -15,17 +15,17 @@ import {
   CO_PAGE,
   CO_SHELL,
   CO_TRUST,
-} from './checkoutClasses';
+} from './classes';
 import { QUOTE_DEBOUNCE_MS } from './constants';
 import { StateButton, StateError, StateSkeleton } from './components';
 import { membershipApi, myMarketingApi, ordersApi, productsApi } from './api';
 import { blockedReasonOf, quoteErrorMessageOf } from './utils';
 import { useCheckoutPayment } from './hooks';
-import { CheckoutAmountCard } from './CheckoutAmountCard';
-import { CheckoutHelpCard } from './CheckoutHelpCard';
-import { CheckoutOrderCard } from './CheckoutOrderCard';
-import { CheckoutPaymentMethodCard } from './CheckoutPaymentMethodCard';
-import { CheckoutResultCard } from './CheckoutResultCard';
+import { CheckoutAmountCard } from './AmountCard';
+import { CheckoutHelpCard } from './HelpCard';
+import { CheckoutOrderCard } from './OrderCard';
+import { CheckoutPaymentMethodCard } from './PaymentMethodCard';
+import { CheckoutResultCard } from './ResultCard';
 import type { MarketingQuote, MembershipPlan, Product } from '../../types/api';
 import { useAuth } from '../../context/AuthContext';
 import { useDocumentMeta } from '../../hooks/useDocumentMeta';

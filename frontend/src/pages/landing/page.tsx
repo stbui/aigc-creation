@@ -3,16 +3,16 @@ import { useMemo, useState } from 'react';
 import { BIZ_CARDS, CASE_GROUPS, TOOL_ENTRIES, type LandingPackageTab } from './constants';
 import { useCapabilities, useDocumentMeta, useLandingCatalog } from './hooks';
 import { isCapabilityVisible } from './utils';
-import { LandingHeader } from './LandingHeader';
-import { LandingCases } from './LandingCases';
-import { LandingCta } from './LandingCta';
-import { LandingFeatures } from './LandingFeatures';
-import { LandingFlow } from './LandingFlow';
-import { LandingFooter } from './LandingFooter';
-import { LandingHero } from './LandingHero';
-import { LandingPackages } from './LandingPackages';
-import { LandingScenes } from './LandingScenes';
-import { LandingTools } from './LandingTools';
+import { LandingHeader } from './Header';
+import { LandingCases } from './Cases';
+import { LandingCta } from './Cta';
+import { LandingFeatures } from './Features';
+import { LandingFlow } from './Flow';
+import { LandingFooter } from './Footer';
+import { LandingHero } from './Hero';
+import { LandingPackages } from './Packages';
+import { LandingScenes } from './Scenes';
+import { LandingTools } from './Tools';
 import './style.css';
 
 /**

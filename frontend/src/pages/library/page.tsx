@@ -5,8 +5,8 @@ import {
   modalityOfFormat,
   type LightboxItem,
 } from './components';
-import { LibraryMoveAssetsDialog } from './LibraryMoveAssetsDialog';
-import { LibraryProjectManagerDialog } from './LibraryProjectManagerDialog';
+import { LibraryMoveAssetsDialog } from './MoveAssetsDialog';
+import { LibraryProjectManagerDialog } from './ProjectManagerDialog';
 import { assetsApi, assetSrc, projectsApi } from './api';
 import { useApp, useAuth, useCapabilities, useDocumentMeta, useImageUploadArea, useLightboxIndex, useProject } from './hooks';
 import {
@@ -21,17 +21,17 @@ import {
   buildEmptyStateCopy,
   capabilityName,
 } from './utils';
-import { useLibraryAssets } from './useLibraryAssets';
-import { useLibraryProjects } from './useLibraryProjects';
-import { useLibraryGroups } from './useLibraryGroups';
+import { useLibraryAssets } from './useAssets';
+import { useLibraryProjects } from './useProjects';
+import { useLibraryGroups } from './useGroups';
 import { useInfiniteScroll } from './useInfiniteScroll';
-import { LibraryToolbar } from './LibraryToolbar';
-import { LibraryGroupPanel } from './LibraryGroupPanel';
-import { LibraryBatchBar } from './LibraryBatchBar';
-import { LibraryGrid } from './LibraryGrid';
-import { LibraryLoadingState } from './LibraryLoadingState';
-import { LibraryErrorState } from './LibraryErrorState';
-import { LibraryEmptyState } from './LibraryEmptyState';
+import { LibraryToolbar } from './Toolbar';
+import { LibraryGroupPanel } from './GroupPanel';
+import { LibraryBatchBar } from './BatchBar';
+import { LibraryGrid } from './Grid';
+import { LibraryLoadingState } from './LoadingState';
+import { LibraryErrorState } from './ErrorState';
+import { LibraryEmptyState } from './EmptyState';
 import { ImageUploadInput } from './components';
 import type { Asset, MobileUploadAsset } from '../../types/api';
 
@@ -39,8 +39,8 @@ import type { Asset, MobileUploadAsset } from '../../types/api';
  * 素材库。
  *
  * 页面只保留编排与写操作（上传 / 删除 / 下载 / 移动）；取数在
- * `useLibraryAssets.ts` / `useLibraryProjects.ts`，分组状态与可见集合在
- * `useLibraryGroups.ts`，滚动加载在 `useInfiniteScroll.ts`，
+ * `useAssets.ts` / `useProjects.ts`，分组状态与可见集合在
+ * `useGroups.ts`，滚动加载在 `useInfiniteScroll.ts`，
  * 页头 / 分组面板 / 批量条 / 状态视图 / 网格各自一个展示组件。
  * 分层约定见 `docs/design/standards/frontend-module-conventions.md`。
  */

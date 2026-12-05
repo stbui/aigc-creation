@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { AssetLibraryModal, ExpandTextModal, MobileUploadModal } from './components';
-import { VC_WORKSPACE } from './viralCloneClasses';
+import { VC_WORKSPACE } from './classes';
 import {
   MAX_REQUIREMENT_LEN,
   REQUIREMENT_PLACEHOLDER,

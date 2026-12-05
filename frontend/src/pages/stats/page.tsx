@@ -5,11 +5,11 @@ import { STATS_PAGE_META } from './constants';
 import { Button, PersonalPage, StateEmpty, StateError, StateSkeleton } from './components';
 import { useAuth, useDocumentMeta, useStatsOverview } from './hooks';
 import { formatUpdatedAt, trendSummaryOf } from './utils';
-import { StatsCapabilityPanel } from './StatsCapabilityPanel';
-import { StatsEmptyPanel } from './StatsEmptyPanel';
-import { StatsKpiGrid } from './StatsKpiGrid';
-import { StatsRecentPanel } from './StatsRecentPanel';
-import { StatsTrendPanel } from './StatsTrendPanel';
+import { StatsCapabilityPanel } from './CapabilityPanel';
+import { StatsEmptyPanel } from './EmptyPanel';
+import { StatsKpiGrid } from './KpiGrid';
+import { StatsRecentPanel } from './RecentPanel';
+import { StatsTrendPanel } from './TrendPanel';
 import { STATE_SPINNER_SMALL_ALL } from '../../components/stateViewsClasses';
 
 /**

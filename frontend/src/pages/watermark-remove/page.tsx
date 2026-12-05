@@ -12,10 +12,9 @@ import { useAuth } from '../../context/AuthContext';
 import { useToolUploadSlots } from '../../hooks/useToolUploadSlots';
 import { ZOOM_DEFAULT, ZOOM_STEP } from './constants';
 import {
-  CANVAS_PAGE_BASE,
-  CANVAS_PAGE_MOBILE,
   CANVAS_TOOL_DROPZONE,
   ToolHistoryPane,
+  ToolTrailingContext,
   type ToolAsset,
   type WatermarkMaskHandle,
   type WatermarkMaskRegion,
@@ -25,10 +24,8 @@ import { useApp, useCreditCost, useProject, useToolTask } from './hooks';
 import { assetsApi } from './api';
 import { clampZoom } from './utils';
 import { LeftInputPane } from './LeftInputPane';
-import { WatermarkRemoveAnnotationPanel } from './WatermarkRemoveAnnotationPanel';
-import { WatermarkRemoveIntro } from './WatermarkRemoveIntro';
-import { WatermarkRemoveStage } from './WatermarkRemoveStage';
-import { WatermarkRemoveUploadPreview } from './WatermarkRemoveUploadPreview';
+import { Intro } from './Intro';
+import { Stage } from './Stage';
 
 /**
  * 去除水印 —— 对齐线上实拍 watermark-remove 的上传态交互。
@@ -36,16 +33,12 @@ import { WatermarkRemoveUploadPreview } from './WatermarkRemoveUploadPreview';
  * 仅有抓手 / 对比（未出结果时禁用）/ 框选；默认框选。
  * 可见标注是 DOM（.mask-layer > .mask-mark），提交时才生成透明遮罩 PNG。
  *
- * 板块拆分见 `docs/design/standards/frontend-module-conventions.md`：画布舞台 `WatermarkRemoveStage`
- * （工具栏 `WatermarkRemoveToolbar` / 底部操作条 `WatermarkRemoveCanvasFooter`）、
- * 水印标记面板 `WatermarkRemoveAnnotationPanel`（逐条 `WatermarkRemoveAnnotationRow`）、
- * 上传预览 `WatermarkRemoveUploadPreview` 与空态 `WatermarkRemoveIntro`；
+ * 板块拆分见 `docs/design/standards/frontend-module-conventions.md`：画布舞台 `Stage`
+ * （工具栏 `Toolbar` / 底部操作条 `CanvasFooter`）、水印标记面板 `AnnotationPanel`
+ * （逐条 `AnnotationRow`）、上传预览 `UploadPreview` 与空态 `Intro`；
  * 遮罩 / 提交 / 删除等写操作仍留在本文件。
  */
 
-const PAGE_COLUMNS =
-  'grid-cols-[390px_minmax(0,1fr)]! max-[1367px]:grid-cols-[minmax(340px,420px)_minmax(0,1fr)]!';
-const PAGE_CLASS = `watermark-removal-page local-redraw-page ${CANVAS_PAGE_BASE} ${PAGE_COLUMNS} ${CANVAS_PAGE_MOBILE}`;
 const UPLOAD_SPEC: UploadSpec = {
   title: '上传图片',
   required: true,
@@ -85,7 +78,6 @@ export function WatermarkRemovePage() {
   const [sourceImage, setSourceImage] = useState<ToolAsset | null>(null);
   const [sourceUrl, setSourceUrl] = useState('');
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
-  const [historyCollapsed, setHistoryCollapsed] = useState(false);
   const [ratio] = useState('original');
   const [resolution] = useState('1k');
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -295,59 +287,46 @@ export function WatermarkRemovePage() {
 
   const zoomIn = () => setZoom((value) => clampZoom(value, ZOOM_STEP));
   const zoomOut = () => setZoom((value) => clampZoom(value, -ZOOM_STEP));
-  const trailingControl = useMemo(
-    () => ({
-      collapsed: historyCollapsed,
-      toggle: () => setHistoryCollapsed((value) => !value),
-      reuseTask: reuseHistoryTask,
-    }),
-    [historyCollapsed, reuseHistoryTask],
+  const trailingHistory = useMemo(
+    () => (
+      <ToolTrailingContext.Provider
+        value={{ collapsed: false, toggle: () => undefined, reuseTask: reuseHistoryTask }}
+      >
+        <div
+          className="min-h-0 self-stretch max-[1200px]:[&>[data-slot=tool-history-pane]]:hidden"
+          data-testid="watermark-history-pane"
+        >
+          <ToolHistoryPane
+            capability="remove_watermark"
+            refreshKey={result?.url}
+            emptyText="暂无去水印记录"
+            collapsible={false}
+          />
+        </div>
+      </ToolTrailingContext.Provider>
+    ),
+    [reuseHistoryTask, result?.url],
   );
 
   return (
     <SplitPanel
       title="去除水印"
+      className="min-[901px]:max-[1200px]:grid-cols-[var(--split-pane-width)_minmax(0,1fr)]! max-[900px]:grid-cols-1!"
+      trailing={trailingHistory}
       pane={
         <LeftInputPane
           upload={UPLOAD_SPEC}
           images={images}
           uploading={uploading}
           allowedAccept={allowedAccept}
-          renderUploadPreview={(uploads, controls) => {
-            const image = uploads[0];
-            if (!image) return null;
-            return (
-              <WatermarkRemoveUploadPreview
-                image={image}
-                uploading={controls.uploading}
-                onPreview={() => controls.preview(image)}
-                onRemove={() => controls.remove(image.id)}
-                onOpen={controls.open}
-              />
-            );
-          }}
+          sourceImage={sourceImage}
+          regions={regions}
+          onRemoveRegion={(id) => painter.current?.remove(id)}
           onFiles={(files) => void uploadFiles(files)}
           onOpenLibrary={library.openLibrary}
           onOpenMobile={() => setMobileOpen(true)}
           onRemove={removeImage}
           onPreview={(image) => setLightboxUrl(image.url)}
-          businessPanel={
-            images.length > 0 ? (
-              <WatermarkRemoveAnnotationPanel
-                regions={regions}
-                sourceImage={sourceImage}
-                onRemove={(id) => painter.current?.remove(id)}
-              />
-            ) : null
-          }
-          history={
-            <ToolHistoryPane
-              capability="remove_watermark"
-              refreshKey={result?.url}
-              emptyText="暂无去水印记录"
-            />
-          }
-          trailingControl={trailingControl}
           blocked={blocked}
           unavailableReason={unavailableReason}
           submitting={submitting}
@@ -412,7 +391,7 @@ export function WatermarkRemovePage() {
         resultTag="手动遮罩"
         resultActions={
           result ? (
-            <button type="button" className="tool-result-action" onClick={startReannotation}>
+            <button type="button" onClick={startReannotation}>
               重新标注
             </button>
           ) : null
@@ -424,9 +403,9 @@ export function WatermarkRemovePage() {
         }
         sourcePane={(currentImages) => {
           const image = currentImages[0];
-          if (!image) return <WatermarkRemoveIntro />;
+          if (!image) return <Intro />;
           return (
-            <WatermarkRemoveStage
+            <Stage
               image={image}
               tool={tool}
               zoom={zoom}

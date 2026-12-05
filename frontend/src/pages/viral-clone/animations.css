@@ -2,7 +2,7 @@
  * 爆款复刻页自定义动画的 keyframes。
  *
  * keyframes 无法用 Tailwind 原子类表达，故单独保留；本文件不含任何选择器
- * 或 class —— 页面其余样式已全部转为 Tailwind（见 viralCloneClasses.ts）。
+ * 或 class —— 页面其余样式已全部转为 Tailwind（见 classes.ts）。
  * fc-result-shimmer 原先悬空依赖 result-list.css，现就地定义，保证本路由独立加载。
  *
  * 注意：本文件被 `./index.ts` 当普通 CSS 导入，**不经过** Tailwind 插件，

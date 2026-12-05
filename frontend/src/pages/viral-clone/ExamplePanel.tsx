@@ -1,7 +1,7 @@
 import { memo } from 'react';
 
 import { ToolExampleCard, ToolExampleFactList, ToolExamplePanel } from './components';
-import { VC_DEMO_CASES, VC_DEMO_CASE_IMG } from './viralCloneClasses';
+import { VC_DEMO_CASES, VC_DEMO_CASE_IMG } from './classes';
 
 const CASES = '/landing/case';
 

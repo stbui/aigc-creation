@@ -49,7 +49,7 @@ vi.mock('../api', () => ({
   assetSrc: () => '/uploads/reference.png',
 }));
 
-vi.mock('../LocalRedrawAnnotationPanel', () => ({
+vi.mock('../AnnotationPanel', () => ({
   LocalRedrawAnnotationPanel: ({
     onUploadReference,
   }: {
@@ -61,10 +61,10 @@ vi.mock('../LocalRedrawAnnotationPanel', () => ({
   ),
 }));
 
-vi.mock('../LocalRedrawHistoryPane', () => ({ LocalRedrawHistoryPane: () => null }));
-vi.mock('../LocalRedrawIntro', () => ({ LocalRedrawIntro: () => null }));
-vi.mock('../LocalRedrawStage', () => ({ LocalRedrawStage: () => null }));
-vi.mock('../LocalRedrawUploadPreview', () => ({ LocalRedrawUploadPreview: () => null }));
+vi.mock('../HistoryPane', () => ({ LocalRedrawHistoryPane: () => null }));
+vi.mock('../Intro', () => ({ LocalRedrawIntro: () => null }));
+vi.mock('../Stage', () => ({ LocalRedrawStage: () => null }));
+vi.mock('../UploadPreview', () => ({ LocalRedrawUploadPreview: () => null }));
 
 import { LocalRedrawPage } from '../page';
 

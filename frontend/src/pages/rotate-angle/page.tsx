@@ -11,7 +11,7 @@ import {
 } from './components';
 import { useToolTask } from './hooks';
 import { resultTagOf, rotatePayload } from './utils';
-import { RotateAngleSettingsCard } from './RotateAngleSettingsCard';
+import { RotateAngleSettingsCard } from './SettingsCard';
 import { useApp } from '../../ui';
 import { useUploadLimits } from '../../context/UploadLimitsContext';
 

@@ -125,7 +125,7 @@ const HelpCenterPage = lazyRoute('/help-center', () => import('./pages/help-cent
 // 后台管理端: 独立外壳与鉴权, 不走 C 端 Shell (侧栏/顶导/促销条均为 C 端语义)
 const AdminLayout = lazyRoute(
   ['/admin', '/admin/*'],
-  () => import('./pages/admin/AdminDashboardPage'),
+  () => import('./pages/admin/DashboardPage'),
   'AdminLayout',
 );
 

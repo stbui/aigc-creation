@@ -9,9 +9,9 @@ import {
   MAX_IMAGES,
 } from './constants';
 import { AssetLibraryModal, MobileUploadModal, type OutputTab } from './components';
-import { ShoppableCarouselConfig } from './ShoppableCarouselConfig';
-import { ShoppableCarouselFooter } from './ShoppableCarouselFooter';
-import { ShoppableCarouselShowcase } from './ShoppableCarouselShowcase';
+import { ShoppableCarouselConfig } from './Config';
+import { ShoppableCarouselFooter } from './Footer';
+import { ShoppableCarouselShowcase } from './Showcase';
 import {
   notifyCreditsChanged,
   useAuth,
@@ -27,7 +27,7 @@ import {
 import { generateApi, newIdempotencyKey, promptToolsApi, resolveModelKey } from './api';
 import { clampCount, isUncertainSubmitError } from './utils';
 import { SectionCard, useApp } from '../../ui';
-import { SC_INPUT_PANE, SC_WORKSPACE, SC_FORM_SCROLL, SC_TAB_PANEL } from './shoppableCarouselClasses';
+import { SC_INPUT_PANE, SC_WORKSPACE, SC_FORM_SCROLL, SC_TAB_PANEL } from './classes';
 import type { ShoppableCarouselTemplate } from '../../types/api';
 
 /**

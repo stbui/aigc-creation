@@ -14,8 +14,8 @@ import {
   ResultGalleryPane,
   type OutputTab,
 } from './components';
-import { TemplateInputPane } from './TemplateInputPane';
-import { TemplateShowcase } from './TemplateShowcase';
+import { TemplateInputPane } from './InputPane';
+import { TemplateShowcase } from './Showcase';
 import {
   notifyCreditsChanged,
   useAuth,

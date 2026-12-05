@@ -6,18 +6,23 @@
  * 目录内新增共享组件引用时在这里补一行 re-export。
  *
  * 第三方库 (lucide-react) 不经本文件 —— 它们不是本项目的共享控件。
- * 本页自己的原图预览组件以 `BackgroundSourcePreview.tsx` 具名文件存在, 同样不经本文件。
+ * 本页自己的原图预览组件以 `SourcePreview.tsx` 具名文件存在, 同样不经本文件。
  */
 
-/** 工具页左右分栏骨架与共享输入 / 结果 DOM 状态 (与去水印页同源) */
+/** 工具页左右分栏骨架 (与去水印页同源) */
 export { SplitPanel, type SplitPanelProps } from '../../components/SplitPanel';
-export {
-  useToolWorkspace,
-  type ToolWorkspaceOptions,
-  type ToolWorkspaceState,
-} from '../../components/useToolWorkspace';
-/** 工具页素材契约 */
-export type { ToolAsset } from '../../components/toolShellTypes';
+/** 上传卡 / 提交区 / 高级设置 / 模型选择 */
+export { ToolUploadCard } from '../../components/ToolUploadCard';
+export { ToolSubmitBar } from '../../components/ToolSubmitBar';
+export { ToolSettingsPopover } from '../../components/ToolSettingsPopover';
+export { ModelPicker } from '../../components/ModelPicker';
+/** 素材库 / 手机上传 / 灯箱 / 结果三态 */
+export { AssetLibraryModal } from '../../components/AssetLibraryModal';
+export { MobileUploadModal } from '../../components/MobileUploadModal';
+export { ImageLightbox } from '../../components/ImageLightbox';
+export { ToolResultPane } from '../../components/ToolResultPane';
+/** 工具页素材与结果契约 */
+export type { ToolAsset, ToolResult } from '../../components/toolShellTypes';
 /** 表单卡片 */
 export { ToolCard } from '../../components/ToolWidgets';
 /** 背景色工作台: 色板 + 自定义 HEX + 不透明度 */

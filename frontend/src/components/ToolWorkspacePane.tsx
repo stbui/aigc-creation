@@ -18,8 +18,8 @@ import type { PublicModelGroup } from '../lib/models';
  * 工具页左栏 —— SplitPanel 骨架的输入侧。
  *
  * 上传卡 → 业务卡 → 提交区（sticky 底部）→ 可选历史栏。状态与写操作由
- * `useToolWorkspace` 持有，本组件只负责渲染并转发事件；修图系页面共用同一份
- * 结构，页面差异只通过 props 注入。
+ * 使用方持有，本组件只负责渲染并转发事件；修图系页面共用同一份结构，
+ * 页面差异只通过 props 注入。
  */
 export interface ToolWorkspacePaneProps {
   upload: UploadSpec | null;

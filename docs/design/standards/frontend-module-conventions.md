@@ -149,7 +149,7 @@ hook 名）**在轮到它迁移前保持原样**，不批量改名 —— 目录
   `.app-content` 的内边距逃逸与 `#packages` 的 `scroll-margin-top`；`.lp-*` / `.landing-*`
   控件皮肤与 `--lp-*` 令牌组整体删除，导航下拉 / 移动抽屉 / 页签 / 卡片 / CTA 分别换成
   `DropdownMenu` / `Sheet` / `Tabs` / `Card` / `Button asChild`，段落外壳另起页面本地
-  组合层 `LandingSection.tsx`（容器、段前间距、小标题、导语），不塞回 `ui/primitives`。
+  组合层 `Section.tsx`（容器、段前间距、小标题、导语），不塞回 `ui/primitives`。
   原因有两层：一是视觉只维护一套（组件层），二是 `tool-workspace.css` 未进 `@layer`，
   未分层规则优先于 `@layer utilities`，`.pk-workspace` 的几何属性只能由页面样式表覆盖。
 - 多文件目录用 `style.css`，由 `index.ts` 以 `import './style.css';` 引入；
@@ -158,9 +158,9 @@ hook 名）**在轮到它迁移前保持原样**，不批量改名 —— 目录
 - **整页骨架没有手写 CSS 时不再建 `style.css`**。菜单注册名 → 场景网关 → 工作区
   这类两步流页面（`pages/multi-image-fusion/`）把几何类串放在 `page.tsx` 的文件级
   常量里；共用 `SplitPanel` 骨架的页面（`pages/background-remove/`、
-  `pages/watermark-remove/`）把覆盖栅格的差异类串收进 `<pageName>Classes.ts`，
+  `pages/watermark-remove/`）把覆盖栅格的差异类串收进 `classes.ts` / `pageClasses.ts`，
   作为 `className` 传入
-  （先例：`pages/product-sku/skuPageClasses.ts`、`pages/viral-clone/viralCloneClasses.ts`）。
+  （先例：`pages/product-sku/pageClasses.ts`、`pages/viral-clone/classes.ts`）。
   这类类串必须显式带 `!` 才能压过未分层的 `tool-workspace.css`；断点写
   `max-[901px]:`（= ≤900 闭区间），理由同 §1.2。页面内若仍有 e2e 依赖的
   `.background-source-row` 之类选择符，类名锚点原样保留，只换皮肤实现。
@@ -196,6 +196,11 @@ hook 名）**在轮到它迁移前保持原样**，不批量改名 —— 目录
 | `<业务组件>.tsx` | 本目录独占的展示与交互；页面级板块按 §1「板块视图与数据 hook 命名」取 `ListView` / `FiltersView` / `ShowView` / `CreateView` / `EditView` | 外部依赖直连（走入口） |
 
 各入口文件顶部写清职责与「新增引用时在这里补一行 re-export」。
+
+目录已经承担页面标识，业务组件文件名不重复页面名：`watermark-remove/AnnotationPanel.tsx`
+而不是 `watermark-remove/WatermarkRemoveAnnotationPanel.tsx`，`local-redraw/Stage.tsx`
+而不是 `local-redraw/LocalRedrawStage.tsx`。导出符号沿用组件语义名，避免 `Card` /
+`Image` 这类通用名进入调用方作用域。
 
 ## 3. 导入方向
 
@@ -250,31 +255,31 @@ import type { AdminChannelView } from './types';           // 跨模块类型（
 - `frontend/src/test/namedImportAudit.ts` 是共用的对账实现（读源码核对具名导入，
   缺失名字在 Vite 下只会变成 `undefined`，表现为整块页面白屏，单文件转译与
   Vitest 都发现不了）。两侧用例：
-  - `frontend/src/pages/admin/__tests__/admin-modules.test.ts` —— 后台目录
+  - `frontend/src/pages/admin/__tests__/modules.test.ts` —— 后台目录
     （`src/admin-ui` / `src/components/admin` / `src/pages/admin`）；
-  - `frontend/src/pages/product-detail/__tests__/product-detail-modules.test.ts` ——
+  - `frontend/src/pages/product-detail/__tests__/modules.test.ts` ——
     C 端详情图目录（`src/pages/product-detail` / `src/components` / `src/hooks` / `src/lib` /
     `src/context`；左栏 `LeftInputPane` 复用共享 `ProductFormSection` /
     `ToolGenerationSubmitBar` / `ToolTypeTabs`，右栏复用共享 `ToolBatchOutputPane`；
     包含模块多选保留 `SectionPicker`，AI 分析 / 生成设置 / 价签 / 幂等键走共享 hook）；
-  - `frontend/src/pages/product-kit/__tests__/product-kit-modules.test.ts` ——
+  - `frontend/src/pages/product-kit/__tests__/modules.test.ts` ——
     C 端主图目录（`src/pages/product-kit` / `src/components` / `src/hooks` / `src/lib` /
     `src/context`；左栏 `LeftInputPane` 复用共享 `ProductFormSection` /
     `ToolGenerationSubmitBar` / `ToolTypeTabs`，自定义配置保留 `VariantConfig`，
     右栏复用共享 `ToolBatchOutputPane`；批量提交保留 `useProductKitSubmit`）；
-  - `frontend/src/pages/viral-clone/__tests__/viral-clone-modules.test.ts` ——
+  - `frontend/src/pages/viral-clone/__tests__/modules.test.ts` ——
     C 端爆款复刻目录（`src/pages/viral-clone` / `src/components` / `src/hooks` / `src/lib` /
     `src/context`；左栏 `LeftInputPane` 复用共享 `ToolGenerationSubmitBar` /
     `ToolTypeTabs` / `ProductFieldsGrid`，右栏保留本页「商品图 → 参考图 → 生成图」对照
     `ResultList`；双图片位上传与素材库 / 手机定向回填落 `useViralCloneAssets`）；
-  - `frontend/src/pages/creative-image/__tests__/creative-image-modules.test.ts` ——
+  - `frontend/src/pages/creative-image/__tests__/modules.test.ts` ——
     C 端自由创作工作台目录（`src/pages/creative-image` / `src/components` /
     `src/hooks` / `src/lib` / `src/context`；页面按板块拆成 `LeftInputPane` /
     `RightOutputPane` 两栏，左栏再拆 `UploadSection`（原子缩略图
     `ReferenceThumb`）/ `PromptField`；提交区复用共享
     `ToolGenerationSubmitBar`，提示词放大复用共享 `ExpandTextModal`，上传 / 素材库 /
     手机回填 / 排序复用共享 `useImageUpload`；状态与提交 / 删除等写操作仍留在 `page.tsx`）；
-  - `frontend/src/pages/product-sku/__tests__/product-sku-modules.test.ts` ——
+  - `frontend/src/pages/product-sku/__tests__/modules.test.ts` ——
     C 端商品 SKU 图目录（`src/pages/product-sku` / `src/components` / `src/hooks` /
     `src/lib` / `src/context`；页面按板块拆成 `ProductSkuWorkspace`（三栏外壳）内的
     `ProductSkuTemplateCard`（空态由共享 `ImageUploadArea` 承载 / 已选态
@@ -282,10 +287,10 @@ import type { AdminChannelView } from './types';           // 跨模块类型（
     清单再拆行 `ProductSkuListItem` → 区域 `ProductSkuVariantRow`（参考图原子件
     `ProductSkuReferenceThumb` / `ProductSkuReferenceUploadButton`）；使用步骤文案落
     `constants.ts` 的 `SKU_STEPS`，历史恢复与变体更新落 `utils.ts`，打包下载落
-    `hooks.ts` 的 `useSkuDownload`，草稿状态与清单编辑落 `useSkuDraft.ts`（经 `hooks.ts`
+    `hooks.ts` 的 `useSkuDownload`，草稿状态与清单编辑落 `useDraft.ts`（经 `hooks.ts`
     转出），素材库 / 手机定向回填复用共享 `useTargetedAssetPicker`；提交 / 历史恢复等
     跨模块写操作仍留在 `page.tsx`）；
-  - `frontend/src/pages/local-redraw/__tests__/local-redraw-modules.test.ts` ——
+  - `frontend/src/pages/local-redraw/__tests__/modules.test.ts` ——
     C 端局部重绘目录（`src/pages/local-redraw` / `src/components` / `src/hooks` /
     `src/lib` / `src/context`，含本页画布组件 `MaskPainter` 与页面的导入；画布舞台
     `LocalRedrawStage` 内含工具栏 `LocalRedrawToolbar` 与底部操作条
@@ -294,39 +299,37 @@ import type { AdminChannelView } from './types';           // 跨模块类型（
     `LocalRedrawUploadPreview` 与空态 `LocalRedrawIntro`；历史取数复用共享
     `useToolHistory`（经 `hooks.ts` 转出），画布 / 提交 / 删除等写操作仍留在
     `page.tsx`）；
-  - `frontend/src/pages/background-remove/__tests__/background-remove-modules.test.ts` ——
+  - `frontend/src/pages/background-remove/__tests__/modules.test.ts` ——
     C 端一键抠图目录（`src/pages/background-remove` / `src/components` / `src/hooks` /
     `src/lib` / `src/context`，含本页原图预览组件 `BackgroundSourcePreview` 与页面的导入；
     上传预览 `BackgroundRemoveUploadPreview`、空态 `BackgroundRemoveIntro` 与结果面板
     `BackgroundResultPane` 为独立展示件，颜色状态与提交仍留在 `page.tsx`）；
-  - `frontend/src/pages/watermark-remove/__tests__/watermark-remove-modules.test.ts` ——
+  - `frontend/src/pages/watermark-remove/__tests__/modules.test.ts` ——
     C 端去除水印目录（`src/pages/watermark-remove` / `src/components` / `src/hooks` /
     `src/lib` / `src/context`，含页面对 `WatermarkMaskEditor` 遮罩画布的导入；画布舞台
-    `WatermarkRemoveStage` 内含工具栏 `WatermarkRemoveToolbar` 与底部操作条
-    `WatermarkRemoveCanvasFooter`，水印标记面板 `WatermarkRemoveAnnotationPanel`
-    逐条拆 `WatermarkRemoveAnnotationRow`，另有上传预览
-    `WatermarkRemoveUploadPreview` 与空态 `WatermarkRemoveIntro`；遮罩 / 提交 / 删除等
-    写操作仍留在 `page.tsx`）；
-  - `frontend/src/pages/product-retouch/__tests__/product-retouch-modules.test.ts` ——
+    `Stage` 内含工具栏 `Toolbar` 与底部操作条 `CanvasFooter`，水印标记面板
+    `AnnotationPanel` 逐条拆 `AnnotationRow`，另有上传预览 `UploadPreview` 与空态
+    `Intro`；遮罩 / 提交 / 删除等写操作仍留在 `page.tsx`）；
+  - `frontend/src/pages/product-retouch/__tests__/modules.test.ts` ——
     C 端产品精修目录（`src/pages/product-retouch` / `src/components` / `src/hooks` /
     `src/lib` / `src/context`）；
-  - `frontend/src/pages/image-translate/__tests__/image-translate-modules.test.ts` ——
+  - `frontend/src/pages/image-translate/__tests__/modules.test.ts` ——
     C 端图片翻译目录（`src/pages/image-translate` / `src/components` / `src/hooks` /
     `src/lib` / `src/context`，含语言清单 `lib/optionSets` 的转出）；
-  - `frontend/src/pages/image-expand/__tests__/image-expand-modules.test.ts` ——
+  - `frontend/src/pages/image-expand/__tests__/modules.test.ts` ——
     C 端智能扩图目录（`src/pages/image-expand` / `src/components` / `src/hooks` /
     `src/lib` / `src/context`，含 placement 几何 `lib/expandGeometry` 的转出）；
-  - `frontend/src/pages/product-recolor/__tests__/product-recolor-modules.test.ts` ——
+  - `frontend/src/pages/product-recolor/__tests__/modules.test.ts` ——
     C 端商品换色目录（`src/pages/product-recolor` / `src/components` / `src/hooks` /
     `src/lib` / `src/context`）；
-  - `frontend/src/pages/rotate-angle/__tests__/rotate-angle-modules.test.ts` ——
+  - `frontend/src/pages/rotate-angle/__tests__/modules.test.ts` ——
     C 端旋转角度目录（`src/pages/rotate-angle` / `src/components` / `src/hooks` /
     `src/lib` / `src/context`；设置卡 `RotateAngleSettingsCard` 内含模式页签
     `RotateAngleModeTabs`、可拖拽预览 `RotateAnglePreview`（主体舞台
     `RotateAngleSubjectStage` / 摄像头舞台 `RotateAngleCameraStage`）；默认角度与
     滑杆区间落 `constants.ts`，角度夹取与轨道投影落 `utils.ts`，角度状态与提交
     仍留在 `page.tsx`）；
-  - `frontend/src/pages/multi-image-fusion/__tests__/multi-image-fusion-modules.test.ts` ——
+  - `frontend/src/pages/multi-image-fusion/__tests__/modules.test.ts` ——
     C 端多图融合目录（`src/pages/multi-image-fusion` / `src/components` / `src/hooks` /
     `src/lib` / `src/context`，含变体计费 `lib/multiFusionBilling` 与提示词工具文案
     `lib/promptToolMessages` 的转出；页面按板块拆成 `MultiFusionSceneGateway` /
@@ -335,19 +338,19 @@ import type { AdminChannelView } from './types';           // 跨模块类型（
     七个展示块，块内再拆 `MultiFusionSlotActions` / `MultiFusionImageThumb`（上传卡，
     两个图位的隐藏 input、拖拽命中与 loading 由共享 `ImageUploadArea` 承担）、
     `MultiFusionOutputSettings`（高级设置浮层）、`MultiFusionResultStage`（结果舞台）；
-    图位状态落 `useMultiFusionAssets.ts`（复用共享 `useTargetedAssetPicker`）、
-    画面描述与 AI 分析落 `useMultiFusionPrompt.ts`、提交 / 轮询 / 超时重查落
-    `useMultiFusionTask.ts`，三者经 `hooks.ts` 转出，`page.tsx` 只做两步流编排与价签换算）；
-  - `frontend/src/pages/landing/__tests__/landing-modules.test.ts` ——
+    图位状态落 `useAssets.ts`（复用共享 `useTargetedAssetPicker`）、
+    画面描述与 AI 分析落 `usePrompt.ts`、提交 / 轮询 / 超时重查落
+    `useTask.ts`，三者经 `hooks.ts` 转出，`page.tsx` 只做两步流编排与价签换算）；
+  - `frontend/src/pages/landing/__tests__/modules.test.ts` ——
     C 端营销首页目录（`src/pages/landing` / `src/components` / `src/hooks` /
     `src/lib` / `src/context`；静态素材与案例清单落 `constants.ts`，去重与路径映射
-    落 `utils.ts`，顶导自实现落 `LandingHeader.tsx`；页面按板块拆成 `LandingHero` /
+    落 `utils.ts`，顶导自实现落 `Header.tsx`；页面按板块拆成 `LandingHero` /
     `LandingScenes` / `LandingTools` / `LandingFlow` / `LandingCases` /
     `LandingPackages`（三个页签分别 `LandingPlanGrid` / `LandingAddonGrid` /
     `LandingCampaignGrid`）/ `LandingFeatures` / `LandingCta` / `LandingFooter`；
     价目与活动取数落 `hooks.ts` 的 `useLandingCatalog`，可见能力过滤与页签状态
     仍留在 `page.tsx`）；
-  - `frontend/src/pages/shoppable-carousel/__tests__/shoppable-carousel-modules.test.ts` ——
+  - `frontend/src/pages/shoppable-carousel/__tests__/modules.test.ts` ——
     C 端 AI 带货图文目录（`src/pages/shoppable-carousel` / `src/components` /
     `src/hooks` / `src/lib` / `src/context`；左栏 `ShoppableCarouselConfig` 与底栏
     `ShoppableCarouselFooter`（张数步进 `ShoppableCarouselStepper`），右栏
@@ -355,14 +358,14 @@ import type { AdminChannelView } from './types';           // 跨模块类型（
     `TemplateGrid` + 创作结果批次列表 `ShoppableCarouselResultList`）；
     模板取数落 `hooks.ts` 的 `useShoppableCarouselTemplates`，提交 / 删除 / 文案生成
     等写操作仍留在 `page.tsx`）；
-  - `frontend/src/pages/template/__tests__/template-modules.test.ts` ——
+  - `frontend/src/pages/template/__tests__/modules.test.ts` ——
     C 端婚纱写真模板目录（`src/pages/template` / `src/components` / `src/hooks` /
     `src/lib` / `src/context`；左栏 `TemplateInputPane`（已选模板回显
     `TemplateSelectedCard`），右栏 `TemplateShowcase`（一级分类
     `TemplateCategoryNav` / 二级分组 `TemplateGroupNav` / 网格 `TemplateGallery` /
     历史 `TemplateHistory`）；模板取数落 `hooks.ts` 的 `useTemplateCatalog`，
     展平与筛选落 `utils.ts`，提交 / 删除等写操作仍留在 `page.tsx`）；
-  - `frontend/src/pages/library/__tests__/library-modules.test.ts` ——
+  - `frontend/src/pages/library/__tests__/modules.test.ts` ——
     C 端素材库目录（`src/pages/library` / `src/components` / `src/hooks` /
     `src/lib` / `src/context`，日期分组、下载扩展名与空态文案落 `utils.ts`；
     页面按板块拆成 `LibraryToolbar` / `LibraryGroupPanel`（由
@@ -372,22 +375,22 @@ import type { AdminChannelView } from './types';           // 跨模块类型（
     `ImageUploadInput` + `useImageUploadArea`，卡片与弹窗为 `LibraryAssetCard`
     （操作区 `LibraryAssetActions`、右键菜单
     `LibraryAssetMenu`）/ `LibraryMoveAssetsDialog` / `LibraryProjectManagerDialog`；
-    取数落 `useLibraryAssets.ts`、项目列表落 `useLibraryProjects.ts`、分组状态与
-    可见集合落 `useLibraryGroups.ts`、滚动哨兵落 `useInfiniteScroll.ts`、卡片
+    取数落 `useAssets.ts`、项目列表落 `useProjects.ts`、分组状态与
+    可见集合落 `useGroups.ts`、滚动哨兵落 `useInfiniteScroll.ts`、卡片
     懒加载落 `useNearViewport.ts`，大图查看器下标复用 `src/hooks/useLightboxIndex`，
     上传 / 删除 / 下载 / 移动等写操作仍留在 `page.tsx`）；
-  - `frontend/src/pages/works/__tests__/works-modules.test.ts` ——
+  - `frontend/src/pages/works/__tests__/modules.test.ts` ——
     C 端我的作品目录（`src/pages/works` / `src/components` / `src/hooks` /
     `src/lib` / `src/context`，切日 / 模态判定 / 下载扩展名 / 脚注时间格式化落
-    `utils.ts`，作品卡图片落 `WorkImage.tsx`；页面按板块拆成 `WorksHeader` /
+    `utils.ts`，作品卡图片落 `Image.tsx`；页面按板块拆成 `WorksHeader` /
     `WorksToolbar`（由 `WorksFilterMenu` + `WorksCapabilityFilter` /
     `WorksDateFilter` / `WorksStatusFilter` / `WorksTaskFilter` 组合）/
     `WorksSelectionBar` / `WorksCountBar` / `WorksGrid`（`WorkCard`，浮层
     `WorkCardActionBar` / 原子 `WorkCardAction`、占位卡 `WorkCardPlaceholder`）/
     `WorksLoadMore` / `WorksGuestState` / `WorksEmptyState`；取数分页落
-    `useWorksTasks.ts`，筛选状态与可见列表落 `useWorksFilters.ts`，大图查看器
+    `useTasks.ts`，筛选状态与可见列表落 `useFilters.ts`，大图查看器
     下标复用 `src/hooks/useLightboxIndex`）；
-  - `frontend/src/pages/invitations/__tests__/invitations-modules.test.ts` ——
+  - `frontend/src/pages/invitations/__tests__/modules.test.ts` ——
     C 端邀请页目录（`src/pages/invitations` / `src/components` / `src/hooks` /
     `src/lib` / `src/context`，邀请海报绘制与二维码配色落 `utils.ts`；页面按板块拆成
     `InviteHero` / `InviteCheckinBlock` / `InviteMetricsBlock` / `InviteStepsBlock` /
@@ -395,68 +398,68 @@ import type { AdminChannelView } from './types';           // 跨模块类型（
     `InviteGuestState` / `InviteErrorState`；主标题与步骤文案由 `utils.ts` 的
     `inviteHeroTitle` / `buildInviteSteps` 按真实规则派生，取数、绑定、签到与海报
     等写操作仍留在 `page.tsx`）；
-  - `frontend/src/pages/account/__tests__/account-modules.test.ts` ——
+  - `frontend/src/pages/account/__tests__/modules.test.ts` ——
     C 端账户中心目录（`src/pages/account` / `src/components` / `src/hooks` /
     `src/lib` / `src/context`，多接口并行取数与金额 / 日期格式化；页面按板块拆成
     `AccountIdentityCard` / `AccountAssetsCard` / `AccountStatsCard` /
     `AccountOrdersCard` / `AccountMessagesCard` / `AccountSecurityCard` 六个展示卡
     与 `AccountPasswordModal` / `AccountDeleteModal` 两个弹窗，状态仍留在 `page.tsx`）；
-  - `frontend/src/pages/stats/__tests__/stats-modules.test.ts` ——
+  - `frontend/src/pages/stats/__tests__/modules.test.ts` ——
     C 端数据中心目录（`src/pages/stats` / `src/components` / `src/hooks` /
     `src/lib` / `src/context`；KPI `StatsKpiGrid`、趋势 `StatsTrendPanel`、
     最近创作 `StatsRecentPanel`、常用能力 `StatsCapabilityPanel` 与空态
     `StatsEmptyPanel`；取数与自动刷新落 `hooks.ts` 的 `useStatsOverview`，
     日期 / 汇总 / 柱高换算落 `utils.ts`）；
-  - `frontend/src/pages/credits/__tests__/credits-modules.test.ts` ——
+  - `frontend/src/pages/credits/__tests__/modules.test.ts` ——
     C 端积分明细目录（`src/pages/credits` / `src/components` / `src/hooks` /
     `src/lib` / `src/context`；余额 `CreditsHero`、汇总 `CreditsStatsGrid`、
     两个页签 `CreditsLedgerPanel` / `CreditsLotPanel`（窄屏 `CreditsLedgerList` /
     `CreditsLotList`）；账本取数与筛选分页落 `hooks.ts` 的 `useCreditsData`，
     筛选参数与备注口径落 `utils.ts`）；
-  - `frontend/src/pages/packages/__tests__/packages-modules.test.ts` ——
+  - `frontend/src/pages/packages/__tests__/modules.test.ts` ——
     C 端积分商城目录（`src/pages/packages` / `src/components` / `src/hooks` /
     `src/lib` / `src/context`；页头 `PackagesHero`、会员 `PackagesPlanSection`、
     积分包 `PackagesProductSection`；价目与会员状态取数落 `hooks.ts` 的
     `usePackagesCatalog`，折合单价 / 最划算判定 / 按钮文案落 `utils.ts`）；
-  - `frontend/src/pages/mobile-upload/__tests__/mobile-upload-modules.test.ts` ——
+  - `frontend/src/pages/mobile-upload/__tests__/modules.test.ts` ——
     C 端手机上传落地页目录（`src/pages/mobile-upload` / `src/components` /
     `src/hooks` / `src/lib` / `src/context`；选图态 `MobileUploadEditor` 与单张
     `MobileUploadPreview`；压缩与 objectURL 生命周期落 `utils.ts` /
     `hooks.ts` 的 `useMobileUpload`，成功 / 失败 / 参数缺失三个终态留在
     `page.tsx`）；
-  - `frontend/src/pages/tool/__tests__/tool-modules.test.ts` ——
+  - `frontend/src/pages/tool/__tests__/modules.test.ts` ——
     通用工具页目录（`src/pages/tool` / `src/components` / `src/hooks` /
     `src/lib` / `src/context`；页头 `ToolPageHeader`、上传与参数
     `ToolUploadCard`（单项 `ToolParamField`）、结果 `ToolResultCard`；上传 /
     建任务 / 轮询状态落 `hooks.ts` 的 `useToolPageTask`，能力路由兜底与
     运行时拦截仍留在 `page.tsx`）；
-  - `frontend/src/pages/sitemap/__tests__/sitemap-modules.test.ts` ——
+  - `frontend/src/pages/sitemap/__tests__/modules.test.ts` ——
     网站地图目录（`src/pages/sitemap` / `src/components` / `src/hooks` /
     `src/lib` / `src/context`；顶部条 `SitemapTopbar`、页头 `SitemapHero`、
     分组卡 `SitemapSectionCard`、页脚 `SitemapFooter`；静态路由清单落
     `constants.ts`，能力可见性过滤落 `utils.ts`）；
-  - `frontend/src/pages/qr-login/__tests__/qr-login-modules.test.ts` ——
+  - `frontend/src/pages/qr-login/__tests__/modules.test.ts` ——
     扫码登录确认目录（`src/pages/qr-login` / `src/components` / `src/hooks` /
     `src/lib` / `src/context`；页壳 `QrConfirmCard`，无效 / 待登录 / 待确认 /
     已处理四态分别为 `QrInvalidState` / `QrLoginRequiredState` /
     `QrConfirmState` / `QrResultState`；scan / confirm 与忙碌态落 `hooks.ts`
     的 `useQrLogin`）；
-  - `frontend/src/pages/checkout/__tests__/checkout-modules.test.ts` ——
+  - `frontend/src/pages/checkout/__tests__/modules.test.ts` ——
     C 端结算页目录（`src/pages/checkout` / `src/components` / `src/hooks` /
     `src/lib` / `src/context`，幂等下单、支付轮询与券码试算下沉到 `utils.ts`；
     页面按板块拆成 `CheckoutOrderCard` / `CheckoutPaymentMethodCard` /
     `CheckoutAmountCard` / `CheckoutResultCard`，支付状态仍留在 `page.tsx`）；
-  - `frontend/src/pages/orders/__tests__/orders-modules.test.ts` ——
+  - `frontend/src/pages/orders/__tests__/modules.test.ts` ——
     C 端我的订单目录（`src/pages/orders` / `src/components` / `src/hooks` /
     `src/lib` / `src/context`，筛选档位与可支付判定落 `utils.ts`；
     页面按板块拆成 `OrderCard` / `OrdersFilterBar` / `OrderInvoiceStatus` /
     `OrderInvoiceForm`，列表状态、轮询与写操作仍留在 `page.tsx`）；
-  - `frontend/src/pages/tickets/__tests__/tickets-modules.test.ts` ——
+  - `frontend/src/pages/tickets/__tests__/modules.test.ts` ——
     C 端我的工单目录（`src/pages/tickets` / `src/components` / `src/hooks` /
     `src/lib` / `src/context`，类型 / 状态 / 优先级文案落 `constants.ts`；
     页面按板块拆成 `TicketFilters` / `TicketCard` / `TicketComposeForm` /
     `TicketThread`，列表分页、URL 同步与写操作仍留在 `page.tsx`）；
-  - `frontend/src/pages/workbench/__tests__/workbench-modules.test.ts` ——
+  - `frontend/src/pages/workbench/__tests__/modules.test.ts` ——
     C 端工作台目录（`src/pages/workbench` / `src/components` / `src/hooks` /
     `src/lib` / `src/context`，示例图映射与看板指标表落 `constants.ts`；
     页面按板块拆成 `WorkbenchToolGrid` / `WorkbenchAccountPanel` /
@@ -464,7 +467,7 @@ import type { AdminChannelView } from './types';           // 跨模块类型（
 - 分层改动后跑：
 
   ```bash
-  cd frontend && npx vitest run src/pages/admin/__tests__/admin-modules.test.ts src/pages/product-detail src/pages/product-kit src/pages/viral-clone src/pages/creative-image src/pages/product-sku src/pages/local-redraw src/pages/background-remove src/pages/watermark-remove src/pages/product-retouch src/pages/image-translate src/pages/image-expand src/pages/product-recolor src/pages/rotate-angle src/pages/multi-image-fusion src/pages/landing src/pages/shoppable-carousel src/pages/template src/pages/library src/pages/works src/pages/invitations src/pages/account src/pages/stats src/pages/credits src/pages/packages src/pages/mobile-upload src/pages/tool src/pages/sitemap src/pages/qr-login src/pages/checkout src/pages/orders src/pages/tickets src/pages/workbench src/pages/admin/payments
+  cd frontend && npx vitest run src/pages/admin/__tests__/modules.test.ts src/pages/product-detail src/pages/product-kit src/pages/viral-clone src/pages/creative-image src/pages/product-sku src/pages/local-redraw src/pages/background-remove src/pages/watermark-remove src/pages/product-retouch src/pages/image-translate src/pages/image-expand src/pages/product-recolor src/pages/rotate-angle src/pages/multi-image-fusion src/pages/landing src/pages/shoppable-carousel src/pages/template src/pages/library src/pages/works src/pages/invitations src/pages/account src/pages/stats src/pages/credits src/pages/packages src/pages/mobile-upload src/pages/tool src/pages/sitemap src/pages/qr-login src/pages/checkout src/pages/orders src/pages/tickets src/pages/workbench src/pages/admin/payments
   ```
 
 - 类型校验以 `npm run typecheck` 为准。

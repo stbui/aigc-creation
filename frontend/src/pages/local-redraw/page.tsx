@@ -24,11 +24,11 @@ import {
 import { useApp, useProject, useToolHistory, useToolTask } from './hooks';
 import { assetsApi, assetSrc } from './api';
 import { useUploadLimits } from '../../context/UploadLimitsContext';
-import { LocalRedrawAnnotationPanel } from './LocalRedrawAnnotationPanel';
-import { LocalRedrawHistoryPane } from './LocalRedrawHistoryPane';
-import { LocalRedrawIntro } from './LocalRedrawIntro';
-import { LocalRedrawStage } from './LocalRedrawStage';
-import { LocalRedrawUploadPreview } from './LocalRedrawUploadPreview';
+import { LocalRedrawAnnotationPanel } from './AnnotationPanel';
+import { LocalRedrawHistoryPane } from './HistoryPane';
+import { LocalRedrawIntro } from './Intro';
+import { LocalRedrawStage } from './Stage';
+import { LocalRedrawUploadPreview } from './UploadPreview';
 
 /**
  * 局部重绘 —— 1:1 复刻线上实拍 线上实拍

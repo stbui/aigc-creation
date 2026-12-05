@@ -32,7 +32,7 @@ import {
   VC_RESULT_LOADING,
   VC_RESULT_LOADING_GRID,
   VC_RESULT_PANE,
-} from './viralCloneClasses';
+} from './classes';
 import {
   ResultRow,
   previewItemsOf,

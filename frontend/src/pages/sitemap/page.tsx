@@ -3,10 +3,10 @@ import { useMemo } from 'react';
 import { SECTIONS, SITEMAP_PAGE_META } from './constants';
 import { useCapabilities, useDocumentMeta } from './hooks';
 import { filterVisibleSections } from './utils';
-import { SitemapFooter } from './SitemapFooter';
-import { SitemapHero } from './SitemapHero';
-import { SitemapSectionCard } from './SitemapSectionCard';
-import { SitemapTopbar } from './SitemapTopbar';
+import { SitemapFooter } from './Footer';
+import { SitemapHero } from './Hero';
+import { SitemapSectionCard } from './SectionCard';
+import { SitemapTopbar } from './Topbar';
 
 /**
  * 网站地图

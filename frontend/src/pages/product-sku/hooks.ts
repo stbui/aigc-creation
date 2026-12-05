@@ -56,7 +56,7 @@ export { useAssetLibrary } from '../../hooks';
 /** 素材库 / 手机上传到指定图片位的通用接线 */
 export { useTargetedAssetPicker } from '../../hooks/useTargetedAssetPicker';
 /** SKU 草稿：模板图 / 区域 / 清单及编辑动作 */
-export { useSkuDraft } from './useSkuDraft';
+export { useSkuDraft } from './useDraft';
 
 /**
  * SKU 批量生成：批次状态 + 建单 → 轮询 → 结果回填。

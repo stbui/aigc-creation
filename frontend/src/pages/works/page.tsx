@@ -23,24 +23,24 @@ import {
   triggerDownload,
   waitForTask,
 } from './utils';
-import { useWorksFilters, type WorksTab } from './useWorksFilters';
-import { useWorksTasks } from './useWorksTasks';
-import { WorksHeader } from './WorksHeader';
-import { WorksToolbar } from './WorksToolbar';
-import { WorksSelectionBar } from './WorksSelectionBar';
-import { WorksCountBar } from './WorksCountBar';
-import { WorksGrid } from './WorksGrid';
-import { WorksLoadMore } from './WorksLoadMore';
-import { WorksGuestState } from './WorksGuestState';
-import { WorksEmptyState } from './WorksEmptyState';
-import { WS_PAGE } from './worksClasses';
+import { useWorksFilters, type WorksTab } from './useFilters';
+import { useWorksTasks } from './useTasks';
+import { WorksHeader } from './Header';
+import { WorksToolbar } from './Toolbar';
+import { WorksSelectionBar } from './SelectionBar';
+import { WorksCountBar } from './CountBar';
+import { WorksGrid } from './Grid';
+import { WorksLoadMore } from './LoadMore';
+import { WorksGuestState } from './GuestState';
+import { WorksEmptyState } from './EmptyState';
+import { WS_PAGE } from './classes';
 import type { Task } from '../../types/api';
 
 /**
  * 我的作品。
  *
  * 页面只保留编排与写操作（下载 / 删除 / 重试）；取数与分页在
- * `useWorksTasks.ts`，筛选状态与可见列表在 `useWorksFilters.ts`，
+ * `useTasks.ts`，筛选状态与可见列表在 `useFilters.ts`，
  * 页头 / 工具栏 / 批量条 / 计数行 / 网格 / 空态各自一个展示组件。
  * 分层约定见 `docs/design/standards/frontend-module-conventions.md`。
  *

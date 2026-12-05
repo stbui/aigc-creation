@@ -15,10 +15,10 @@ import {
   TabsTrigger,
 } from './components';
 import { useAuth, useCreditsData, useDocumentMeta, useMediaQuery } from './hooks';
-import { CreditsHero } from './CreditsHero';
-import { CreditsLedgerPanel } from './CreditsLedgerPanel';
-import { CreditsLotPanel } from './CreditsLotPanel';
-import { CreditsStatsGrid } from './CreditsStatsGrid';
+import { CreditsHero } from './Hero';
+import { CreditsLedgerPanel } from './LedgerPanel';
+import { CreditsLotPanel } from './LotPanel';
+import { CreditsStatsGrid } from './StatsGrid';
 
 /**
  * 积分明细 (余额 / 批次 / 流水)。

@@ -91,26 +91,26 @@ npm run test:coverage   # v8 覆盖率，产物在 frontend/coverage（已 gitig
 | `ui/primitives/image-upload-area.test.tsx` | 通用图片上传区：补位块开框并回传文件、拖拽高亮与落点、移除不冒泡、达到上限隐藏补位、单图位空态补位块与 input 不带 `multiple`、上传遮罩、`thumbUrl` 优先、空态 / 已选区自定义渲染与 controls 透传、空态点击命中区空白处开框、`replaceOnClick` 仅已选满时开框 |
 | `ui/primitives/image-upload-trigger.test.tsx` | 文字型上传入口：点击开框并回传文件、清空 value、禁用时不打开 |
 | `components/ToolImageDropzone.test.tsx` | 工具页上传外壳：标题 / 必填标记 / 计数器、素材库与手机入口、移除与补位透传、单图位不渲染计数器与补位块、空态提示与默认 / 自定义额度文案、点击空态提示开框 |
-| `pages/admin/admin-modules.test.ts` | 后台目录具名导入 / 导出对账：相对导入的每个名字都必须在目标模块导出（防 `/admin` 整块白屏）。判据实现与 C 端共用 `src/test/namedImportAudit.ts` |
+| `pages/admin/modules.test.ts` | 后台目录具名导入 / 导出对账：相对导入的每个名字都必须在目标模块导出（防 `/admin` 整块白屏）。判据实现与 C 端共用 `src/test/namedImportAudit.ts` |
 | `pages/admin/channels/ChannelHeadersEditor.test.tsx` | 自定义请求头编辑器：系统托管的头（鉴权 / 协议 / `x-canvas-*` / `x-forwarded-*`）一律拒绝且文案点名，名称大小写不敏感去重，值里只允许可打印 ASCII 与制表符，名称 / 值 / 总大小上限拦截，**空行不算错误**（点了「添加请求头」还没填不该报错），只有名称的行保留（空值是合法请求头），疑似凭据的值渲染为密码框 |
 | `pages/admin/channels/ChannelModelHealthCell.test.tsx` | 「全部模型」视图的稳定性单元格：**无样本时显示「近 24 小时无调用」而不是 0%**、成功率三档（≥95% / ≥80% / 其余）、接近 100% 时不显示小数尾巴且 99.5% 不得进位成 100%、无健康数据时给可读文案 |
-| `pages/product-detail/product-detail-modules.test.ts` | C 端目录具名导入 / 导出对账（`product-detail/` / `components/` / `hooks/` / `lib/` / `context/`）：相对导入的每个名字都必须在目标模块导出（防功能页整块白屏） |
+| `pages/product-detail/modules.test.ts` | C 端目录具名导入 / 导出对账（`product-detail/` / `components/` / `hooks/` / `lib/` / `context/`）：相对导入的每个名字都必须在目标模块导出（防功能页整块白屏） |
 | `pages/product-detail/detailUtils.test.ts` | 详情图结果归组与展示口径：**一次生成 = 一行**（页签角标按批次计而非任务数）、批内按 `batchIndex` 排序、原图取任务输入素材而非产出素材、生成中标记 `pending`（删除按钮据此置灰）、下载扩展名跟真实格式走（缺格式兜底 png 不猜 jpg）、时间格式化与非法值回落 |
-| `pages/product-kit/product-kit-modules.test.ts` | 商品主图目录具名导入 / 导出对账（`product-kit/` / `components/` / `hooks/` / `lib/` / `context/`）：入口文件与分层模块之间的每个具名导入都必须真实存在 |
-| `pages/viral-clone/viral-clone-modules.test.ts` | 爆款复刻目录具名导入 / 导出对账（`viral-clone/` / `components/` / `hooks/` / `lib/` / `context/`）：入口文件与分层模块之间的每个具名导入都必须真实存在 |
-| `pages/creative-image/creative-image-modules.test.ts` | 自由创作工作台目录具名导入 / 导出对账
-| `pages/product-sku/product-sku-modules.test.ts` | 商品 SKU 图目录具名导入 / 导出对账（`product-sku/` / `components/` / `hooks/` / `lib/` / `context/`）：入口文件与分层模块之间的每个具名导入都必须真实存在 |
-| `pages/local-redraw/local-redraw-modules.test.ts` | 局部重绘目录具名导入 / 导出对账（`local-redraw/` / `components/` / `hooks/` / `lib/` / `context/`）：页面与 `MaskPainter` 画布组件之间的每个相对导入都必须真实存在 |
-| `pages/background-remove/background-remove-modules.test.ts` | 一键抠图目录具名导入 / 导出对账（`background-remove/` / `components/` / `hooks/` / `lib/` / `context/`）：入口文件与分层模块之间的每个具名导入都必须真实存在 |
-| `pages/watermark-remove/watermark-remove-modules.test.ts` | 去除水印目录具名导入 / 导出对账（`watermark-remove/` / `components/` / `hooks/` / `lib/` / `context/`）：页面与 `WatermarkMaskEditor` 遮罩画布之间的每个相对导入都必须真实存在 |
-| `pages/product-retouch/product-retouch-modules.test.ts` | 产品精修目录具名导入 / 导出对账（`product-retouch/` / `components/` / `hooks/` / `lib/` / `context/`）：入口文件与分层模块之间的每个具名导入都必须真实存在 |
-| `pages/image-translate/image-translate-modules.test.ts` | 图片翻译目录具名导入 / 导出对账（`image-translate/` / `components/` / `hooks/` / `lib/` / `context/`）：入口文件与分层模块之间的每个具名导入都必须真实存在 |
-| `pages/image-expand/image-expand-modules.test.ts` | 智能扩图目录具名导入 / 导出对账（`image-expand/` / `components/` / `hooks/` / `lib/` / `context/`）：入口文件与分层模块之间的每个具名导入都必须真实存在 |
-| `pages/product-recolor/product-recolor-modules.test.ts` | 商品换色目录具名导入 / 导出对账（`product-recolor/` / `components/` / `hooks/` / `lib/` / `context/`）：入口文件与分层模块之间的每个具名导入都必须真实存在 |
-| `pages/rotate-angle/rotate-angle-modules.test.ts` | 旋转角度目录具名导入 / 导出对账（`rotate-angle/` / `components/` / `hooks/` / `lib/` / `context/`）：入口文件与分层模块之间的每个具名导入都必须真实存在 |
-| `pages/multi-image-fusion/multi-image-fusion-modules.test.ts` | 多图融合目录具名导入 / 导出对账（`multi-image-fusion/` / `components/` / `hooks/` / `lib/` / `context/`）：入口文件与分层模块之间的每个具名导入都必须真实存在 |
-| `pages/account/account-modules.test.ts` | 账户中心目录具名导入 / 导出对账（`account/` / `components/` / `hooks/` / `lib/` / `context/`）：入口文件与分层模块之间的每个具名导入都必须真实存在 |
-| `pages/checkout/checkout-modules.test.ts` | 结算页目录具名导入 / 导出对账（`checkout/` / `components/` / `hooks/` / `lib/` / `context/`）：入口文件与分层模块之间的每个具名导入都必须真实存在 |
+| `pages/product-kit/modules.test.ts` | 商品主图目录具名导入 / 导出对账（`product-kit/` / `components/` / `hooks/` / `lib/` / `context/`）：入口文件与分层模块之间的每个具名导入都必须真实存在 |
+| `pages/viral-clone/modules.test.ts` | 爆款复刻目录具名导入 / 导出对账（`viral-clone/` / `components/` / `hooks/` / `lib/` / `context/`）：入口文件与分层模块之间的每个具名导入都必须真实存在 |
+| `pages/creative-image/modules.test.ts` | 自由创作工作台目录具名导入 / 导出对账
+| `pages/product-sku/modules.test.ts` | 商品 SKU 图目录具名导入 / 导出对账（`product-sku/` / `components/` / `hooks/` / `lib/` / `context/`）：入口文件与分层模块之间的每个具名导入都必须真实存在 |
+| `pages/local-redraw/modules.test.ts` | 局部重绘目录具名导入 / 导出对账（`local-redraw/` / `components/` / `hooks/` / `lib/` / `context/`）：页面与 `MaskPainter` 画布组件之间的每个相对导入都必须真实存在 |
+| `pages/background-remove/modules.test.ts` | 一键抠图目录具名导入 / 导出对账（`background-remove/` / `components/` / `hooks/` / `lib/` / `context/`）：入口文件与分层模块之间的每个具名导入都必须真实存在 |
+| `pages/watermark-remove/modules.test.ts` | 去除水印目录具名导入 / 导出对账（`watermark-remove/` / `components/` / `hooks/` / `lib/` / `context/`）：页面与 `WatermarkMaskEditor` 遮罩画布之间的每个相对导入都必须真实存在 |
+| `pages/product-retouch/modules.test.ts` | 产品精修目录具名导入 / 导出对账（`product-retouch/` / `components/` / `hooks/` / `lib/` / `context/`）：入口文件与分层模块之间的每个具名导入都必须真实存在 |
+| `pages/image-translate/modules.test.ts` | 图片翻译目录具名导入 / 导出对账（`image-translate/` / `components/` / `hooks/` / `lib/` / `context/`）：入口文件与分层模块之间的每个具名导入都必须真实存在 |
+| `pages/image-expand/modules.test.ts` | 智能扩图目录具名导入 / 导出对账（`image-expand/` / `components/` / `hooks/` / `lib/` / `context/`）：入口文件与分层模块之间的每个具名导入都必须真实存在 |
+| `pages/product-recolor/modules.test.ts` | 商品换色目录具名导入 / 导出对账（`product-recolor/` / `components/` / `hooks/` / `lib/` / `context/`）：入口文件与分层模块之间的每个具名导入都必须真实存在 |
+| `pages/rotate-angle/modules.test.ts` | 旋转角度目录具名导入 / 导出对账（`rotate-angle/` / `components/` / `hooks/` / `lib/` / `context/`）：入口文件与分层模块之间的每个具名导入都必须真实存在 |
+| `pages/multi-image-fusion/modules.test.ts` | 多图融合目录具名导入 / 导出对账（`multi-image-fusion/` / `components/` / `hooks/` / `lib/` / `context/`）：入口文件与分层模块之间的每个具名导入都必须真实存在 |
+| `pages/account/modules.test.ts` | 账户中心目录具名导入 / 导出对账（`account/` / `components/` / `hooks/` / `lib/` / `context/`）：入口文件与分层模块之间的每个具名导入都必须真实存在 |
+| `pages/checkout/modules.test.ts` | 结算页目录具名导入 / 导出对账（`checkout/` / `components/` / `hooks/` / `lib/` / `context/`）：入口文件与分层模块之间的每个具名导入都必须真实存在 |
 
 边界：Vitest 只跑 jsdom，不替代 L3/L4。真实后端、真实浏览器、真实库与磁盘的记录仍以 `smoke-*` / `verify-*` / Playwright 为准。Playwright 只收集 `tests/*.spec.ts`，Vitest 只收集 `src/**/*.test.*`，两边互不重叠。
 
@@ -138,7 +138,7 @@ npm run test:coverage   # v8 覆盖率，产物在 backend/coverage（已 gitign
 | `admin/payments/payment-admin.controller.spec.ts`、`admin/dto/payment-admin.dto.spec.ts` | 异常单读取与资金处置权限分离，认领/重试/核销/结案业务动作；人工核销 DTO 的 outcome、渠道退款单号与原因校验 |
 | `payments/adapters/wechat.adapter.spec.ts` | 微信 APIv3 回调 AES-256-GCM 解密与 `Wechatpay-Serial` 公钥验签；缺少序列号、序列号不匹配和签名篡改拒绝；网关响应验签与公钥 ID 不一致拒绝；退款明确关闭与网络异常的资金语义 |
 | `payments/adapters/stripe.adapter.spec.ts` | Stripe rawBody HMAC 验签、篡改与 300 秒时间窗拒绝；创建 PaymentIntent 返回 Payment Element 所需 `clientSecret` / `publishableKey`；`payment_intent.succeeded` / `payment_intent.payment_failed` 映射、`amount_received` 优先、PaymentIntent cancel 关单；历史 `checkout.session.*` 查单 / 关单 / 退款兼容；退款 failed/canceled 与网络异常语义 |
-| `pages/checkout/__tests__/CheckoutStripePaymentElement.test.tsx` | 前端 Stripe Payment Element：服务端回跳地址优先、确认参数与 `if_required` 跳转策略、成功提交状态与 Stripe 错误提示 |
+| `pages/checkout/__tests__/StripePaymentElement.test.tsx` | 前端 Stripe Payment Element：服务端回跳地址优先、确认参数与 `if_required` 跳转策略、成功提交状态与 Stripe 错误提示 |
 | `pages/admin/payments/__tests__/PaymentsExceptionPanel.test.tsx` | 支付异常面板：`definitive` 显示新建退款单、`unknown/null` 只能同号重试、自动退款处理中只做人工核销；核销请求体与“不改订单/积分”提示 |
 | `payments/adapters/epay.adapter.spec.ts` | 易支付创建/回调 MD5 签名、GET 参数回调、篡改与商户/类型不匹配拒绝、`reallyPrice` 金额口径、查单状态映射（含 state=2 已支付）、ACK 文本、关单/退款明确 unsupported 且退款为 `definitive` |
 | `payments/adapters/zpay.adapter.spec.ts` | ZPay ASCII 排序 MD5 签名、multipart `/mapi.php` 下单与 `clientip` 必填、`cid` 可选进签名、UA 到 `device` 的映射、`payurl`/`qrcode`/`img` 三种降级、GET 回调验签 + 短超时主动查单复核、篡改与商户/类型/状态/金额格式不符拒绝、查单未确认 / 金额不一致 / 渠道订单号不一致拒绝、查单状态映射、退款明确拒绝/网络异常语义、ACK 文本、关单明确 unsupported |

@@ -196,11 +196,14 @@ export function ToolHistoryPane({
   refreshKey,
   title = '历史记录',
   emptyText = '暂无记录',
+  collapsible = true,
 }: {
   capability: string;
   refreshKey?: unknown;
   title?: string;
   emptyText?: string;
+  /** 右侧常驻历史栏可隐藏收起控件，避免留下无处展开的折叠态。 */
+  collapsible?: boolean;
 }) {
   const { tasks, loading, error, retry } = useToolHistory(capability, refreshKey);
   const trailing = useContext(ToolTrailingContext);
@@ -226,7 +229,7 @@ export function ToolHistoryPane({
               {title}
             </h2>
             <div className={HP_HISTORY_HEAD_ACTIONS}>
-              {trailing && (
+              {trailing && collapsible && (
                 <button
                   type="button"
                   className={HP_HISTORY_COLLAPSE}
@@ -243,19 +246,21 @@ export function ToolHistoryPane({
         </aside>
       )}
 
-      <button
-        type="button"
-        className={`${HP_FLOAT_TOGGLE_BASE} ${HP_FLOAT_TOGGLE}`}
-        aria-label="展开历史记录"
-        title="展开历史记录"
-        onClick={() => {
-          // 窄屏没有常驻右栏（CSS 已隐藏），浮动按钮改为打开抽屉。
-          if (window.matchMedia('(max-width: 1200px)').matches) setDrawerOpen(true);
-          else trailing?.toggle();
-        }}
-      >
-        <History size={18} />
-      </button>
+      {!drawerOpen && (
+        <button
+          type="button"
+          className={`${HP_FLOAT_TOGGLE_BASE} ${HP_FLOAT_TOGGLE}`}
+          aria-label="展开历史记录"
+          title="展开历史记录"
+          onClick={() => {
+            // 窄屏没有常驻右栏（CSS 已隐藏），浮动按钮改为打开抽屉。
+            if (window.matchMedia('(max-width: 1200px)').matches) setDrawerOpen(true);
+            else trailing?.toggle();
+          }}
+        >
+          <History size={18} />
+        </button>
+      )}
 
       <Sheet open={drawerOpen} onOpenChange={(next) => !next && setDrawerOpen(false)}>
         <SheetContent side="right" style={{ width: 320 }}>

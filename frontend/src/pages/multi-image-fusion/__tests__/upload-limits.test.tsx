@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { useMultiFusionAssets } from '../useMultiFusionAssets';
+import { useMultiFusionAssets } from '../useAssets';
 
 const mocks = vi.hoisted(() => ({
   ensureProject: vi.fn(),

@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { useSkuDraft } from '../useSkuDraft';
+import { useSkuDraft } from '../useDraft';
 
 const mocks = vi.hoisted(() => ({
   ensureProject: vi.fn(),

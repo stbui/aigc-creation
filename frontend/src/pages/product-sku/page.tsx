@@ -15,10 +15,10 @@ import {
   type ToolAsset,
   type ToolSettings,
 } from './components';
-import { ProductSkuTemplateCard } from './ProductSkuTemplateCard';
-import { ProductSkuWorkspace } from './ProductSkuWorkspace';
-import { ProductSkuListSection } from './ProductSkuListSection';
-import { ProductSkuStepsCard } from './ProductSkuStepsCard';
+import { ProductSkuTemplateCard } from './TemplateCard';
+import { ProductSkuWorkspace } from './Workspace';
+import { ProductSkuListSection } from './ListSection';
+import { ProductSkuStepsCard } from './StepsCard';
 import {
   useAuth,
   useSkuBatch,

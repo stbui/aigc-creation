@@ -5,9 +5,9 @@ import type { CapabilityDef } from '../../types/api';
 import { AssetLibraryModal, Button, ExceptionPage, useForm } from './components';
 import { useDocumentMeta, useToolPageTask } from './hooks';
 import { IS_PROD, capabilityById, runtimeOf, toolPath } from './utils';
-import { ToolPageHeader } from './ToolPageHeader';
-import { ToolResultCard } from './ToolResultCard';
-import { ToolUploadCard } from './ToolUploadCard';
+import { ToolPageHeader } from './PageHeader';
+import { ToolResultCard } from './ResultCard';
+import { ToolUploadCard } from './UploadCard';
 
 /**
  * 工具页: 一个页面承载全部能力。

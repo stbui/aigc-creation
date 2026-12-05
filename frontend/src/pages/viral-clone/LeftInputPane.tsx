@@ -10,7 +10,7 @@ import {
   VC_FORM_SCROLL,
   VC_INPUT_PANE,
   VC_SUBMIT_NOTICE,
-} from './viralCloneClasses';
+} from './classes';
 
 /**
  * 爆款复刻工作台左栏：业务类型 tab + 配置卡 + 复刻要求 + 复刻程度 + 提交栏。
@@ -19,7 +19,7 @@ import {
  * 与 `RightOutputPane`（功能示例 / 创作结果）一起构成页面的左右分栏：
  * 展示组件不持有业务状态，避免把「提交 / 扣费」逻辑分散到布局层。
  *
- * 骨架与商品主图 / 商品详情同源（`viralCloneClasses` 的 `VC_INPUT_PANE` →
+ * 骨架与商品主图 / 商品详情同源（`classes` 的 `VC_INPUT_PANE` →
  * `VC_FORM_CARD` → `VC_FORM_SCROLL`，内含多张 `SectionCard`）+ 底部
  * `ToolGenerationSubmitBar`。三页共用同一套卡片组件与 10px 栏内间距，
  * 分组、圆角与留白保持一致。

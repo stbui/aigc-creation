@@ -2,10 +2,10 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import { QR_LOGIN_PAGE_META } from './constants';
 import { useAuth, useDocumentMeta, useQrLogin } from './hooks';
-import { QrConfirmState } from './QrConfirmState';
-import { QrInvalidState } from './QrInvalidState';
-import { QrLoginRequiredState } from './QrLoginRequiredState';
-import { QrResultState } from './QrResultState';
+import { QrConfirmState } from './ConfirmState';
+import { QrInvalidState } from './InvalidState';
+import { QrLoginRequiredState } from './RequiredState';
+import { QrResultState } from './ResultState';
 
 /**
  * 手机端扫码确认页（B8）。
