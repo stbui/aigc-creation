@@ -54,7 +54,7 @@ for (const path of PATHS) {
 
   // ② 高级设置 summary (若该页有)
   let settings = 'n/a';
-  const sum = p.locator('.pk-settings-summary').first();
+  const sum = p.getByTestId('tool-settings-trigger').first();
   if (await sum.count()) {
     const s = await sum.evaluate((el) => {
       const c = getComputedStyle(el);
@@ -64,8 +64,8 @@ for (const path of PATHS) {
       // ③ 展开看比例卡字号 (若该页有 ratio 组)
       await sum.click();
       await p.waitForTimeout(600);
-      const small = await p.locator('.pk-ratio-option small').first().evaluate((el) => getComputedStyle(el).fontSize).catch(() => null);
-      const pop = await p.locator('.pk-settings-popover').first().evaluate((el) => {
+      const small = await p.getByTestId('tool-ratio-option').first().locator('small').evaluate((el) => getComputedStyle(el).fontSize).catch(() => null);
+      const pop = await p.locator('[data-slot=tool-settings-popover]').first().evaluate((el) => {
         const c = getComputedStyle(el); const b = el.getBoundingClientRect();
         return { w: Math.round(b.width), h: Math.round(b.height), r: c.borderRadius };
       }).catch(() => null);

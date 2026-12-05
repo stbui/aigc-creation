@@ -6,7 +6,7 @@
  * 现在作为 `pageClass` / `UploadSpec.dropzoneClassName` 传入，由 Tailwind
  * 工具类表达，不再依赖某个路由的样式表是否已加载。
  *
- * 骨架内侧元素（`SectionCard` / `.pk-submit-actions` 等）不接受页面重写结构，
+ * 骨架内侧元素（`SectionCard` / 提交条等）不接受页面重写结构，
  * 只用 `[&_.x]` / `[&_[data-slot=…]]` 变体调尺寸；断点变体写在元素变体之前
  * （`max-[900px]:[&_.x]:…`），避免任意变体嵌套造成无效选择器。
  */
@@ -30,19 +30,19 @@ const PAGE_INNER = [
   // 左右两栏铺满轨道（骨架默认把左栏钉在 432）
   '[&_.pk-input-pane]:w-full! [&_.pk-input-pane]:h-full! [&_.pk-input-pane]:min-h-0!',
   'min-[901px]:[&_.pk-input-pane]:pr-1!',
-  '[&_.pk-result-pane]:w-full! [&_.pk-result-pane]:h-full! [&_.pk-result-pane]:min-h-0!',
+  '[&_[data-slot=tool-result-pane]]:w-full! [&_[data-slot=tool-result-pane]]:h-full! [&_[data-slot=tool-result-pane]]:min-h-0!',
   // 卡片内容间距 / 提交区比骨架紧一档（卡片本身的 p-4 与 16px 圆角已是默认）
   '[&_[data-slot=section-card-content]]:gap-3!',
-  '[&_.pk-submit-actions]:pt-3.5! [&_.pk-submit-actions]:px-4! [&_.pk-submit-actions]:pb-4! [&_.pk-submit-actions]:gap-3.5!',
-  '[&_.pk-primary-btn]:h-[34px]!',
+  '[&_[data-slot=tool-submit-bar]]:pt-3.5! [&_[data-slot=tool-submit-bar]]:px-4! [&_[data-slot=tool-submit-bar]]:pb-4! [&_[data-slot=tool-submit-bar]]:gap-3.5!',
+  '[&_[data-testid=tool-primary-button]]:h-[34px]!',
   '[&_.pk-form-scroll]:gap-3!',
   'min-[901px]:[&_.pk-form-scroll]:gap-2.5!',
   // 空态：透明底 + 480 方框，标题描述各降一档
-  '[&_.pk-preview-placeholder]:bg-transparent! [&_.pk-preview-placeholder]:rounded-none!',
-  '[&_.pk-preview-inner]:w-full! [&_.pk-preview-inner]:min-h-0! [&_.pk-preview-inner]:p-0! [&_.pk-preview-inner]:gap-0!',
-  '[&_.pk-empty-illustration]:w-[480px]! [&_.pk-empty-illustration]:max-w-[calc(100%_-_48px)]! [&_.pk-empty-illustration]:aspect-square! [&_.pk-empty-illustration]:bg-[var(--surface-2)]!',
-  '[&_.pk-preview-inner_h3]:mt-8! [&_.pk-preview-inner_h3]:mb-2! [&_.pk-preview-inner_h3]:text-sm! [&_.pk-preview-inner_h3]:leading-5!',
-  '[&_.pk-preview-inner_p]:text-xs! [&_.pk-preview-inner_p]:leading-5!',
+  '[&_[data-slot=tool-empty-state]]:bg-transparent! [&_[data-slot=tool-empty-state]]:rounded-none!',
+  '[&_[data-slot=tool-empty-state-content]]:w-full! [&_[data-slot=tool-empty-state-content]]:min-h-0! [&_[data-slot=tool-empty-state-content]]:p-0! [&_[data-slot=tool-empty-state-content]]:gap-0!',
+  '[&_[data-empty-illustration]]:w-[480px]! [&_[data-empty-illustration]]:max-w-[calc(100%_-_48px)]! [&_[data-empty-illustration]]:aspect-square! [&_[data-empty-illustration]]:bg-[var(--surface-2)]!',
+  '[&_[data-slot=tool-empty-state]_h3]:mt-8! [&_[data-slot=tool-empty-state]_h3]:mb-2! [&_[data-slot=tool-empty-state]_h3]:text-sm! [&_[data-slot=tool-empty-state]_h3]:leading-5!',
+  '[&_[data-slot=tool-empty-state]_p]:text-xs! [&_[data-slot=tool-empty-state]_p]:leading-5!',
   '[&_.pk-result-pane-editor]:bg-transparent!',
   // 1366：上传卡标题行与说明收一档
   'min-[1201px]:max-[1366px]:[&_[data-slot=image-upload-header]_strong]:text-xs!',
@@ -59,11 +59,11 @@ const PAGE_MOBILE = [
   'max-[900px]:[&_.pk-input-pane]:min-h-0! max-[900px]:[&_.pk-input-pane]:pr-0!',
   'max-[900px]:[&_.pk-form-card]:block! max-[900px]:[&_.pk-form-card]:h-auto!',
   'max-[900px]:[&_.pk-form-scroll]:grid! max-[900px]:[&_.pk-form-scroll]:flex-none! max-[900px]:[&_.pk-form-scroll]:overflow-visible! max-[900px]:[&_.pk-form-scroll]:mb-3!',
-  'max-[900px]:[&_.pk-result-pane]:h-auto! max-[900px]:[&_.pk-result-pane]:min-h-[720px]!',
+  'max-[900px]:[&_[data-slot=tool-result-pane]]:h-auto! max-[900px]:[&_[data-slot=tool-result-pane]]:min-h-[720px]!',
   'max-[900px]:[&_[data-slot=section-card]]:p-3.5!',
   'max-[900px]:[&_[data-slot=section-card-content]]:gap-2.5!',
-  'max-[900px]:[&_.pk-submit-actions]:pt-3! max-[900px]:[&_.pk-submit-actions]:px-3.5! max-[900px]:[&_.pk-submit-actions]:pb-3.5!',
-  'max-[900px]:[&_.pk-primary-btn]:h-10!',
+  'max-[900px]:[&_[data-slot=tool-submit-bar]]:pt-3! max-[900px]:[&_[data-slot=tool-submit-bar]]:px-3.5! max-[900px]:[&_[data-slot=tool-submit-bar]]:pb-3.5!',
+  'max-[900px]:[&_[data-testid=tool-primary-button]]:h-10!',
 ].join(' ');
 
 /** 产品系五页共用的页面根类 */

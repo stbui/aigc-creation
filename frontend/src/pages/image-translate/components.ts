@@ -9,7 +9,18 @@
  */
 
 /** 工具页外壳 (左表单 / 右结果 / 尾部历史) */
-export { ToolShell } from '../../components/ToolShell';
+export { SplitPanel } from '../../components/SplitPanel';
+/** 上传卡 / 提交区 / 高级设置 / 模型选择 */
+export { ToolUploadCard } from '../../components/ToolUploadCard';
+export { ToolSubmitBar } from '../../components/ToolSubmitBar';
+export { ToolSettingsPopover } from '../../components/ToolSettingsPopover';
+export { ModelPicker } from '../../components/ModelPicker';
+/** 素材库 / 手机上传 / 灯箱 / 结果三态 */
+export { AssetLibraryModal } from '../../components/AssetLibraryModal';
+export { MobileUploadModal } from '../../components/MobileUploadModal';
+export { ImageLightbox } from '../../components/ImageLightbox';
+export { ToolResultPane } from '../../components/ToolResultPane';
+export { ToolTrailingContext, type ToolAsset } from '../../components/toolShellTypes';
 /** 表单卡片与开关 */
 export { ToolCard, ToolSwitch } from '../../components/ToolWidgets';
 /** 历史产出面板 */

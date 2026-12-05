@@ -1,7 +1,15 @@
 import { ChevronDown, X } from 'lucide-react';
 import { type ReactNode, useEffect, useRef } from 'react';
 import { ratioOptions, resolutionOptions } from '../lib/optionSets';
-import { Button } from '../ui';
+import { Button, cn } from '../ui';
+import {
+  SETTINGS_GROUP,
+  SETTINGS_GROUP_LABEL,
+  SETTINGS_OPTION,
+  SETTINGS_OPTION_ACTIVE,
+  SETTINGS_OPTION_CARD,
+  SETTINGS_OPTION_GRID,
+} from './toolSettingsClasses';
 
 /**
  * 高级设置浮层（比例 + 画质）—— 工具页通用能力。
@@ -57,6 +65,12 @@ export interface ToolSettingsPopoverProps {
   modelPicker?: ReactNode;
 }
 
+const SETTINGS_SUMMARY =
+  'h-[34px] w-full cursor-pointer items-center gap-2 rounded-[7px] border-0 bg-card px-2.5 text-left text-xs text-[color:var(--text-muted)] enabled:hover:bg-[var(--surface-soft)] enabled:hover:text-[color:var(--text-muted)] focus-visible:outline-none';
+const SETTINGS_LABEL = 'mr-auto text-xs font-semibold text-[color:var(--tool-settings-label)]';
+const SETTINGS_CHIP =
+  'inline-flex h-7 items-center whitespace-nowrap rounded-[5px] border border-[var(--border-soft)] bg-card px-[9px] text-xs text-[color:var(--tool-settings-chip)]';
+
 export function ToolSettingsPopover({
   open,
   onToggle,
@@ -102,37 +116,59 @@ export function ToolSettingsPopover({
   if (!showRatio && !showResolution && !modelPicker) return null;
 
   return (
-    <div className="pk-settings-shell" ref={shellRef}>
+    <div data-slot="tool-settings" className="relative" ref={shellRef}>
       <Button
         variant="ghost"
-        className={`pk-settings-summary u-font-12${open ? ' pk-settings-summary-open' : ''}`}
+        data-testid="tool-settings-trigger"
+        className={SETTINGS_SUMMARY}
         aria-expanded={open}
         onClick={onToggle}
       >
-        <span className="pk-settings-label u-font-12">高级设置</span>
+        <span data-slot="tool-settings-label" className={SETTINGS_LABEL}>
+          高级设置
+        </span>
         {showRatio && ratio && (
-          <span className="pk-settings-chip u-font-12">比例 {ratioLabel(ratio)}</span>
+          <span
+            data-slot="tool-settings-chip"
+            data-testid="tool-settings-ratio"
+            className={SETTINGS_CHIP}
+          >
+            比例 {ratioLabel(ratio)}
+          </span>
         )}
         {showResolution && (
-          <span className="pk-settings-chip u-font-12">画质 {resolution.toUpperCase()}</span>
+          <span data-slot="tool-settings-chip" className={SETTINGS_CHIP}>
+            画质 {resolution.toUpperCase()}
+          </span>
         )}
-        <ChevronDown size={15} className="pk-settings-chevron size-[15px]" />
+        <ChevronDown
+          size={15}
+          data-slot="tool-settings-chevron"
+          className={cn(
+            'size-[15px] shrink-0 text-[color:var(--text-muted)] transition-transform duration-150',
+            open && 'rotate-180',
+          )}
+        />
       </Button>
 
       {open && (
         <div
-          className={
-            popoverClassName ? `pk-settings-popover ${popoverClassName}` : 'pk-settings-popover'
-          }
+          data-slot="tool-settings-popover"
+          className={cn(
+            'absolute bottom-[calc(100%+8px)] left-0 z-40 grid w-full max-w-full rounded-[var(--radius-panel)] bg-card px-4 py-[17px] shadow-[var(--shadow-tool-popover)] [@media(max-width:640px)]:max-h-[calc(100dvh-140px)] [@media(max-width:640px)]:w-[min(400px,calc(100vw-48px))] [@media(max-width:640px)]:overflow-y-auto [@media(max-width:640px)]:px-3',
+            popoverClassName,
+          )}
           {...(popoverRole ? { role: popoverRole } : {})}
           {...(popoverAriaLabel ? { 'aria-label': popoverAriaLabel } : {})}
         >
           {header ?? (
-            <div className="pk-settings-popover-head">
-              <h2 className="u-font-16">高级设置</h2>
+            <div className="mb-4 flex min-h-6 items-center justify-between gap-3">
+              <h2 className="m-0 text-base leading-5 font-bold text-[color:var(--text-2)]">
+                高级设置
+              </h2>
               <Button
                 variant="ghost"
-                className="pk-settings-close"
+                className="grid size-6 flex-none place-items-center p-0 text-[color:var(--text-4)] enabled:hover:bg-transparent enabled:hover:text-[color:var(--text-strong)]"
                 aria-label="关闭高级设置"
                 title="关闭"
                 onClick={onClose ?? onToggle}
@@ -141,52 +177,72 @@ export function ToolSettingsPopover({
               </Button>
             </div>
           )}
-          {modelPicker}
-          {showRatio && (
-            <div className="pk-settings-group">
-              <strong className="pk-settings-group-label">图片比例</strong>
-              <div className="pk-ratio-grid">
-                {ratioOptions(capabilityId).map((o) => {
-                  const v = String(o.value);
-                  return (
+          <div className="grid">
+            {modelPicker}
+            {showRatio && (
+              <div data-slot="tool-settings-group" className={SETTINGS_GROUP}>
+                <strong data-slot="tool-settings-group-label" className={SETTINGS_GROUP_LABEL}>
+                  图片比例
+                </strong>
+                <div className="grid grid-cols-4 gap-2.5">
+                  {ratioOptions(capabilityId).map((o) => {
+                    const v = String(o.value);
+                    return (
+                      <Button
+                        key={v}
+                        variant="ghost"
+                        data-testid="tool-ratio-option"
+                        className={cn(
+                          SETTINGS_OPTION,
+                          'flex h-[39px] items-center justify-center p-0 text-[13px] text-[color:var(--text-muted)] enabled:hover:text-brand',
+                          v === ratio && SETTINGS_OPTION_ACTIVE,
+                        )}
+                        aria-pressed={v === ratio}
+                        onClick={() => onRatioChange?.(v)}
+                      >
+                        <small className="text-[13px] leading-[13px]">
+                          {shortRatioLabel(o.label, v)}
+                        </small>
+                      </Button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+            {showResolution && (
+              <div data-slot="tool-settings-group" className={SETTINGS_GROUP}>
+                <strong data-slot="tool-settings-group-label" className={SETTINGS_GROUP_LABEL}>
+                  {resolutionTitle}
+                </strong>
+                <div className={SETTINGS_OPTION_GRID}>
+                  {resolutionOptions(capabilityId, resolutionValues).map((o) => (
                     <Button
-                      key={v}
+                      key={String(o.value)}
                       variant="ghost"
-                      className={`pk-ratio-option${v === ratio ? ' pk-option-active' : ''}`}
-                      aria-pressed={v === ratio}
-                      onClick={() => onRatioChange?.(v)}
+                      data-testid="tool-resolution-option"
+                      className={cn(
+                        SETTINGS_OPTION,
+                        SETTINGS_OPTION_CARD,
+                        o.value === resolution && SETTINGS_OPTION_ACTIVE,
+                      )}
+                      aria-pressed={o.value === resolution}
+                      disabled={o.disabled}
+                      title={o.disabled ? o.disabledReason : undefined}
+                      onClick={() => onResolutionChange(String(o.value))}
                     >
-                      <small>{shortRatioLabel(o.label, v)}</small>
+                      {/* 卡片主文保留短档位，具体像素值放在副文。 */}
+                      <strong className="max-w-full text-center text-[13px] leading-[19px] font-medium [overflow-wrap:anywhere]">
+                        {shortResolutionLabel(o.value, o.label)}
+                      </strong>
+                      <span className="max-w-full text-center text-xs leading-4 text-[color:var(--tool-resolution-sub)] [overflow-wrap:anywhere]">
+                        {o.sub}
+                      </span>
                     </Button>
-                  );
-                })}
+                  ))}
+                </div>
               </div>
-            </div>
-          )}
-          {showResolution && (
-            <div className="pk-settings-group">
-              <strong className="pk-settings-group-label">{resolutionTitle}</strong>
-              <div className="pk-resolution-grid">
-                {resolutionOptions(capabilityId, resolutionValues).map((o) => (
-                  <Button
-                    key={String(o.value)}
-                    variant="ghost"
-                    className={`pk-resolution-option u-p-8${o.value === resolution ? ' pk-option-active' : ''}`}
-                    aria-pressed={o.value === resolution}
-                    disabled={o.disabled}
-                    title={o.disabled ? o.disabledReason : undefined}
-                    onClick={() => onResolutionChange(String(o.value))}
-                  >
-                    {/* 线上实拍卡片主文是短档位 1K/2K/4K (后端 label 是 "1K (1024px)",
-                        放进 116px 宽的卡片里会在中间折行), 具体像素值放副文。
-                        非 "1k/2k/4k" 形态的取值仍回落到后端 label, 不硬造缩写。 */}
-                    <strong>{shortResolutionLabel(o.value, o.label)}</strong>
-                    <span className="u-font-12">{o.sub}</span>
-                  </Button>
-                ))}
-              </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       )}
     </div>

@@ -8,7 +8,7 @@
  * 第三方库 (lucide-react) 不经本文件 —— 它们不是本项目的共享控件。
  */
 
-export type { ToolAsset } from '../../components/toolShellTypes';
+export type { ToolAsset, ToolResult } from '../../components/toolShellTypes';
 /** 工具页左右分栏骨架 */
 export { SplitPanel, type SplitPanelProps } from '../../components/SplitPanel';
 /** 表单卡片 */

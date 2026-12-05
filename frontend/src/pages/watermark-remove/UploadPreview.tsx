@@ -21,7 +21,7 @@ export function UploadPreview({
     'h-10 min-w-[88px] cursor-pointer whitespace-nowrap rounded-[var(--radius-control)] border border-border bg-card px-3 text-sm text-[color:var(--text-body)] hover:border-brand hover:text-brand disabled:cursor-not-allowed disabled:opacity-50';
 
   return (
-    <div className="source-row relative flex h-40 w-full items-center justify-center gap-3">
+    <div className="relative mx-auto grid w-full max-w-fit grid-cols-[minmax(0,10rem)_auto] items-center gap-3">
       {uploading && (
         <span className="pointer-events-none absolute inset-0 z-2 flex items-center justify-center rounded-[var(--radius-control)] bg-[var(--media-preview-scrim)] text-xs text-card">
           处理中…
@@ -29,7 +29,8 @@ export function UploadPreview({
       )}
       <button
         type="button"
-        className="local-source-preview h-40 w-40 flex-none cursor-pointer overflow-hidden rounded-[var(--radius-control)] border border-border bg-[var(--surface)] p-0"
+        className="aspect-square w-full min-w-0 cursor-pointer overflow-hidden rounded-[var(--radius-control)] border border-border bg-[var(--surface)] p-0"
+        data-testid="watermark-source-preview"
         aria-label="预览待去水印图片"
         onClick={onPreview}
       >

@@ -239,21 +239,21 @@ test.describe('状态契约 · 生成中不得显示空态', () => {
     });
     // 必须等上传完成再点提交: `useToolTask.run` 开头有
     // `if (inputs.length < minInputs) return` —— 上传未完成时点击会被静默忽略,
-    // 结果是永远进不了"生成中"状态 (实测症状: .pk-result-generating 数量为 0)。
+    // 结果是永远进不了"生成中"状态。
     // 一键抠图使用专用上传预览（可重新上传/放大），不像通用 ToolShell 那样渲染 .pk-thumb。
     // 等到真实预览图出现，才能保证输入已进入提交状态。
     await expect(page.locator('.background-source-preview img'), '上传完成应出现缩略图').toBeVisible({
       timeout: 15000,
     });
-    await page.locator('button.pk-primary-btn').first().click({ force: true });
+    await page.getByTestId('tool-primary-button').first().click({ force: true });
 
     // 生成中: 结果栏必须是骨架 + 进行中提示
-    const generating = page.locator('.pk-result-generating');
-    await expect(generating, '生成中必须显示 .pk-result-generating').toBeVisible({ timeout: 10000 });
+    const generating = page.getByTestId('tool-result-generating');
+    await expect(generating, '生成中必须显示生成中状态').toBeVisible({ timeout: 10000 });
     await expect(generating.locator('.state-skeleton')).toBeVisible();
 
     // 核心回归点: 空态插画与「提交任务后…」文案都不得出现
-    await expect(page.locator('.pk-preview-placeholder'), '生成中不得显示空态插画').toHaveCount(0);
+    await expect(page.locator('[data-slot=tool-empty-state]'), '生成中不得显示空态插画').toHaveCount(0);
     await expect(page.getByText('提交任务后，生成结果将在此处展示')).toHaveCount(0);
 
     release?.();

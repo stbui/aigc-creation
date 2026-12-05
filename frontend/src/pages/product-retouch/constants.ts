@@ -41,7 +41,8 @@ export const NOTE_MAX_LENGTH = 200;
  * 产品精修的业务卡（线上实拍 product-retouch-main-page）：
  * 块级、14px 内边距，标题行与内容间距 12px（共享 ToolCard 是 grid + 16px）。
  */
-export const RETOUCH_CARD = 'block! p-3.5! [&>.card-title-row]:mb-3 [&>.card-title-row]:min-h-5';
+export const RETOUCH_CARD =
+  'block! p-3.5! [&>[data-slot=section-card-header]]:mb-3 [&>[data-slot=section-card-header]]:min-h-5';
 
 export const NOTE_TEXTAREA =
   'inline-block box-border h-14 w-full resize-none rounded-[var(--radius-control)] border border-[var(--border-1)] bg-card px-2.5 py-2 text-xs leading-normal text-[color:var(--wb-text-hero)] outline-none max-[900px]:h-[72px] max-[900px]:px-2.5';

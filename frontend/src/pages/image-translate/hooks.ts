@@ -9,3 +9,8 @@
 
 /** 任务提交 / 结果状态 (能力固定为 image_translate) */
 export { useToolTask } from '../../hooks/useToolTask';
+export { useToolUploadSlots } from '../../hooks/useToolUploadSlots';
+export { useCapabilityRuntime } from '../../hooks/useCapabilityRuntime';
+export { useCreditLabel } from '../../hooks/useCreditLabel';
+export { useAuth } from '../../context/AuthContext';
+export { useApp } from '../../ui';

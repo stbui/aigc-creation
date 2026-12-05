@@ -57,7 +57,7 @@ export function VideoSettingsCard({
   const enumParams = videoEnumParams(params);
 
   return (
-    <ToolCard title="视频设置" className="gap-[15px] [&_.pk-resolution-option]:h-[54px]">
+    <ToolCard title="视频设置" className="gap-[15px]">
       {loading && (
         <div className="grid gap-2.5" aria-live="polite">
           <Skeleton className={SKELETON_LINE} />

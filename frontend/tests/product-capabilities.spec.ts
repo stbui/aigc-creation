@@ -361,7 +361,7 @@ test.describe('能力可见性与运行态', () => {
     await mockCaps(page, caps);
 
     await authed(page, '/local-redraw', token, email);
-    const btn = page.locator('button.pk-primary-btn').first();
+    const btn = page.getByTestId('tool-primary-button').first();
     // unavailable 时只置灰按钮，不再渲染提交区提示；内部线路信息也不得漏给用户。
     await expect(page.locator('.tool-submit-notice-error')).toHaveCount(0);
     await expect(page.getByText('图像编辑通道维护中')).toHaveCount(0);
@@ -372,7 +372,7 @@ test.describe('能力可见性与运行态', () => {
     await page.goto(`${UI}/local-redraw`);
     await page.evaluate(() => localStorage.clear());
     await page.reload();
-    await expect(page.locator('button.pk-primary-btn').first()).toBeDisabled();
+    await expect(page.getByTestId('tool-primary-button').first()).toBeDisabled();
     await page
       .locator('input[type=file]')
       .setInputFiles({ name: 'guest.png', mimeType: 'image/png', buffer: PNG });
@@ -678,7 +678,7 @@ test.describe('局部重绘画布', () => {
     // 第 4 笔必须被拒绝，否则遮罩里会出现一条没有描述的区域。
     await expect(page.getByTestId('redraw-prompt')).toHaveCount(3);
 
-    const submit = page.locator('button.pk-primary-btn').first();
+    const submit = page.getByTestId('tool-primary-button').first();
     const promptFields = page.getByTestId('redraw-prompt').locator('textarea');
     await promptFields.nth(0).fill('把这里改成哑光材质');
     await expect(submit).toBeDisabled();
@@ -701,7 +701,7 @@ test.describe('局部重绘画布', () => {
 
     // 线上实拍仅在非原比例时提交 imageRatio；选 4:3 后随任务参数透传。
     await page.getByRole('button', { name: /高级设置/ }).click();
-    await page.locator('.pk-ratio-option', { hasText: '4:3' }).click();
+    await page.getByTestId('tool-ratio-option').filter({ hasText: '4:3' }).click();
 
     await submit.click();
     await expect.poll(() => posted).not.toBeNull();
@@ -850,7 +850,7 @@ test.describe('局部重绘画布', () => {
     await page.mouse.up();
     await page.locator('textarea').first().fill('换成哑光材质');
 
-    const submit = page.locator('button.pk-primary-btn').first();
+    const submit = page.getByTestId('tool-primary-button').first();
     await expect(submit).toBeEnabled();
     await submit.click();
 
@@ -859,7 +859,7 @@ test.describe('局部重绘画布', () => {
     await expect(dialog).toContainText('需要 10, 可用 0');
     await expect(dialog.getByRole('button', { name: '去充值' })).toBeVisible();
     // 402 是确定性拒绝：不应显示「生成结果」，也不能把已画好的遮罩清掉。
-    await expect(page.locator('.pk-result-body')).toHaveCount(0);
+    await expect(page.locator('[data-slot=tool-result-body]')).toHaveCount(0);
     await expect(canvas).toBeVisible();
     await dialog.getByRole('button', { name: '知道了' }).click();
     // 402 后必须仍能直接重试：遮罩与描述都还在，按钮回到可用态。

@@ -17,6 +17,37 @@ import { ResultMedia, formatDuration } from './ResultMedia';
 import { ToolEmptyState, ToolGeneratingState } from './ToolEmptyState';
 import type { ToolAsset, ToolResult, ToolResultCompare } from './toolShellTypes';
 
+const RESULT_ACTIONS = 'flex gap-2';
+const RESULT_REGEN =
+  'inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--border-soft)] bg-card px-3 text-xs text-brand enabled:hover:border-[var(--brand-light)] enabled:hover:bg-[var(--brand-bg)] disabled:cursor-not-allowed disabled:opacity-50';
+const RESULT_BODY =
+  'flex min-h-0 flex-1 flex-col gap-4 rounded-[var(--radius-panel)] bg-card p-4';
+const RESULT_TOOLBAR =
+  'flex items-center justify-between gap-3 [@media(max-width:640px)]:flex-col [@media(max-width:640px)]:items-stretch [@media(max-width:640px)]:gap-2';
+const RESULT_TITLE =
+  'flex items-center gap-2 whitespace-nowrap text-sm leading-[22px] font-semibold text-[color:var(--wb-text)]';
+const RESULT_COUNT =
+  'shrink-0 whitespace-nowrap rounded-[var(--radius-pill)] bg-[var(--surface)] px-2 py-px text-xs font-normal leading-5 text-[color:var(--text-desc)]';
+const RESULT_SCROLL =
+  'flex min-h-0 flex-1 items-start justify-center overflow-y-auto px-2 pb-2';
+const RESULT_GRID = 'grid w-full justify-items-start gap-4';
+const RESULT_GRID_MULTI =
+  'grid w-full grid-cols-[repeat(auto-fill,minmax(300px,1fr))] items-stretch gap-4 [@media(max-width:640px)]:grid-cols-1';
+const RESULT_CARD =
+  'flex w-[min(460px,100%)] flex-col overflow-hidden rounded-[var(--radius-card)] border border-[var(--border-3)] bg-card';
+const RESULT_MEDIA =
+  'grid place-items-center overflow-hidden bg-page [&_img]:block [&_img]:h-auto [&_img]:w-full';
+const RESULT_FAILED =
+  'flex flex-col items-center justify-center gap-1.5 overflow-hidden bg-page p-4 text-center text-xs text-[color:var(--text-desc)]';
+const RESULT_PREVIEW =
+  'block w-full cursor-zoom-in border-0 bg-transparent p-0';
+const RESULT_META = 'flex flex-col gap-0.5 px-2.5 pt-2 pb-1.5';
+const RESULT_VARIANT =
+  'flex items-center gap-1.5 text-xs font-semibold text-[color:var(--wb-text)]';
+const RESULT_PARAMS = 'text-xs text-[color:var(--text-desc)]';
+const RESULT_DOWNLOAD =
+  'mt-auto border-t border-[var(--surface)] px-2.5 py-1.5 text-center text-xs text-brand no-underline hover:bg-[var(--brand-bg)]';
+
 /**
  * 工具页右栏的「结果三态」。
  *
@@ -74,7 +105,10 @@ export function ToolResultPane({
   const showResult = results.length > 0;
 
   return (
-    <section className="pk-result-pane">
+    <section
+      data-slot="tool-result-pane"
+      className="flex h-full min-h-0 min-w-0 flex-col [@media(max-width:900px)]:h-auto [@media(max-width:900px)]:min-h-[480px]"
+    >
       {submitting && !showResult && !keepSourceWhileSubmitting ? (
         resultView === 'product-card' ? (
           <ProductCardGenerating aspect={generatingAspect} />
@@ -88,10 +122,16 @@ export function ToolResultPane({
             : sourcePane
           : null) ??
         (emptyVideo ? (
-          <div className="pk-preview-placeholder">
-            <div className="pk-preview-inner">
+          <div
+            data-slot="tool-empty-state"
+            className="flex flex-1 items-center justify-center rounded-[var(--radius-panel)] bg-card"
+          >
+            <div
+              data-slot="tool-empty-state-content"
+              className="flex min-h-[260px] w-[360px] max-w-full flex-col items-center justify-center gap-2 px-4 text-center"
+            >
               <video
-                className="image-tool-empty-state-media"
+                className="block aspect-square h-auto w-[min(480px,calc(100%-48px))] bg-[var(--surface-2)] object-cover"
                 src={emptyVideo}
                 /* 受限浏览器 (无 H.264 解码) 会报 MEDIA_ERR_SRC_NOT_SUPPORTED,
                  留下 480×480 的纯黑块; 首帧 poster 保证此时仍有内容可看。 */
@@ -102,8 +142,12 @@ export function ToolResultPane({
                 playsInline
                 aria-label={`${title}演示`}
               />
-              <h3>{title}</h3>
-              <p>{desc || emptyDesc}</p>
+              <h3 className="m-0 text-sm leading-[22px] font-bold text-[color:var(--wb-text)]">
+                {title}
+              </h3>
+              <p className="m-0 text-xs leading-5 text-[color:var(--text-desc)]">
+                {desc || emptyDesc}
+              </p>
             </div>
           </div>
         ) : (
@@ -191,17 +235,17 @@ export function ToolResultPane({
           </div>
         </div>
       ) : (
-        <div className="pk-result-body">
-          <div className="pk-result-toolbar">
-            <div className="pk-result-title">
+        <div data-slot="tool-result-body" className={RESULT_BODY}>
+          <div className={RESULT_TOOLBAR}>
+            <div className={RESULT_TITLE}>
               生成结果
-              {resultTag && <span className="pk-result-count">{resultTag}</span>}
+              {resultTag && <span className={RESULT_COUNT}>{resultTag}</span>}
             </div>
-            <div className="tool-result-actions">
+            <div className={RESULT_ACTIONS}>
               {resultActions}
               <button
                 type="button"
-                className="pk-result-regen"
+                className={RESULT_REGEN}
                 disabled={submitting}
                 onClick={onRegenerate}
               >
@@ -210,14 +254,15 @@ export function ToolResultPane({
               </button>
             </div>
           </div>
-          <div className="pk-result-detail-scroll">
-            <div
-              className={`tool-result-grid${results.length > 1 ? ' tool-result-grid-multi' : ''}`}
-            >
+          <div className={RESULT_SCROLL}>
+            <div className={results.length > 1 ? RESULT_GRID_MULTI : RESULT_GRID}>
               {results.map((r, i) =>
                 r.status === 'succeeded' && r.url ? (
-                  <div key={r.url} className="pk-result-card pk-result-card-detail">
-                    <div className="pk-result-detail-media">
+                  <div
+                    key={r.url}
+                    className={`${RESULT_CARD} ${results.length > 1 ? 'w-full' : ''}`}
+                  >
+                    <div className={RESULT_MEDIA}>
                       {resultCompare && results.length === 1 ? (
                         <ImageCompare
                           beforeUrl={resultCompare.beforeUrl}
@@ -235,7 +280,7 @@ export function ToolResultPane({
                       ) : (
                         <button
                           type="button"
-                          className="pk-result-preview"
+                          className={RESULT_PREVIEW}
                           aria-label={`预览${title}结果 ${i + 1}`}
                           onClick={() => onPreview(r.url!)}
                         >
@@ -248,16 +293,16 @@ export function ToolResultPane({
                         </button>
                       )}
                     </div>
-                    <div className="pk-result-meta">
-                      <span className="pk-result-variant">{title}结果</span>
-                      <span className="pk-result-params">
+                    <div className={RESULT_META}>
+                      <span className={RESULT_VARIANT}>{title}结果</span>
+                      <span className={RESULT_PARAMS}>
                         {r.width && r.height ? `${r.width}×${r.height}` : ''}
                         {/* 视频没有宽高可显示 (Jimp 不解视频), 故显示时长 */}
                         {formatDuration(r.durationMs) ? ` · ${formatDuration(r.durationMs)}` : ''}
                       </span>
                     </div>
                     <a
-                      className="pk-result-download"
+                      className={RESULT_DOWNLOAD}
                       href={r.url}
                       download
                       target="_blank"
@@ -267,8 +312,14 @@ export function ToolResultPane({
                     </a>
                   </div>
                 ) : (
-                  <div key={`failed-${i}`} className="pk-result-card pk-result-card-detail">
-                    <div className="pk-result-detail-media pk-result-failed">
+                  <div
+                    key={`failed-${i}`}
+                    className={`${RESULT_CARD} ${results.length > 1 ? 'w-full' : ''}`}
+                  >
+                    <div
+                      data-testid="tool-result-failed"
+                      className={RESULT_FAILED}
+                    >
                       <X size={20} />
                       <span>生成失败：{taskErrorText(r.errorCode)}</span>
                     </div>

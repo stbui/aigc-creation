@@ -387,7 +387,7 @@
   --tool-text-5: #666d7a;
   --tool-text-6: #6f6a7c;
   --tool-text-7: #b8bec8;
-  /* 高级设置摘要（.pk-settings-*）的实拍字色：比 --text-body 各深一档，来源见 tool-workspace.css */
+  /* 高级设置摘要的实拍字色：比 --text-body 各深一档 */
   --tool-settings-label: #454c59;
   --tool-settings-chip: #48505e;
   --tool-resolution-sub: #7c8493;

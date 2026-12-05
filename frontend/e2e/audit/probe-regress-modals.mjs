@@ -33,7 +33,7 @@ const b = await launchChromium();
   for (const route of ['/product-kit', '/product-detail', '/viral-clone', '/multi-image-fusion']) {
     await page.goto(`${SITE}${route}`, { waitUntil: 'networkidle' }).catch(() => {});
     await page.waitForTimeout(1500);
-    const sum = page.locator('.pk-settings-summary').first();
+    const sum = page.getByTestId('tool-settings-trigger').first();
     if ((await sum.count()) === 0) {
       console.log(`${route}: 无高级设置入口`);
       continue;
@@ -41,15 +41,15 @@ const b = await launchChromium();
     await sum.click();
     await page.waitForTimeout(600);
     const r = await page.evaluate(() => {
-      const pop = document.querySelector('.pk-settings-popover');
+      const pop = document.querySelector('[data-slot=tool-settings-popover]');
       if (!pop) return null;
       const b = pop.getBoundingClientRect();
-      const cards = [...pop.querySelectorAll('.pk-resolution-option')].map((e) => {
+      const cards = [...pop.querySelectorAll('[data-testid="tool-resolution-option"]')].map((e) => {
         const s = e.querySelector('strong');
         const sp = e.querySelector('span');
         return `${s?.textContent}/${sp?.textContent}`;
       });
-      const groups = [...pop.querySelectorAll('.pk-settings-group')].map((g) => {
+      const groups = [...pop.querySelectorAll('[data-slot="tool-settings-group"]')].map((g) => {
         const r = g.getBoundingClientRect();
         return `${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.width)}x${Math.round(r.height)}`;
       });

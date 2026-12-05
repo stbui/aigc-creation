@@ -268,8 +268,12 @@ export function ToolCard({
       title={title}
       extra={title ? actions : undefined}
       titleAs="h2"
-      className={cn('local-redraw-card tool-card', dense && TW_CARD_DENSE, className)}
-      headerClassName={cn('card-title-row', titleGap && TW_CARD_TITLE_GAP)}
+      className={cn(dense && TW_CARD_DENSE, className)}
+      headerClassName={cn(
+        'flex min-h-5 items-center justify-between gap-2.5',
+        titleGap && TW_CARD_TITLE_GAP,
+      )}
+      titleClassName="font-bold leading-5 text-[color:var(--wb-text)]"
     >
       {children}
     </SectionCard>

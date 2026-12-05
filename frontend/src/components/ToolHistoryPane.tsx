@@ -263,7 +263,7 @@ export function ToolHistoryPane({
       )}
 
       <Sheet open={drawerOpen} onOpenChange={(next) => !next && setDrawerOpen(false)}>
-        <SheetContent side="right" style={{ width: 320 }}>
+        <SheetContent side="right" className="w-80">
           <SheetHeader>
             <SheetTitle>{title}</SheetTitle>
           </SheetHeader>

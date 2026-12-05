@@ -4,8 +4,8 @@ import { test, expect, type Page, type APIRequestContext } from '@playwright/tes
  * 自由创作页（/free-creation）提交按钮契约 —— 登录墙 + 必填置灰。
  *
  * 守住两个曾经出过的问题:
- *   1. 提示词为空时按钮 disabled 逻辑正确, 但 `.fc-actions .pk-primary-btn:disabled`
- *      有一条 `opacity: 1` 覆盖(据称对齐线上实拍不淡出), 把 `.pk-primary-btn:disabled`
+ *   1. 提示词为空时按钮 disabled 逻辑正确, 但旧提交按钮禁用态
+ *      有一条 `opacity: 1` 覆盖(据称对齐线上实拍不淡出), 把禁用态
  *      的 `opacity: .55` 顶掉了 —— **功能禁用、视觉零变化**, 用户看不出不能提交。
  *      这里断言 computed opacity + cursor, 防止覆盖规则再回来。
  *   2. 按钮文案不区分登录态: 未登录与已登录都是「免费生图」, 且无积分角标。
@@ -50,7 +50,7 @@ async function gotoAsGuest(page: Page) {
   await page.goto(`${UI}/free-creation`);
   await page.evaluate(() => localStorage.clear());
   await page.reload({ waitUntil: 'networkidle' });
-  await page.locator('button.pk-primary-btn').first().waitFor({ state: 'visible', timeout: 15000 });
+  await page.getByTestId('tool-primary-button').first().waitFor({ state: 'visible', timeout: 15000 });
 }
 
 /** 以登录身份进入页面 (token 直接落 localStorage, 不走 UI 登录表单) */
@@ -64,12 +64,12 @@ async function gotoAsAuthed(page: Page, token: string, email: string) {
     [token, email],
   );
   await page.reload({ waitUntil: 'networkidle' });
-  await page.locator('button.pk-primary-btn').first().waitFor({ state: 'visible', timeout: 15000 });
+  await page.getByTestId('tool-primary-button').first().waitFor({ state: 'visible', timeout: 15000 });
 }
 
 /** 读按钮的文案与真实禁用表现 (computed style, 而非只看 disabled 属性) */
 async function submitState(page: Page) {
-  const btn = page.locator('button.pk-primary-btn').first();
+  const btn = page.getByTestId('tool-primary-button').first();
   return {
     text: ((await btn.innerText()) ?? '').replace(/\s+/g, ' ').trim(),
     disabled: await btn.isDisabled(),
@@ -115,7 +115,7 @@ test.describe('自由创作 · 提交按钮登录墙', () => {
     await PROMPT(page).fill('赛博朋克城市夜景，霓虹灯');
     // 填充后按钮从 disabled(.55) 切换到 enabled(1) 时有 CSS 过渡；
     // 先等最终态落定，再读取完整契约，避免把过渡中间值误判成样式回归。
-    await expect(page.locator('button.pk-primary-btn').first()).toHaveCSS('opacity', '1');
+    await expect(page.getByTestId('tool-primary-button').first()).toHaveCSS('opacity', '1');
     const s = await submitState(page);
 
     expect(s.text).toContain('登录免费生成');
@@ -128,7 +128,7 @@ test.describe('自由创作 · 提交按钮登录墙', () => {
     page.on('request', (r) => {
       if (r.url().includes('/generate')) generateCalls.push(r.url());
     });
-    await page.locator('button.pk-primary-btn').first().click({ timeout: 10000 });
+    await page.getByTestId('tool-primary-button').first().click({ timeout: 10000 });
     await expect(page.locator('.login-modal')).toBeVisible({ timeout: 10000 });
     expect(generateCalls, '未登录点提交不应触发生成接口').toHaveLength(0);
   });

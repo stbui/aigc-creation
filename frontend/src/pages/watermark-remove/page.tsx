@@ -1,4 +1,3 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 
 import { AssetLibraryModal } from '../../components/AssetLibraryModal';
@@ -6,24 +5,13 @@ import { ImageLightbox } from '../../components/ImageLightbox';
 import { MobileUploadModal } from '../../components/MobileUploadModal';
 import { SplitPanel } from '../../components/SplitPanel';
 import { ToolResultPane } from '../../components/ToolResultPane';
-import type { ToolResult, UploadSpec } from '../../components/toolShellTypes';
-import { useCapabilityRuntime, useCreditLabel } from '../../hooks';
-import { useAuth } from '../../context/AuthContext';
-import { useToolUploadSlots } from '../../hooks/useToolUploadSlots';
-import { ZOOM_DEFAULT, ZOOM_STEP } from './constants';
 import {
   CANVAS_TOOL_DROPZONE,
-  ToolHistoryPane,
-  ToolTrailingContext,
-  type ToolAsset,
-  type WatermarkMaskHandle,
-  type WatermarkMaskRegion,
-  type WatermarkMaskTool,
+  type UploadSpec,
 } from './components';
-import { useApp, useCreditCost, useProject, useToolTask } from './hooks';
-import { assetsApi } from './api';
-import { clampZoom } from './utils';
+import { useWatermarkRemove } from './hooks';
 import { LeftInputPane } from './LeftInputPane';
+import { HistoryPane } from './HistoryPane';
 import { Intro } from './Intro';
 import { Stage } from './Stage';
 
@@ -36,7 +24,7 @@ import { Stage } from './Stage';
  * 板块拆分见 `docs/design/standards/frontend-module-conventions.md`：画布舞台 `Stage`
  * （工具栏 `Toolbar` / 底部操作条 `CanvasFooter`）、水印标记面板 `AnnotationPanel`
  * （逐条 `AnnotationRow`）、上传预览 `UploadPreview` 与空态 `Intro`；
- * 遮罩 / 提交 / 删除等写操作仍留在本文件。
+ * 遮罩会话、键盘操作与提交链路由 `useWatermarkRemove` 持有，本文件只做页面编排。
  */
 
 const UPLOAD_SPEC: UploadSpec = {
@@ -49,77 +37,6 @@ const UPLOAD_SPEC: UploadSpec = {
 };
 
 export function WatermarkRemovePage() {
-  const { message } = useApp();
-  const { ensureProject } = useProject();
-  const { token } = useAuth();
-  const { blocked: capabilityBlocked, reason: unavailableReason } =
-    useCapabilityRuntime('remove_watermark');
-  const autoCreditLabel = useCreditLabel('remove_watermark');
-  const creditCost = useCreditCost('remove_watermark');
-  const { submitting, result, setResult, run, invalidate } = useToolTask({
-    capability: 'remove_watermark',
-    successMessage: '处理结果已生成',
-  });
-
-  const painter = useRef<WatermarkMaskHandle | null>(null);
-  const maskBlobRef = useRef<Blob | null>(null);
-  const maskAssetIdRef = useRef<string | null>(null);
-  const maskSourceIdRef = useRef<string | null>(null);
-  const lastSourceIdRef = useRef<string | null>(null);
-
-  const [tool, setTool] = useState<WatermarkMaskTool>('rect');
-  const [zoom, setZoom] = useState(ZOOM_DEFAULT);
-  const [pan, setPan] = useState({ x: 0, y: 0 });
-  const [painted, setPainted] = useState(false);
-  const [canUndo, setCanUndo] = useState(false);
-  const [canRedo, setCanRedo] = useState(false);
-  const [regions, setRegions] = useState<WatermarkMaskRegion[]>([]);
-  const [preparing, setPreparing] = useState(false);
-  const [sourceImage, setSourceImage] = useState<ToolAsset | null>(null);
-  const [sourceUrl, setSourceUrl] = useState('');
-  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
-  const [ratio] = useState('original');
-  const [resolution] = useState('1k');
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [modelQuote, setModelQuote] = useState<number | null>(null);
-  const [quoteFingerprint, setQuoteFingerprint] = useState<string | null>(null);
-  const [selectedModelId, setSelectedModelId] = useState('');
-  const [selectedModelAvailable, setSelectedModelAvailable] = useState(false);
-
-  const resetMaskSession = useCallback(() => {
-    maskBlobRef.current = null;
-    maskAssetIdRef.current = null;
-    maskSourceIdRef.current = null;
-    setPainted(false);
-    setCanUndo(false);
-    setCanRedo(false);
-    setRegions([]);
-    setZoom(ZOOM_DEFAULT);
-    setPan({ x: 0, y: 0 });
-    setTool('rect');
-  }, []);
-
-  const handleImagesChange = useCallback(
-    (images: ToolAsset[]) => {
-      const next = images[0] ?? null;
-      setSourceImage(next);
-      if (lastSourceIdRef.current === (next?.id ?? null)) return;
-      lastSourceIdRef.current = next?.id ?? null;
-      resetMaskSession();
-      setSourceUrl('');
-      setResult(null);
-      invalidate();
-    },
-    [invalidate, resetMaskSession, setResult],
-  );
-
-  const handleHistoryReuse = useCallback(() => {
-    painter.current?.clear();
-    resetMaskSession();
-    setSourceUrl('');
-    setResult(null);
-  }, [resetMaskSession, setResult]);
-
   const {
     allowedAccept,
     images,
@@ -132,187 +49,49 @@ export function WatermarkRemovePage() {
     removeImage,
     addMobileAssets,
     reuseHistoryTask,
-  } = useToolUploadSlots({
-    upload: UPLOAD_SPEC,
-    replaceUpload: true,
-    onImagesChange: handleImagesChange,
-    onHistoryReuse: handleHistoryReuse,
-  });
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
-      )
-        return;
-
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
-        event.preventDefault();
-        if (event.shiftKey) painter.current?.redo();
-        else painter.current?.undo();
-        return;
-      }
-      if (event.key === '+' || event.key === '=') {
-        setZoom((value) => clampZoom(value, ZOOM_STEP));
-        return;
-      }
-      if (event.key === '-') {
-        setZoom((value) => clampZoom(value, -ZOOM_STEP));
-        return;
-      }
-      if (event.key.toLowerCase() === 'h') setTool('hand');
-      if (event.key.toLowerCase() === 'r') setTool('rect');
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
-
-  const handleMaskState = useCallback(
-    (
-      hasPaint: boolean,
-      undoable: boolean,
-      redoable: boolean,
-      nextRegions: WatermarkMaskRegion[],
-    ) => {
-      setPainted(hasPaint);
-      setCanUndo(undoable);
-      setCanRedo(redoable);
-      setRegions(nextRegions);
-    },
-    [],
-  );
-
-  const submit = async (inputs: ToolAsset[]) => {
-    setSourceUrl(inputs[0]?.url ?? '');
-    let maskAssetId: string | undefined;
-    try {
-      setPreparing(true);
-      const sourceId = inputs[0]?.id ?? null;
-      if (maskSourceIdRef.current !== sourceId) {
-        maskBlobRef.current = null;
-        maskAssetIdRef.current = null;
-        maskSourceIdRef.current = sourceId;
-      }
-      const freshBlob = await painter.current?.toBlob();
-      const blob = freshBlob ?? maskBlobRef.current;
-      if (!blob) {
-        message.warning('请先在图片上框出水印区域');
-        return;
-      }
-      if (freshBlob) {
-        maskBlobRef.current = freshBlob;
-        maskAssetIdRef.current = null;
-      }
-      if (!maskAssetIdRef.current) {
-        const projectId = await ensureProject();
-        const asset = await assetsApi.upload(
-          new File([blob], `watermark-mask-${Date.now()}.png`, { type: 'image/png' }),
-          projectId,
-        );
-        maskAssetIdRef.current = asset.id;
-      }
-      maskAssetId = maskAssetIdRef.current;
-    } catch (error) {
-      message.error((error as Error).message || '遮罩上传失败，请重试');
-      return;
-    } finally {
-      setPreparing(false);
-    }
-
-    /*
-     * 不提交 mode：能力定义只声明 auto / region，误传 manual 会被
-     * validateCapabilityParams 在扣费前判 40001。专用页的「手动标注」语义
-     * 已由 detectionMode=MANUAL + maskAssetId 表达，不需要第三个枚举值。
-     */
-    await run(inputs, {
-      detectionMode: 'MANUAL',
-      ...(maskAssetId ? { maskAssetId } : {}),
-      outputFormat: 'PNG',
-    });
-  };
-
-  const results = useMemo<ToolResult[]>(
-    () => (result === null ? [] : Array.isArray(result) ? result : [result]),
-    [result],
-  );
-  const lightboxItems = useMemo(
-    () =>
-      results
-        .filter((item) => item.status === 'succeeded' && item.url && item.modality !== 'video')
-        .map((item) => ({
-          id: item.url!,
-          url: item.url!,
-          width: item.width,
-          height: item.height,
-        })),
-    [results],
-  );
-  const lightboxIndex = lightboxUrl
-    ? lightboxItems.findIndex((item) => item.url === lightboxUrl)
-    : -1;
-
-  const blocked = Boolean(token) && capabilityBlocked;
-  const currentQuoteFingerprint = `${selectedModelId}:${JSON.stringify({ ratio, resolution })}`;
-  const quoteReady =
-    modelQuote !== null &&
-    selectedModelAvailable &&
-    quoteFingerprint === currentQuoteFingerprint;
-  const canSubmit =
-    painted && !preparing && images.length > 0 && !uploading && quoteReady && !blocked;
-  const creditLabel =
-    modelQuote === null
-      ? creditCost === 0
-        ? '限时免费'
-        : autoCreditLabel ?? undefined
-      : modelQuote === 0
-        ? '免费'
-        : `本次约 ${modelQuote} 积分（按所选模型）`;
-
-  const submitCurrent = async () => {
-    if (!canSubmit || submitting) return;
-    if (blocked) {
-      message.warning(unavailableReason || '该创作工具当前不可提交');
-      return;
-    }
-    await submit(images);
-  };
-
-  const startReannotation = () => {
-    painter.current?.clear();
-    resetMaskSession();
-    setResult(null);
-  };
-
-  const zoomIn = () => setZoom((value) => clampZoom(value, ZOOM_STEP));
-  const zoomOut = () => setZoom((value) => clampZoom(value, -ZOOM_STEP));
-  const trailingHistory = useMemo(
-    () => (
-      <ToolTrailingContext.Provider
-        value={{ collapsed: false, toggle: () => undefined, reuseTask: reuseHistoryTask }}
-      >
-        <div
-          className="min-h-0 self-stretch max-[1200px]:[&>[data-slot=tool-history-pane]]:hidden"
-          data-testid="watermark-history-pane"
-        >
-          <ToolHistoryPane
-            capability="remove_watermark"
-            refreshKey={result?.url}
-            emptyText="暂无去水印记录"
-            collapsible={false}
-          />
-        </div>
-      </ToolTrailingContext.Provider>
-    ),
-    [reuseHistoryTask, result?.url],
-  );
+    painter,
+    tool,
+    setTool,
+    zoom,
+    pan,
+    setPan,
+    painted,
+    canUndo,
+    canRedo,
+    regions,
+    sourceImage,
+    sourceUrl,
+    lightboxUrl,
+    setLightboxUrl,
+    lightboxItems,
+    lightboxIndex,
+    ratio,
+    resolution,
+    settingsOpen,
+    setSettingsOpen,
+    onModelQuoteChange,
+    onQuoteFingerprintChange,
+    onModelChange,
+    handleMaskState,
+    removeRegion,
+    zoomIn,
+    zoomOut,
+    blocked,
+    unavailableReason,
+    submitting,
+    result,
+    results,
+    canSubmit,
+    creditLabel,
+    submitCurrent,
+    startReannotation,
+  } = useWatermarkRemove(UPLOAD_SPEC);
 
   return (
     <SplitPanel
       title="去除水印"
-      className="min-[901px]:max-[1200px]:grid-cols-[var(--split-pane-width)_minmax(0,1fr)]! max-[900px]:grid-cols-1!"
-      trailing={trailingHistory}
+      className="min-[901px]:max-[1200px]:grid-cols-[var(--split-pane-width)_minmax(0,1fr)]!"
+      trailing={<HistoryPane refreshKey={result?.url} reuseTask={reuseHistoryTask} />}
       pane={
         <LeftInputPane
           upload={UPLOAD_SPEC}
@@ -321,7 +100,7 @@ export function WatermarkRemovePage() {
           allowedAccept={allowedAccept}
           sourceImage={sourceImage}
           regions={regions}
-          onRemoveRegion={(id) => painter.current?.remove(id)}
+          onRemoveRegion={removeRegion}
           onFiles={(files) => void uploadFiles(files)}
           onOpenLibrary={library.openLibrary}
           onOpenMobile={() => setMobileOpen(true)}
@@ -342,12 +121,9 @@ export function WatermarkRemovePage() {
           onRatioChange={() => undefined}
           resolution={resolution}
           onResolutionChange={() => undefined}
-          onModelQuoteChange={setModelQuote}
-          onQuoteFingerprintChange={setQuoteFingerprint}
-          onModelChange={(model) => {
-            setSelectedModelId(model?.id ?? '');
-            setSelectedModelAvailable(Boolean(model?.available));
-          }}
+          onModelQuoteChange={onModelQuoteChange}
+          onQuoteFingerprintChange={onQuoteFingerprintChange}
+          onModelChange={onModelChange}
           onSubmit={() => void submitCurrent()}
         />
       }

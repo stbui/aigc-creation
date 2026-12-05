@@ -45,7 +45,10 @@ export function SectionCard({
       className={cn('grid min-w-0 gap-4 rounded-xl bg-card p-4', className)}
     >
       {title != null || extra != null ? (
-        <div className={cn('flex items-center justify-between gap-3', headerClassName)}>
+        <div
+          data-slot="section-card-header"
+          className={cn('flex items-center justify-between gap-3', headerClassName)}
+        >
           {titleAs === 'h2' ? (
             <h2 className={titleClass}>{title}</h2>
           ) : (

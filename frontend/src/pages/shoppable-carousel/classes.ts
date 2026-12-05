@@ -2,7 +2,7 @@
  * AI 带货图文页的骨架与模板卡类串 —— 原 `./style.css`（760 行）逐条转为 Tailwind。
  *
  * 2026-11-30 去手写 CSS：页面不再有 `.css` 文件，`.sc-*` 选择器改为本文件常量。
- * 老样式表里对共享骨架（`.pk-section` / `.pk-form-grid` / `.pk-settings-*` /
+ * 老样式表里对共享骨架（`.pk-section` / `.pk-form-grid` / 设置与提交组件 /
  * `[data-slot='output-tab-panel']`）的覆盖也用类串表达，不再依赖「页面 CSS 压过
  * 未分层全局规则」的隐式顺序。
  *
@@ -25,7 +25,7 @@ export const SC_SECTIONS =
 
 /* ── 提交卡 ─────────────────────────────────────────────────────────── */
 export const SC_FORM_FOOTER =
-  'grid min-w-0 flex-none gap-2.5 rounded-[var(--radius-panel)] bg-[var(--card-bg)] px-4 pt-3.5 pb-4 [&_.pk-submit-actions]:gap-2.5 [&_.pk-submit-actions]:rounded-none [&_.pk-submit-actions]:border-0 [&_.pk-submit-actions]:bg-transparent [&_.pk-submit-actions]:p-0';
+  'grid min-w-0 flex-none gap-2.5 rounded-[var(--radius-panel)] bg-[var(--card-bg)] px-4 pt-3.5 pb-4 [&_[data-slot=tool-submit-bar]]:gap-2.5 [&_[data-slot=tool-submit-bar]]:rounded-none [&_[data-slot=tool-submit-bar]]:border-0 [&_[data-slot=tool-submit-bar]]:bg-transparent [&_[data-slot=tool-submit-bar]]:p-0';
 
 export const SC_TOGGLE_ROW =
   'mt-3 flex min-h-9 items-center justify-between gap-3 rounded-[var(--radius-control)] bg-[var(--surface-soft)] p-3';
@@ -155,7 +155,7 @@ export const SC_ECHO_CHANGE =
 
 /* ── 底栏一行 ───────────────────────────────────────────────────────── */
 export const SC_FOOTER_ROW =
-  'flex min-h-8 w-full min-w-0 items-center justify-between gap-3 [&>*]:min-w-0 [&_.pk-settings-shell]:flex-none [&_.pk-settings-summary]:h-7 [&_.pk-settings-summary]:w-auto [&_.pk-settings-summary]:rounded-[var(--radius-control)] [&_.pk-settings-summary]:border [&_.pk-settings-summary]:border-[var(--border)] [&_.pk-settings-summary]:bg-[var(--surface-soft)] [&_.pk-settings-summary]:px-2.5 [&_.pk-settings-summary]:text-xs [&_.pk-settings-summary]:whitespace-nowrap [&_.pk-settings-chip]:hidden [&_.pk-settings-popover]:right-0 [&_.pk-settings-popover]:left-auto [&_.pk-settings-popover]:w-[400px] [&_.pk-settings-popover]:max-w-[calc(100vw-32px)] [&_.sc-count-row]:min-w-0 [&_.sc-count-row]:flex-1 [&_.sc-count-row]:justify-start [&_.sc-count-row]:gap-2.5 [&_.sc-count-label]:flex-none [&_.sc-count-label]:overflow-hidden [&_.sc-count-label]:whitespace-nowrap [&_.sc-count-label_small]:overflow-hidden [&_.sc-count-label_small]:text-ellipsis [&_.sc-count-label_small]:whitespace-nowrap [&_.sc-count-label_small]:text-xs [&_.sc-count-label_small]:text-[color:var(--text-desc)]';
+  'flex min-h-8 w-full min-w-0 items-center justify-between gap-3 [&>*]:min-w-0 [&_[data-slot=tool-settings]]:flex-none [&_[data-testid=tool-settings-trigger]]:h-7 [&_[data-testid=tool-settings-trigger]]:w-auto [&_[data-testid=tool-settings-trigger]]:rounded-[var(--radius-control)] [&_[data-testid=tool-settings-trigger]]:border [&_[data-testid=tool-settings-trigger]]:border-[var(--border)] [&_[data-testid=tool-settings-trigger]]:bg-[var(--surface-soft)] [&_[data-testid=tool-settings-trigger]]:px-2.5 [&_[data-testid=tool-settings-trigger]]:text-xs [&_[data-testid=tool-settings-trigger]]:whitespace-nowrap [&_[data-slot=tool-settings-chip]]:hidden [&_[data-slot=tool-settings-popover]]:right-0 [&_[data-slot=tool-settings-popover]]:left-auto [&_[data-slot=tool-settings-popover]]:w-[400px] [&_[data-slot=tool-settings-popover]]:max-w-[calc(100vw-32px)] [&_.sc-count-row]:min-w-0 [&_.sc-count-row]:flex-1 [&_.sc-count-row]:justify-start [&_.sc-count-row]:gap-2.5 [&_.sc-count-label]:flex-none [&_.sc-count-label]:overflow-hidden [&_.sc-count-label]:whitespace-nowrap [&_.sc-count-label_small]:overflow-hidden [&_.sc-count-label_small]:text-ellipsis [&_.sc-count-label_small]:whitespace-nowrap [&_.sc-count-label_small]:text-xs [&_.sc-count-label_small]:text-[color:var(--text-desc)]';
 
 /** 共享 `NumberStepper` 在提交卡内的尺寸收口 */
 export const SC_FORM_FOOTER_STEPPER =
@@ -166,4 +166,4 @@ export const SC_SELECT_TRIGGER =
   'h-10 rounded-[var(--radius-control)] border-transparent bg-[var(--surface-soft)] px-3';
 
 /** 右栏页签面板内的两栏吃掉剩余高度 */
-export const SC_TAB_PANEL = "[&[data-slot='output-tab-panel']>_.sc-showcase]:flex-1 [&[data-slot='output-tab-panel']>_.sc-showcase]:min-h-0 [&[data-slot='output-tab-panel']>_.pk-result-pane]:flex-1 [&[data-slot='output-tab-panel']>_.pk-result-pane]:min-h-0";
+export const SC_TAB_PANEL = "[&[data-slot='output-tab-panel']>_.sc-showcase]:flex-1 [&[data-slot='output-tab-panel']>_.sc-showcase]:min-h-0 [&[data-slot='output-tab-panel']>_[data-slot=tool-result-pane]]:flex-1 [&[data-slot='output-tab-panel']>_[data-slot=tool-result-pane]]:min-h-0";

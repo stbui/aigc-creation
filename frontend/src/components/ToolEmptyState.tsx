@@ -18,8 +18,8 @@ import { STATE_SKELETON_BLOCK_IN_GENERATING } from './stateViewsClasses';
  * 2026-10-19 抽取。此前 ToolShell 与 5 个自建页各写一遍
  * 「插画 + 标题 + 描述 (+ 流程步骤 / 来源披露)」。
  *
- * 只抽空态，**结果栏本体不抽**：各页的结果网格 class（`pk-result-grid` /
- * `tool-result-grid` 等）是线上实拍逐页 1:1 实拍值，强行统一会破坏复刻。
+ * 只抽空态，**结果栏本体不抽**：各页的结果网格结构是逐页对齐线上实拍的，
+ * 强行统一会破坏复刻。
  *
  * 2026-10-20: 插画改从 `illustrations.tsx` 取，解掉与 ToolShell 的循环依赖
  * （此前此处 import ToolShell，而 ToolShell 又 import 本文件）。
@@ -52,11 +52,19 @@ export function ToolEmptyState({
 }) {
   const Illustration = (capability && CAPABILITY_ILLUSTRATIONS[capability]) || ToolEmptyIllustration;
   return (
-    <div className="pk-preview-placeholder">
-      <div className="pk-preview-inner">
+    <div
+      data-slot="tool-empty-state"
+      className="flex flex-1 items-center justify-center rounded-[var(--radius-panel)] bg-card"
+    >
+      <div
+        data-slot="tool-empty-state-content"
+        className="flex min-h-[260px] w-[360px] max-w-full flex-col items-center justify-center gap-2 px-4 text-center"
+      >
         <Illustration />
-        <h3>{title}</h3>
-        {desc && <p>{desc}</p>}
+        <h3 className="m-0 text-sm leading-[22px] font-bold text-[color:var(--wb-text)]">
+          {title}
+        </h3>
+        {desc && <p className="m-0 text-xs leading-5 text-[color:var(--text-desc)]">{desc}</p>}
         {children}
       </div>
     </div>
@@ -66,14 +74,14 @@ export function ToolEmptyState({
 /** 流程步骤条（配置参数 → 提交生成 → 查看结果），线上实拍结果栏空态的固定三步 */
 export function ToolWorkflowSteps() {
   return (
-    <div className="pk-workflow-steps u-font-12">
-      <span>
+    <div className="hidden justify-center gap-[18px] text-xs [@media(max-width:900px)]:flex [@media(max-width:900px)]:pt-3 [@media(max-width:900px)]:text-[color:var(--tool-text-3)]">
+      <span className="flex items-center gap-[5px]">
         <CircleCheck size={14} /> 配置参数
       </span>
-      <span>
+      <span className="flex items-center gap-[5px]">
         <Activity size={14} /> 提交生成
       </span>
-      <span>
+      <span className="flex items-center gap-[5px]">
         <ImagePlus size={14} /> 查看结果
       </span>
     </div>
@@ -94,9 +102,12 @@ export function ToolWorkflowSteps() {
  */
 export function ToolGeneratingState({ tip = '正在生成，请稍候…' }: { tip?: string }) {
   return (
-    <div className="pk-result-generating">
+    <div
+      data-testid="tool-result-generating"
+      className="flex flex-1 flex-col gap-3 rounded-[var(--radius-panel)] bg-card p-4"
+    >
       <StateSkeleton variant="block" count={1} className={STATE_SKELETON_BLOCK_IN_GENERATING} />
-      <p className="pk-result-generating-tip u-font-12">{tip}</p>
+      <p className="m-0 text-center text-xs leading-5 text-[color:var(--text-desc)]">{tip}</p>
     </div>
   );
 }

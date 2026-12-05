@@ -106,9 +106,9 @@ await page.keyboard.press('Escape');
 await page.waitForTimeout(900);
 
 /* ── 3. 高级设置 / 分辨率 ── */
-await page.locator('.pk-settings-summary').first().click();
+await page.getByTestId('tool-settings-trigger').first().click();
 await page.waitForTimeout(900);
-console.log(await dump('.pk-settings-popover', '\n════ 高级设置弹层 ════'));
+console.log(await dump('[data-slot=tool-settings-popover]', '\n════ 高级设置弹层 ════'));
 await page.screenshot({ path: '/tmp/local-settings.png' });
 
 await b.close();

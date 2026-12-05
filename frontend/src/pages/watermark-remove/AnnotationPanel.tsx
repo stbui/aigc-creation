@@ -21,7 +21,8 @@ export function AnnotationPanel({
     <ToolCard
       title={
         <>
-          <i className="pk-required-mark u-font-14 mr-2">*</i>水印标记
+          <i className="mr-2 text-sm font-bold not-italic text-[color:var(--danger-ref)]">*</i>
+          水印标记
         </>
       }
     >

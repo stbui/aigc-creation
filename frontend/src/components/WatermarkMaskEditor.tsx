@@ -260,7 +260,7 @@ export const WatermarkMaskEditor = memo(function WatermarkMaskEditor({
           data-testid="redraw-image-frame"
         >
           <img
-            className="canvas-original absolute inset-0 block size-full! object-contain pointer-events-none select-none"
+            className="absolute inset-0 block size-full! object-contain pointer-events-none select-none"
             src={url}
             alt={alt}
             draggable={false}

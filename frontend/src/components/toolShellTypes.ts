@@ -208,7 +208,7 @@ export interface Props {
    */
   keepSourceWhileSubmitting?: boolean;
   /**
-   * 结果栏空态的演示视频 (1:1 复刻线上实拍 image-tool-empty-state-media)。
+   * 结果栏空态的演示视频 (1:1 复刻线上实拍媒体尺寸)。
    *
    * 智能扩图 / 图片翻译 / 产品精修 / 商品换色 / 旋转角度在无图时播放各自的
    * 演示视频 (素材自托管于 /static/mp4/, 与线上实拍同名同源)；传了才替换通用

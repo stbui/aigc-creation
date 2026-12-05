@@ -1,7 +1,7 @@
 /**
  * ToolWidgets（修图系工具页共享控件）的类串 —— 原 `./ToolWidgets.css` 转为
  * Tailwind；`tool-workspace.css` 里 `.background-custom-picker` / `.retouch-mode-options`
- * / `.tool-custom-color` / `.card-title-row` 的骨架规则也一并收进本文件。
+ * / `.tool-custom-color` / 卡片标题行的骨架规则也一并收进本文件。
  *
  * 2026-11-30 去手写 CSS：组件不再有样式表。数值均来自线上实拍 computed styles：
  * 色板 40px 圆形、901–1200 转为 4 列网格；胶囊单选 32px。
@@ -43,7 +43,7 @@ export const TW_CUSTOM_LABEL =
 export const TW_CUSTOM_INPUT =
   'h-8 w-full rounded-[var(--radius-tag)] border border-[var(--border)] bg-[var(--card-bg)] px-3 py-[5px] font-[inherit] text-sm text-[color:var(--wb-text)] outline-none focus:border-[var(--brand-light)]';
 
-/* ── ToolCard 变体（原 `.local-redraw-card.tool-card.is-dense` / `.card-title-row.has-gap`）── */
+/* ── ToolCard 变体 ─────────────────────────────────────────────────── */
 
 /** 紧凑卡：14px 内边距与 16px 间距 */
 export const TW_CARD_DENSE = 'p-3.5! gap-4!';

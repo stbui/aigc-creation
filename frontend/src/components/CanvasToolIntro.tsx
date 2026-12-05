@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { cn } from '../ui';
 
 /**
  * 画布系工具页的「未上传」空态占位：演示视频 + 标题 + 一句话说明。
@@ -15,6 +16,7 @@ export function CanvasToolIntro({
   videoSrc,
   videoPoster,
   videoLabel,
+  videoClassName,
   title,
   desc,
   ariaLabel,
@@ -26,6 +28,7 @@ export function CanvasToolIntro({
   videoPoster: string;
   /** 演示视频的无障碍名称，如「局部重绘演示」 */
   videoLabel: string;
+  videoClassName?: string;
   title: string;
   desc: string;
   /** 外层无障碍名称，如「局部重绘介绍」；不传则不加 aria-label */
@@ -40,7 +43,10 @@ export function CanvasToolIntro({
       aria-label={ariaLabel}
     >
       <video
-        className="block w-[480px] max-w-full flex-none h-[480px] bg-[var(--surface-2)] object-cover"
+        className={cn(
+          'block w-[480px] max-w-full flex-none h-[480px] bg-[var(--surface-2)] object-cover',
+          videoClassName,
+        )}
         data-testid="redraw-intro-video"
         src={videoSrc}
         poster={videoPoster}

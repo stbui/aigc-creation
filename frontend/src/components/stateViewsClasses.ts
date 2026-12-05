@@ -116,8 +116,7 @@ export const STATE_BTN_FOCUS =
 /* ── 生成中骨架（ToolEmptyState.ToolGeneratingState 共用）───────── */
 
 /**
- * `pk-result-generating` 内的 block 骨架：撑满白底卡剩余高度。
- * 原 CSS 为 `.pk-result-generating .state-skeleton.is-block` 三条规则；
- * 由 ToolGeneratingState 在渲染时显式组合，不再依赖父选择器。
+ * ToolGeneratingState 内的 block 骨架：撑满白底卡剩余高度。
+ * 由组件在渲染时显式组合，不再依赖父选择器。
  */
 export const STATE_SKELETON_BLOCK_IN_GENERATING = 'flex-1 min-h-0! [&>.state-skeleton-item]:flex-1 [&>.state-skeleton-item>*]:h-full';

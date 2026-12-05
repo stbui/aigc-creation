@@ -31,7 +31,7 @@ import { LocalRedrawStage } from './Stage';
 import { LocalRedrawUploadPreview } from './UploadPreview';
 
 /**
- * 局部重绘 —— 1:1 复刻线上实拍 线上实拍
+ * 局部重绘
  *
  * ## 画布交互 (2026-10-25 重构)
  *

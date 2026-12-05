@@ -185,7 +185,7 @@ article.social-media-card-W4j04q      307×193   padding 7px 7px 9px   bg #fff  
 | 态 | 线上实拍表现 | 本站落地 |
 | --- | --- | --- |
 | 首次空态 | 左栏空表单 + 右栏 49 张模板卡；无结果区 | 左栏空表单 + 「创作灵感」模板网格；「创作结果」页签空态文案 |
-| 生成中 | 按钮 loading（未截图取证） | `useResultGallery` 占位卡（`.pk-result-generating`） |
+| 生成中 | 按钮 loading（未截图取证） | `useResultGallery` 占位卡（`data-testid="tool-result-generating"`） |
 | 有结果 | 线上实拍**无结果展示区**（右栏恒为模板区） | 切到「创作结果」页签显示生成结果 |
 | 失败 | 未取证（需真实账号 + 扣费） | `useGenerateError` 如实报错，`40005` / `42204` 原样呈现 |
 | 未登录 / 通道不可用 | 线上实拍不校验登录（空表单也点得动） | 本站：未登录点提交走登录弹窗；能力 `runtime.effective !== 'remote'` 时按钮禁用并给原因 |
@@ -211,7 +211,7 @@ article.social-media-card-W4j04q      307×193   padding 7px 7px 9px   bg #fff  
 | 输入底 `rgba(0,30,89,.04)` | `--surface-soft` | `#f7f8fa` | — |
 | 文本域底 `#f9fafb` | `--surface-soft` | `#f7f8fa` | — |
 | 步骤按钮 24×24 | `--radius-control` | 8px | — |
-| 主按钮底 `#1c1d1f` | `--brand`（渐变按钮制） | `#5546d8` | 本站主按钮为品牌紫渐变，沿用 `pk-primary-btn` 口径 |
+| 主按钮底 `#1c1d1f` | `--brand`（渐变按钮制） | `#5546d8` | 本站主按钮为品牌紫渐变，使用共享 `ToolSubmitBar` |
 | 「美豆 90」计价 | `useCreditLabel` → 「本次消耗 N 积分」 | — | 不沿用线上实拍计价单位 |
 
 字号：线上实拍最小 12px，与本站「最小 12px」硬规范一致。

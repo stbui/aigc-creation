@@ -23,8 +23,8 @@ const page = await ctx.newPage();
 for (const route of ['/free-creation', '/product-kit', '/product-detail', '/viral-clone', '/multi-image-fusion']) {
   await page.goto(`${SITE}${route}`, { waitUntil: 'networkidle' }).catch(() => {});
   await page.waitForTimeout(1500);
-  // 两套入口：工具页共享壳是 .pk-settings-summary，多图融合是 shadcn Popover 触发器。
-  const sum = page.locator('.pk-settings-summary').first();
+  // 两套入口：工具页共享壳使用 data-testid，多图融合使用 shadcn Popover 触发器。
+  const sum = page.getByTestId('tool-settings-trigger').first();
   const alt = page.locator('button[aria-label="高级设置"]').first();
   if (await sum.count()) {
     await sum.click();
@@ -38,14 +38,14 @@ for (const route of ['/free-creation', '/product-kit', '/product-detail', '/vira
   const out = await page.evaluate(() => {
     // 工具页走自绘 popover，多图融合走 shadcn Popover（portal + data-slot）。
     const pop =
-      document.querySelector('.pk-settings-popover') ??
+      document.querySelector('[data-slot=tool-settings-popover]') ??
       document.querySelector('[data-slot="popover-content"]');
     if (!pop) return null;
     const label = [
-      ...pop.querySelectorAll('.pk-settings-group-label, .image-output-settings-label, [data-slot="field-legend"]'),
+      ...pop.querySelectorAll('[data-slot="tool-settings-group-label"], .image-output-settings-label, [data-slot="field-legend"]'),
     ].map((e) => e.textContent.trim());
     const cards = [
-      ...pop.querySelectorAll('.pk-resolution-option, [data-slot="toggle-group-item"]'),
+      ...pop.querySelectorAll('[data-testid="tool-resolution-option"], [data-slot="toggle-group-item"]'),
     ].map((c) => ({
       strong: c.querySelector('strong')?.textContent ?? c.textContent?.trim(),
       span: c.querySelector('span')?.textContent,

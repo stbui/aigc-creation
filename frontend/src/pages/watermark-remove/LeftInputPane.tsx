@@ -89,9 +89,12 @@ export function LeftInputPane({
   onSubmit,
 }: LeftInputPaneProps) {
   const pane = (
-    <aside className="pk-input-pane w-full!">
-      <div className="pk-form-card h-auto! min-h-0 flex-1">
-        <div className="pk-form-scroll">
+    <aside
+      data-testid="watermark-input-pane"
+      className="flex h-full min-h-0 w-full min-w-0 flex-col gap-[var(--space-10)] max-[900px]:h-auto"
+    >
+      <div className="flex h-auto! min-h-0 flex-1 flex-col">
+        <div className="grid min-h-0 flex-1 content-start gap-[var(--space-10)] overflow-y-auto max-[900px]:overflow-visible">
           {upload && (
             <ToolUploadCard
               upload={upload}
@@ -128,7 +131,9 @@ export function LeftInputPane({
         </div>
 
         {blocked && unavailableReason && !submitting && (
-          <p className="tool-submit-notice tool-submit-notice-error">{unavailableReason}</p>
+          <p className="m-0 rounded-[var(--radius-control)] bg-[var(--warn-bg)] px-[var(--space-10)] py-[var(--space-6)] leading-5 text-[color:var(--warn-text)]">
+            {unavailableReason}
+          </p>
         )}
 
         <ToolSubmitBar

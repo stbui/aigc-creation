@@ -48,7 +48,7 @@ await page.waitForTimeout(2500);
 // 2. 登录后按钮文案应变成真实文案（不再是「登录后…」）
 out.afterLogin = await page.evaluate(() => {
   const btn = Array.from(document.querySelectorAll('button')).find((b) => /生成带货图文/.test(b.textContent || ''));
-  return { text: btn?.innerText.replace(/\n/g, '|'), disabled: btn?.disabled, hint: document.querySelector('.tool-submit-hint')?.textContent?.trim() ?? null };
+  return { text: btn?.innerText.replace(/\n/g, '|'), disabled: btn?.disabled, hint: document.querySelector('[data-slot=tool-submit-hint]')?.textContent?.trim() ?? null };
 });
 
 // 3. 填卖点
@@ -68,7 +68,7 @@ out.afterUpload = await page.evaluate(() => ({
 }));
 
 // 6. 提交
-const btn = await page.$('button.pk-primary-btn');
+const btn = await page.getByTestId('tool-primary-button').first();
 out.submitEnabled = await btn.isEnabled();
 if (out.submitEnabled) {
   await btn.click();

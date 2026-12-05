@@ -25,14 +25,14 @@ const PAGE_MOBILE = [
   'max-[901px]:gap-3!',
   'max-[901px]:p-[var(--space-16)]!',
   // 结果编辑器在单列文档流里没有桌面行高可继承，按原页面保留 720px 舞台。
-  'max-[901px]:[&_.pk-result-pane]:h-auto!',
-  'max-[901px]:[&_.pk-result-pane]:min-h-[720px]!',
-  'max-[901px]:[&_.pk-result-pane]:w-full!',
+  'max-[901px]:[&_[data-slot=tool-result-pane]]:h-auto!',
+  'max-[901px]:[&_[data-slot=tool-result-pane]]:min-h-[720px]!',
+  'max-[901px]:[&_[data-slot=tool-result-pane]]:w-full!',
   'max-[901px]:[&_.pk-form-scroll]:mb-3!',
   'max-[901px]:[&_.pk-form-scroll]:flex-none!',
-  'max-[901px]:[&_.pk-submit-actions]:px-3.5!',
-  'max-[901px]:[&_.pk-submit-actions]:pt-3!',
-  'max-[901px]:[&_.pk-submit-actions]:pb-3.5!',
+  'max-[901px]:[&_[data-slot=tool-submit-bar]]:px-3.5!',
+  'max-[901px]:[&_[data-slot=tool-submit-bar]]:pt-3!',
+  'max-[901px]:[&_[data-slot=tool-submit-bar]]:pb-3.5!',
   'max-[901px]:[&_.background-color-card]:min-h-[176px]!',
 ].join(' ');
 

@@ -38,7 +38,7 @@ interface StageProps {
  *
  * 撤回 / 恢复 / 清空直接调用画布句柄；页面只持有工具、缩放、平移与遮罩状态。
  * 顶栏 / 底栏浮在画布上（绝对定位），画布本身铺满舞台 —— 与局部重绘同一套骨架，
- * 但工具栏固定 210px，只暴露「抓手 / 对比 / 框选」。
+ * 工具栏提供「抓手 / 对比 / 框选」。
  */
 export function Stage({
   image,
@@ -60,7 +60,6 @@ export function Stage({
     <main className={RD_PAGE_STAGE} aria-busy={submitting} data-testid="local-redraw-stage">
       <div className={RD_STAGE_TOPBAR}>
         <Toolbar tool={tool} onToolChange={onToolChange} />
-        <div className="flex items-center gap-2" aria-hidden="true" />
       </div>
 
       <div className={RD_STAGE_MAIN}>

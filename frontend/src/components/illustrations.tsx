@@ -31,7 +31,7 @@
  */
 export function ToolEmptyIllustration() {
   return (
-    <svg className="pk-empty-illustration" width="160" height="160" viewBox="0 0 160 160" fill="none" aria-hidden>
+    <svg data-empty-illustration className="block" width="160" height="160" viewBox="0 0 160 160" fill="none" aria-hidden>
       <rect x="18" y="30" width="112" height="96" rx="12" fill="var(--brand-bg)" />
       <rect x="30" y="42" width="88" height="72" rx="8" fill="var(--card-bg)" stroke="var(--border-soft)" />
       <circle cx="58" cy="66" r="8" fill="var(--illus-sun)" />
@@ -48,7 +48,7 @@ export function ToolEmptyIllustration() {
 /** 局部重绘: 卡面里的虚线选区 + 画笔, 表达「圈出局部再涂抹」 */
 export function LocalRedrawIllustration() {
   return (
-    <svg className="pk-empty-illustration" width="160" height="160" viewBox="0 0 160 160" fill="none" aria-hidden>
+    <svg data-empty-illustration className="block" width="160" height="160" viewBox="0 0 160 160" fill="none" aria-hidden>
       <rect x="18" y="30" width="112" height="96" rx="12" fill="var(--brand-bg)" />
       <rect x="30" y="42" width="88" height="72" rx="8" fill="var(--card-bg)" stroke="var(--border-soft)" />
       <circle cx="52" cy="64" r="6" fill="var(--illus-sun)" />
@@ -85,7 +85,7 @@ export function LocalRedrawIllustration() {
 /** 去除水印: 卡面右下有虚线选区 + 水滴, 徽标是水滴被斜线划掉 */
 export function RemoveWatermarkIllustration() {
   return (
-    <svg className="pk-empty-illustration" width="160" height="160" viewBox="0 0 160 160" fill="none" aria-hidden>
+    <svg data-empty-illustration className="block" width="160" height="160" viewBox="0 0 160 160" fill="none" aria-hidden>
       <rect x="18" y="30" width="112" height="96" rx="12" fill="var(--brand-bg)" />
       <rect x="30" y="42" width="88" height="72" rx="8" fill="var(--card-bg)" stroke="var(--border-soft)" />
       <circle cx="52" cy="62" r="7" fill="var(--illus-sun)" />
@@ -105,7 +105,7 @@ export function RemoveWatermarkIllustration() {
 /** 图片翻译: 卡面是「文 → A」两只气泡, 徽标是双向箭头 */
 export function ImageTranslateIllustration() {
   return (
-    <svg className="pk-empty-illustration" width="160" height="160" viewBox="0 0 160 160" fill="none" aria-hidden>
+    <svg data-empty-illustration className="block" width="160" height="160" viewBox="0 0 160 160" fill="none" aria-hidden>
       <rect x="18" y="30" width="112" height="96" rx="12" fill="var(--brand-bg)" />
       <rect x="30" y="42" width="88" height="72" rx="8" fill="var(--card-bg)" stroke="var(--border-soft)" />
       <rect x="40" y="62" width="30" height="24" rx="6" fill="var(--brand-bg)" />
@@ -128,7 +128,7 @@ export function ImageTranslateIllustration() {
 /** 智能扩图: 卡片偏小 + 四角向外箭头, 徽标是斜向扩张 */
 export function ExpandIllustration() {
   return (
-    <svg className="pk-empty-illustration" width="160" height="160" viewBox="0 0 160 160" fill="none" aria-hidden>
+    <svg data-empty-illustration className="block" width="160" height="160" viewBox="0 0 160 160" fill="none" aria-hidden>
       <rect x="18" y="30" width="112" height="96" rx="12" fill="var(--brand-bg)" />
       <rect x="46" y="58" width="56" height="44" rx="8" fill="var(--card-bg)" stroke="var(--border-soft)" />
       <circle cx="60" cy="70" r="5" fill="var(--illus-sun)" />
@@ -150,7 +150,7 @@ export function ExpandIllustration() {
 /** 产品精修: 卡面带山峦 + 星芒点缀, 徽标是一颗四角星 */
 export function EnhanceIllustration() {
   return (
-    <svg className="pk-empty-illustration" width="160" height="160" viewBox="0 0 160 160" fill="none" aria-hidden>
+    <svg data-empty-illustration className="block" width="160" height="160" viewBox="0 0 160 160" fill="none" aria-hidden>
       <rect x="18" y="30" width="112" height="96" rx="12" fill="var(--brand-bg)" />
       <rect x="30" y="42" width="88" height="72" rx="8" fill="var(--card-bg)" stroke="var(--border-soft)" />
       <circle cx="48" cy="64" r="6" fill="var(--illus-sun)" />

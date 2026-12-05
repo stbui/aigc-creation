@@ -7,7 +7,16 @@ import {
   writeSelectedModelId,
 } from '../lib/modelSelection';
 import { loadModels, modelsForCapability, type PublicModelGroup } from '../lib/models';
-import { Button } from '../ui';
+import { Button, cn } from '../ui';
+import {
+  SETTINGS_GROUP,
+  SETTINGS_GROUP_LABEL,
+  SETTINGS_NOTE,
+  SETTINGS_OPTION,
+  SETTINGS_OPTION_ACTIVE,
+  SETTINGS_OPTION_CARD,
+  SETTINGS_OPTION_GRID,
+} from './toolSettingsClasses';
 
 /**
  * 前台模型选择器。
@@ -19,7 +28,7 @@ import { Button } from '../ui';
  * 不可用模型仍然列出但置灰：用户需要知道「有更贵的模型，只是现在没线路」，
  * 直接隐藏会让人以为产品只有一档。
  *
- * 复用工具页高级设置的 `pk-settings-group` 样式，不新增 CSS 类。
+ * 复用工具页高级设置的 Tailwind 分组与选项样式。
  */
 
 export interface ModelPickerProps {
@@ -185,11 +194,14 @@ export function ModelPicker({
   if (candidates.length === 0) {
     return (
       <div
-        className={`pk-settings-group${className ? ` ${className}` : ''}`}
+        data-slot="tool-settings-group"
+        className={cn(SETTINGS_GROUP, className)}
         data-testid="model-picker"
       >
-        <strong className="pk-settings-group-label">模型</strong>
-        <p className="pk-settings-note" data-testid="model-picker-empty">
+        <strong data-slot="tool-settings-group-label" className={SETTINGS_GROUP_LABEL}>
+          模型
+        </strong>
+        <p className={SETTINGS_NOTE} data-testid="model-picker-empty">
           {requiredInputs.includes('mask')
             ? '当前没有支持遮罩重绘的模型，稍后再试。'
             : '该创作工具当前暂不可用，请稍后再试。'}
@@ -200,11 +212,14 @@ export function ModelPicker({
 
   return (
     <div
-      className={`pk-settings-group${className ? ` ${className}` : ''}`}
+      data-slot="tool-settings-group"
+      className={cn(SETTINGS_GROUP, className)}
       data-testid="model-picker"
     >
-      <strong className="pk-settings-group-label">模型</strong>
-      <div className="pk-resolution-grid">
+      <strong data-slot="tool-settings-group-label" className={SETTINGS_GROUP_LABEL}>
+        模型
+      </strong>
+      <div className={SETTINGS_OPTION_GRID}>
         {candidates.map((model) => {
           const active = model.id === selectedId;
           return (
@@ -214,7 +229,11 @@ export function ModelPicker({
               data-testid="model-option"
               data-model-id={model.id}
               data-available={model.available ? 'true' : 'false'}
-              className={`pk-resolution-option${active ? ' pk-option-active' : ''}`}
+              className={cn(
+                SETTINGS_OPTION,
+                SETTINGS_OPTION_CARD,
+                active && SETTINGS_OPTION_ACTIVE,
+              )}
               aria-pressed={active}
               disabled={!model.available}
               title={model.description || (model.available ? model.name : '当前无可用线路')}
@@ -224,11 +243,13 @@ export function ModelPicker({
                 writeSelectedModelId(capability, model.id);
               }}
             >
-              <strong>
+              <strong className="max-w-full text-center text-[13px] leading-[19px] font-medium [overflow-wrap:anywhere]">
                 {model.icon ? `${model.icon} ` : ''}
                 {model.name}
               </strong>
-              <span>{model.available ? priceText(model) : '暂不可用'}</span>
+              <span className="max-w-full text-center text-xs leading-4 text-[color:var(--tool-resolution-sub)] [overflow-wrap:anywhere]">
+                {model.available ? priceText(model) : '暂不可用'}
+              </span>
             </Button>
           );
         })}
