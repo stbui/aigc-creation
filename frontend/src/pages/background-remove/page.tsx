@@ -3,26 +3,19 @@ import { Plus } from 'lucide-react';
 
 import { BackgroundSourcePreview } from './SourcePreview';
 import { BackgroundRemoveIntro } from './Intro';
-import { BackgroundRemoveUploadPreview } from './UploadPreview';
+import { BackgroundRemoveLeft } from './Left';
 import { BackgroundResultPane } from './ResultPane';
 import {
   AssetLibraryModal,
-  CANVAS_TOOL_DROPZONE_WITH_PLAIN,
-  ColorStudio,
   ImageLightbox,
   MobileUploadModal,
-  ModelPicker,
   SplitPanel,
-  ToolCard,
   ToolResultPane,
-  ToolSettingsPopover,
-  ToolSubmitBar,
-  ToolUploadCard,
   type ToolAsset,
   type ToolResult,
 } from './components';
 import { BACKGROUND_REMOVE_PAGE } from './pageClasses';
-import { DEFAULT_CUSTOM_COLOR, MATTING_COLOR_SWATCHES } from './constants';
+import { DEFAULT_CUSTOM_COLOR } from './constants';
 import {
   useApp,
   useAuth,
@@ -39,7 +32,7 @@ import { colorLabelOf, isValidHexColor, normalizeHexColor } from './utils';
  *
  * 实拍结构 (background-remove-page):
  *   上传卡: * 上传图片 (同 local-redraw 共享 dropzone 样式)
- *   背景颜色卡 (background-color-card): 7 项色板 ——
+ *   背景颜色卡: 7 项色板 ——
  *     透明底(棋盘格, 默认) / 白色 / 浅蓝 #82CEF3 / 蓝色 #3988E9 /
  *     红色 #FF0B22 / 深红 #A8001B / 自定义颜色 (调色盘图标 + HEX 输入)
  *   高级设置: 仅"比例 原比例" (线上实拍该页无画质档位, 输出保持输入分辨率)
@@ -48,13 +41,9 @@ import { colorLabelOf, isValidHexColor, normalizeHexColor } from './utils';
  * 诚实披露: matting 由真实图像模型完成主体分割与背景替换；
  * 抠图边缘质量取决于当前模型通道能力。
  *
- * 页面显式声明 `SplitPanel` 的左右 DOM：左栏上传卡 + 背景颜色卡 + 提交区，
+ * 页面编排左右栏：`BackgroundRemoveLeft` 承载上传卡、背景颜色卡与提交区，
  * 右栏结果编辑器 / 空态 / 失败态。上传位、素材库与灯箱状态由页面持有。
  */
-
-/** 平板档：上传标题行与动作组收紧到 4px（与产品系工具页一致） */
-const PAGE_TW =
-  'min-[901px]:max-[1366px]:[&_[data-slot=image-upload-header]]:gap-1! min-[901px]:max-[1366px]:[&_[data-slot=image-upload-actions]]:gap-1!';
 
 const UPLOAD_SPEC = {
   title: '上传图片',
@@ -62,7 +51,6 @@ const UPLOAD_SPEC = {
   max: 1,
   hint: '点击、拖拽或粘贴图片上传，最多 1 张',
   promptIcon: <Plus size={22} />,
-  dropzoneClassName: CANVAS_TOOL_DROPZONE_WITH_PLAIN,
 };
 
 export function BackgroundRemovePage() {
@@ -207,86 +195,40 @@ export function BackgroundRemovePage() {
   return (
     <SplitPanel
       title="一键抠图"
+      className={BACKGROUND_REMOVE_PAGE}
       pane={
-        <aside className="pk-input-pane w-full!">
-          <div className="pk-form-card h-auto! min-h-0 flex-1">
-            <div className="pk-form-scroll">
-              <ToolUploadCard
-                upload={UPLOAD_SPEC}
-                images={images}
-                uploading={uploading}
-                allowedAccept={allowedAccept}
-                renderUploadPreview={(uploads, controls) => {
-                  const image = uploads[0];
-                  if (!image) return null;
-                  return (
-                    <BackgroundRemoveUploadPreview
-                      image={image}
-                      uploading={controls.uploading}
-                      onPreview={() => controls.preview(image)}
-                      onOpen={controls.open}
-                    />
-                  );
-                }}
-                onFiles={(files) => void uploadFiles(files)}
-                onOpenLibrary={library.openLibrary}
-                onOpenMobile={() => setMobileOpen(true)}
-                onRemove={removeImage}
-                onPreview={(image) => setLightboxUrl(image.url)}
-              />
-
-              <ToolCard title="背景颜色" className="background-color-card">
-                <ColorStudio
-                  options={MATTING_COLOR_SWATCHES}
-                  value={selectedColor}
-                  onChange={setSelectedColor}
-                  customColor={customColor}
-                  onCustomColor={setCustomColor}
-                  customAlpha={customAlpha}
-                  onCustomAlpha={setCustomAlpha}
-                  onClear={() => setSelectedColor('transparent')}
-                  clearLabel="透明底"
-                  ariaLabel="背景颜色"
-                />
-              </ToolCard>
-            </div>
-
-            {blocked && unavailableReason && !submitting && (
-              <p className="tool-submit-notice tool-submit-notice-error">{unavailableReason}</p>
-            )}
-
-            <ToolSubmitBar
-              submitting={submitting}
-              disabled={!canSubmit || blocked}
-              label="开始抠图"
-              creditLabel={creditLabel}
-              settings={
-                <ToolSettingsPopover
-                  open={settingsOpen}
-                  onToggle={() => setSettingsOpen((value) => !value)}
-                  ratio={ratio}
-                  onRatioChange={(next) => {
-                    setRatio(next);
-                    setOutputRatio(next);
-                  }}
-                  resolution={resolution}
-                  onResolutionChange={setResolution}
-                  capabilityId="matting"
-                  showRatio
-                  showResolution={false}
-                  modelPicker={
-                    <ModelPicker
-                      capability="matting"
-                      requiredInputs={[]}
-                      options={{ ratio, resolution }}
-                    />
-                  }
-                />
-              }
-              onSubmit={() => void submit()}
-            />
-          </div>
-        </aside>
+        <BackgroundRemoveLeft
+          upload={UPLOAD_SPEC}
+          images={images}
+          uploading={uploading}
+          allowedAccept={allowedAccept}
+          onFiles={(files) => void uploadFiles(files)}
+          onOpenLibrary={library.openLibrary}
+          onOpenMobile={() => setMobileOpen(true)}
+          onRemove={removeImage}
+          onPreviewImage={setLightboxUrl}
+          selectedColor={selectedColor}
+          onSelectedColorChange={setSelectedColor}
+          customColor={customColor}
+          onCustomColorChange={setCustomColor}
+          customAlpha={customAlpha}
+          onCustomAlphaChange={setCustomAlpha}
+          blocked={blocked}
+          unavailableReason={unavailableReason}
+          submitting={submitting}
+          canSubmit={canSubmit}
+          creditLabel={creditLabel ?? undefined}
+          ratio={ratio}
+          onRatioChange={(next) => {
+            setRatio(next);
+            setOutputRatio(next);
+          }}
+          resolution={resolution}
+          onResolutionChange={setResolution}
+          settingsOpen={settingsOpen}
+          onToggleSettings={() => setSettingsOpen((value) => !value)}
+          onSubmit={() => void submit()}
+        />
       }
       overlays={
         <>

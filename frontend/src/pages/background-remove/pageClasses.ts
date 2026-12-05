@@ -1,9 +1,8 @@
 /**
  * 一键抠图页面的 `SplitPanel` 覆盖 —— 页面只声明骨架差异。
  *
- * `SplitPanel` 已承担定高、内边距、单行栅格与 ≤900 单列；本页只补两处：
- *   1. 桌面左栏 432 + 右栏自适应，901–1366 收成 340–420；
- *   2. 色卡标题在平板档降一档字号，移动端保留色卡最小高度。
+ * `SplitPanel` 已承担定高、内边距、单行栅格与 ≤900 单列；本页只补
+ * 桌面左栏 432 + 右栏自适应，901–1366 收成 340–420。
  *
  * 覆盖类必须带 `!`：`SplitPanel` 的栅格与 `tool-workspace.css` 的未分层规则
  * 都按普通优先级参与，页面差异需要显式压过。断点统一写 `max-[901px]`
@@ -19,8 +18,6 @@ const PAGE_COLUMNS = [
   'max-[901px]:grid-cols-1!',
 ].join(' ');
 
-const PAGE_TABLET = 'min-[901px]:max-[1367px]:[&_.pk-section-title]:text-xs!';
-
 const PAGE_MOBILE = [
   'max-[901px]:gap-3!',
   'max-[901px]:p-[var(--space-16)]!',
@@ -28,13 +25,10 @@ const PAGE_MOBILE = [
   'max-[901px]:[&_[data-slot=tool-result-pane]]:h-auto!',
   'max-[901px]:[&_[data-slot=tool-result-pane]]:min-h-[720px]!',
   'max-[901px]:[&_[data-slot=tool-result-pane]]:w-full!',
-  'max-[901px]:[&_.pk-form-scroll]:mb-3!',
-  'max-[901px]:[&_.pk-form-scroll]:flex-none!',
   'max-[901px]:[&_[data-slot=tool-submit-bar]]:px-3.5!',
   'max-[901px]:[&_[data-slot=tool-submit-bar]]:pt-3!',
   'max-[901px]:[&_[data-slot=tool-submit-bar]]:pb-3.5!',
-  'max-[901px]:[&_.background-color-card]:min-h-[176px]!',
 ].join(' ');
 
 /** 传给 `SplitPanel.className` 的完整覆盖类串 */
-export const BACKGROUND_REMOVE_PAGE = `${PAGE_COLUMNS} ${PAGE_TABLET} ${PAGE_MOBILE}`;
+export const BACKGROUND_REMOVE_PAGE = `${PAGE_COLUMNS} ${PAGE_MOBILE}`;

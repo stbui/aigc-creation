@@ -22,7 +22,7 @@ export { MobileUploadModal } from '../../components/MobileUploadModal';
 export { ImageLightbox } from '../../components/ImageLightbox';
 export { ToolResultPane } from '../../components/ToolResultPane';
 /** 工具页素材与结果契约 */
-export type { ToolAsset, ToolResult } from '../../components/toolShellTypes';
+export type { ToolAsset, ToolResult, UploadSpec } from '../../components/toolShellTypes';
 /** 表单卡片 */
 export { ToolCard } from '../../components/ToolWidgets';
 /** 背景色工作台: 色板 + 自定义 HEX + 不透明度 */
