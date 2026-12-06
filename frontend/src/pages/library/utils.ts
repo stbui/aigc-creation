@@ -10,6 +10,18 @@
 export { isSupportedImageFile } from '../../lib/constants';
 /** 能力 id → 展示名 / 工具页路径 */
 export { capabilityName, toolPath } from '../../lib/capabilities';
+/**
+ * 扩展名 / 文件名口径唯一来源（mime 与裸扩展名统一处理）。
+ *
+ * `assetExtension` 保留旧名（既有调用方与用例按它取扩展名），实现直接是
+ * `domain/media.mediaExtension`：后端 `format` 是 mime，旧本地实现会把
+ * `image/png` 原样拼进文件名。
+ */
+export {
+  buildDownloadName,
+  mediaExtension,
+  mediaExtension as assetExtension,
+} from '../../domain/media';
 
 /** 日期分组：今天 / 昨天 / 近 7 天 / 更早。按本地时区切日，与作品页的日期筛选同口径 */
 export function dateBucket(iso: string): { key: string; label: string; sort: number } {
@@ -23,10 +35,12 @@ export function dateBucket(iso: string): { key: string; label: string; sort: num
   return { key: 'earlier', label: '更早', sort: 3 };
 }
 
-/** 下载文件名扩展名；跟真实格式走，缺省 png */
-export function assetExtension(format: string | null | undefined): string {
-  return (format || 'png').toLowerCase().replace(/^\./, '') || 'png';
-}
+/**
+ * 下载文件名扩展名；跟真实格式走，缺省 png。
+ *
+ * 名字保持旧导出（`page.tsx` 与既有调用方），实现是上方的
+ * `domain/media.mediaExtension` 别名。
+ */
 
 /** 空态文案：标题 / 说明 / 行动按钮文案 */
 export interface EmptyStateCopy {

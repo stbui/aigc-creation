@@ -8,6 +8,7 @@
 import type { Modality, Task } from '../../types/api';
 import { capabilityById } from '../../lib/capabilities';
 import { formatCompactDateTime } from '../../lib/format';
+import { mediaExtension } from '../../domain/media';
 
 /** 能力 id → 能力定义 / 展示名 / 工具页路径 */
 export { capabilityById, capabilityName, toolPath } from '../../lib/capabilities';
@@ -41,10 +42,15 @@ export function taskModality(t: Task): Modality {
   return t.outputAsset?.modality ?? capabilityById(t.capability)?.modality ?? 'image';
 }
 
-/** 下载文件名扩展名；跟产出真实格式走，缺省按模态兜底 */
+/**
+ * 下载文件名扩展名；跟产出真实格式走，缺省按模态兜底。
+ *
+ * 扩展名解析走 `domain/media.mediaExtension`：后端 `format` 是 mime，旧实现
+ * 只去掉前导点，会让 `/works` 下载出 `enhance-x.image/png`。
+ */
 export function outputExtension(task: Task): string {
-  const format = (task.outputAsset?.format || '').toLowerCase().replace(/^\./, '');
-  if (format) return format;
+  const format = task.outputAsset?.format;
+  if (format) return mediaExtension(format);
   return taskModality(task) === 'video' ? 'mp4' : 'jpg';
 }
 

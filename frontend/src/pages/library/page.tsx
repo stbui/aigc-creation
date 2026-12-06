@@ -17,7 +17,7 @@ import {
 } from './constants';
 import { useUploadLimits } from '../../context/UploadLimitsContext';
 import {
-  assetExtension,
+  buildDownloadName,
   buildEmptyStateCopy,
   capabilityName,
 } from './utils';
@@ -252,10 +252,10 @@ export function LibraryPage() {
   const downloadAsset = (asset: Asset) => {
     const url = assetSrc(asset);
     if (!url) return;
-    const extension = assetExtension(asset.format);
+    // 文件名统一由 domain/media 拼：后端 format 是 mime，旧本地拼会得到 asset-x.image/png
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = `asset-${asset.id.slice(-6)}.${extension}`;
+    anchor.download = buildDownloadName({ prefix: 'asset', id: asset.id, format: asset.format });
     anchor.rel = 'noopener';
     anchor.click();
   };

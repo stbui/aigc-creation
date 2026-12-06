@@ -7,6 +7,7 @@ import { Spinner, useApp } from '../ui';
 import { assetThumbUrl } from '../lib/api';
 import { downloadUrlsAsZip } from '../lib/zip';
 import { downloadAsset, resolveDownloadUrl } from '../lib/download';
+import { buildDownloadName, mediaExtension, safeFileSegment } from '../domain/media';
 import type { GalleryItem } from '../hooks/useResultGallery';
 import { cellState, formatBatchDate, type BatchRowBase } from './batchResult';
 import { FC_RESULT_LOADING } from './resultListClasses';
@@ -150,16 +151,15 @@ function lightboxItemsOf<Row extends BatchRow>(
 }
 
 function downloadName(item: GalleryItem, prefix: string, label: string): string {
-  const ext = (item.format || 'png').toLowerCase().replace(/^\./, '') || 'png';
-  return `${prefix}-${label}-${item.id.slice(-6)}.${ext}`;
+  return buildDownloadName({ prefix, label, id: item.id, format: item.format });
 }
 
 function extensionOf(item: GalleryItem): string {
-  return (item.format || 'png').toLowerCase().replace(/^\./, '') || 'png';
+  return mediaExtension(item.format);
 }
 
 function safeFilename(value: string): string {
-  return value.replace(/[\\/:*?"<>|]/g, '-').trim() || 'result';
+  return safeFileSegment(value) || 'result';
 }
 
 function triggerDownload(item: GalleryItem, prefix: string, label: string) {

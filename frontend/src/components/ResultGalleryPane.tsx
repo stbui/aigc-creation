@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { toAbsoluteUrl } from '../lib/api';
 import { downloadAsset } from '../lib/download';
+import { buildDownloadName } from '../domain/media';
 import { ImageLightbox } from './ImageLightbox';
 import { assetThumbUrl } from '../lib/api';
 import { ImageContextMenu, type ImageMenuItem } from './ImageContextMenu';
@@ -367,9 +368,22 @@ export function ResultGalleryPane({
   };
 
   const downloadImage = async (item: GalleryItem) => {
-    // 扩展名跟真实格式走: 厂商返回的链接常常没有后缀, 猜后缀会把 PNG 存成 .jpg
-    const ext = (item.format || 'png').toLowerCase().replace(/^\./, '') || 'png';
-    await downloadAsset(item.url, `${downloadNamePrefix}-${item.id.slice(-6)}.${ext}`, item.assetId);
+    /*
+     * 扩展名跟真实格式走: 厂商返回的链接常常没有后缀, 猜后缀会把 PNG 存成 .jpg。
+     * 文件名统一由 `domain/media.buildDownloadName` 拼 —— 后端 `format` 是 mime，
+     * 旧内联拼法会产出 `generated-1a2b3c.image/png`。
+     * `assetId` 仍原样传给 `downloadAsset`：签名过期时由它刷新地址重试。
+     */
+    await downloadAsset(
+      item.url,
+      buildDownloadName({
+        prefix: downloadNamePrefix,
+        id: item.id,
+        format: item.format,
+        fallbackExtension: 'png',
+      }),
+      item.assetId,
+    );
   };
 
   const isEmpty = items.length === 0 && pending.length === 0;

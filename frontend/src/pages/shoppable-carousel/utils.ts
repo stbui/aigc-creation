@@ -12,6 +12,7 @@ export { assetThumbUrl } from '../../lib/api';
 export { isUncertainSubmitError } from '../../lib/generateSubmit';
 
 import { formatCompactDateTime } from '../../lib/format';
+import { buildDownloadName } from '../../domain/media';
 import type { GalleryItem } from './hooks';
 import { buildBatchRows, cellState, formatBatchDate, type BatchRowBase } from '../../components/batchResult';
 
@@ -155,12 +156,17 @@ export function formatShortDate(iso?: string): string {
 /**
  * 下载文件名: `<前缀>-<格标签>-<任务 id 尾 6 位>.<真实格式>`。
  *
- * 扩展名跟真实格式走，避免把 PNG 存成 .jpg。
+ * 扩展名跟真实格式走，避免把 PNG 存成 .jpg；解析与拼装统一走
+ * `domain/media.buildDownloadName`（后端 `format` 是 mime）。
  */
 export function downloadFileName(
   item: GalleryItem,
   downloadNamePrefix = 'shoppable-carousel',
 ): string {
-  const ext = (item.format || 'png').toLowerCase().replace(/^\./, '') || 'png';
-  return `${downloadNamePrefix}-${labelOf(item)}-${item.id.slice(-6)}.${ext}`;
+  return buildDownloadName({
+    prefix: downloadNamePrefix,
+    label: labelOf(item),
+    id: item.id,
+    format: item.format,
+  });
 }

@@ -1,6 +1,7 @@
 import { useContext, useRef, useState } from 'react';
 import { ChevronUp, Download, History, ImageOff, RefreshCw } from 'lucide-react';
 import { assetSrc, assetThumbSrc } from '../lib/api';
+import { mediaExtension } from '../domain/media';
 import { useToolHistory, type ToolHistoryTask } from '../hooks/useToolHistory';
 import { ImageLightbox } from './ImageLightbox';
 import { ToolTrailingContext } from './toolShellTypes';
@@ -121,12 +122,13 @@ export function ToolHistoryGrid({
               // 卡片只显示缩略图; 预览器 / 复用下载仍用完整地址
               const src = assetThumbSrc(task.outputAsset, 480) ?? fullSrc;
               const busy = reusingId === task.id;
-              const extension =
-                (task.outputAsset?.format || 'png')
-                  .split('/')
-                  .pop()
-                  ?.replace('jpeg', 'jpg')
-                  .replace(/\+.*$/, '') || 'png';
+              /*
+               * 扩展名统一走 `domain/media.mediaExtension`：旧实现用
+               * `split('/').pop()` 从 mime 里抠 —— 对 `image/png` 恰好得到
+               * `png`，但 `image/jpeg` 会得到 `jpeg`、`image/svg+xml` 会得到
+               * `svg+xml`，下载名因此各页不一致。
+               */
+              const extension = mediaExtension(task.outputAsset?.format);
               return (
                 <article key={task.id} className={HP_HISTORY_CARD}>
                   <div className={HP_PREVIEW_WRAP}>

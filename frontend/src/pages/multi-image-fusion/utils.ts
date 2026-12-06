@@ -1,4 +1,5 @@
 import type { PolledOutput, PolledResult } from '../../lib/poll';
+import { urlExtension } from '../../domain/media';
 import { ALL_SCENES } from './constants';
 import type { ToolResult } from './components';
 import { taskErrorText } from '../../lib/constants';
@@ -167,8 +168,13 @@ export function fusionFailureText(code?: string | null): string {
   return taskErrorText(code);
 }
 
-/** 下载文件名: 序号 + 产出真实扩展名 (缺省 jpg)。 */
+/**
+ * 下载文件名: 序号 + 产出真实扩展名 (缺省 jpg)。
+ *
+ * 该页只有 URL、没有 `format` 字段，所以从链接上取扩展名 —— 交回
+ * `domain/media.urlExtension`（旧实现 `split('.').pop()` 会把签名路径段
+ * 当成扩展名，产出 `multi-fusion-1.a1b2c3`）。
+ */
 export function downloadFilenameOf(index: number, url: string): string {
-  const extension = url.split('.').pop()?.split('?')[0] || 'jpg';
-  return `multi-fusion-${index + 1}.${extension}`;
+  return `multi-fusion-${index + 1}.${urlExtension(url, 'jpg')}`;
 }

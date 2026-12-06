@@ -27,6 +27,14 @@ export const MODE_LABEL: Record<string, string> = Object.fromEntries(
   MODE_OPTIONS.map((option) => [option.value, option.label]),
 );
 
+/**
+ * 默认精修模式 —— 与线上实拍一致（第一项「综合精修」）。
+ *
+ * 取 `MODE_OPTIONS[0].value` 而不是写字面量：选项表重排后默认值跟着走，
+ * 不会出现「默认项不在选项表里」的空选状态。
+ */
+export const DEFAULT_MODE = MODE_OPTIONS[0].value;
+
 /** 线上实拍 PRODUCT_REFINEMENT 的模板码；本地 mode 与模板码双向对应。 */
 export const MODE_TO_TEMPLATE: Record<string, string> = {
   comprehensive: 'IT_PR_COMPREHENSIVE',

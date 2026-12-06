@@ -1,4 +1,5 @@
 import type { GalleryItem } from '../hooks/useResultGallery';
+import { buildDownloadName } from '../domain/media';
 import { formatCompactDateTime } from '../lib/format';
 import { languageOptions, platformOptions } from '../lib/optionSets';
 
@@ -144,14 +145,20 @@ export function countGenerations(items: GalleryItem[]): number {
  * 下载文件名: `<前缀>-<格名>-<任务 id 尾 6 位>.<真实格式>`。
  *
  * 扩展名跟真实格式走：厂商链接常常没有后缀，猜后缀会把 PNG 存成 .jpg。
+ * 扩展名算法收在 `domain/media`（后端 `format` 是 mime，旧实现会把
+ * `image/png` 原样拼进文件名）；裸扩展名（`jpeg`）原样保留。
  */
 export function downloadFileName(
   item: GalleryItem,
   label: string,
   prefix: string,
 ): string {
-  const ext = (item.format || 'png').toLowerCase().replace(/^\./, '') || 'png';
-  return `${prefix}-${label}-${item.id.slice(-6)}.${ext}`;
+  return buildDownloadName({
+    prefix,
+    label,
+    id: item.id,
+    format: item.format,
+  });
 }
 
 /** 商品图批次行：主图 / 详情图共用同一份字段口径 */
