@@ -13,7 +13,10 @@ import { Transform } from 'class-transformer';
 import { JwtAuthGuard } from '../common/jwt-auth.guard';
 import { OptionalJwtAuthGuard } from '../common/optional-jwt-auth.guard';
 import { CurrentUser, AuthUser } from '../common/current-user.decorator';
-import { MarketingService } from './marketing.service';
+import { CampaignService } from './campaign.service';
+import { CheckinService } from './checkin.service';
+import { DiscountService } from './discount.service';
+import { InviteService } from './invite.service';
 
 /** 邀请链接带参: /?inv=CODE */
 class InviteBindDto {
@@ -56,7 +59,7 @@ export class QuoteDto {
 @Controller('marketing')
 @UseGuards(OptionalJwtAuthGuard)
 export class MarketingPublicController {
-  constructor(private readonly marketing: MarketingService) {}
+  constructor(private readonly campaignService: CampaignService) {}
 
   /**
    * 弹窗活动位 (匿名可访问)。
@@ -69,7 +72,7 @@ export class MarketingPublicController {
    */
   @Get('popup')
   popup(@Req() req: { user?: { id: string } }) {
-    return this.marketing.activePopupCampaign(req.user?.id);
+    return this.campaignService.activePopupCampaign(req.user?.id);
   }
 
   /**
@@ -80,7 +83,7 @@ export class MarketingPublicController {
    */
   @Get('campaigns')
   campaigns(@Req() req: { user?: { id: string } }) {
-    return this.marketing.activeCampaigns(req.user?.id);
+    return this.campaignService.activeCampaigns(req.user?.id);
   }
 }
 
@@ -106,12 +109,16 @@ class InviteListQueryDto {
 @Controller('marketing')
 @UseGuards(JwtAuthGuard)
 export class MarketingMeController {
-  constructor(private readonly marketing: MarketingService) {}
+  constructor(
+    private readonly inviteService: InviteService,
+    private readonly checkinService: CheckinService,
+    private readonly discountService: DiscountService,
+  ) {}
 
   /** 我的邀请码与邀请数据（limit/offset 分页） */
   @Get('invites')
   myInvites(@CurrentUser() user: AuthUser, @Query() query: InviteListQueryDto) {
-    return this.marketing.myInvites(user.id, {
+    return this.inviteService.myInvites(user.id, {
       limit: query.limit,
       offset: query.offset,
     });
@@ -125,19 +132,19 @@ export class MarketingMeController {
    */
   @Post('invites/bind')
   bind(@CurrentUser() user: AuthUser, @Body() dto: InviteBindDto) {
-    return this.marketing.bindInvite({ inviteCode: dto.inviteCode, inviteeId: user.id });
+    return this.inviteService.bindInvite({ inviteCode: dto.inviteCode, inviteeId: user.id });
   }
 
   /** 签到状态 (今日是否已签 / 连签天数 / 未来 7 天可得) */
   @Get('checkin')
   checkinStatus(@CurrentUser() user: AuthUser) {
-    return this.marketing.checkinStatus(user.id);
+    return this.checkinService.checkinStatus(user.id);
   }
 
   /** 每日签到。重复调用幂等返回已签结果, 不重复发积分 */
   @Post('checkin')
   checkin(@CurrentUser() user: AuthUser) {
-    return this.marketing.checkin(user.id);
+    return this.checkinService.checkin(user.id);
   }
 
   /**
@@ -145,12 +152,12 @@ export class MarketingMeController {
    *
    * 独立于下单接口的原因: 用户在结算页需要**先看优惠再决定是否下单**,
    * 而下单会创建订单 (占用幂等键且 30 分钟后超时关闭)。
-   * 试算不落库, 幂等, 可反复调。金额计算与优惠叠加在 MarketingService
+   * 试算不落库, 幂等, 可反复调。金额计算与优惠叠加在 DiscountService
    * (quoteSettlement), 与下单链路共用同一份逻辑。
    */
   @Post('quote')
   quote(@CurrentUser() user: AuthUser, @Body() dto: QuoteDto) {
-    return this.marketing.quoteSettlement({
+    return this.discountService.quoteSettlement({
       userId: user.id,
       productIds: dto.productIds ?? [],
       quantities: dto.quantities ?? [],

@@ -89,7 +89,7 @@ import { ProxyModule } from './model/proxy/proxy.module';
     AdminModule,
     // C 端商品 (公开免登录)。只依赖 Prisma, 不反向依赖任何业务模块
     ProductsModule,
-    // C 端营销 (M11)。依赖 AdminModule 导出的 MarketingService,
+    // C 端营销 (M11)。依赖 MarketingCoreModule 导出的营销领域服务,
     // 而 AdminModule 不依赖本模块 —— 单向, 无循环
     MarketingModule,
     // 提示词工具 (AI润色 / 图片转提示词)。走模型的 text 能力, 产出是文字不是图片,

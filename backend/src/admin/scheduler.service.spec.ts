@@ -16,10 +16,8 @@ function setup() {
   const deps = {
     backup: { run: vi.fn().mockResolvedValue({}), list: vi.fn().mockResolvedValue([]) },
     settings: { get: vi.fn().mockResolvedValue(1) },
-    marketing: {
-      expireCampaigns: vi.fn().mockResolvedValue(undefined),
-      retryPendingRegisterRewards: vi.fn().mockResolvedValue(0),
-    },
+    campaigns: { expireCampaigns: vi.fn().mockResolvedValue(undefined) },
+    invites: { retryPendingRegisterRewards: vi.fn().mockResolvedValue(0) },
     orders: { retryPendingMembershipActivation: vi.fn().mockResolvedValue(0) },
     credit: {
       expireLots: vi.fn().mockResolvedValue({ expired: 0, scanned: 0 }),
@@ -40,7 +38,8 @@ function setup() {
   const service = new SchedulerService(
     deps.backup as never,
     deps.settings as never,
-    deps.marketing as never,
+    deps.campaigns as never,
+    deps.invites as never,
     deps.orders as never,
     deps.credit as never,
     deps.membership as never,
@@ -92,7 +91,7 @@ describe('SchedulerService 任务状态登记', () => {
     await service.runNow('task-recover');
 
     expect(deps.orders.retryPendingMembershipActivation).toHaveBeenCalledTimes(1);
-    expect(deps.marketing.retryPendingRegisterRewards).toHaveBeenCalledTimes(1);
+    expect(deps.invites.retryPendingRegisterRewards).toHaveBeenCalledTimes(1);
 
     const task = service.taskStatus().find((item) => item.name === 'task-recover');
     expect(task?.consecutiveFailures).toBe(1);

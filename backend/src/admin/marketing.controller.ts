@@ -11,7 +11,10 @@ import {
 } from "@nestjs/common";
 import { IsEmail, IsOptional, IsString, MaxLength } from "class-validator";
 import { RequirePermission } from "./admin.decorator";
-import { MarketingService } from "../marketing/marketing.service";
+import { CampaignService } from "../marketing/campaign.service";
+import { CheckinService } from "../marketing/checkin.service";
+import { CouponService } from "../marketing/coupon.service";
+import { InviteService } from "../marketing/invite.service";
 import { PERMISSIONS } from "./permissions";
 import { PageQueryDto } from "./dto/page-query.dto";
 import {
@@ -78,11 +81,11 @@ class CheckinListQueryDto extends PageQueryDto {
 @Controller("admin/coupons")
 @RequirePermission(PERMISSIONS.marketingRead)
 export class AdminCouponsController {
-  constructor(private readonly marketing: MarketingService) {}
+  constructor(private readonly coupons: CouponService) {}
 
   @Get()
   list(@Query() query: CouponListQueryDto) {
-    return this.marketing.listCoupons({
+    return this.coupons.listCoupons({
       page: query.page,
       pageSize: query.pageSize,
       type: query.type,
@@ -97,14 +100,14 @@ export class AdminCouponsController {
 
   @Get(":id")
   detail(@Param("id") id: string) {
-    return this.marketing.getCoupon(id);
+    return this.coupons.getCoupon(id);
   }
 
   @Post()
   @RequirePermission(PERMISSIONS.marketingWrite)
   create(@Body() dto: UpsertCouponDto) {
     // DTO → 领域入参显式映射: DTO 实例不流入 service
-    return this.marketing.createCoupon({
+    return this.coupons.createCoupon({
       code: dto.code,
       name: dto.name,
       type: dto.type,
@@ -123,7 +126,7 @@ export class AdminCouponsController {
   @Patch(":id")
   @RequirePermission(PERMISSIONS.marketingWrite)
   update(@Param("id") id: string, @Body() dto: UpsertCouponDto) {
-    return this.marketing.updateCoupon(id, {
+    return this.coupons.updateCoupon(id, {
       code: dto.code,
       name: dto.name,
       type: dto.type,
@@ -143,14 +146,14 @@ export class AdminCouponsController {
   @Patch(":id/toggle")
   @RequirePermission(PERMISSIONS.marketingWrite)
   toggle(@Param("id") id: string) {
-    return this.marketing.disableCoupon(id);
+    return this.coupons.disableCoupon(id);
   }
 
   /** 只允许删除没有关联订单的券；有订单时改为停用 */
   @Delete(":id")
   @RequirePermission(PERMISSIONS.marketingWrite)
   remove(@Param("id") id: string) {
-    return this.marketing.deleteCoupon(id);
+    return this.coupons.deleteCoupon(id);
   }
 }
 
@@ -160,11 +163,11 @@ export class AdminCouponsController {
 @Controller("admin/campaigns")
 @RequirePermission(PERMISSIONS.marketingRead)
 export class AdminCampaignsController {
-  constructor(private readonly marketing: MarketingService) {}
+  constructor(private readonly campaigns: CampaignService) {}
 
   @Get()
   list(@Query() query: CampaignListQueryDto) {
-    return this.marketing.listCampaigns({
+    return this.campaigns.listCampaigns({
       page: query.page,
       pageSize: query.pageSize,
       type: query.type,
@@ -179,13 +182,13 @@ export class AdminCampaignsController {
   @Post()
   @RequirePermission(PERMISSIONS.marketingWrite)
   create(@Body() dto: UpsertCampaignDto) {
-    return this.marketing.createCampaign(this.campaignInput(dto));
+    return this.campaigns.createCampaign(this.campaignInput(dto));
   }
 
   @Patch(":id")
   @RequirePermission(PERMISSIONS.marketingWrite)
   update(@Param("id") id: string, @Body() dto: UpsertCampaignDto) {
-    return this.marketing.updateCampaign(id, this.campaignInput(dto));
+    return this.campaigns.updateCampaign(id, this.campaignInput(dto));
   }
 
   /** payload 逐字段投影: 嵌套 DTO 实例不流入 service */
@@ -214,13 +217,13 @@ export class AdminCampaignsController {
   @Patch(":id/toggle")
   @RequirePermission(PERMISSIONS.marketingWrite)
   toggle(@Param("id") id: string) {
-    return this.marketing.toggleCampaign(id);
+    return this.campaigns.toggleCampaign(id);
   }
 
   @Delete(":id")
   @RequirePermission(PERMISSIONS.marketingWrite)
   remove(@Param("id") id: string) {
-    return this.marketing.deleteCampaign(id);
+    return this.campaigns.deleteCampaign(id);
   }
 }
 
@@ -236,17 +239,17 @@ export class AdminCampaignsController {
 @Controller("admin/invites")
 @RequirePermission(PERMISSIONS.marketingRead)
 export class AdminInvitesController {
-  constructor(private readonly marketing: MarketingService) {}
+  constructor(private readonly invites: InviteService) {}
 
   @Get("rules")
   getRules() {
-    return this.marketing.getInviteRule();
+    return this.invites.getInviteRule();
   }
 
   @Put("rules")
   @RequirePermission(PERMISSIONS.marketingWrite)
   updateRules(@Body() dto: UpdateInviteRuleDto) {
-    return this.marketing.updateInviteRule({
+    return this.invites.updateInviteRule({
       inviterCredits: dto.inviterCredits,
       inviteeCredits: dto.inviteeCredits,
       triggerOn: dto.triggerOn,
@@ -256,7 +259,7 @@ export class AdminInvitesController {
 
   @Get()
   list(@Query() query: InviteListQueryDto) {
-    return this.marketing.listInvites({
+    return this.invites.listInvites({
       page: query.page ?? 1,
       pageSize: query.pageSize ?? 20,
       rewardStatus: query.rewardStatus,
@@ -274,24 +277,24 @@ export class AdminInvitesController {
   @Post(":id/grant")
   @RequirePermission(PERMISSIONS.creditAdjust)
   grant(@Param("id") id: string) {
-    return this.marketing.grantInviteRewardById(id);
+    return this.invites.grantInviteRewardById(id);
   }
 }
 
 @Controller("admin/checkin")
 @RequirePermission(PERMISSIONS.marketingRead)
 export class AdminCheckinController {
-  constructor(private readonly marketing: MarketingService) {}
+  constructor(private readonly checkin: CheckinService) {}
 
   @Get("rules")
   getRules() {
-    return this.marketing.getCheckinRule();
+    return this.checkin.getCheckinRule();
   }
 
   @Put("rules")
   @RequirePermission(PERMISSIONS.marketingWrite)
   updateRules(@Body() dto: UpdateCheckinRuleDto) {
-    return this.marketing.updateCheckinRule({
+    return this.checkin.updateCheckinRule({
       baseCredits: dto.baseCredits,
       bonusRules: dto.bonusRules.map((b) => ({ day: b.day, bonus: b.bonus })),
       maxStreak: dto.maxStreak,
@@ -302,7 +305,7 @@ export class AdminCheckinController {
 
   @Get()
   list(@Query() query: CheckinListQueryDto) {
-    return this.marketing.listCheckins({
+    return this.checkin.listCheckins({
       page: query.page ?? 1,
       pageSize: query.pageSize ?? 20,
       userId: query.userId,

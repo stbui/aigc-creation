@@ -2,7 +2,8 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Interval, Timeout } from '@nestjs/schedule';
 import { BackupService } from './backup.service';
 import { AdminSettingsService } from './settings.service';
-import { MarketingService } from '../marketing/marketing.service';
+import { CampaignService } from '../marketing/campaign.service';
+import { InviteService } from '../marketing/invite.service';
 import { OrderService } from '../orders/order.service';
 import { CreditService } from '../credits/credit.service';
 import { MembershipService } from '../membership/membership.service';
@@ -77,7 +78,8 @@ export class SchedulerService {
   constructor(
     private readonly backup: BackupService,
     private readonly settings: AdminSettingsService,
-    private readonly marketing: MarketingService,
+    private readonly campaigns: CampaignService,
+    private readonly invites: InviteService,
     private readonly orders: OrderService,
     private readonly credit: CreditService,
     private readonly membership: MembershipService,
@@ -378,7 +380,7 @@ export class SchedulerService {
     await this.runSettled([
       ['任务队列对账', () => this.generate.recoverOrphanTasks()],
       ['会员激活补发', () => this.orders.retryPendingMembershipActivation()],
-      ['邀请奖励补发', () => this.marketing.retryPendingRegisterRewards(100)],
+      ['邀请奖励补发', () => this.invites.retryPendingRegisterRewards(100)],
     ]);
     return true;
   }
@@ -419,7 +421,7 @@ export class SchedulerService {
    * 落表则此处必须补还原逻辑, 且漏一条就是永久错误价。
    */
   private async maybeExpireCampaigns(): Promise<void> {
-    await this.marketing.expireCampaigns();
+    await this.campaigns.expireCampaigns();
   }
 
   /**

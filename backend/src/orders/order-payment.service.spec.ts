@@ -32,6 +32,7 @@ describe('OrderPaymentService.markPaid 用户锁', () => {
       {} as never,
       {} as never,
       {} as never,
+      {} as never,
     );
 
     await expect(
@@ -88,7 +89,7 @@ describe('OrderPaymentService.markPaid 非成功交易号', () => {
     prisma.$transaction = vi.fn(async (work: (client: Record<string, any>) => unknown) =>
       work(prisma),
     );
-    const marketing = {
+    const invites = {
       onOrderPaid: vi.fn().mockResolvedValue(undefined),
     };
     const notifications = {
@@ -97,7 +98,8 @@ describe('OrderPaymentService.markPaid 非成功交易号', () => {
     const service = new OrderPaymentService(
       prisma as never,
       {} as never,
-      marketing as never,
+      {} as never,
+      invites as never,
       {} as never,
       notifications as never,
     );
