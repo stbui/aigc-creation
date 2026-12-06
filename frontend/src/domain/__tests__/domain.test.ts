@@ -101,9 +101,9 @@ describe('buildDownloadName', () => {
   });
 
   it('裸扩展名原样保留，与既有批次下载口径一致', () => {
-    expect(buildDownloadName({ prefix: 'demo', label: '首屏图', id: 'abcdef123456', format: 'jpeg' })).toBe(
-      'demo-首屏图-123456.jpeg',
-    );
+    expect(
+      buildDownloadName({ prefix: 'demo', label: '首屏图', id: 'abcdef123456', format: 'jpeg' }),
+    ).toBe('demo-首屏图-123456.jpeg');
   });
 
   it('非法字符被清洗，空格保留', () => {
@@ -154,6 +154,35 @@ describe('taskState 转移表', () => {
     expect(canTransition('timed_out', 'cancelled')).toBe(false);
   });
 
+  it('timed_out 只能从在途的 queued / running 进入', () => {
+    expect(canTransition('queued', 'timed_out')).toBe(true);
+    expect(canTransition('running', 'timed_out')).toBe(true);
+  });
+
+  it('未提交、结果不明与其它终态都不能进入 timed_out', () => {
+    expect(canTransition('idle', 'timed_out')).toBe(false);
+    expect(canTransition('ready', 'timed_out')).toBe(false);
+    expect(canTransition('submitting', 'timed_out')).toBe(false);
+    expect(canTransition('submission_unknown', 'timed_out')).toBe(false);
+    expect(canTransition('succeeded', 'timed_out')).toBe(false);
+    expect(canTransition('failed', 'timed_out')).toBe(false);
+  });
+
+  it('timed_out 进入后与其它终态一致，只回到 idle / ready', () => {
+    expect(canTransition('timed_out', 'idle')).toBe(true);
+    expect(canTransition('timed_out', 'ready')).toBe(true);
+    expect(canTransition('timed_out', 'running')).toBe(false);
+    expect(canTransition('timed_out', 'queued')).toBe(false);
+  });
+
+  it('每个状态至少有一条入边，防止出现不可达状态', () => {
+    const table = transitionTable();
+    const targets = new Set(table.flatMap(([, to]) => to));
+    for (const [from] of table) {
+      expect(targets.has(from)).toBe(true);
+    }
+  });
+
   it('target 值必须出现在转移表里，防止手写边漏登记', () => {
     const table = transitionTable();
     expect(table.length).toBe(12);
@@ -181,6 +210,12 @@ describe('stateOfTaskStatus', () => {
 
   it('轮询超时是前端独有终态，与后端状态分开建模', () => {
     expect(stateOfPollTimeout()).toBe('timed_out');
-    expect(canTransition('running', stateOfPollTimeout())).toBe(false);
+    expect(isTerminal(stateOfPollTimeout())).toBe(true);
+    // 超时由轮询窗口耗尽产生，必须是在途状态（queued / running）的合法去向。
+    expect(canTransition('running', stateOfPollTimeout())).toBe(true);
+    expect(canTransition('queued', stateOfPollTimeout())).toBe(true);
+    expect(canTransition('succeeded', stateOfPollTimeout())).toBe(false);
+    // 后端 cancelled 不能映射成 timed_out：两者对用户解释与账单处置不同。
+    expect(stateOfTaskStatus('cancelled')).not.toBe(stateOfPollTimeout());
   });
 });

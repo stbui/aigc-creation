@@ -48,6 +48,11 @@ export function isTerminal(state: GenerationState): boolean {
  *
  * 刻意**不包含** `succeeded -> running` 这类逆向边：轮询迟到的旧响应不能
  * 把已展示的结果退回生成中。`reset` 是唯一回到 `idle` 的入口。
+ *
+ * `timed_out` 有且只有两条入边：`queued` / `running` → `timed_out`。它不来自
+ * 后端状态，而是轮询窗口耗尽（`lib/poll.ts` 的 `POLL_TIMEOUT`），因此只能从
+ * 「已提交且任务句柄在手」的两个在途状态进入；未提交、结果不明或任何终态都
+ * 不能进入超时。进入后与其它终态一致，只允许回到 `idle` / `ready`。
  */
 const TRANSITIONS: Record<GenerationState, readonly GenerationState[]> = {
   idle: ['validating', 'uploading', 'ready'],
@@ -56,8 +61,8 @@ const TRANSITIONS: Record<GenerationState, readonly GenerationState[]> = {
   ready: ['submitting', 'uploading', 'validating', 'idle'],
   submitting: ['queued', 'running', 'submission_unknown', 'failed'],
   submission_unknown: ['queued', 'running', 'failed', 'idle'],
-  queued: ['running', 'succeeded', 'failed', 'cancelled'],
-  running: ['succeeded', 'failed', 'cancelled'],
+  queued: ['running', 'succeeded', 'failed', 'cancelled', 'timed_out'],
+  running: ['succeeded', 'failed', 'cancelled', 'timed_out'],
   succeeded: ['idle', 'ready'],
   failed: ['idle', 'ready'],
   cancelled: ['idle', 'ready'],
