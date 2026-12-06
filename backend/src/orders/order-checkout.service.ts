@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import type { Prisma } from '../generated/prisma/client';
 import { AppError } from '../common/app.exception';
 import { SettingsService } from '../common/settings.service';
-import { MarketingService } from '../marketing/marketing.service';
+import { DiscountService } from '../marketing/discount.service';
 import { MembershipService, parsePerks } from '../membership/membership.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { orderInclude, toOrderView } from './order.view';
@@ -22,7 +22,7 @@ export class OrderCheckoutService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly marketing: MarketingService,
+    private readonly discount: DiscountService,
     private readonly membership: MembershipService,
     private readonly settings: SettingsService,
   ) {}
@@ -234,7 +234,7 @@ export class OrderCheckoutService {
        * 优惠计算。券不可用时**不阻断下单** —— 券是附加优惠而非下单前提,
        * 用户输错码不该连单都下不了。降级为不打折, 原因随订单返回供前端提示。
        */
-      const discount = await this.marketing.settleDiscount({
+      const discount = await this.discount.settleDiscount({
         userId: params.userId,
         items: settleItems,
         couponCode: params.couponCode ?? null,
@@ -303,7 +303,7 @@ export class OrderCheckoutService {
          * 互相等待。
          */
         if (!isMembershipOrder) {
-          const authoritativeDiscount = await this.marketing.settleDiscount({
+          const authoritativeDiscount = await this.discount.settleDiscount({
             userId: params.userId,
             items: settleItems,
             couponCode: params.couponCode ?? null,

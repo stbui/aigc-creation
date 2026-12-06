@@ -2,7 +2,8 @@ import { Injectable, Logger } from '@nestjs/common';
 import { lockUserRow } from '../account/user-row-lock';
 import { AppError } from '../common/app.exception';
 import { CreditService } from '../credits/credit.service';
-import { MarketingService } from '../marketing/marketing.service';
+import { CouponService } from '../marketing/coupon.service';
+import { InviteService } from '../marketing/invite.service';
 import { MembershipService } from '../membership/membership.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -21,7 +22,8 @@ export class OrderPaymentService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly credit: CreditService,
-    private readonly marketing: MarketingService,
+    private readonly coupons: CouponService,
+    private readonly invites: InviteService,
     private readonly membership: MembershipService,
     private readonly notifications: NotificationsService,
   ) {}
@@ -162,7 +164,7 @@ export class OrderPaymentService {
          * 放出同一张限量券。
          */
         if (order.couponId) {
-          await this.marketing.lockCoupon(order.couponId, tx);
+          await this.coupons.lockCoupon(order.couponId, tx);
         }
 
         /*
@@ -226,7 +228,7 @@ export class OrderPaymentService {
 
         // 订单已在本事务内置为 paid，此时核销才具备原子性且不会被重复计数。
         if (order.couponId) {
-          await this.marketing.redeemCoupon(order.couponId, order.id, tx);
+          await this.coupons.redeemCoupon(order.couponId, order.id, tx);
         }
 
         /*
@@ -342,7 +344,7 @@ export class OrderPaymentService {
      * 两者自身都有幂等闸 (条件更新), 重复执行安全。
      */
     try {
-      await this.marketing.onOrderPaid(params.userId);
+      await this.invites.onOrderPaid(params.userId);
     } catch (e: any) {
       // 营销副作用失败**不得影响支付结果**: 记WARN 并继续返回成功
       this.logger.warn(`营销副作用执行失败 (订单 ${order.orderNo}): ${e?.message ?? e}`);

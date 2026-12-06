@@ -168,7 +168,7 @@ npm test
 以下现状与本文不一致，属于存量债务；新增代码不得继续扩散：
 
 - Controller 内联业务判断：结算试算、下单互斥 / 空单校验、支付币种白名单已分别下沉到
-  `MarketingService.quoteSettlement`、`OrderService.create`、`PaymentConfigService.normalizeCurrency`；
+  `DiscountService.quoteSettlement`、`OrderService.create`、`PaymentConfigService.normalizeCurrency`；
   其余存量按改动触达继续下沉，新代码不再写入 Controller。
 - 查询参数手工 `Number()`：后台账单 / 商业 / 营销 / 渠道 / 留存与 C 端订单 / 任务 / 积分 / 发票 /
   素材列表已改为 DTO + `@Transform` 数字化；存量单标量 `@Query('x')` 按改动触达收敛。

@@ -10,7 +10,7 @@ import { MarketingPublicController, MarketingMeController } from './marketing.co
  * 与其守卫 (AdminGuard / PermissionGuard) 同处。
  * 把 admin 端点放这里会导致权限校验链断裂, 是安全缺陷而非风格问题。
  *
- * MarketingService 由 MarketingCoreModule 提供 (该模块存在的唯一理由是
+ * 营销领域服务 (券 / 活动 / 结算 / 邀请 / 签到) 由 MarketingCoreModule 提供 (该模块存在的唯一理由是
  * 打破 AdminModule ↔ OrdersModule 的循环依赖, 详见其文件注释)。
  */
 @Module({
