@@ -8,7 +8,7 @@
  * 第三方库 (lucide-react) 不经本文件 —— 它们不是本项目的共享控件。
  */
 
-/** 工具页外壳 (左表单 / 右结果 / 尾部历史) */
+/** 工具页骨架 (左表单 / 右结果 / 尾部历史) */
 export { SplitPanel } from '../../components/SplitPanel';
 /** 上传卡 / 提交区 / 高级设置 / 模型选择 */
 export { ToolUploadCard } from '../../components/ToolUploadCard';
@@ -20,7 +20,12 @@ export { AssetLibraryModal } from '../../components/AssetLibraryModal';
 export { MobileUploadModal } from '../../components/MobileUploadModal';
 export { ImageLightbox } from '../../components/ImageLightbox';
 export { ToolResultPane } from '../../components/ToolResultPane';
-export { ToolTrailingContext, type ToolAsset } from '../../components/toolShellTypes';
+export {
+  ToolTrailingContext,
+  type ToolAsset,
+  type ToolResult,
+  type UploadSpec,
+} from '../../components/toolShellTypes';
 /** 表单卡片与开关 */
 export { ToolCard, ToolSwitch } from '../../components/ToolWidgets';
 /** 历史产出面板 */

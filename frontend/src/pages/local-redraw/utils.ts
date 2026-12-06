@@ -6,6 +6,7 @@
  */
 
 export { MaskSession } from '../../mask-sdk';
+export { taskErrorText } from '../../lib/constants';
 export {
   MIN_REGION_SIZE,
   clamp,

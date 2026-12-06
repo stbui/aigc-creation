@@ -8,8 +8,19 @@
  * 第三方库 (lucide-react) 不经本文件 —— 它们不是本项目的共享控件。
  */
 
-/** 工具页外壳 (左表单 / 右结果 / 尾部历史) */
-export { ToolShell } from '../../components/ToolShell';
+/** 工具页骨架与左右栏组件 */
+export { SplitPanel } from '../../components/SplitPanel';
+export { ToolUploadCard } from '../../components/ToolUploadCard';
+export { ToolSubmitBar } from '../../components/ToolSubmitBar';
+export { ToolSettingsPopover } from '../../components/ToolSettingsPopover';
+export { ModelPicker } from '../../components/ModelPicker';
+export { ToolResultPane } from '../../components/ToolResultPane';
+export { ToolTrailingContext } from '../../components/toolShellTypes';
+export type { ToolAsset, ToolResult, UploadSpec } from '../../components/toolShellTypes';
+/** 上传弹窗与灯箱 */
+export { AssetLibraryModal } from '../../components/AssetLibraryModal';
+export { MobileUploadModal } from '../../components/MobileUploadModal';
+export { ImageLightbox } from '../../components/ImageLightbox';
 /** 九宫格位置选择 */
 export { PositionGrid } from '../../components/ToolWidgets';
 /** 历史产出面板 */

@@ -8,5 +8,8 @@
  * 一律经由本文件或 `./components` —— 目录内新增共享常量时在这里补一行。
  */
 
+export const CAPABILITY = 'image_translate';
+export const SOURCE_LABEL = '待翻译图片';
+
 /** 默认目标语言: 简体中文 (与线上实拍首项一致) */
 export const DEFAULT_TARGET_LANG = 'zh-CN';

@@ -1,16 +1,132 @@
 /**
  * 图片翻译页面的 hooks —— 目录内文件的唯一 hooks 入口。
  *
- * 本页没有独有 hook; 以后出现「只服务本页」的取数或状态逻辑, 直接在本文件追加。
+ * 本文件持有图片翻译任务、语言、上传位、预览和历史栏状态。
  *
  * 约定: `image-translate/` 下的文件不从 `src/hooks` / `src/context` 直接取 hook,
  * 一律经由本文件 —— 目录内新增通用 hook 时在这里补一行 re-export。
  */
 
-/** 任务提交 / 结果状态 (能力固定为 image_translate) */
-export { useToolTask } from '../../hooks/useToolTask';
-export { useToolUploadSlots } from '../../hooks/useToolUploadSlots';
-export { useCapabilityRuntime } from '../../hooks/useCapabilityRuntime';
-export { useCreditLabel } from '../../hooks/useCreditLabel';
-export { useAuth } from '../../context/AuthContext';
-export { useApp } from '../../ui';
+import { useCallback, useMemo, useRef, useState } from 'react';
+
+import { useAuth } from '../../context/AuthContext';
+import { useCapabilityRuntime } from '../../hooks/useCapabilityRuntime';
+import { useCreditLabel } from '../../hooks/useCreditLabel';
+import { useToolTask } from '../../hooks/useToolTask';
+import { useToolUploadSlots } from '../../hooks/useToolUploadSlots';
+import { useApp } from '../../ui';
+import type { ToolAsset, ToolResult, UploadSpec } from './components';
+import { CAPABILITY, DEFAULT_TARGET_LANG } from './constants';
+import { languageLabelOf, languageOptions, translatePayload } from './utils';
+
+export function useImageTranslate(upload: UploadSpec) {
+  const { message } = useApp();
+  const { token } = useAuth();
+  const runtime = useCapabilityRuntime(CAPABILITY);
+  const creditLabel = useCreditLabel(CAPABILITY);
+  const { submitting, result, run, invalidate } = useToolTask({
+    capability: CAPABILITY,
+    successMessage: '翻译结果已生成',
+  });
+
+  const [targetLang, setTargetLang] = useState(DEFAULT_TARGET_LANG);
+  const [protect, setProtect] = useState(true);
+  const [sourceUrl, setSourceUrl] = useState('');
+  const [resolution, setResolution] = useState('1k');
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [historyCollapsed, setHistoryCollapsed] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const lastImageId = useRef<string | null>(null);
+
+  const resetResult = useCallback(() => {
+    setSourceUrl('');
+    invalidate();
+  }, [invalidate]);
+
+  const handleImagesChange = useCallback(
+    (images: ToolAsset[]) => {
+      const imageId = images[0]?.id ?? null;
+      if (lastImageId.current === imageId) return;
+      lastImageId.current = imageId;
+      setPreviewUrl(null);
+      resetResult();
+    },
+    [resetResult],
+  );
+
+  const slots = useToolUploadSlots({
+    upload,
+    replaceUpload: true,
+    onImagesChange: handleImagesChange,
+    onHistoryReuse: resetResult,
+  });
+  const { images, uploading, reuseHistoryTask } = slots;
+  const blocked = Boolean(token) && runtime.blocked;
+  const canSubmit = images.length > 0 && !uploading;
+  const settings = { ratio: 'original', resolution };
+  const results = useMemo<ToolResult[]>(() => (result ? [result] : []), [result]);
+  const languages = languageOptions();
+  const history = useMemo(
+    () => ({
+      collapsed: historyCollapsed,
+      toggle: () => setHistoryCollapsed((collapsed) => !collapsed),
+      reuseTask: reuseHistoryTask,
+    }),
+    [historyCollapsed, reuseHistoryTask],
+  );
+
+  const submit = async () => {
+    if (!canSubmit || submitting) return;
+    if (blocked) {
+      message.warning(runtime.reason || '该创作工具当前不可提交');
+      return;
+    }
+    setSourceUrl(images[0].url);
+    await run(images, translatePayload(targetLang, protect, settings));
+  };
+
+  const resultUrl = result?.status === 'succeeded' ? result.url : undefined;
+  const preview =
+    previewUrl &&
+    (images.find((image) => image.url === previewUrl) ??
+      (resultUrl === previewUrl
+        ? {
+            id: resultUrl,
+            url: resultUrl,
+            width: result?.width,
+            height: result?.height,
+          }
+        : null));
+
+  return {
+    slots,
+    history,
+    targetLang,
+    setTargetLang,
+    protect,
+    setProtect,
+    languages,
+    result,
+    results,
+    preview,
+    setPreviewUrl,
+    resultTag: languageLabelOf(languages, targetLang),
+    resultCompare:
+      resultUrl && sourceUrl
+        ? { beforeUrl: sourceUrl, beforeLabel: '参考图片', afterLabel: '翻译结果' }
+        : undefined,
+    blocked,
+    unavailableReason: runtime.reason,
+    creditLabel: creditLabel ?? undefined,
+    resolution,
+    setResolution,
+    settings,
+    settingsOpen,
+    toggleSettings: () => setSettingsOpen((open) => !open),
+    submitting,
+    canSubmit,
+    submit,
+  };
+}
+
+export type ImageTranslateController = ReturnType<typeof useImageTranslate>;

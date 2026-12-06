@@ -11,7 +11,7 @@ import { COLOR_LABEL } from '../../lib/colorPalette';
 /** HEX 归一化 / 合法性校验 (页面输入框用) */
 export { isValidHexColor, normalizeHexColor } from '../../lib/colorPalette';
 
-/** 提交给 `useToolTask` 的高级设置 (与 `ToolShell` 回传一致) */
+/** 提交给 `useToolTask` 的高级设置 (与页面提交条一致) */
 export interface RecolorSettings {
   ratio: string;
   resolution: string;

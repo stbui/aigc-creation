@@ -1,5 +1,3 @@
-import { useState } from 'react';
-
 import {
   ColorStudio,
   ModelPicker,
@@ -23,13 +21,28 @@ interface InputPaneProps {
 
 const upload = { ...UPLOAD_SPEC, dropzoneClassName: PRODUCT_TOOL_DROPZONE };
 
-export function InputPane({ input, slots, onPreview }: InputPaneProps) {
-  const [settingsOpen, setSettingsOpen] = useState(false);
+const LEFT_PANE_CLASSES = [
+  'flex h-full min-h-0 w-full min-w-0 flex-col gap-[var(--space-10)]',
+  'min-[901px]:pr-1 max-[901px]:block max-[901px]:h-auto max-[901px]:gap-2.5',
+].join(' ');
+const FORM_CARD_CLASSES = [
+  'flex h-full min-h-0 flex-col',
+  'max-[901px]:block max-[901px]:h-auto',
+].join(' ');
+const FORM_SCROLL_CLASSES = [
+  'grid min-h-0 flex-1 content-start gap-3 overflow-y-auto',
+  'min-[901px]:gap-2.5 max-[901px]:mb-3 max-[901px]:flex-none max-[901px]:overflow-visible',
+].join(' ');
+const SUBMIT_NOTICE_CLASSES = [
+  'm-0 rounded-[var(--radius-control)] bg-[var(--warn-bg)]',
+  'px-[var(--space-10)] py-[var(--space-6)] leading-5 text-[color:var(--warn-text)]',
+].join(' ');
 
+export function InputPane({ input, slots, onPreview }: InputPaneProps) {
   return (
-    <aside className="pk-input-pane">
-      <div className="pk-form-card">
-        <div className="pk-form-scroll">
+    <aside className={LEFT_PANE_CLASSES}>
+      <div className={FORM_CARD_CLASSES}>
+        <div className={FORM_SCROLL_CLASSES}>
           <ToolUploadCard
             upload={upload}
             images={slots.images}
@@ -42,7 +55,7 @@ export function InputPane({ input, slots, onPreview }: InputPaneProps) {
             onRemove={slots.removeImage}
             onPreview={(image) => onPreview(image.url)}
           />
-          <ToolCard title="商品颜色" dense titleGap className="max-[900px]:min-h-[132px]">
+          <ToolCard title="商品颜色" dense titleGap className="max-[901px]:min-h-[132px]">
             <ColorStudio
               options={RECOLOR_COLOR_SWATCHES}
               value={input.color}
@@ -57,7 +70,9 @@ export function InputPane({ input, slots, onPreview }: InputPaneProps) {
           </ToolCard>
         </div>
         {input.unavailableReason && (
-          <p className="tool-submit-notice tool-submit-notice-error">{input.unavailableReason}</p>
+          <p className={SUBMIT_NOTICE_CLASSES} role="alert">
+            {input.unavailableReason}
+          </p>
         )}
         <ToolSubmitBar
           label="立即换色"
@@ -67,8 +82,8 @@ export function InputPane({ input, slots, onPreview }: InputPaneProps) {
           onSubmit={input.onSubmit}
           settings={
             <ToolSettingsPopover
-              open={settingsOpen}
-              onToggle={() => setSettingsOpen((open) => !open)}
+              open={input.settingsOpen}
+              onToggle={input.toggleSettings}
               ratio={input.settings.ratio}
               onRatioChange={input.setRatio}
               resolution={input.settings.resolution}

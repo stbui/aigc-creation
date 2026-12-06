@@ -9,7 +9,7 @@
 /** 目标语言清单 (来自能力参数目录, 随后台配置变化) */
 export { languageOptions } from '../../lib/optionSets';
 
-/** 提交给 `useToolTask` 的高级设置 (与 `ToolShell` 回传一致) */
+/** 提交给 `useToolTask` 的高级设置 */
 export interface TranslateSettings {
   ratio: string;
   resolution: string;

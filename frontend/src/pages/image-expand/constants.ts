@@ -8,6 +8,9 @@
  * 一律经由本文件或 `./components` —— 目录内新增共享常量时在这里补一行。
  */
 
+export const CAPABILITY = 'expand';
+export const SOURCE_LABEL = '待扩图原图';
+
 /** 原图占比快捷档位 (%) */
 export const QUICK_PERCENTS = [100, 80, 60, 50];
 

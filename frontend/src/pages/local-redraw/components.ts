@@ -11,8 +11,26 @@
 
 /** 工具页骨架、表单栏与结果栏 */
 export { SplitPanel } from '../../components/SplitPanel';
-export { ToolResultPane } from '../../components/ToolResultPane';
-export { ToolTrailingContext, type ToolAsset, type UploadSpec } from '../../components/toolShellTypes';
+export {
+  ToolTrailingContext,
+  type ToolAsset,
+  type ToolResult,
+  type UploadSpec,
+} from '../../components/toolShellTypes';
+/** 结果舞台、原图对比与媒体渲染 */
+export { ImageCompare } from '../../components/ImageCompare';
+export { ResultMedia } from '../../components/ResultMedia';
+export { ToolEmptyState, ToolGeneratingState } from '../../components/ToolEmptyState';
+export {
+  RD_RESULT_CANVAS_WRAP,
+  RD_RESULT_DOWNLOAD,
+  RD_RESULT_IMAGE,
+  RD_RESULT_PREVIEW,
+  RD_RESULT_STAGE,
+  RD_STAGE_ACTIONS,
+  RD_STAGE_MAIN,
+  RD_STAGE_TOPBAR,
+} from '../../components/redrawClasses';
 /** 上传与预览弹窗 */
 export { AssetLibraryModal } from '../../components/AssetLibraryModal';
 export { ImageLightbox } from '../../components/ImageLightbox';

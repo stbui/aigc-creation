@@ -35,6 +35,7 @@ export function useRecolor() {
   const [resolution, setResolution] = useState('1k');
   const [sourceAspect, setSourceAspect] = useState<number>();
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
 
   const onImagesChange = useCallback((images: ToolAsset[]) => {
@@ -87,6 +88,8 @@ export function useRecolor() {
       settings,
       setRatio,
       setResolution,
+      settingsOpen,
+      toggleSettings: () => setSettingsOpen((open) => !open),
       creditLabel: creditLabel ?? undefined,
       unavailableReason: blocked && !submitting ? reason : undefined,
       disabled: !canSubmit || blocked,

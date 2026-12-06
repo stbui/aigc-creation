@@ -49,7 +49,7 @@ export function RotateAngleSettingsCard({
   return (
     <SectionCard
       title="旋转角度"
-      className="flex-none gap-3 rounded-[14px] px-4 py-3.5 max-[900px]:p-3.5"
+      className="flex-none gap-3 rounded-[14px] px-4 py-3.5 max-[901px]:p-3.5"
       contentClassName="gap-3"
       extra={
         <button

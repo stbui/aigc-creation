@@ -5,6 +5,10 @@ import { RotateAnglePage } from '../page';
 
 const { runtimeLabel } = vi.hoisted(() => ({ runtimeLabel: 'AVIF / PNG' }));
 
+vi.mock('../../../context/AuthContext', () => ({
+  useAuth: () => ({ token: null }),
+}));
+
 vi.mock('../../../context/UploadLimitsContext', () => ({
   useUploadLimits: () => ({ allowedLabel: runtimeLabel }),
 }));
@@ -16,20 +20,81 @@ vi.mock('../../../ui', () => ({
   }),
 }));
 
+vi.mock('../../../hooks/useCapabilityRuntime', () => ({
+  useCapabilityRuntime: () => ({ blocked: false, reason: '' }),
+}));
+
+vi.mock('../../../hooks/useCreditLabel', () => ({
+  useCreditLabel: () => null,
+}));
+
+vi.mock('../../../hooks/useToolTask', () => ({
+  useToolTask: () => ({
+    submitting: false,
+    result: null,
+    setResult: vi.fn(),
+    run: vi.fn(),
+    invalidate: vi.fn(),
+  }),
+}));
+
+vi.mock('../../../hooks/useToolUploadSlots', () => ({
+  useToolUploadSlots: () => ({
+    allowedAccept: 'image/*',
+    images: [],
+    uploading: false,
+    mobileOpen: false,
+    setMobileOpen: vi.fn(),
+    library: {
+      open: false,
+      loading: false,
+      items: [],
+      error: null,
+      openLibrary: vi.fn(),
+      closeLibrary: vi.fn(),
+    },
+    pickFromLibrary: vi.fn(),
+    uploadFiles: vi.fn(),
+    removeImage: vi.fn(),
+    addMobileAssets: vi.fn(),
+    reuseHistoryTask: vi.fn(),
+  }),
+}));
+
 vi.mock('../components', () => ({
   PRODUCT_TOOL_DROPZONE: '',
   PRODUCT_TOOL_PAGE: '',
-  ToolHistoryPane: () => null,
-  ToolShell: ({ upload }: { upload: { hint?: string } }) => (
-    <div data-testid="upload-hint">{upload.hint}</div>
+  SplitPanel: ({
+    pane,
+    trailing,
+    overlays,
+    children,
+  }: {
+    pane?: React.ReactNode;
+    trailing?: React.ReactNode;
+    overlays?: React.ReactNode;
+    children?: React.ReactNode;
+  }) => (
+    <>
+      {pane}
+      {children}
+      {trailing}
+      {overlays}
+    </>
   ),
+  AssetLibraryModal: () => null,
+  ImageLightbox: () => null,
+  MobileUploadModal: () => null,
+  ToolResultPane: () => null,
+  ToolHistoryPane: () => null,
+  ToolTrailingContext: { Provider: ({ children }: { children?: React.ReactNode }) => children },
   productSourcePane: () => null,
-  productSourceUploadPreview: () => null,
 }));
 
-vi.mock('../SettingsCard', () => ({ RotateAngleSettingsCard: () => null }));
-vi.mock('../hooks', () => ({
-  useToolTask: () => ({ submitting: false, result: null, setResult: vi.fn(), run: vi.fn() }),
+vi.mock('../Left', () => ({
+  RotateAngleLeft: ({ controller }: { controller: { upload: { hint?: string } } }) => (
+    <div data-testid="upload-hint">{controller.upload.hint}</div>
+  ),
 }));
 
 describe('rotate-angle upload hint', () => {

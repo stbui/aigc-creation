@@ -14,7 +14,7 @@ export { computeExpandPlacement } from '../../lib/expandGeometry';
 /** 读取图片自然尺寸 (提交前算 placement 用) */
 export { loadImageSize } from '../../lib/expandGeometry';
 
-/** 提交给 `useToolTask` 的高级设置 (与 `ToolShell` 回传一致) */
+/** 提交给 `useToolTask` 的高级设置 */
 export interface ExpandSettings {
   ratio: string;
   resolution: string;

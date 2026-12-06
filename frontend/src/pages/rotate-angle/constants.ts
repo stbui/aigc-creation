@@ -9,6 +9,10 @@
  * 一律经由本文件或 `./components` —— 目录内新增共享常量时在这里补一行。
  */
 
+export const CAPABILITY = 'rotate';
+export const TITLE = '旋转角度';
+export const SOURCE_LABEL = '待生成商品图';
+
 /** 旋转模式: 主体 (立方体拖拽) / 摄像头 (轨道与方向键) */
 export type RotateTab = 'subject' | 'camera';
 

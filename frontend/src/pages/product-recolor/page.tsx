@@ -7,7 +7,7 @@ import { useRecolor } from './hooks';
 const PAGE_CLASS = [
   'pk-workspace pk-workspace-trailing product-retouch-page',
   PRODUCT_TOOL_PAGE,
-  'max-[900px]:[&&_[data-slot=tool-result-pane]]:min-h-[360px]!',
+  'max-[901px]:[&&_[data-slot=tool-result-pane]]:min-h-[360px]!',
 ].join(' ');
 
 export function ProductRecolorPage() {
