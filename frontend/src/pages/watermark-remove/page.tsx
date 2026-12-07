@@ -72,9 +72,9 @@ export function WatermarkRemovePage() {
           settingsOpen={pricing.settingsOpen}
           onToggleSettings={pricing.toggleSettings}
           ratio={pricing.ratio}
-          onRatioChange={() => undefined}
+          onRatioChange={pricing.setRatio}
           resolution={pricing.resolution}
-          onResolutionChange={() => undefined}
+          onResolutionChange={pricing.setResolution}
           onModelQuoteChange={pricing.onModelQuoteChange}
           onQuoteFingerprintChange={pricing.onQuoteFingerprintChange}
           onModelChange={pricing.onModelChange}
