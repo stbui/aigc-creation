@@ -6,6 +6,7 @@ import { WorksDateFilter } from './DateFilter';
 import { WorksStatusFilter } from './StatusFilter';
 import { WorksTaskFilter } from './TaskFilter';
 import { WS_DOWNLOAD, WS_FILTER_CLEAR, WS_TOOLBAR } from './classes';
+import { WORKS_TOOLBAR_TEST_ID } from './constants';
 
 /**
  * 我的作品 · 工具栏。
@@ -70,7 +71,7 @@ export function WorksToolbar({
   };
 
   return (
-    <div className={WS_TOOLBAR} data-testid="works-toolbar" onMouseLeave={closeAll}>
+    <div className={WS_TOOLBAR} data-testid={WORKS_TOOLBAR_TEST_ID} onMouseLeave={closeAll}>
       <WorksCapabilityFilter
         open={capabilityOpen}
         selected={selectedCapabilities}

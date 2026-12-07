@@ -11,6 +11,16 @@ export type DatePreset = 'all' | 'today' | 'yesterday' | '7d' | 'custom';
 /** 状态筛选档位；失败 / 取消任务不会进入列表，只剩「成功 / 生成中」 */
 export type WorkStatus = 'succeeded' | 'running';
 
+/**
+ * 工具栏挂载点的 test id。
+ *
+ * `Toolbar.tsx` 挂在容器上，`useFilters.ts` 的「点空白关闭浮层」判据也按它
+ * 排除工具栏内部 —— 两处必须共用本常量。此前判据查的是已不存在的
+ * `.my-works-toolbar` 类，工具栏内每次 pointerdown 都被当成点空白，浮层在
+ * click 之前被卸载，四个筛选器的鼠标点击全部失效。
+ */
+export const WORKS_TOOLBAR_TEST_ID = 'works-toolbar';
+
 /** 首屏与「加载更多」每次追加的作品数 */
 export const PAGE_SIZE = 24;
 
