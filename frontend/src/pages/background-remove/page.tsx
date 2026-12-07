@@ -11,6 +11,7 @@ import { useBackgroundRemove } from './hooks';
 import { BackgroundRemoveLeft } from './Left';
 import { BACKGROUND_REMOVE_PAGE } from './pageClasses';
 import { BackgroundRemoveResult } from './Result';
+import { BackgroundRemoveWorkspaceTabs } from './WorkspaceTabs';
 
 /**
  * 一键抠图 —— 1:1 复刻线上实拍 线上实拍
@@ -105,19 +106,24 @@ export function BackgroundRemovePage() {
         </>
       }
     >
-      <BackgroundRemoveResult
-        result={remove.result}
-        results={remove.results}
-        images={uploads.images}
-        sourceUrl={remove.sourceUrl}
-        submitting={remove.submitting}
-        selectedColor={settings.selectedColor}
-        customColor={settings.customColor}
-        customAlpha={settings.customAlpha}
-        outputRatio={remove.outputRatio}
-        resultTag={settings.colorLabel}
-        onPreview={lightbox.setUrl}
-        onRegenerate={() => void remove.submit()}
+      <BackgroundRemoveWorkspaceTabs
+        history={remove.history}
+        canvas={
+          <BackgroundRemoveResult
+            result={remove.result}
+            results={remove.results}
+            images={uploads.images}
+            sourceUrl={remove.sourceUrl}
+            submitting={remove.submitting}
+            selectedColor={settings.selectedColor}
+            customColor={settings.customColor}
+            customAlpha={settings.customAlpha}
+            outputRatio={remove.outputRatio}
+            resultTag={settings.colorLabel}
+            onPreview={lightbox.setUrl}
+            onRegenerate={() => void remove.submit()}
+          />
+        }
       />
     </SplitPanel>
   );

@@ -21,6 +21,8 @@ export { AssetLibraryModal } from '../../components/AssetLibraryModal';
 export { MobileUploadModal } from '../../components/MobileUploadModal';
 export { ImageLightbox } from '../../components/ImageLightbox';
 export { ToolResultPane } from '../../components/ToolResultPane';
+export { ToolHistoryGrid } from '../../components/ToolHistoryPane';
+export type { ToolHistoryTask } from '../../hooks/useToolHistory';
 /** 工具页素材与结果契约 */
 export type { ToolAsset, ToolResult, UploadSpec } from '../../components/toolShellTypes';
 /** 表单卡片 */
@@ -35,3 +37,11 @@ export { MATTING_CHECKERBOARD } from '../../components/mattingClasses';
 export { CANVAS_TOOL_DROPZONE_WITH_PLAIN } from '../../components/canvasToolPageClasses';
 /** shadcn 组合件：上传位与空态统一从 C 端取用层来 */
 export { Button, Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '../../ui';
+export {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+  cn,
+} from '../../ui';
+export { HP_HISTORY_PANE } from '../../components/historyPaneClasses';

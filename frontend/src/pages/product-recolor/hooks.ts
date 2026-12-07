@@ -12,6 +12,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useCapabilityRuntime } from '../../hooks/useCapabilityRuntime';
 import { useCreditLabel } from '../../hooks/useCreditLabel';
 import { useToolTask } from '../../hooks/useToolTask';
+import { useToolHistory } from '../../hooks/useToolHistory';
 import { useToolUploadSlots } from '../../hooks/useToolUploadSlots';
 import { useApp } from '../../ui';
 import type { ToolAsset } from './components';
@@ -53,6 +54,7 @@ export function useRecolor() {
 
   const slots = useToolUploadSlots({ upload: UPLOAD_SPEC, replaceUpload: true, onImagesChange, onHistoryReuse });
   const { images, uploading, reuseHistoryTask } = slots;
+  const historyData = useToolHistory(CAPABILITY, result?.url);
   const history = useMemo(() => ({
     collapsed,
     toggle: () => setCollapsed((value) => !value),
@@ -77,6 +79,7 @@ export function useRecolor() {
   return {
     slots,
     history,
+    historyData,
     result,
     previewUrl,
     setPreviewUrl,
@@ -107,3 +110,5 @@ export function useRecolor() {
     },
   };
 }
+
+export type RecolorController = ReturnType<typeof useRecolor>;

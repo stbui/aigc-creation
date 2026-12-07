@@ -4,16 +4,16 @@ import { AssetLibraryModal } from '../../components/AssetLibraryModal';
 import { ImageLightbox } from '../../components/ImageLightbox';
 import { MobileUploadModal } from '../../components/MobileUploadModal';
 import { SplitPanel } from '../../components/SplitPanel';
-import { ToolResultPane } from '../../components/ToolResultPane';
 import {
   CANVAS_TOOL_DROPZONE,
+  ToolResultPane,
   type UploadSpec,
 } from './components';
 import { useWatermarkRemove } from './hooks';
 import { LeftInputPane } from './LeftInputPane';
-import { HistoryPane } from './HistoryPane';
 import { Intro } from './Intro';
 import { Stage } from './Stage';
+import { WatermarkRemoveWorkspaceTabs } from './WorkspaceTabs';
 
 /**
  * 去除水印 —— 对齐线上实拍 watermark-remove 的上传态交互。
@@ -37,15 +37,12 @@ const UPLOAD_SPEC: UploadSpec = {
 };
 
 export function WatermarkRemovePage() {
-  const { mask, upload, pricing, task, lightbox } = useWatermarkRemove(UPLOAD_SPEC);
+  const { mask, upload, pricing, task, lightbox, history } = useWatermarkRemove(UPLOAD_SPEC);
 
   return (
     <SplitPanel
       title="去除水印"
       className="min-[901px]:max-[1200px]:grid-cols-[var(--split-pane-width)_minmax(0,1fr)]!"
-      trailing={
-        <HistoryPane refreshKey={task.result?.url} reuseTask={upload.reuseHistoryTask} />
-      }
       pane={
         <LeftInputPane
           upload={UPLOAD_SPEC}
@@ -109,57 +106,63 @@ export function WatermarkRemovePage() {
         </>
       }
     >
-      <ToolResultPane
-        title="去除水印"
-        desc="框选、圈选或涂抹水印区域，即可去除图片中的水印"
-        emptyDesc="上传图片并标注水印区域后，处理结果将在此处展示"
-        capability="remove_watermark"
-        submitting={task.submitting}
-        results={task.results}
-        images={upload.images}
-        resultView="canvas"
-        resultTag="手动遮罩"
-        resultActions={
-          task.result ? (
-            <button type="button" onClick={task.startReannotation}>
-              重新标注
-            </button>
-          ) : null
+      <WatermarkRemoveWorkspaceTabs
+        history={history}
+        reuseTask={upload.reuseHistoryTask}
+        canvas={
+          <ToolResultPane
+            title="去除水印"
+            desc="框选、圈选或涂抹水印区域，即可去除图片中的水印"
+            emptyDesc="上传图片并标注水印区域后，处理结果将在此处展示"
+            capability="remove_watermark"
+            submitting={task.submitting}
+            results={task.results}
+            images={upload.images}
+            resultView="canvas"
+            resultTag="手动遮罩"
+            resultActions={
+              task.result ? (
+                <button type="button" onClick={task.startReannotation}>
+                  重新标注
+                </button>
+              ) : null
+            }
+            resultCompare={
+              task.result?.status === 'succeeded' && task.result.url && task.sourceUrl
+                ? {
+                    beforeUrl: task.sourceUrl,
+                    beforeLabel: '参考图片',
+                    afterLabel: '去水印结果',
+                  }
+                : undefined
+            }
+            sourcePane={(currentImages) => {
+              const image = currentImages[0];
+              if (!image) return <Intro />;
+              return (
+                <Stage
+                  image={image}
+                  tool={mask.tool}
+                  zoom={mask.zoom}
+                  pan={mask.pan}
+                  submitting={task.submitting}
+                  painted={mask.painted}
+                  canUndo={mask.canUndo}
+                  canRedo={mask.canRedo}
+                  painter={mask.painter}
+                  onToolChange={mask.setTool}
+                  onPanChange={mask.setPan}
+                  onState={mask.onState}
+                  onZoomIn={mask.onZoomIn}
+                  onZoomOut={mask.onZoomOut}
+                />
+              );
+            }}
+            keepSourceWhileSubmitting
+            onPreview={lightbox.setUrl}
+            onRegenerate={() => void task.submitCurrent()}
+          />
         }
-        resultCompare={
-          task.result?.status === 'succeeded' && task.result.url && task.sourceUrl
-            ? {
-                beforeUrl: task.sourceUrl,
-                beforeLabel: '参考图片',
-                afterLabel: '去水印结果',
-              }
-            : undefined
-        }
-        sourcePane={(currentImages) => {
-          const image = currentImages[0];
-          if (!image) return <Intro />;
-          return (
-            <Stage
-              image={image}
-              tool={mask.tool}
-              zoom={mask.zoom}
-              pan={mask.pan}
-              submitting={task.submitting}
-              painted={mask.painted}
-              canUndo={mask.canUndo}
-              canRedo={mask.canRedo}
-              painter={mask.painter}
-              onToolChange={mask.setTool}
-              onPanChange={mask.setPan}
-              onState={mask.onState}
-              onZoomIn={mask.onZoomIn}
-              onZoomOut={mask.onZoomOut}
-            />
-          );
-        }}
-        keepSourceWhileSubmitting
-        onPreview={lightbox.setUrl}
-        onRegenerate={() => void task.submitCurrent()}
       />
     </SplitPanel>
   );

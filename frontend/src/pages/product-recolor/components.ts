@@ -25,6 +25,10 @@ export { ToolCard } from '../../components/ToolWidgets';
 export { ColorStudio } from '../../components/ColorStudio';
 /** 历史产出面板 */
 export { ToolHistoryPane } from '../../components/ToolHistoryPane';
+export { ToolHistoryGrid } from '../../components/ToolHistoryPane';
+export { HP_HISTORY_PANE } from '../../components/historyPaneClasses';
+export { Tabs, TabsContent, TabsList, TabsTrigger } from '../../ui';
+export type { ToolTrailingControl } from '../../components/toolShellTypes';
 /** 商品图上传预览与原图展示 (与精修 / 翻译共用) */
 export {
   ProductSourceResult,

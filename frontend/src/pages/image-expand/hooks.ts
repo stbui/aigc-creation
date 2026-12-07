@@ -13,6 +13,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useCapabilityRuntime } from '../../hooks/useCapabilityRuntime';
 import { useCreditLabel } from '../../hooks/useCreditLabel';
 import { useToolTask } from '../../hooks/useToolTask';
+import { useToolHistory } from '../../hooks/useToolHistory';
 import { useToolUploadSlots } from '../../hooks/useToolUploadSlots';
 import { useApp } from '../../ui';
 import type { ToolAsset, ToolResult, UploadSpec } from './components';
@@ -79,6 +80,7 @@ export function useImageExpand(upload: UploadSpec) {
     onHistoryReuse: handleHistoryReuse,
   });
   const { images, uploading, reuseHistoryTask } = slots;
+  const historyData = useToolHistory(CAPABILITY, result?.url);
   const canSubmit = images.length > 0 && !uploading && !preparing && occupyValid;
   const settings = { ratio, resolution };
   const history = useMemo(
@@ -141,6 +143,7 @@ export function useImageExpand(upload: UploadSpec) {
   return {
     slots,
     history,
+    historyData,
     occupy,
     occupyText,
     setOccupyText,

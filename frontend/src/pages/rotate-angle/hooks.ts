@@ -14,6 +14,7 @@ import { useUploadLimits } from '../../context/UploadLimitsContext';
 import { useCapabilityRuntime } from '../../hooks/useCapabilityRuntime';
 import { useCreditLabel } from '../../hooks/useCreditLabel';
 import { useToolTask } from '../../hooks/useToolTask';
+import { useToolHistory } from '../../hooks/useToolHistory';
 import { useToolUploadSlots } from '../../hooks/useToolUploadSlots';
 import { useApp } from '../../ui';
 import type { ToolAsset, ToolResult, UploadSpec } from './components';
@@ -85,6 +86,7 @@ export function useRotateAngle() {
     onHistoryReuse: handleHistoryReuse,
   });
   const { images, uploading, reuseHistoryTask } = slots;
+  const historyData = useToolHistory(CAPABILITY, result?.url);
   const blocked = Boolean(token) && capabilityBlocked;
   const canSubmit = images.length > 0 && !uploading;
   const settings = { ratio, resolution };
@@ -119,6 +121,7 @@ export function useRotateAngle() {
     upload,
     slots,
     history,
+    historyData,
     tab,
     setTab,
     yaw,

@@ -14,6 +14,7 @@ import { useCapabilityRuntime } from '../../hooks/useCapabilityRuntime';
 import { useCreditCost, useCreditLabel } from '../../hooks/useCreditLabel';
 import { useProject } from '../../hooks/useProject';
 import { useToolTask } from '../../hooks/useToolTask';
+import { useToolHistory } from '../../hooks/useToolHistory';
 import { useToolUploadSlots } from '../../hooks/useToolUploadSlots';
 import { useApp } from '../../ui';
 import { assetsApi } from './api';
@@ -175,6 +176,7 @@ export function useWatermarkRemove(upload: UploadSpec) {
     onHistoryReuse: handleHistoryReuse,
   });
   const lightbox = useWatermarkResult(result);
+  const history = useToolHistory(CAPABILITY, result?.url);
 
   const canSubmit =
     mask.painted &&
@@ -252,6 +254,7 @@ export function useWatermarkRemove(upload: UploadSpec) {
       submitCurrent,
       startReannotation,
     },
+    history,
     lightbox: {
       items: lightbox.items,
       index: lightbox.index,

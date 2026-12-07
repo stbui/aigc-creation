@@ -24,6 +24,10 @@ export type { ToolAsset, ToolResult, UploadSpec } from '../../components/toolShe
 export { PillOptions, ToolCard } from '../../components/ToolWidgets';
 /** 历史产出面板 */
 export { ToolHistoryPane } from '../../components/ToolHistoryPane';
+export { ToolHistoryGrid } from '../../components/ToolHistoryPane';
+export { HP_HISTORY_PANE } from '../../components/historyPaneClasses';
+export { Tabs, TabsContent, TabsList, TabsTrigger } from '../../ui';
+export type { ToolTrailingControl } from '../../components/toolShellTypes';
 /** 商品图上传预览与原图展示 (与换色 / 详情图共用) */
 export {
   ProductSourceResult,

@@ -5,14 +5,13 @@ import {
   MobileUploadModal,
   PRODUCT_TOOL_PAGE,
   SplitPanel,
-  ToolHistoryPane,
   ToolResultPane,
-  ToolTrailingContext,
   type UploadSpec,
 } from './components';
 import { CAPABILITY } from './constants';
 import { useImageExpand } from './hooks';
 import { ImageExpandLeft } from './Left';
+import { ImageExpandWorkspaceTabs } from './WorkspaceTabs';
 
 const UPLOAD_SPEC: UploadSpec = {
   title: '上传图片',
@@ -22,7 +21,7 @@ const UPLOAD_SPEC: UploadSpec = {
 };
 
 const PAGE_CLASS = [
-  'pk-workspace pk-workspace-trailing product-retouch-page smart-expand-page',
+  'pk-workspace product-retouch-page smart-expand-page',
   PRODUCT_TOOL_PAGE,
 ].join(' ');
 
@@ -34,26 +33,13 @@ const PAGE_CLASS = [
  */
 export function ImageExpandPage() {
   const expand = useImageExpand(UPLOAD_SPEC);
-  const { slots, history } = expand;
+  const { slots } = expand;
 
   return (
     <SplitPanel
       title="智能扩图"
-      className={
-        history.collapsed
-          ? `${PAGE_CLASS} pk-workspace-trailing-collapsed`
-          : PAGE_CLASS
-      }
+      className={PAGE_CLASS}
       pane={<ImageExpandLeft controller={expand} upload={UPLOAD_SPEC} />}
-      trailing={
-        <ToolTrailingContext.Provider value={history}>
-          <ToolHistoryPane
-            capability={CAPABILITY}
-            refreshKey={expand.result?.url}
-            emptyText="暂无扩图记录"
-          />
-        </ToolTrailingContext.Provider>
-      }
       overlays={
         <>
           {expand.previewUrl && (
@@ -82,33 +68,39 @@ export function ImageExpandPage() {
         </>
       }
     >
-      <ToolResultPane
-        title="智能扩图"
-        desc="智能扩展画面尺寸，快速适配不同平台展示需求"
-        emptyDesc="上传图片后，扩展构图的结果将在此处展示"
-        emptyVideo="/static/mp4/06_znkt.mp4"
-        capability={CAPABILITY}
-        submitting={expand.submitting}
-        results={expand.results}
-        images={slots.images}
-        resultView="product-card"
-        resultTag={expand.resultTag}
-        sourcePane={(images) => {
-          const sourceImage = images[0];
-          if (!sourceImage) return null;
-          return (
-            <div className="relative flex size-full min-h-0 flex-col items-center justify-center">
-              <ExpandLayoutPreview
-                sourceUrl={sourceImage.url}
-                ratio={expand.previewRatio}
-                occupy={expand.effectiveOccupy}
-                position={expand.position}
-              />
-            </div>
-          );
-        }}
-        onPreview={expand.setPreviewUrl}
-        onRegenerate={() => void expand.submit()}
+      <ImageExpandWorkspaceTabs
+        history={expand.historyData}
+        reuseTask={slots.reuseHistoryTask}
+        canvas={
+          <ToolResultPane
+            title="智能扩图"
+            desc="智能扩展画面尺寸，快速适配不同平台展示需求"
+            emptyDesc="上传图片后，扩展构图的结果将在此处展示"
+            emptyVideo="/static/mp4/06_znkt.mp4"
+            capability={CAPABILITY}
+            submitting={expand.submitting}
+            results={expand.results}
+            images={slots.images}
+            resultView="product-card"
+            resultTag={expand.resultTag}
+            sourcePane={(images) => {
+              const sourceImage = images[0];
+              if (!sourceImage) return null;
+              return (
+                <div className="relative flex size-full min-h-0 flex-col items-center justify-center">
+                  <ExpandLayoutPreview
+                    sourceUrl={sourceImage.url}
+                    ratio={expand.previewRatio}
+                    occupy={expand.effectiveOccupy}
+                    position={expand.position}
+                  />
+                </div>
+              );
+            }}
+            onPreview={expand.setPreviewUrl}
+            onRegenerate={() => void expand.submit()}
+          />
+        }
       />
     </SplitPanel>
   );

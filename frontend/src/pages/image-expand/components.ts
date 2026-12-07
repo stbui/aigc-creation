@@ -25,6 +25,10 @@ export { ImageLightbox } from '../../components/ImageLightbox';
 export { PositionGrid } from '../../components/ToolWidgets';
 /** 历史产出面板 */
 export { ToolHistoryPane } from '../../components/ToolHistoryPane';
+export { ToolHistoryGrid } from '../../components/ToolHistoryPane';
+export { HP_HISTORY_PANE } from '../../components/historyPaneClasses';
+export { Tabs, TabsContent, TabsList, TabsTrigger } from '../../ui';
+export type { ToolTrailingControl } from '../../components/toolShellTypes';
 /** 扩图构图预览 (占比 + 位置 + 目标画幅) */
 export { ExpandLayoutPreview } from '../../components/ExpandLayoutPreview';
 

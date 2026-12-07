@@ -38,6 +38,10 @@ vi.mock('../../../hooks/useToolTask', () => ({
   }),
 }));
 
+vi.mock('../../../hooks/useToolHistory', () => ({
+  useToolHistory: () => ({ tasks: [], loading: false, error: null, retry: vi.fn() }),
+}));
+
 vi.mock('../../../hooks/useToolUploadSlots', () => ({
   useToolUploadSlots: () => ({
     allowedAccept: 'image/*',
@@ -87,6 +91,12 @@ vi.mock('../components', () => ({
   MobileUploadModal: () => null,
   ToolResultPane: () => null,
   ToolHistoryPane: () => null,
+  ToolHistoryGrid: () => null,
+  HP_HISTORY_PANE: '',
+  Tabs: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
+  TabsContent: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
+  TabsList: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
+  TabsTrigger: ({ children }: { children?: React.ReactNode }) => <button>{children}</button>,
   ToolTrailingContext: { Provider: ({ children }: { children?: React.ReactNode }) => children },
   productSourcePane: () => null,
 }));

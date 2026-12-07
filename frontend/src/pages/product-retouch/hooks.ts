@@ -13,6 +13,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useCapabilityRuntime } from '../../hooks/useCapabilityRuntime';
 import { useCreditLabel } from '../../hooks/useCreditLabel';
 import { useToolTask } from '../../hooks/useToolTask';
+import { useToolHistory } from '../../hooks/useToolHistory';
 import { useToolUploadSlots } from '../../hooks/useToolUploadSlots';
 import { useApp } from '../../ui';
 import { resultCompareOf } from '../../domain/generation';
@@ -135,6 +136,7 @@ export function useProductRetouch(upload: UploadSpec) {
     onHistoryReuse: controller.handleHistoryReuse,
   });
   const { images, uploading, reuseHistoryTask } = slots;
+  const historyData = useToolHistory(CAPABILITY, controller.result?.url);
   const blocked = Boolean(token) && capabilityBlocked;
   const canSubmit = images.length > 0 && !uploading;
   const results = useMemo<ToolResult[]>(
@@ -163,6 +165,7 @@ export function useProductRetouch(upload: UploadSpec) {
   return {
     slots,
     history,
+    historyData,
     mode: controller.mode,
     setMode: controller.setMode,
     note: controller.note,

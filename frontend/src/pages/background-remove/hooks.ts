@@ -17,6 +17,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useCapabilityRuntime } from '../../hooks/useCapabilityRuntime';
 import { useCreditCost, useCreditLabel } from '../../hooks/useCreditLabel';
 import { useToolTask } from '../../hooks/useToolTask';
+import { useToolHistory } from '../../hooks/useToolHistory';
 import { useToolUploadSlots } from '../../hooks/useToolUploadSlots';
 import { useApp } from '../../ui';
 import type { ToolAsset, ToolResult, UploadSpec } from './components';
@@ -32,6 +33,7 @@ export {
   useCreditCost,
   useCreditLabel,
   useToolTask,
+  useToolHistory,
   useToolUploadSlots,
 };
 
@@ -169,6 +171,7 @@ export function useBackgroundRemove(upload: UploadSpec) {
   const uploads = useMattingUpload(upload, handleImageChange);
   const { results, lightboxUrl, setLightboxUrl, lightboxItems, lightboxIndex } =
     useMattingResult(result);
+  const history = useToolHistory(CAPABILITY, result?.url);
 
   const { canSubmit, submit } = useMattingSubmit({
     images: uploads.images,
@@ -206,6 +209,7 @@ export function useBackgroundRemove(upload: UploadSpec) {
     submitting,
     result,
     results,
+    history,
     sourceUrl,
     outputRatio,
     blocked,

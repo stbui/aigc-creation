@@ -13,6 +13,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useCapabilityRuntime } from '../../hooks/useCapabilityRuntime';
 import { useCreditLabel } from '../../hooks/useCreditLabel';
 import { useToolTask } from '../../hooks/useToolTask';
+import { useToolHistory } from '../../hooks/useToolHistory';
 import { useToolUploadSlots } from '../../hooks/useToolUploadSlots';
 import { useApp } from '../../ui';
 import type { ToolAsset, ToolResult, UploadSpec } from './components';
@@ -61,6 +62,7 @@ export function useImageTranslate(upload: UploadSpec) {
     onHistoryReuse: resetResult,
   });
   const { images, uploading, reuseHistoryTask } = slots;
+  const historyData = useToolHistory(CAPABILITY, result?.url);
   const blocked = Boolean(token) && runtime.blocked;
   const canSubmit = images.length > 0 && !uploading;
   const settings = { ratio: 'original', resolution };
@@ -101,6 +103,7 @@ export function useImageTranslate(upload: UploadSpec) {
   return {
     slots,
     history,
+    historyData,
     targetLang,
     setTargetLang,
     protect,

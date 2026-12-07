@@ -39,6 +39,10 @@ export {
 } from '../../components/WatermarkMaskEditor';
 /** 历史产出面板 */
 export { ToolHistoryPane } from '../../components/ToolHistoryPane';
+export { ToolHistoryGrid } from '../../components/ToolHistoryPane';
+export { HP_HISTORY_PANE } from '../../components/historyPaneClasses';
+export { Tabs, TabsContent, TabsList, TabsTrigger, cn } from '../../ui';
+export { ToolResultPane } from '../../components/ToolResultPane';
 /** 画布系工具页共享上传区皮肤 */
 export { CANVAS_TOOL_DROPZONE } from '../../components/canvasToolPageClasses';
 /** 画布系工具页共享「未上传」空态（演示视频 + 标题 + 说明） */
