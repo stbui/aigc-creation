@@ -1,6 +1,5 @@
-import { useState } from 'react';
-
 import { MATTING_CHECKERBOARD, type ToolAsset } from './components';
+import { useSourceAspect } from './useSourceAspect';
 
 /**
  * 原图预览 —— 按图片真实宽高比撑开预览框。
@@ -11,9 +10,11 @@ import { MATTING_CHECKERBOARD, type ToolAsset } from './components';
  * 2026-11-30 去掉页面 CSS：画幅比改由内联 `aspectRatio` 驱动（仍是同一份
  * 自然尺寸数据，提交给后端的比例也取自这里），外框宽度上限与结果编辑器
  * 的「视口高度反推」口径一致。
+ *
+ * 组件本身只收 `image`，测量逻辑在 `useSourceAspect`。
  */
 export function BackgroundSourcePreview({ image }: { image: ToolAsset }) {
-  const [aspect, setAspect] = useState(1.6);
+  const { aspect, handleLoad } = useSourceAspect();
 
   return (
     <div
@@ -29,10 +30,7 @@ export function BackgroundSourcePreview({ image }: { image: ToolAsset }) {
         className="size-full object-contain select-none [-webkit-user-drag:none]"
         src={image.url}
         alt={`${image.name} 原图预览`}
-        onLoad={(event) => {
-          const { naturalWidth, naturalHeight } = event.currentTarget;
-          if (naturalWidth > 0 && naturalHeight > 0) setAspect(naturalWidth / naturalHeight);
-        }}
+        onLoad={handleLoad}
       />
     </div>
   );

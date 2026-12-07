@@ -9,7 +9,7 @@ import {
   type ToolAsset,
   type UploadSpec,
 } from './components';
-import { MATTING_COLOR_SWATCHES } from './constants';
+import { CAPABILITY, MATTING_COLOR_SWATCHES } from './constants';
 import { BackgroundRemoveUploadPreview } from './UploadPreview';
 
 const LEFT_PANE_CLASSES = [
@@ -154,12 +154,12 @@ export function BackgroundRemoveLeft({
               onRatioChange={onRatioChange}
               resolution={resolution}
               onResolutionChange={onResolutionChange}
-              capabilityId="matting"
+              capabilityId={CAPABILITY}
               showRatio
               showResolution={false}
               modelPicker={
                 <ModelPicker
-                  capability="matting"
+                  capability={CAPABILITY}
                   requiredInputs={[]}
                   options={{ ratio, resolution }}
                 />

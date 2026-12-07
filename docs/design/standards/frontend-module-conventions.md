@@ -304,8 +304,10 @@ import type { AdminChannelView } from './types';           // 跨模块类型（
   - `frontend/src/pages/background-remove/__tests__/modules.test.ts` ——
     C 端一键抠图目录（`src/pages/background-remove` / `src/components` / `src/hooks` /
     `src/lib` / `src/context`，含本页原图预览组件 `BackgroundSourcePreview` 与页面的导入；
-    上传预览 `BackgroundRemoveUploadPreview`、空态 `BackgroundRemoveIntro` 与结果面板
-    `BackgroundResultPane` 为独立展示件，颜色状态与提交仍留在 `page.tsx`）；
+    上传预览 `BackgroundRemoveUploadPreview`、空态 `BackgroundRemoveIntro`、结果面板
+    `BackgroundResultPane` 与结果状态切换 `BackgroundRemoveResult` 为独立展示件；
+    背景色 / 生成参数、图片位与灯箱状态拆到 `hooks.ts`，提交写操作在
+    `useMattingSubmit.ts`，`page.tsx` 只做组合）；
   - `frontend/src/pages/watermark-remove/__tests__/modules.test.ts` ——
     C 端去除水印目录（`src/pages/watermark-remove` / `src/components` / `src/hooks` /
     `src/lib` / `src/context`，含页面对 `WatermarkMaskEditor` 遮罩画布的导入；画布舞台

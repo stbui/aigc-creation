@@ -8,5 +8,8 @@
  * 一律经由本文件或 `./components` —— 目录内新增共享常量时在这里补一行。
  */
 
+/** 页面能力 id；提交、能力运行时与价签共用同一份，避免多处手写。 */
+export const CAPABILITY = 'matting';
+
 /** 背景色色板: 透明底 + 五个预设色, value 是后端认识的色名 */
 export { DEFAULT_CUSTOM_COLOR, MATTING_COLOR_SWATCHES } from '../../lib/colorPalette';
