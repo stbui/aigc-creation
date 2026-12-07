@@ -1,14 +1,18 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
+import { quoteFingerprintOf } from '../../lib/models';
 import type { PublicModelGroup } from './components';
 
 interface WatermarkPricingInputs {
+  /** 能力 id（与后端 capability.registry 一致） */
+  capability: string;
   autoCreditLabel: string | null;
   creditCost: number | null;
 }
 
 /** 高级设置、模型选择与报价状态。 */
 export function useWatermarkPricing({
+  capability,
   autoCreditLabel,
   creditCost,
 }: WatermarkPricingInputs) {
@@ -20,7 +24,14 @@ export function useWatermarkPricing({
   const [selectedModelId, setSelectedModelId] = useState('');
   const [selectedModelAvailable, setSelectedModelAvailable] = useState(false);
 
-  const currentQuoteFingerprint = `${selectedModelId}:${JSON.stringify({ ratio, resolution })}`;
+  /*
+   * 本页传给 `ModelPicker` 的报价参数与「当前报价是否对应当下参数」的判据
+   * 必须同源：引用同一份 `quoteOptions`，指纹由 `quoteFingerprintOf` 统一拼出。
+   * 此前这里自造 `${selectedModelId}:${JSON.stringify(...)}`，与选择器上报的
+   * `capability:id:optionsKey` 永不相等，主按钮因此永久禁用。
+   */
+  const quoteOptions = useMemo(() => ({ ratio, resolution }), [ratio, resolution]);
+  const currentQuoteFingerprint = quoteFingerprintOf(capability, selectedModelId, quoteOptions);
   const quoteReady =
     modelQuote !== null &&
     selectedModelAvailable &&
@@ -45,6 +56,7 @@ export function useWatermarkPricing({
     setRatio,
     resolution,
     setResolution,
+    quoteOptions,
     settingsOpen,
     toggleSettings,
     quoteReady,

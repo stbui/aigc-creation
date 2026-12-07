@@ -48,6 +48,11 @@ export interface LeftInputPaneProps {
   onRatioChange: (value: string) => void;
   resolution: string;
   onResolutionChange: (value: string) => void;
+  /**
+   * 报价参数对象。必须与 `useWatermarkPricing` 计算报价指纹时用的是同一份，
+   * 否则选择器上报的指纹与页面判据对不上，主按钮会一直禁用。
+   */
+  quoteOptions: Record<string, unknown>;
   onModelQuoteChange?: (credits: number | null) => void;
   onQuoteFingerprintChange?: (fingerprint: string) => void;
   onModelChange?: (model: PublicModelGroup | null) => void;
@@ -83,6 +88,7 @@ export function LeftInputPane({
   onRatioChange,
   resolution,
   onResolutionChange,
+  quoteOptions,
   onModelQuoteChange,
   onQuoteFingerprintChange,
   onModelChange,
@@ -157,7 +163,7 @@ export function LeftInputPane({
                 <ModelPicker
                   capability={capability}
                   requiredInputs={requiredInputs}
-                  options={{ ratio, resolution }}
+                  options={quoteOptions}
                   onQuoteChange={onModelQuoteChange}
                   onQuoteFingerprintChange={onQuoteFingerprintChange}
                   onModelChange={onModelChange}

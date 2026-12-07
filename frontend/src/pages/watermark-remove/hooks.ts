@@ -128,6 +128,7 @@ export function useWatermarkRemove(upload: UploadSpec) {
   const autoCreditLabel = useCreditLabel(CAPABILITY);
   const creditCost = useCreditCost(CAPABILITY);
   const pricing = useWatermarkPricing({
+    capability: CAPABILITY,
     autoCreditLabel,
     creditCost,
   });
@@ -236,6 +237,8 @@ export function useWatermarkRemove(upload: UploadSpec) {
       setRatio: pricing.setRatio,
       resolution: pricing.resolution,
       setResolution: pricing.setResolution,
+      /** 报价参数：`ModelPicker` 与报价指纹判据必须同一份对象序列化 */
+      quoteOptions: pricing.quoteOptions,
       settingsOpen: pricing.settingsOpen,
       toggleSettings: pricing.toggleSettings,
       creditLabel: pricing.creditLabel,
@@ -263,3 +266,5 @@ export function useWatermarkRemove(upload: UploadSpec) {
     },
   };
 }
+
+export type WatermarkRemoveController = ReturnType<typeof useWatermarkRemove>;

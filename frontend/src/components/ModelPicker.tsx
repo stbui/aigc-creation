@@ -6,7 +6,13 @@ import {
   subscribeModelSelection,
   writeSelectedModelId,
 } from '../lib/modelSelection';
-import { loadModels, modelsForCapability, type PublicModelGroup } from '../lib/models';
+import {
+  loadModels,
+  modelsForCapability,
+  type PublicModelGroup,
+  quoteFingerprintOf,
+  quoteOptionsKey,
+} from '../lib/models';
 import { Button, cn } from '../ui';
 import {
   SETTINGS_GROUP,
@@ -146,8 +152,9 @@ export function ModelPicker({
    * 报价失败不是错误态 —— 未登录、参数还没填全时接口会拒绝，
    * 此时价签回落到能力基础价，不额外渲染错误。
    */
-  const optionsKey = options ? JSON.stringify(options) : '';
-  const quoteFingerprint = `${capability}:${selectedId}:${optionsKey}`;
+  // 指纹必须与水印页等调用方的「报价是否过期」判据同源：统一由 `quoteFingerprintOf` 拼出。
+  const optionsKey = quoteOptionsKey(options);
+  const quoteFingerprint = quoteFingerprintOf(capability, selectedId, options);
   useEffect(() => {
     onQuoteFingerprintChangeRef.current?.(quoteFingerprint);
     onQuoteChangeRef.current?.(null);
