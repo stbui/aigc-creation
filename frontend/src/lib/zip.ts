@@ -6,6 +6,8 @@
  * 已压缩，再 deflate 收益也很小。
  */
 
+import { resolveDownloadUrl } from './download';
+
 interface ZipInput {
   name: string;
   data: ArrayBuffer;
@@ -125,17 +127,68 @@ export function buildZip(files: ZipInput[]): Blob {
   return new Blob([body.buffer as ArrayBuffer], { type: 'application/zip' });
 }
 
+/** 打包输入。`assetId` 用于签名 URL 失效时刷新一次地址（410 / 40104）。 */
+export interface ZipFileInput {
+  name: string;
+  url: string;
+  assetId?: string;
+}
+
+/**
+ * 打包结果。
+ *
+ * 部分失败不再让整包丢掉：成功的照常打成 ZIP，失败项按文件名回报，
+ * 调用方决定是提示还是逐张回退。
+ */
+export interface ZipDownloadResult {
+  /** 实际打进 ZIP 的文件数 */
+  packed: number;
+  /** 拉取失败的文件（name 用于调用方把原条目对回去） */
+  failed: Array<{ name: string; reason: string }>;
+}
+
+/**
+ * 把一组远端图片打成一个 ZIP 并触发下载。
+ *
+ * - 空输入直接抛错，不产出 0 字节的空包；
+ * - 每个地址先过 `resolveDownloadUrl`：带 `assetId` 时 HEAD 验签，过期就换新签名再拉；
+ * - 单张失败不中断整包；全部失败才抛错，交由调用方回退到逐张下载。
+ */
 export async function downloadUrlsAsZip(
   filename: string,
-  files: Array<{ name: string; url: string }>,
-): Promise<void> {
-  const payloads = await Promise.all(
+  files: ZipFileInput[],
+): Promise<ZipDownloadResult> {
+  if (files.length === 0) throw new Error('没有可打包的图片');
+
+  const settled = await Promise.all(
     files.map(async (file) => {
-      const response = await fetch(file.url);
-      if (!response.ok) throw new Error(`图片下载失败：${response.status}`);
-      return { name: file.name, data: await response.arrayBuffer() };
+      try {
+        const url = await resolveDownloadUrl(file.url, file.assetId);
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`图片下载失败：${response.status}`);
+        return {
+          ok: true as const,
+          payload: { name: file.name, data: await response.arrayBuffer() },
+        };
+      } catch (error) {
+        return {
+          ok: false as const,
+          name: file.name,
+          reason: error instanceof Error ? error.message : '图片下载失败',
+        };
+      }
     }),
   );
+
+  const payloads = settled
+    .filter((entry): entry is Extract<(typeof settled)[number], { ok: true }> => entry.ok)
+    .map((entry) => entry.payload);
+  const failed = settled
+    .filter((entry): entry is Extract<(typeof settled)[number], { ok: false }> => !entry.ok)
+    .map((entry) => ({ name: entry.name, reason: entry.reason }));
+
+  if (payloads.length === 0) throw new Error(failed[0]?.reason ?? '图片下载失败');
+
   const zip = buildZip(payloads);
   const url = URL.createObjectURL(zip);
   const anchor = document.createElement('a');
@@ -145,5 +198,7 @@ export async function downloadUrlsAsZip(
   anchor.click();
   anchor.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+  return { packed: payloads.length, failed };
 }
 

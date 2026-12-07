@@ -80,3 +80,70 @@ export async function resolveDownloadUrl(url: string, assetId?: string): Promise
   const asset = await assetsApi.get(assetId);
   return toAbsoluteUrl(asset.signedUrl || asset.sourceUrl) ?? url;
 }
+
+/** 批量下载的单个条目。 */
+export interface BatchDownloadItem {
+  url: string;
+  filename: string;
+  /** 素材 id：签名过期时凭它刷新一次地址 */
+  assetId?: string;
+  /**
+   * `direct` 用换签后的地址直链交给浏览器（视频等大文件，不读进内存）；
+   * 缺省 `blob` 走 `downloadAsset`，具备完整的刷新重试。
+   */
+  mode?: 'blob' | 'direct';
+}
+
+export interface BatchDownloadOutcome {
+  /** 实际触发成功的条目数 */
+  ok: number;
+  /** 失败条目：文件名 + 原因，供调用方决定提示级别 */
+  failed: Array<{ filename: string; error: string }>;
+}
+
+/**
+ * 批量下载：逐张串行触发，按真实成功 / 失败计数。
+ *
+ * 旧实现 `forEach + setTimeout` 先发一张一次就无条件播报「已下载 N 张」——
+ * 签名过期、CORS 拒绝、素材已删除时用户仍看到成功提示，实际一张都没落盘。
+ * 串行 await 才能把失败数出来；条目之间仍保留间隔，避免浏览器把连续下载
+ * 当成弹窗批量拦截。
+ *
+ * 单张失败不中断整批，失败原因回传给调用方。
+ */
+export async function downloadBatch(
+  items: BatchDownloadItem[],
+  options: { intervalMs?: number } = {},
+): Promise<BatchDownloadOutcome> {
+  const intervalMs = options.intervalMs ?? 200;
+  const outcome: BatchDownloadOutcome = { ok: 0, failed: [] };
+  for (let index = 0; index < items.length; index += 1) {
+    const item = items[index];
+    if (index > 0 && intervalMs > 0) {
+      await new Promise((resolve) => window.setTimeout(resolve, intervalMs));
+    }
+    try {
+      if (item.mode === 'direct') {
+        triggerDownload(await resolveDownloadUrl(item.url, item.assetId), item.filename);
+      } else {
+        try {
+          await downloadAsset(item.url, item.filename, item.assetId);
+        } catch (error) {
+          /*
+           * 云端签名地址不带 CORS 头时 blob 拉取会失败 —— 退回直链，不把原本
+           * 能下的一次点击变成失败项；但直链也要先验/换签。
+           */
+          if (!item.url) throw error;
+          triggerDownload(await resolveDownloadUrl(item.url, item.assetId), item.filename);
+        }
+      }
+      outcome.ok += 1;
+    } catch (error) {
+      outcome.failed.push({
+        filename: item.filename,
+        error: error instanceof Error ? error.message : '下载失败',
+      });
+    }
+  }
+  return outcome;
+}

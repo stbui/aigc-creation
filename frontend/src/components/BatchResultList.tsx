@@ -229,12 +229,20 @@ function BatchResultListImpl<Row extends BatchRow>({
       const refreshedFiles = await Promise.all(files.map(async (file) => ({
         name: file.name,
         url: await resolveDownloadUrl(file.url, file.assetId),
+        assetId: file.assetId,
       })));
-      await downloadUrlsAsZip(
+      const outcome = await downloadUrlsAsZip(
         `${downloadNamePrefix}-${new Date().toISOString().slice(0, 10)}.zip`,
         refreshedFiles,
       );
-      message.success(`已打包下载 ${readyItems.length} 张生成图片`);
+      if (outcome.failed.length > 0) {
+        message.warning(
+          `已打包 ${outcome.packed} 张生成图片，${outcome.failed.length} 张下载失败`,
+          outcome.failed.map((file) => file.name).join('、'),
+        );
+      } else {
+        message.success(`已打包下载 ${outcome.packed} 张生成图片`);
+      }
     } catch {
       // 云端资源未开放 CORS 时 fetch 打包会失败；退回逐张下载，至少不阻断用户。
       readyItems.forEach((item, index) => {

@@ -69,6 +69,12 @@ export interface CompareRow {
   productUrls: string[];
   referenceUrl: string | null;
   outputUrl: string;
+  /** 商品上传图素材 id，与 `productUrls` 同序；缺省时下载退回纯直链 */
+  productAssetIds?: string[];
+  /** 参考图素材 id；缺省时下载退回纯直链 */
+  referenceAssetId?: string;
+  /** 生成图素材 id；签名过期时凭它换一次地址 */
+  outputAssetId?: string;
   state: CompareState;
   caption?: string;
   createdAt?: string;
@@ -137,7 +143,7 @@ interface Props {
   onPreview: (row: CompareRow, id: string) => void;
   onDownload: (row: CompareRow) => void;
   onDownloadRow: (row: CompareRow) => void;
-  onDownloadSource: (url: string, name: string) => void;
+  onDownloadSource: (url: string, name: string, assetId?: string) => void;
   onDelete: (item: GalleryItem) => void;
   onUseAsReference: (item: GalleryItem) => void;
   onRegenerateRow?: (item: GalleryItem) => void;
@@ -303,7 +309,11 @@ export function ResultRow({
                     title="下载商品上传图"
                     onClick={() =>
                       row.productUrls.forEach((url, index) =>
-                        onDownloadSource(url, `viral-clone-商品上传图-${index + 1}.${sourceExtension(url)}`),
+                        onDownloadSource(
+                          url,
+                          `viral-clone-商品上传图-${index + 1}.${sourceExtension(url)}`,
+                          row.productAssetIds?.[index],
+                        ),
                       )
                     }
                   >
@@ -354,7 +364,11 @@ export function ResultRow({
                     aria-label="下载参考图"
                     title="下载参考图"
                     onClick={() =>
-                      onDownloadSource(row.referenceUrl!, `viral-clone-参考图.${sourceExtension(row.referenceUrl!)}`)
+                      onDownloadSource(
+                        row.referenceUrl!,
+                        `viral-clone-参考图.${sourceExtension(row.referenceUrl!)}`,
+                        row.referenceAssetId,
+                      )
                     }
                   >
                     <Download />

@@ -1,6 +1,9 @@
 import { Download, RefreshCw, X } from 'lucide-react';
 import type { CSSProperties, ReactNode } from 'react';
 import { taskErrorText } from '../lib/constants';
+import { urlExtension } from '../domain/media';
+import { downloadAsset, resolveDownloadUrl, triggerDownload } from '../lib/download';
+import { useApp } from '../ui';
 import {
   RD_RESULT_CANVAS_WRAP,
   RD_RESULT_DOWNLOAD,
@@ -46,7 +49,7 @@ const RESULT_VARIANT =
   'flex items-center gap-1.5 text-xs font-semibold text-[color:var(--wb-text)]';
 const RESULT_PARAMS = 'text-xs text-[color:var(--text-desc)]';
 const RESULT_DOWNLOAD =
-  'mt-auto border-t border-[var(--surface)] px-2.5 py-1.5 text-center text-xs text-brand no-underline hover:bg-[var(--brand-bg)]';
+  'mt-auto w-full cursor-pointer border-x-0 border-b-0 border-t border-[var(--surface)] bg-transparent px-2.5 py-1.5 text-center text-xs text-brand no-underline hover:bg-[var(--brand-bg)]';
 
 /**
  * 工具页右栏的「结果三态」。
@@ -102,7 +105,30 @@ export function ToolResultPane({
   onPreview,
   onRegenerate,
 }: Props) {
+  const { message } = useApp();
   const showResult = results.length > 0;
+
+  /**
+   * 结果下载。
+   *
+   * 旧实现是裸 `<a href download>`：签名 URL 有有效期，页面停留超过 TTL 后
+   * 点击只会得到 403，用户看到的是「点了没反应」。这里统一带 `assetId` 走
+   * 换签链路 —— 图片走 `downloadAsset`（失败会按 id 刷新签名后重试一次），
+   * 视频体积大不读进内存，用 `resolveDownloadUrl` 验/换签后交给浏览器流式下载。
+   */
+  const downloadResult = (result: ToolResult, index: number) => {
+    if (!result.url) return;
+    const fallback = result.modality === 'video' ? 'mp4' : 'png';
+    const suffix = result.assetId?.slice(-6) ?? String(index + 1);
+    const filename = `${title}-${suffix}.${urlExtension(result.url, fallback)}`;
+    const start =
+      result.modality === 'video'
+        ? resolveDownloadUrl(result.url, result.assetId).then((fresh) =>
+            triggerDownload(fresh, filename),
+          )
+        : downloadAsset(result.url, filename, result.assetId);
+    void start.catch(() => message.error('下载失败，请刷新页面后重试'));
+  };
 
   return (
     <section
@@ -220,17 +246,15 @@ export function ToolResultPane({
                   />
                 </button>
               )}
-              <a
+              <button
+                type="button"
                 className={RD_RESULT_DOWNLOAD}
-                href={results[0].url}
-                download
-                target="_blank"
-                rel="noreferrer"
                 aria-label={`下载${title}结果`}
                 title="下载"
+                onClick={() => downloadResult(results[0], 0)}
               >
                 <Download size={16} />
-              </a>
+              </button>
             </div>
           </div>
         </div>
@@ -267,6 +291,7 @@ export function ToolResultPane({
                         <ImageCompare
                           beforeUrl={resultCompare.beforeUrl}
                           afterUrl={r.url}
+                          afterAssetId={r.assetId}
                           beforeLabel={resultCompare.beforeLabel}
                           afterLabel={resultCompare.afterLabel}
                         />
@@ -301,15 +326,13 @@ export function ToolResultPane({
                         {formatDuration(r.durationMs) ? ` · ${formatDuration(r.durationMs)}` : ''}
                       </span>
                     </div>
-                    <a
+                    <button
+                      type="button"
                       className={RESULT_DOWNLOAD}
-                      href={r.url}
-                      download
-                      target="_blank"
-                      rel="noreferrer"
+                      onClick={() => downloadResult(r, i)}
                     >
                       下载图片
-                    </a>
+                    </button>
                   </div>
                 ) : (
                   <div

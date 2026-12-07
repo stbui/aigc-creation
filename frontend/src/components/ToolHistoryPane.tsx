@@ -1,7 +1,8 @@
 import { useContext, useRef, useState } from 'react';
 import { ChevronUp, Download, History, ImageOff, RefreshCw } from 'lucide-react';
 import { assetSrc, assetThumbSrc } from '../lib/api';
-import { mediaExtension } from '../domain/media';
+import { downloadAsset, resolveDownloadUrl, triggerDownload } from '../lib/download';
+import { mediaExtension, modalityOfFormat } from '../domain/media';
 import { useToolHistory, type ToolHistoryTask } from '../hooks/useToolHistory';
 import { ImageLightbox } from './ImageLightbox';
 import { ToolTrailingContext } from './toolShellTypes';
@@ -70,6 +71,9 @@ export function ToolHistoryGrid({
   const trailing = useContext(ToolTrailingContext);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [reusingId, setReusingId] = useState<string | null>(null);
+  /** 正在下载的历史任务 id；同一帧连点只触发一次（下载走异步换签）。 */
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const downloadingRef = useRef(false);
   /** state 更新到下一次渲染前仍可能是 null；ref 负责拦住同一帧的连点。 */
   const reusingRef = useRef(false);
   const previewItems = tasks
@@ -98,6 +102,34 @@ export function ToolHistoryGrid({
     }
   };
 
+  /**
+   * 历史结果下载。
+   *
+   * 旧实现是裸 `<a href download>`：历史列表里的签名 URL 更容易过期（页面
+   * 常驻、历史不参与当前结果刷新），点击只会得到 403。这里带产出素材 id 走
+   * 换签链路；视频体积大，不读进内存，走 `resolveDownloadUrl` + 直链。
+   */
+  const download = async (task: ToolHistoryTask) => {
+    const asset = task.outputAsset;
+    const fullSrc = assetSrc(asset);
+    if (!fullSrc || downloadingRef.current) return;
+    downloadingRef.current = true;
+    setDownloadingId(task.id);
+    const filename = `history-${task.id.slice(-6)}.${mediaExtension(asset?.format)}`;
+    try {
+      if (modalityOfFormat(asset?.format) === 'video') {
+        triggerDownload(await resolveDownloadUrl(fullSrc, asset?.id), filename);
+      } else {
+        await downloadAsset(fullSrc, filename, asset?.id);
+      }
+    } catch {
+      message.error('下载失败，请刷新页面后重试');
+    } finally {
+      downloadingRef.current = false;
+      setDownloadingId(null);
+    }
+  };
+
   return (
     <>
       <div className={HP_HISTORY_SCROLL}>
@@ -122,13 +154,7 @@ export function ToolHistoryGrid({
               // 卡片只显示缩略图; 预览器 / 复用下载仍用完整地址
               const src = assetThumbSrc(task.outputAsset, 480) ?? fullSrc;
               const busy = reusingId === task.id;
-              /*
-               * 扩展名统一走 `domain/media.mediaExtension`：旧实现用
-               * `split('/').pop()` 从 mime 里抠 —— 对 `image/png` 恰好得到
-               * `png`，但 `image/jpeg` 会得到 `jpeg`、`image/svg+xml` 会得到
-               * `svg+xml`，下载名因此各页不一致。
-               */
-              const extension = mediaExtension(task.outputAsset?.format);
+              const downloading = downloadingId === task.id;
               return (
                 <article key={task.id} className={HP_HISTORY_CARD}>
                   <div className={HP_PREVIEW_WRAP}>
@@ -161,17 +187,16 @@ export function ToolHistoryGrid({
                             <RefreshCw size={13} />
                           </button>
                         )}
-                        <a
-                          className={HP_HISTORY_DOWNLOAD}
-                          href={fullSrc}
-                          download={`history-${task.id.slice(-6)}.${extension}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          aria-label="下载"
-                          title="下载"
+                        <button
+                          type="button"
+                          className={`${HP_HISTORY_DOWNLOAD} disabled:cursor-wait disabled:opacity-55`}
+                          disabled={Boolean(downloadingId)}
+                          aria-label={downloading ? '正在下载' : '下载'}
+                          title={downloading ? '正在下载' : '下载'}
+                          onClick={() => void download(task)}
                         >
                           <Download size={13} />
-                        </a>
+                        </button>
                       </div>
                     )}
                   </div>

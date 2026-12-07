@@ -24,7 +24,7 @@ export { waitForTask } from '../../lib/poll';
  *
  * `triggerDownload` 保留给无 `assetId` 的直链场景（无刷新能力时行为不变）。
  */
-export { downloadAsset, resolveDownloadUrl, triggerDownload } from '../../lib/download';
+export { downloadAsset, downloadBatch, resolveDownloadUrl, triggerDownload } from '../../lib/download';
 
 /** 本地时区的当天零点时间戳 */
 export function startOfDay(d: Date): number {

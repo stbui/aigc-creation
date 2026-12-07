@@ -396,6 +396,9 @@ export function useSkuBatch({
  *
  * 当前批次与历史提交共用同一份命名规则（`01-SKU名.png`），
  * 空结果直接返回，是否提示由调用方按业务语义决定。
+ *
+ * 每条都带 `assetId`：`downloadUrlsAsZip` 会先 `resolveDownloadUrl` 验签，
+ * 签名过期（410 / 40104）时按素材 id 刷新一次再拉，而不是整包失败。
  */
 export function useSkuDownload() {
   const { message } = useApp();
@@ -405,18 +408,26 @@ export function useSkuDownload() {
       const ready = items.filter((item) => item.url);
       if (ready.length === 0) return;
       try {
-        await downloadUrlsAsZip(
+        const outcome = await downloadUrlsAsZip(
           skuZipFilename(),
           ready.map((item, index) => ({
             name: `${String(index + 1).padStart(2, '0')}-${safeFilename(item.label)}.png`,
             url: item.url!,
+            assetId: item.assetId,
           })),
         );
-        message.success(`已打包下载 ${ready.length} 张 SKU 图`);
+        if (outcome.failed.length > 0) {
+          message.warning(
+            `已打包 ${outcome.packed} 张 SKU 图，${outcome.failed.length} 张下载失败`,
+            outcome.failed.map((file) => file.name).join('、'),
+          );
+          return;
+        }
+        message.success(`已打包下载 ${outcome.packed} 张 SKU 图`);
       } catch {
-        ready.forEach((item, index) =>
-          window.setTimeout(() => downloadDirect(item), index * 180),
-        );
+        ready.forEach((item, index) => {
+          window.setTimeout(() => void downloadDirect(item).catch(() => {}), index * 180);
+        });
         message.info('浏览器不支持打包，已改为逐张下载');
       }
     },

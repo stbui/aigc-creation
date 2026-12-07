@@ -25,6 +25,8 @@ export { taskErrorText } from '../../lib/constants';
 export { languageOptions, platformOptions, platformSpec, ratioOptions, resolutionOptions };
 /** 多图打包下载（与商品主图 / 商品详情结果栏同源） */
 export { downloadUrlsAsZip } from '../../lib/zip';
+/** 单张下载：带 assetId 时签名过期会刷新一次再拉 */
+export { downloadAsset, resolveDownloadUrl, triggerDownload } from '../../lib/download';
 /** 任务轮询到终态; `PolledResult` 是本页「本次提交结果」的类型 */
 export { pollToResult, type PolledResult } from '../../lib/poll';
 
@@ -105,6 +107,29 @@ export function splitCloneInputs(inputUrls: string[] | undefined): {
   return {
     productUrls: urls.slice(0, -1),
     referenceUrl: urls[urls.length - 1] ?? null,
+  };
+}
+
+/**
+ * 输入素材 id，与 `splitCloneInputs` 同口径。
+ *
+ * 下载链路凭 assetId 在签名过期时换一次地址；`inputAssets` 缺失或与
+ * `inputUrls` 数量对不上时返回空数组 —— 不按下标伪造 id，宁可退回纯直链。
+ */
+export function splitCloneAssetIds(
+  item: Pick<GalleryItem, 'inputUrls' | 'inputAssets'>,
+): {
+  productAssetIds: string[];
+  referenceAssetId?: string;
+} {
+  const urls = (item.inputUrls ?? []).filter(Boolean);
+  const assets = item.inputAssets ?? [];
+  if (assets.length === 0 || assets.length !== urls.length) return { productAssetIds: [] };
+  const ids = assets.map((asset) => asset.id);
+  if (ids.length < 2) return { productAssetIds: ids };
+  return {
+    productAssetIds: ids.slice(0, -1),
+    referenceAssetId: ids[ids.length - 1],
   };
 }
 

@@ -17,7 +17,7 @@ export { isSupportedImageFile } from '../../lib/constants';
  * 视频体积大，不走 blob；用 `resolveDownloadUrl` 验一次地址、失效则换新签名，
  * 再交给浏览器流式下载。
  */
-export { downloadAsset, resolveDownloadUrl, triggerDownload } from '../../lib/download';
+export { downloadAsset, downloadBatch, resolveDownloadUrl, triggerDownload } from '../../lib/download';
 /** 能力 id → 展示名 / 工具页路径 */
 export { capabilityName, toolPath } from '../../lib/capabilities';
 /**

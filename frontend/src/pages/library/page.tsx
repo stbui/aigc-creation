@@ -21,6 +21,7 @@ import {
   buildEmptyStateCopy,
   capabilityName,
   downloadAsset as downloadAssetFile,
+  downloadBatch,
   resolveDownloadUrl,
   triggerDownload,
 } from './utils';
@@ -279,12 +280,46 @@ export function LibraryPage() {
     }
   };
 
-  const downloadSelected = () => {
+  const downloadSelected = async () => {
     const list = items.filter((asset) => selectedIds.includes(asset.id));
-    list.forEach((asset, index) => {
-      window.setTimeout(() => void downloadAsset(asset), index * 200);
-    });
-    message.success(`已下载 ${list.length} 张素材`);
+    if (list.length === 0) {
+      message.warning('请选择要下载的素材');
+      return;
+    }
+    /*
+     * 逐张串行并统计真实结果：旧实现先排好 setTimeout 就无条件播报「已下载 N 张」，
+     * 签名过期 / 素材已删时用户看到的成功提示与实际落盘数量不符。
+     */
+    const outcome = await downloadBatch(
+      list.flatMap((asset) => {
+        const url = assetSrc(asset);
+        if (!url) return [];
+        return [
+          {
+            url,
+            assetId: asset.id,
+            filename: buildDownloadName({
+              prefix: 'asset',
+              id: asset.id,
+              format: asset.format,
+            }),
+            mode: modalityOfFormat(asset.format) === 'video' ? ('direct' as const) : undefined,
+          },
+        ];
+      }),
+    );
+    if (outcome.failed.length === 0) {
+      message.success(`已下载 ${outcome.ok} 张素材`);
+      return;
+    }
+    if (outcome.ok > 0) {
+      message.warning(
+        `已下载 ${outcome.ok} 张素材，${outcome.failed.length} 张失败`,
+        outcome.failed.map((item) => item.filename).join('、'),
+      );
+      return;
+    }
+    message.error(`下载失败（共 ${outcome.failed.length} 张），请刷新页面后重试`);
   };
 
   const toggleSelected = (id: string) => {

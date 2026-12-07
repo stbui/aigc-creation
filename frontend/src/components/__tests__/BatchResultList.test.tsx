@@ -275,7 +275,7 @@ describe('BatchResultList 卡片布局', () => {
   });
 
   it('一键下载会把本次生成的全部已完成图片打包为一个 ZIP', async () => {
-    vi.mocked(downloadUrlsAsZip).mockResolvedValue(undefined);
+    vi.mocked(downloadUrlsAsZip).mockResolvedValue({ packed: 2, failed: [] });
     renderList({
       rows: rowsOf([
         item({ id: 'ready001', url: '/uploads/a.png' }),

@@ -7,7 +7,7 @@ vi.mock('../api', () => ({
   toAbsoluteUrl: (url?: string | null) => url ?? null,
 }));
 
-import { downloadAsset, resolveDownloadUrl } from '../download';
+import { downloadAsset, downloadBatch, resolveDownloadUrl } from '../download';
 
 describe('downloadAsset signed URL fallback', () => {
   const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
@@ -61,5 +61,87 @@ describe('downloadAsset signed URL fallback', () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status: 403 }));
     await expect(resolveDownloadUrl('/signed/a-old.png', 'asset-a')).resolves.toBe('/signed/a-new.png');
     expect(getAsset).toHaveBeenCalledWith('asset-a');
+  });
+});
+
+/**
+ * 多选下载的真实计数（Item 83 G2 / G3 的公共底盘）。
+ *
+ * 旧实现 `forEach + setTimeout` 后立即无条件播报「已下载 N 张」；页面
+ * 现在按 `downloadBatch` 的 `ok / failed` 决定 success / warning / error。
+ */
+describe('downloadBatch 真实成功 / 失败计数', () => {
+  let click: ReturnType<typeof vi.spyOn>;
+  let createObjectURL: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    getAsset.mockReset();
+    click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    createObjectURL = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:item');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+  });
+
+  it('全部成功时 ok 等于条目数、failed 为空', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
+      Promise.resolve(new Response(new Blob(['ok']))),
+    );
+    const outcome = await downloadBatch(
+      [
+        { url: '/signed/a.png', filename: 'a.png', assetId: 'asset-a' },
+        { url: '/signed/b.png', filename: 'b.png', assetId: 'asset-b' },
+      ],
+      { intervalMs: 0 },
+    );
+    expect(outcome.ok).toBe(2);
+    expect(outcome.failed).toEqual([]);
+    expect(createObjectURL).toHaveBeenCalledTimes(2);
+  });
+
+  it('部分失败：成功数照实统计，失败项带文件名与原因', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+      const url = String(input);
+      if (url.includes('bad')) return Promise.resolve(new Response(null, { status: 404 }));
+      return Promise.resolve(new Response(new Blob(['ok'])));
+    });
+    getAsset.mockRejectedValue(new Error('refresh failed'));
+    const outcome = await downloadBatch(
+      [
+        { url: '/signed/a.png', filename: 'a.png', assetId: 'asset-a' },
+        { url: '/signed/bad.png', filename: 'b.png', assetId: 'asset-b' },
+      ],
+      { intervalMs: 0 },
+    );
+    expect(outcome.ok).toBe(1);
+    expect(outcome.failed).toEqual([{ filename: 'b.png', error: 'refresh failed' }]);
+  });
+
+  it('全部失败时 ok 为 0，调用方应报 error 而不是 success', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status: 500 }));
+    getAsset.mockRejectedValue(new Error('gone'));
+    const outcome = await downloadBatch(
+      [{ url: '/signed/a.png', filename: 'a.png', assetId: 'asset-a' }],
+      { intervalMs: 0 },
+    );
+    expect(outcome.ok).toBe(0);
+    expect(outcome.failed).toHaveLength(1);
+    expect(click).not.toHaveBeenCalled();
+  });
+
+  it('direct 模式先换签再直链，不把文件读进内存', async () => {
+    getAsset.mockResolvedValue({ signedUrl: '/signed/video-fresh.mp4' });
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response(null, { status: 403 }));
+    const outcome = await downloadBatch(
+      [{ url: '/signed/video-old.mp4', filename: 'v.mp4', assetId: 'asset-v', mode: 'direct' }],
+      { intervalMs: 0 },
+    );
+    expect(outcome.ok).toBe(1);
+    expect(getAsset).toHaveBeenCalledWith('asset-v');
+    const anchor = click.mock.instances[0] as HTMLAnchorElement;
+    expect(anchor.href).toContain('/signed/video-fresh.mp4');
+    // 直链不应走 blob 下载
+    expect(createObjectURL).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
   });
 });

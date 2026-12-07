@@ -1,5 +1,8 @@
 import type { CSSProperties } from 'react';
 import { Download } from 'lucide-react';
+import { downloadAsset } from '../lib/download';
+import { urlExtension } from '../domain/media';
+import { useApp } from '../ui';
 import { StateLoading } from './StateViews';
 import { ResultMedia } from './ResultMedia';
 import type { ToolResult } from './toolShellTypes';
@@ -61,6 +64,20 @@ export function ProductCardResult({
 }) {
   const measured = result.width && result.height ? result.width / result.height : undefined;
   const ratio = measured || fallbackAspect || 1.5;
+  const { message } = useApp();
+
+  /**
+   * 结果下载：旧实现是裸 `<a href download>`，签名 URL 过期后点击只会得到
+   * 403。这里带 `assetId` 走 `downloadAsset`，拉取失败会先换一次签名再试。
+   */
+  const handleDownload = () => {
+    if (!result.url) return;
+    const fallback = result.modality === 'video' ? 'mp4' : 'png';
+    const filename = `${title}-${result.assetId?.slice(-6) ?? 'result'}.${urlExtension(result.url, fallback)}`;
+    void downloadAsset(result.url, filename, result.assetId).catch(() =>
+      message.error('下载失败，请刷新页面后重试'),
+    );
+  };
   return (
     <main className={`product-retouch-result product-recolor-result ${RESULT_MAIN}`}>
       <div
@@ -85,16 +102,14 @@ export function ProductCardResult({
               {badge}
             </span>
           </button>
-          <a
-            className="absolute top-4 right-4 z-3 inline-flex h-8 items-center justify-center gap-1 rounded-[var(--radius-control)] border-0 bg-brand px-3 text-xs leading-none whitespace-nowrap text-card shadow-[var(--shadow-brand-2)] hover:bg-[var(--surface-brand-1)]"
-            href={result.url}
-            download
-            target="_blank"
-            rel="noreferrer"
+          <button
+            type="button"
+            className="absolute top-4 right-4 z-3 inline-flex h-8 cursor-pointer items-center justify-center gap-1 rounded-[var(--radius-control)] border-0 bg-brand px-3 text-xs leading-none whitespace-nowrap text-card shadow-[var(--shadow-brand-2)] hover:bg-[var(--surface-brand-1)]"
+            onClick={handleDownload}
           >
             <Download size={14} />
             下载
-          </a>
+          </button>
         </figure>
       </div>
     </main>

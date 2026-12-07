@@ -18,13 +18,17 @@ import {
 } from './components';
 import type { GalleryItem, UploadedImage } from './hooks';
 import {
+  downloadAsset,
   downloadExtension,
   downloadUrlsAsZip,
+  resolveDownloadUrl,
+  splitCloneAssetIds,
   splitCloneInputs,
   taskErrorText,
+  triggerDownload,
   type PolledResult,
 } from './utils';
-import { triggerDownload } from '../../lib/download';
+import { useApp } from '../../ui';
 import {
   VC_RESULT_BODY,
   VC_RESULT_EMPTY,
@@ -95,10 +99,12 @@ function ResultListImpl({
   const [preview, setPreview] = useState<PreviewState | null>(null);
   /** 正在打包下载的批次 key，防止重复点击生成多个 zip */
   const [downloadingRow, setDownloadingRow] = useState<string | null>(null);
+  const { message } = useApp();
 
   const historyRows = useMemo<CompareRow[]>(() => {
     return items.map((item) => {
       const inputs = splitCloneInputs(item.inputUrls);
+      const ids = splitCloneAssetIds(item);
       const state: CompareState = item.url
         ? 'ready'
         : item.status === 'failed' || item.status === 'cancelled'
@@ -110,6 +116,9 @@ function ResultListImpl({
         productUrls: inputs.productUrls,
         referenceUrl: inputs.referenceUrl,
         outputUrl: item.url,
+        productAssetIds: ids.productAssetIds,
+        referenceAssetId: ids.referenceAssetId,
+        outputAssetId: item.assetId,
         state,
         caption: item.caption,
         createdAt: item.createdAt,
@@ -135,12 +144,17 @@ function ResultListImpl({
     submitting ||
     (result?.status === 'failed' && !failedInGallery) ||
     (result?.status === 'succeeded' && !resultInGallery);
-  const currentRow = useMemo<CompareRow>(
-    () => ({
+  const currentRow = useMemo<CompareRow>(() => {
+    // 商品图地址与素材 id 从同一份过滤结果派生，避免一条缺 url 时按下标错位
+    const productImages = images.filter((image) => Boolean(image.url));
+    return {
       key: 'current',
-      productUrls: images.map((image) => image.url).filter(Boolean),
+      productUrls: productImages.map((image) => image.url),
       referenceUrl: reference?.url || null,
       outputUrl: result?.status === 'succeeded' ? result.url || '' : '',
+      productAssetIds: productImages.map((image) => image.id),
+      referenceAssetId: reference?.id,
+      outputAssetId: result?.status === 'succeeded' ? result.assetId : undefined,
       state: submitting
         ? 'generating'
         : result?.status === 'failed'
@@ -148,9 +162,8 @@ function ResultListImpl({
           : result?.status === 'succeeded'
             ? 'ready'
             : 'idle',
-    }),
-    [images, reference, result, submitting],
-  );
+    };
+  }, [images, reference, result, submitting]);
 
   const rows = showCurrent ? [currentRow, ...historyRows] : historyRows;
   const showStarter = !loading && rows.length === 0;
@@ -161,29 +174,68 @@ function ResultListImpl({
     if (index >= 0) setPreview({ items: list, index });
   };
 
+  /**
+   * 带素材 id 的下载：先按 id 刷新签名再拉 blob；云端签名地址不带 CORS 头
+   * 时 blob 拉取会失败 —— 退回直链，不把原本能下的一次点击变成报错。
+   */
+  const downloadWithFallback = async (url: string, filename: string, assetId?: string) => {
+    if (!assetId) {
+      triggerDownload(url, filename);
+      return;
+    }
+    try {
+      await downloadAsset(url, filename, assetId);
+    } catch {
+      try {
+        triggerDownload(await resolveDownloadUrl(url, assetId), filename);
+      } catch {
+        message.error('下载失败，请刷新页面后重试');
+      }
+    }
+  };
+
+  /**
+   * 生成图单张下载：带产出素材 id，签名过期时换一次地址再拉。
+   *
+   * 旧实现直接 `triggerDownload(签名地址)`，页面停留超过签名有效期后点下载
+   * 只会得到 403 且无任何提示。
+   */
   const download = (row: CompareRow) => {
     const item = row.item;
     if (!item?.url) return;
     const ext = downloadExtension(item.format);
-    triggerDownload(toAbsoluteUrl(item.url) ?? item.url, `viral-clone-${item.id.slice(-6)}.${ext}`);
+    void downloadWithFallback(
+      toAbsoluteUrl(item.url) ?? item.url,
+      `viral-clone-${item.id.slice(-6)}.${ext}`,
+      row.outputAssetId,
+    );
   };
 
   /** 打包下载「商品图 + 参考图 + 生成图」；单张时直下，多张走 ZIP（与批次卡一致）。 */
   const downloadRow = async (row: CompareRow) => {
     if (downloadingRow) return;
+    // ZIP 也带 assetId：任一张签名过期时按素材刷新，而不是整包失败
     const files = [
       ...row.productUrls.map((url, index) => ({
         name: `01-商品上传图-${index + 1}.${sourceExtension(url)}`,
         url,
+        assetId: row.productAssetIds?.[index],
       })),
       ...(row.referenceUrl
-        ? [{ name: `02-参考图.${sourceExtension(row.referenceUrl)}`, url: row.referenceUrl }]
+        ? [
+            {
+              name: `02-参考图.${sourceExtension(row.referenceUrl)}`,
+              url: row.referenceUrl,
+              assetId: row.referenceAssetId,
+            },
+          ]
         : []),
       ...(row.outputUrl
         ? [
             {
               name: `03-生成图.${downloadExtension(row.item?.format)}`,
               url: row.outputUrl,
+              assetId: row.outputAssetId,
             },
           ]
         : []),
@@ -192,16 +244,29 @@ function ResultListImpl({
 
     const absolute = (url: string) => toAbsoluteUrl(url) ?? url;
     if (files.length === 1) {
-      triggerDownload(absolute(files[0].url), `viral-clone-${row.key.slice(-6)}-${files[0].name}`);
+      const file = files[0];
+      const filename = `viral-clone-${row.key.slice(-6)}-${file.name}`;
+      // 单张同样走刷新链路：图片换签重拉，视频/大文件验签后直链
+      if (file.assetId) {
+        await downloadWithFallback(absolute(file.url), filename, file.assetId);
+        return;
+      }
+      triggerDownload(absolute(file.url), filename);
       return;
     }
 
     setDownloadingRow(row.key);
     try {
-      await downloadUrlsAsZip(
+      const outcome = await downloadUrlsAsZip(
         `viral-clone-${new Date().toISOString().slice(0, 10)}.zip`,
-        files.map((file) => ({ name: file.name, url: absolute(file.url) })),
+        files.map((file) => ({ name: file.name, url: absolute(file.url), assetId: file.assetId })),
       );
+      if (outcome.failed.length > 0) {
+        message.warning(
+          `已打包 ${outcome.packed} 张，${outcome.failed.length} 张下载失败`,
+          outcome.failed.map((file) => file.name).join('、'),
+        );
+      }
     } catch {
       // 云端资源未开放 CORS 时 fetch 打包会失败；退回逐张下载，不阻断用户。
       files.forEach((file, index) => {
@@ -213,8 +278,8 @@ function ResultListImpl({
   };
 
   /** 单格下载（商品图 / 参考图），与生成图的下载按钮同口径。 */
-  const downloadSource = (url: string, name: string) => {
-    triggerDownload(toAbsoluteUrl(url) ?? url, name);
+  const downloadSource = (url: string, name: string, assetId?: string) => {
+    void downloadWithFallback(toAbsoluteUrl(url) ?? url, name, assetId);
   };
 
   return (

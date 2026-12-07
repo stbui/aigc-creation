@@ -15,6 +15,7 @@ import {
 import { PAGE_SIZE } from './constants';
 import {
   downloadAsset,
+  downloadBatch,
   outputExtension,
   resolveDownloadUrl,
   runtimeOf,
@@ -279,32 +280,44 @@ export function WorksPage() {
    * 当成弹窗批量拦截）；每张都带 `assetId` 走 `downloadAsset`，签名过期时
    * 单独刷新那一张，不因一张 403 让整批静默失败。
    */
-  const downloadSelected = () => {
+  const downloadSelected = async () => {
     const list = tasks.filter((task) => selectedIds.includes(task.id) && task.outputAsset);
     if (list.length === 0) {
       message.warning('请选择已生成成功的作品');
       return;
     }
-    list.forEach((task, index) => {
-      const url = assetSrc(task.outputAsset);
-      if (!url) return;
-      // 扩展名跟着产出的真实格式走: 视频是 mp4/webm, 写死 jpg 会让下载的文件打不开
-      const extension = outputExtension(task);
-      const filename = `${task.capability}-${task.id.slice(-6)}.${extension}`;
-      const assetId = task.outputAsset?.id;
-      const isVideo = taskModality(task) === 'video';
-      window.setTimeout(() => {
-        // 视频与单张下载同一分流：先验/换签名，再交给浏览器流式下载
-        const start = isVideo
-          ? resolveDownloadUrl(url, assetId).then((fresh) => triggerDownload(fresh, filename))
-          : // 云端签名地址无 CORS 时 blob 会失败，退回直链（与改造前一致）
-            downloadAsset(url, filename, assetId).catch(() => triggerDownload(url, filename));
-        void start.catch(() => {
-          message.error(`「${task.capability}」下载失败，请刷新页面后重试`);
-        });
-      }, index * 220);
-    });
-    message.success(`已下载 ${list.length} 个文件`);
+    /*
+     * 逐张串行、按真实结果计数：旧实现先排 setTimeout 后立刻播报「已下载 N 个
+     * 文件」，签名过期或素材被删时提示与实际落盘数量不一致。
+     * 视频走 `direct`：先验/换签名再交给浏览器流式下载，不读进内存。
+     */
+    const outcome = await downloadBatch(
+      list.flatMap((task) => {
+        const url = assetSrc(task.outputAsset);
+        if (!url) return [];
+        const assetId = task.outputAsset?.id;
+        return [
+          {
+            url,
+            assetId,
+            filename: `${task.capability}-${task.id.slice(-6)}.${outputExtension(task)}`,
+            mode: taskModality(task) === 'video' ? ('direct' as const) : undefined,
+          },
+        ];
+      }),
+    );
+    if (outcome.failed.length === 0) {
+      message.success(`已下载 ${outcome.ok} 个文件`);
+      return;
+    }
+    if (outcome.ok > 0) {
+      message.warning(
+        `已下载 ${outcome.ok} 个文件，${outcome.failed.length} 个失败`,
+        outcome.failed.map((item) => item.filename).join('、'),
+      );
+      return;
+    }
+    message.error(`下载失败（共 ${outcome.failed.length} 个文件），请刷新页面后重试`);
   };
 
   /**

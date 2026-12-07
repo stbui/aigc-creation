@@ -15,6 +15,7 @@ vi.mock('../../../lib/optionSets', () => ({
 import {
   cloneSnapshotOf,
   downloadExtension,
+  splitCloneAssetIds,
   splitCloneInputs,
   viralCloneImageInputError,
   viralCloneProductImageLimit,
@@ -56,6 +57,41 @@ describe('splitCloneInputs', () => {
       productUrls: ['product-1.png', 'product-2.png', 'product-3.png', 'product-4.png', 'product-5.png'],
       referenceUrl: 'reference.png',
     });
+  });
+});
+
+describe('splitCloneAssetIds', () => {
+  it('与 splitCloneInputs 同口径：末位素材作为参考图 id', () => {
+    expect(
+      splitCloneAssetIds({
+        inputUrls: ['/product.png', '/reference.png'],
+        inputAssets: [
+          { id: 'asset-product', url: '/product.png' },
+          { id: 'asset-reference', url: '/reference.png' },
+        ],
+      }),
+    ).toEqual({ productAssetIds: ['asset-product'], referenceAssetId: 'asset-reference' });
+  });
+
+  it('缺 inputAssets 或与 inputUrls 数量对不上时不伪造 id', () => {
+    expect(splitCloneAssetIds({ inputUrls: ['/product.png', '/reference.png'] })).toEqual({
+      productAssetIds: [],
+    });
+    expect(
+      splitCloneAssetIds({
+        inputUrls: ['/product.png', '/reference.png'],
+        inputAssets: [{ id: 'asset-product', url: '/product.png' }],
+      }),
+    ).toEqual({ productAssetIds: [] });
+  });
+
+  it('单张输入按商品图处理，不给参考图 id', () => {
+    expect(
+      splitCloneAssetIds({
+        inputUrls: ['/only.png'],
+        inputAssets: [{ id: 'asset-only', url: '/only.png' }],
+      }),
+    ).toEqual({ productAssetIds: ['asset-only'] });
   });
 });
 

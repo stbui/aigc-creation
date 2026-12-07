@@ -252,6 +252,7 @@ export function resultFromGallery(item: GalleryItem): SkuResultItem {
     label: item.caption || 'SKU 图',
     status: item.status ?? 'succeeded',
     url: item.url || undefined,
+    assetId: item.assetId,
     width: item.width,
     height: item.height,
   };
