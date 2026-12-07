@@ -16,6 +16,7 @@ import { PAGE_SIZE } from './constants';
 import {
   downloadAsset,
   downloadBatch,
+  downloadUrlsAsZip,
   outputExtension,
   resolveDownloadUrl,
   runtimeOf,
@@ -25,6 +26,7 @@ import {
   toolPath,
   triggerDownload,
   waitForTask,
+  worksZipFilename,
 } from './utils';
 import { useWorksFilters, type WorksTab } from './useFilters';
 import { useWorksTasks } from './useTasks';
@@ -114,8 +116,8 @@ export function WorksPage() {
    */
   const { index: previewIndex, setIndex: setPreviewIndex, indexById: lightboxIndexById } =
     useLightboxIndex(lightboxItems);
-  /** 「张作品」只数有产出的卡片（生成中的占位卡还不是作品） */
-  const worksCount = useMemo(
+  /** 已加载页里真实出图的作品数：筛选生效时计数行用它，避免拿 total 冒充筛选结果 */
+  const loadedWorksCount = useMemo(
     () => matchingTasks.filter((task) => task.outputAsset).length,
     [matchingTasks],
   );
@@ -274,11 +276,17 @@ export function WorksPage() {
   };
 
   /**
-   * 批量下载已选作品。
+   * 批量下载已选作品：ZIP 打包。
    *
-   * 逐张带间隔触发（同一个 `setTimeout` 节奏，避免浏览器把连续 5 个下载
-   * 当成弹窗批量拦截）；每张都带 `assetId` 走 `downloadAsset`，签名过期时
-   * 单独刷新那一张，不因一张 403 让整批静默失败。
+   * 逐张串行会被浏览器当成连续弹窗拦截，用户要在一堆「另存为」里点 N 次。
+   * 每条都带 `assetId`：`downloadUrlsAsZip` 先 `resolveDownloadUrl` 验签、
+   * 过期按素材 id 换签再拉，单张失败不中断整包。
+   *
+   * 视频也统一进 ZIP：ZIP 只搬运字节，mp4 / webm 不需要转码，签名刷新链路与
+   * 图片相同；把视频排除出去反而会让「下载所选」分两次触发两个下载物。
+   *
+   * 打包本身抛错时回退到 `downloadBatch` 逐张下载（视频仍走 `direct` 不读进
+   * 内存），并明确提示已改为逐张，不静默吞掉失败。
    */
   const downloadSelected = async () => {
     const list = tasks.filter((task) => selectedIds.includes(task.id) && task.outputAsset);
@@ -286,43 +294,60 @@ export function WorksPage() {
       message.warning('请选择已生成成功的作品');
       return;
     }
-    /*
-     * 逐张串行、按真实结果计数：旧实现先排 setTimeout 后立刻播报「已下载 N 个
-     * 文件」，签名过期或素材被删时提示与实际落盘数量不一致。
-     * 视频走 `direct`：先验/换签名再交给浏览器流式下载，不读进内存。
-     */
-    const outcome = await downloadBatch(
-      list.flatMap((task) => {
-        const url = assetSrc(task.outputAsset);
-        if (!url) return [];
-        const assetId = task.outputAsset?.id;
-        return [
-          {
-            url,
-            assetId,
-            filename: `${task.capability}-${task.id.slice(-6)}.${outputExtension(task)}`,
-            mode: taskModality(task) === 'video' ? ('direct' as const) : undefined,
-          },
-        ];
-      }),
-    );
-    if (outcome.failed.length === 0) {
-      /* 选中项没有可用输出地址时 `flatMap` 已丢弃，ok=0 不是「下载了 0 个」 */
-      if (outcome.ok === 0) {
-        message.warning('没有可下载的文件');
+    const ready = list.flatMap((task, index) => {
+      const url = assetSrc(task.outputAsset);
+      if (!url) return [];
+      return [
+        {
+          task,
+          url,
+          assetId: task.outputAsset?.id,
+          /* 包内条目加两位序号，避免任务 id 尾 6 位相同导致 ZIP 内重名覆盖 */
+          name: `${String(index + 1).padStart(2, '0')}-${task.capability}-${task.id.slice(-6)}.${outputExtension(task)}`,
+        },
+      ];
+    });
+    if (ready.length === 0) {
+      /* 选中项没有可用输出地址：保留空态语义，不播报「下载了 0 个」 */
+      message.warning('没有可下载的文件');
+      return;
+    }
+    try {
+      const outcome = await downloadUrlsAsZip(
+        worksZipFilename(),
+        ready.map((item) => ({ name: item.name, url: item.url, assetId: item.assetId })),
+      );
+      if (outcome.failed.length === 0) {
+        message.success(`已打包下载 ${outcome.packed} 个作品`);
         return;
       }
-      message.success(`已下载 ${outcome.ok} 个文件`);
-      return;
-    }
-    if (outcome.ok > 0) {
       message.warning(
-        `已下载 ${outcome.ok} 个文件，${outcome.failed.length} 个失败`,
-        outcome.failed.map((item) => item.filename).join('、'),
+        `已打包 ${outcome.packed} 个，${outcome.failed.length} 个失败`,
+        outcome.failed.map((item) => item.name).join('、'),
       );
-      return;
+    } catch {
+      const outcome = await downloadBatch(
+        ready.map((item) => ({
+          url: item.url,
+          assetId: item.assetId,
+          filename: item.name,
+          mode: taskModality(item.task) === 'video' ? ('direct' as const) : undefined,
+        })),
+      );
+      if (outcome.ok === 0) {
+        message.error(
+          `打包下载失败，已改为逐张下载，但仍全部失败（共 ${ready.length} 个），请刷新页面后重试`,
+        );
+        return;
+      }
+      message.warning('打包下载失败，已改为逐张下载');
+      if (outcome.failed.length > 0) {
+        message.warning(
+          `已下载 ${outcome.ok} 个文件，${outcome.failed.length} 个失败`,
+          outcome.failed.map((item) => item.filename).join('、'),
+        );
+      }
     }
-    message.error(`下载失败（共 ${outcome.failed.length} 个文件），请刷新页面后重试`);
   };
 
   /**
@@ -379,9 +404,12 @@ export function WorksPage() {
       )}
 
       <WorksCountBar
-        worksCount={worksCount}
-        pendingCount={matchingTasks.length - worksCount}
+        total={totalTasks}
+        loadedTaskCount={tasks.length}
+        loadedWorksCount={loadedWorksCount}
+        pendingCount={matchingTasks.filter((task) => !task.outputAsset).length}
         video={tab === 'video'}
+        filtered={activeFilterCount > 0}
       />
 
       {loading ? (
@@ -404,10 +432,7 @@ export function WorksPage() {
         /* 作品与账号绑定: 访客看到「还没有作品」会误以为产出丢了, 直接给登录入口 */
         <WorksGuestState onLogin={openLogin} />
       ) : visibleTasks.length === 0 ? (
-        <WorksEmptyState
-          tab={tab}
-          activeFilterCount={activeFilterCount}
-        />
+        <WorksEmptyState tab={tab} activeFilterCount={activeFilterCount} />
       ) : (
         <>
           <WorksGrid

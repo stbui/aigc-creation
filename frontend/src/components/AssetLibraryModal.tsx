@@ -13,6 +13,7 @@ import {
   filterAssets,
   KIND_LABELS,
   PICKER_PAGE_SIZE,
+  scopeAssets,
   type DateFilter,
   type PickerKind,
 } from './assetLibraryFilters';
@@ -168,11 +169,14 @@ export function AssetLibraryModal({
   );
 
   /**
-   * 侧栏「用途分类」：只聚合当前素材中真实存在的用途（口径见 assetLibraryFilters）。
+   * 侧栏「用途分类」：只聚合当前**来源 + 日期**范围内的用途（口径见
+   * `assetLibraryFilters.scopeAssets`）。若按 `items` 全量聚合，切到「生成图片」
+   * 或「近 7 天」后侧栏仍显示全库条数，点进去却是空的。
    */
+  const scoped = useMemo(() => scopeAssets(items, { kind, dateFilter }), [items, kind, dateFilter]);
   const capabilityOptions = useMemo(
-    () => buildCapabilityOptions(items, capabilitiesData?.items, capabilityNames),
-    [items, capabilitiesData, capabilityNames],
+    () => buildCapabilityOptions(scoped, capabilitiesData?.items, capabilityNames),
+    [scoped, capabilitiesData, capabilityNames],
   );
 
   /** 用途展示名; 卡片与搜索共用, 保证文案一致。 */
@@ -356,7 +360,7 @@ export function AssetLibraryModal({
                       <em
                         className={`${ALP_SIDEBAR_COUNT} ${capabilityFilter === 'all' ? ALP_SIDEBAR_BUTTON_ACTIVE_COUNT : ''}`}
                       >
-                        {items.length}
+                        {scoped.length}
                       </em>
                     </Button>
                     {capabilityOptions.map((option) => (

@@ -6,6 +6,8 @@
  * 目录内新增外部工具引用时在这里补一行 re-export。
  */
 
+import type { AssetDatePreset } from './constants';
+
 /** 上传前的图片格式校验, 与后端解码白名单同源 */
 export { isSupportedImageFile } from '../../lib/constants';
 /**
@@ -17,7 +19,19 @@ export { isSupportedImageFile } from '../../lib/constants';
  * 视频体积大，不走 blob；用 `resolveDownloadUrl` 验一次地址、失效则换新签名，
  * 再交给浏览器流式下载。
  */
-export { downloadAsset, downloadBatch, resolveDownloadUrl, triggerDownload } from '../../lib/download';
+export {
+  downloadAsset,
+  downloadBatch,
+  resolveDownloadUrl,
+  triggerDownload,
+} from '../../lib/download';
+/**
+ * 多选打包下载。
+ *
+ * 后端签名地址有有效期；`downloadUrlsAsZip` 会对每条先 `resolveDownloadUrl`
+ * 验签、过期按 `assetId` 换签再拉，单张失败不中断整包。
+ */
+export { downloadUrlsAsZip } from '../../lib/zip';
 /** 能力 id → 展示名 / 工具页路径 */
 export { capabilityName, toolPath } from '../../lib/capabilities';
 /**
@@ -43,6 +57,61 @@ export function dateBucket(iso: string): { key: string; label: string; sort: num
   if (ts >= today - 86400000) return { key: 'yesterday', label: '昨天', sort: 1 };
   if (ts >= today - 6 * 86400000) return { key: 'week', label: '近 7 天', sort: 2 };
   return { key: 'earlier', label: '更早', sort: 3 };
+}
+
+/** 本地时区 `YYYY-MM-DD`；后端 `from` / `to` 都是日期语义，两端各含当天整天 */
+export function toDayString(value: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
+}
+
+/**
+ * 日期档位 → 后端 `from` / `to` 查询值（本地时区日期串）。
+ *
+ * 与 `dateBucket` 同一套切日口径：近 7 天 = 今天往前 6 天到今天的 7 个自然日。
+ * 后端 `assets.service.ts` 的 `parseDayStart` / `parseDayEnd` 把两端展开为
+ * 当天 00:00 与 23:59:59.999，因此这里只传日期、不传时刻。
+ */
+export function datePresetRange(
+  preset: AssetDatePreset,
+  customRange: [string, string],
+  now = new Date(),
+): { from?: string; to?: string } {
+  const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (preset === 'today') {
+    const day = toDayString(midnight);
+    return { from: day, to: day };
+  }
+  if (preset === 'yesterday') {
+    const day = toDayString(new Date(midnight.getTime() - 86400000));
+    return { from: day, to: day };
+  }
+  if (preset === '7d') {
+    return {
+      from: toDayString(new Date(midnight.getTime() - 6 * 86400000)),
+      to: toDayString(midnight),
+    };
+  }
+  if (preset === 'custom') {
+    const from = customRange[0] || undefined;
+    const to = customRange[1] || undefined;
+    return { from, to };
+  }
+  return {};
+}
+
+/**
+ * 多选打包下载的文件名：`素材库-<时间戳>.zip`。
+ *
+ * 时间戳取本地时区 `YYYYMMDDHHmmss`，同一天多次下载不会互相覆盖 ——
+ * 与 SKU / 复刻结果按自然日命名不同，素材库是高频动作，按秒区分更实用。
+ */
+export function libraryZipFilename(now = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const stamp =
+    `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}` +
+    `${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+  return `素材库-${stamp}.zip`;
 }
 
 /**

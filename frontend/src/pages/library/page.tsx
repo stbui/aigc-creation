@@ -12,6 +12,7 @@ import { useApp, useAuth, useCapabilities, useDocumentMeta, useImageUploadArea, 
 import {
   DEFAULT_ASSET_KIND,
   PAGE_SIZE,
+  type AssetDatePreset,
   type GroupBy,
   type AssetKind,
 } from './constants';
@@ -20,8 +21,11 @@ import {
   buildDownloadName,
   buildEmptyStateCopy,
   capabilityName,
+  datePresetRange,
   downloadAsset as downloadAssetFile,
   downloadBatch,
+  downloadUrlsAsZip,
+  libraryZipFilename,
   resolveDownloadUrl,
   triggerDownload,
 } from './utils';
@@ -58,6 +62,9 @@ export function LibraryPage() {
 
   const [assetKind, setAssetKind] = useState<AssetKind>(DEFAULT_ASSET_KIND);
   const [capability, setCapability] = useState('all');
+  /** 日期筛选与作品页同档位；`from` / `to` 由 `datePresetRange` 下推到后端 */
+  const [datePreset, setDatePreset] = useState<AssetDatePreset>('all');
+  const [dateRange, setDateRange] = useState<[string, string]>(['', '']);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -65,6 +72,8 @@ export function LibraryPage() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [projectManagerOpen, setProjectManagerOpen] = useState(false);
   const [moveDialogOpen, setMoveDialogOpen] = useState(false);
+
+  const dateQuery = useMemo(() => datePresetRange(datePreset, dateRange), [datePreset, dateRange]);
 
   /*
    * 首屏数据到达后把可见条数收敛回第一页：换筛选 / 刷新后不应沿用上一轮的
@@ -74,6 +83,8 @@ export function LibraryPage() {
   const { items, setItems, loading, error, load } = useLibraryAssets({
     assetKind,
     capability,
+    from: dateQuery.from,
+    to: dateQuery.to,
     onLoaded: resetVisible,
   });
   const { projects, refreshProjects } = useLibraryProjects();
@@ -99,7 +110,7 @@ export function LibraryPage() {
    */
   useEffect(() => {
     setSelectedIds([]);
-  }, [assetKind, capability, groupBy, groupKey]);
+  }, [assetKind, capability, datePreset, dateRange, groupBy, groupKey]);
 
   /*
    * 切换分组依据时一并处理副作用：能力只存在于生成结果上，默认来源是
@@ -131,7 +142,10 @@ export function LibraryPage() {
   });
 
   const hasActiveFilters =
-    assetKind !== DEFAULT_ASSET_KIND || capability !== 'all' || activeGroup !== null;
+    assetKind !== DEFAULT_ASSET_KIND ||
+    capability !== 'all' ||
+    datePreset !== 'all' ||
+    activeGroup !== null;
   const emptyState = buildEmptyStateCopy({
     loggedIn: Boolean(token),
     activeProjectName: activeProject?.name ?? null,
@@ -280,51 +294,83 @@ export function LibraryPage() {
     }
   };
 
+  /**
+   * 批量下载已选素材：ZIP 打包。
+   *
+   * 逐张串行会被浏览器当成连续弹窗拦截，且用户要在一堆「另存为」里点 N 次。
+   * `downloadUrlsAsZip` 会先逐条 `resolveDownloadUrl` 验签、过期按 `assetId`
+   * 换签再拉，单张失败不中断整包，因此「N 张里有 M 张失败」能按真实结果播报。
+   *
+   * 打包本身抛错（例如云端未开放 CORS）时回退到 `downloadBatch` 逐张下载 ——
+   * 明确提示已改为逐张，不静默吞掉失败。
+   */
   const downloadSelected = async () => {
     const list = items.filter((asset) => selectedIds.includes(asset.id));
     if (list.length === 0) {
       message.warning('请选择要下载的素材');
       return;
     }
-    /*
-     * 逐张串行并统计真实结果：旧实现先排好 setTimeout 就无条件播报「已下载 N 张」，
-     * 签名过期 / 素材已删时用户看到的成功提示与实际落盘数量不符。
-     */
-    const outcome = await downloadBatch(
-      list.flatMap((asset) => {
-        const url = assetSrc(asset);
-        if (!url) return [];
-        return [
-          {
-            url,
-            assetId: asset.id,
-            filename: buildDownloadName({
-              prefix: 'asset',
-              id: asset.id,
-              format: asset.format,
-            }),
-            mode: modalityOfFormat(asset.format) === 'video' ? ('direct' as const) : undefined,
-          },
-        ];
-      }),
-    );
-    if (outcome.failed.length === 0) {
-      /* 选中项全部没有可用地址时 `flatMap` 已丢弃，ok=0 不是「下载了 0 张」 */
-      if (outcome.ok === 0) {
-        message.warning('没有可下载的文件');
+    const ready = list.flatMap((asset, index) => {
+      const url = assetSrc(asset);
+      if (!url) return [];
+      return [
+        {
+          asset,
+          url,
+          assetId: asset.id,
+          /*
+           * 包内条目加两位序号：`buildDownloadName` 只取素材 id 末 6 位，
+           * 同名尾号会在同一个 ZIP 里重名覆盖，序号保证每一条都落得下。
+           */
+          name: `${String(index + 1).padStart(2, '0')}-${buildDownloadName({
+            prefix: 'asset',
+            id: asset.id,
+            format: asset.format,
+          })}`,
+        },
+      ];
+    });
+    if (ready.length === 0) {
+      /* 选中项都没有可用地址：保留空态语义，不当作「下载了 0 张」 */
+      message.warning('没有可下载的文件');
+      return;
+    }
+    try {
+      const outcome = await downloadUrlsAsZip(
+        libraryZipFilename(),
+        ready.map((item) => ({ name: item.name, url: item.url, assetId: item.assetId })),
+      );
+      if (outcome.failed.length === 0) {
+        message.success(`已打包下载 ${outcome.packed} 张素材`);
         return;
       }
-      message.success(`已下载 ${outcome.ok} 张素材`);
-      return;
-    }
-    if (outcome.ok > 0) {
       message.warning(
-        `已下载 ${outcome.ok} 张素材，${outcome.failed.length} 张失败`,
-        outcome.failed.map((item) => item.filename).join('、'),
+        `已打包 ${outcome.packed} 张，${outcome.failed.length} 张失败`,
+        outcome.failed.map((item) => item.name).join('、'),
       );
-      return;
+    } catch {
+      const outcome = await downloadBatch(
+        ready.map((item) => ({
+          url: item.url,
+          assetId: item.assetId,
+          filename: item.name,
+          mode: modalityOfFormat(item.asset.format) === 'video' ? ('direct' as const) : undefined,
+        })),
+      );
+      if (outcome.ok === 0) {
+        message.error(
+          `打包下载失败，已改为逐张下载，但仍全部失败（共 ${ready.length} 张），请刷新页面后重试`,
+        );
+        return;
+      }
+      message.warning('打包下载失败，已改为逐张下载');
+      if (outcome.failed.length > 0) {
+        message.warning(
+          `已下载 ${outcome.ok} 张素材，${outcome.failed.length} 张失败`,
+          outcome.failed.map((item) => item.filename).join('、'),
+        );
+      }
     }
-    message.error(`下载失败（共 ${outcome.failed.length} 张），请刷新页面后重试`);
   };
 
   const toggleSelected = (id: string) => {
@@ -345,6 +391,8 @@ export function LibraryPage() {
     if (hasActiveFilters) {
       setAssetKind(DEFAULT_ASSET_KIND);
       setCapability('all');
+      setDatePreset('all');
+      setDateRange(['', '']);
       setGroupKey(null);
       setProjectParam(null);
       return;
@@ -359,10 +407,14 @@ export function LibraryPage() {
           loggedIn={Boolean(token)}
           assetKind={assetKind}
           capability={capability}
+          datePreset={datePreset}
+          dateRange={dateRange}
           capabilityOptions={caps?.items ?? []}
           uploading={uploading}
           onAssetKindChange={setAssetKind}
           onCapabilityChange={setCapability}
+          onDatePresetChange={setDatePreset}
+          onDateRangeChange={setDateRange}
           onRefresh={() => void load()}
           onMobileUpload={() => setMobileOpen(true)}
           onUpload={uploadPicker.open}

@@ -15,11 +15,21 @@ import type { Asset } from '../../types/api';
 export interface UseLibraryAssetsArgs {
   assetKind: AssetKind;
   capability: string;
+  /** 起始日期（本地时区 `YYYY-MM-DD`，含当天）；由 `datePresetRange` 计算 */
+  from?: string;
+  /** 截止日期（本地时区 `YYYY-MM-DD`，含当天） */
+  to?: string;
   /** 首屏数据到达后回调：页面据此把可见条数收敛回第一页（须保持引用稳定） */
   onLoaded?: () => void;
 }
 
-export function useLibraryAssets({ assetKind, capability, onLoaded }: UseLibraryAssetsArgs) {
+export function useLibraryAssets({
+  assetKind,
+  capability,
+  from,
+  to,
+  onLoaded,
+}: UseLibraryAssetsArgs) {
   const { token } = useAuth();
   const [items, setItems] = useState<Asset[]>([]);
   const [loading, setLoading] = useState(true);
@@ -51,6 +61,8 @@ export function useLibraryAssets({ assetKind, capability, onLoaded }: UseLibrary
     const params = {
       kind: assetKind === 'all' ? undefined : assetKind,
       capability: capability === 'all' ? undefined : capability,
+      from,
+      to,
       limit: 200,
     };
 
@@ -91,16 +103,19 @@ export function useLibraryAssets({ assetKind, capability, onLoaded }: UseLibrary
     } catch {
       /* 已展示首屏, 后台补齐失败不打扰用户 */
     }
-  }, [assetKind, capability, token, onLoaded]);
+  }, [assetKind, capability, from, to, token, onLoaded]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
   // 页面卸载后后台翻页可能还在跑: 让序号失效, 停止后续 setState
-  useEffect(() => () => {
-    loadSeq.current += 1;
-  }, []);
+  useEffect(
+    () => () => {
+      loadSeq.current += 1;
+    },
+    [],
+  );
 
   return { items, setItems, loading, error, load };
 }

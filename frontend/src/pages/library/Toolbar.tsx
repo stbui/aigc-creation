@@ -1,13 +1,28 @@
 import { RefreshCw, Smartphone, Upload } from 'lucide-react';
 
-import { Button, Select, SelectTrigger, SelectValue, SelectContent, SelectGroup, SelectItem } from './components';
-import { ASSET_KIND_OPTIONS, type AssetKind } from './constants';
+import {
+  Button,
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+} from './components';
+import {
+  ASSET_DATE_OPTIONS,
+  ASSET_KIND_OPTIONS,
+  type AssetDatePreset,
+  type AssetKind,
+} from './constants';
 import { STATE_SPINNER_SMALL_ALL } from '../../components/stateViewsClasses';
 
 /**
  * 素材库页头与筛选工具条。
  *
- * 来源 / 能力两个筛选器 + 刷新 / 手机上传 / 上传素材三个动作。
+ * 来源 / 日期 / 创作工具三个筛选器 + 刷新 / 手机上传 / 上传素材三个动作。
+ * 日期与作品页同档位（全部 / 今天 / 昨天 / 近 7 天 / 自定义），下推到后端
+ * `from` / `to`；自定义态额外给出两个日期输入框。
  * 访客只看到标题，动作区整体隐藏（登录入口由空态卡承担）。
  */
 
@@ -20,23 +35,34 @@ export interface LibraryToolbarProps {
   loggedIn: boolean;
   assetKind: AssetKind;
   capability: string;
+  datePreset: AssetDatePreset;
+  dateRange: [string, string];
   capabilityOptions: LibraryCapabilityOption[];
   uploading: boolean;
   onAssetKindChange: (assetKind: AssetKind) => void;
   onCapabilityChange: (capability: string) => void;
+  onDatePresetChange: (preset: AssetDatePreset) => void;
+  onDateRangeChange: (range: [string, string]) => void;
   onRefresh: () => void;
   onMobileUpload: () => void;
   onUpload: () => void;
 }
 
+const DATE_INPUT_CLASS =
+  'h-8 min-w-0 rounded-lg border border-border bg-card px-2 text-xs text-foreground outline-none focus:border-brand focus:ring-1 focus:ring-brand';
+
 export function LibraryToolbar({
   loggedIn,
   assetKind,
   capability,
+  datePreset,
+  dateRange,
   capabilityOptions,
   uploading,
   onAssetKindChange,
   onCapabilityChange,
+  onDatePresetChange,
+  onDateRangeChange,
   onRefresh,
   onMobileUpload,
   onUpload,
@@ -92,22 +118,52 @@ export function LibraryToolbar({
               </SelectGroup>
             </SelectContent>
           </Select>
-          <Button
-            onClick={onRefresh}
+          <Select
+            value={datePreset === 'custom' ? 'custom' : datePreset}
+            onValueChange={(next) => onDatePresetChange(next as AssetDatePreset)}
           >
+            <SelectTrigger aria-label="日期筛选">
+              <SelectValue placeholder={'请选择'} />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                {ASSET_DATE_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+                <SelectItem value="custom">自定义</SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+          {datePreset === 'custom' && (
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <input
+                type="date"
+                aria-label="开始日期"
+                className={DATE_INPUT_CLASS}
+                value={dateRange[0]}
+                onChange={(event) => onDateRangeChange([event.target.value, dateRange[1]])}
+              />
+              <span>至</span>
+              <input
+                type="date"
+                aria-label="结束日期"
+                className={DATE_INPUT_CLASS}
+                value={dateRange[1]}
+                onChange={(event) => onDateRangeChange([dateRange[0], event.target.value])}
+              />
+            </div>
+          )}
+          <Button onClick={onRefresh}>
             {<RefreshCw className="size-3.5" />}
             刷新
           </Button>
-          <Button
-            onClick={onMobileUpload}
-          >
+          <Button onClick={onMobileUpload}>
             {<Smartphone className="size-3.5" />}
             手机上传
           </Button>
-          <Button disabled={uploading}
-            variant="default"
-            onClick={onUpload}
-          >
+          <Button disabled={uploading} variant="default" onClick={onUpload}>
             {uploading && <span className={STATE_SPINNER_SMALL_ALL} aria-hidden />}
             上传素材
           </Button>

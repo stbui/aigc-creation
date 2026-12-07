@@ -24,7 +24,19 @@ export { waitForTask } from '../../lib/poll';
  *
  * `triggerDownload` 保留给无 `assetId` 的直链场景（无刷新能力时行为不变）。
  */
-export { downloadAsset, downloadBatch, resolveDownloadUrl, triggerDownload } from '../../lib/download';
+export {
+  downloadAsset,
+  downloadBatch,
+  resolveDownloadUrl,
+  triggerDownload,
+} from '../../lib/download';
+/**
+ * 多选打包下载。
+ *
+ * 每条先 `resolveDownloadUrl` 验签、过期按 `assetId` 换签再拉，单张失败不中断
+ * 整包；调用方按 `{ packed, failed }` 播报真实结果。
+ */
+export { downloadUrlsAsZip } from '../../lib/zip';
 
 /** 本地时区的当天零点时间戳 */
 export function startOfDay(d: Date): number {
@@ -62,4 +74,18 @@ export function outputExtension(task: Task): string {
 /** 卡片脚注时间：月/日 时:分（本地时区，24 小时制）。无时间时留空，不占位。 */
 export function formatCreatedAt(iso: string | null | undefined): string {
   return formatCompactDateTime(iso, { fallback: '' });
+}
+
+/**
+ * 多选打包文件名：`我的作品-<时间戳>.zip`。
+ *
+ * 时间戳取本地时区 `YYYYMMDDHHmmss`：作品下载是高频动作，按秒区分避免同日
+ * 多次下载互相覆盖（SKU / 复刻结果按自然日命名，场景不同）。
+ */
+export function worksZipFilename(now = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const stamp =
+    `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}` +
+    `${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+  return `我的作品-${stamp}.zip`;
 }

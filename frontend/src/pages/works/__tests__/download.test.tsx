@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   downloadAsset: vi.fn(),
   downloadBatch: vi.fn(),
+  downloadUrlsAsZip: vi.fn(),
   resolveDownloadUrl: vi.fn(),
   triggerDownload: vi.fn(),
   message: { error: vi.fn(), warning: vi.fn(), success: vi.fn() },
@@ -17,6 +18,10 @@ vi.mock('../../../lib/download', () => ({
   downloadBatch: mocks.downloadBatch,
   resolveDownloadUrl: mocks.resolveDownloadUrl,
   triggerDownload: mocks.triggerDownload,
+}));
+
+vi.mock('../../../lib/zip', () => ({
+  downloadUrlsAsZip: mocks.downloadUrlsAsZip,
 }));
 
 vi.mock('../api', () => ({
@@ -146,6 +151,8 @@ describe('我的作品下载入口的签名刷新', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.downloadAsset.mockResolvedValue(undefined);
+    mocks.downloadBatch.mockResolvedValue({ ok: 1, failed: [] });
+    mocks.downloadUrlsAsZip.mockResolvedValue({ packed: 2, failed: [] });
     mocks.resolveDownloadUrl.mockResolvedValue('/uploads/v.mp4?sig=fresh');
     mocks.tasks = [imageTask, videoTask];
   });
@@ -185,11 +192,10 @@ describe('我的作品下载入口的签名刷新', () => {
   });
 
   it('选中作品都没有可用输出地址时提示无可下载文件，不播报已下载 0 个', async () => {
-    // 输出素材地址缺失：页面 flatMap 会把条目全丢掉，批量下载收到空数组
+    // 输出素材地址缺失：页面 flatMap 会把条目全丢掉
     mocks.tasks = [
       { ...imageTask, outputAsset: { ...imageTask.outputAsset, signedUrl: null, sourceUrl: null } },
     ];
-    mocks.downloadBatch.mockResolvedValue({ ok: 0, failed: [] });
 
     render(
       <MemoryRouter>
@@ -201,8 +207,146 @@ describe('我的作品下载入口的签名刷新', () => {
     fireEvent.click(await screen.findByRole('button', { name: '下载所选' }));
 
     await vi.waitFor(() => expect(mocks.message.warning).toHaveBeenCalledWith('没有可下载的文件'));
-    expect(mocks.downloadBatch).toHaveBeenCalledWith([]);
+    expect(mocks.downloadUrlsAsZip).not.toHaveBeenCalled();
+    expect(mocks.downloadBatch).not.toHaveBeenCalled();
     expect(mocks.message.success).not.toHaveBeenCalled();
     expect(mocks.downloadAsset).not.toHaveBeenCalled();
+  });
+
+  it('多选两条打包成一个 ZIP，每条带 assetId，文件名含时间戳', async () => {
+    mocks.tasks = [
+      imageTask,
+      {
+        ...imageTask,
+        id: 'task-image-2',
+        outputAsset: { ...imageTask.outputAsset, id: 'asset-image-2' },
+      },
+    ];
+
+    render(
+      <MemoryRouter>
+        <WorksPage />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: '勾选-task-image' }));
+    fireEvent.click(screen.getByRole('button', { name: '勾选-task-image-2' }));
+    fireEvent.click(await screen.findByRole('button', { name: '下载所选' }));
+
+    await vi.waitFor(() => expect(mocks.downloadUrlsAsZip).toHaveBeenCalledTimes(1));
+    const [filename, files] = mocks.downloadUrlsAsZip.mock.calls[0] as [
+      string,
+      Array<{ name: string; url: string; assetId?: string }>,
+    ];
+    expect(filename).toMatch(/^我的作品-\d{14}\.zip$/);
+    expect(files).toHaveLength(2);
+    expect(files.map((file) => file.assetId)).toEqual(['asset-image', 'asset-image-2']);
+    expect(mocks.message.success).toHaveBeenCalledWith('已打包下载 2 个作品');
+    expect(mocks.downloadBatch).not.toHaveBeenCalled();
+  });
+
+  it('部分失败时按真实计数提示，并带上失败文件名', async () => {
+    mocks.tasks = [imageTask, videoTask];
+    mocks.downloadUrlsAsZip.mockResolvedValue({
+      packed: 1,
+      failed: [{ name: '02-video_create--video.mp4', reason: '图片下载失败：404' }],
+    });
+
+    render(
+      <MemoryRouter>
+        <WorksPage />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: '勾选-task-image' }));
+    fireEvent.click(screen.getByRole('button', { name: '勾选-task-video' }));
+    fireEvent.click(await screen.findByRole('button', { name: '下载所选' }));
+
+    await vi.waitFor(() =>
+      expect(mocks.message.warning).toHaveBeenCalledWith(
+        '已打包 1 个，1 个失败',
+        '02-video_create--video.mp4',
+      ),
+    );
+    expect(mocks.message.success).not.toHaveBeenCalled();
+  });
+
+  it('视频也进同一个 ZIP：只搬字节，不转码', async () => {
+    mocks.tasks = [imageTask, videoTask];
+
+    render(
+      <MemoryRouter>
+        <WorksPage />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: '勾选-task-image' }));
+    fireEvent.click(screen.getByRole('button', { name: '勾选-task-video' }));
+    fireEvent.click(await screen.findByRole('button', { name: '下载所选' }));
+
+    await vi.waitFor(() => expect(mocks.downloadUrlsAsZip).toHaveBeenCalledTimes(1));
+    const files = mocks.downloadUrlsAsZip.mock.calls[0][1] as Array<{
+      name: string;
+      assetId?: string;
+    }>;
+    expect(files.map((file) => file.name)).toEqual([
+      '01-free_create--image.png',
+      '02-video_create--video.mp4',
+    ]);
+    expect(files.map((file) => file.assetId)).toEqual(['asset-image', 'asset-video']);
+  });
+
+  it('打包抛错时回退逐张下载并明确告知，视频走 direct 不读进内存', async () => {
+    mocks.tasks = [imageTask, videoTask];
+    mocks.downloadUrlsAsZip.mockRejectedValue(new Error('CORS'));
+    mocks.downloadBatch.mockResolvedValue({ ok: 2, failed: [] });
+
+    render(
+      <MemoryRouter>
+        <WorksPage />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: '勾选-task-image' }));
+    fireEvent.click(screen.getByRole('button', { name: '勾选-task-video' }));
+    fireEvent.click(await screen.findByRole('button', { name: '下载所选' }));
+
+    await vi.waitFor(() =>
+      expect(mocks.message.warning).toHaveBeenCalledWith('打包下载失败，已改为逐张下载'),
+    );
+    expect(mocks.downloadBatch).toHaveBeenCalledTimes(1);
+    const items = mocks.downloadBatch.mock.calls[0][0] as Array<{
+      assetId?: string;
+      mode?: string;
+      filename: string;
+    }>;
+    expect(items.map((item) => item.assetId)).toEqual(['asset-image', 'asset-video']);
+    expect(items[0].mode).toBeUndefined();
+    expect(items[1].mode).toBe('direct');
+  });
+
+  it('打包抛错且逐张也全部失败时保留 error 文案', async () => {
+    mocks.tasks = [imageTask];
+    mocks.downloadUrlsAsZip.mockRejectedValue(new Error('CORS'));
+    mocks.downloadBatch.mockResolvedValue({
+      ok: 0,
+      failed: [{ filename: '01-free_create--image.png', error: '403' }],
+    });
+
+    render(
+      <MemoryRouter>
+        <WorksPage />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: '勾选-task-image' }));
+    fireEvent.click(await screen.findByRole('button', { name: '下载所选' }));
+
+    await vi.waitFor(() =>
+      expect(mocks.message.error).toHaveBeenCalledWith(
+        '打包下载失败，已改为逐张下载，但仍全部失败（共 1 个），请刷新页面后重试',
+      ),
+    );
+    expect(mocks.message.success).not.toHaveBeenCalled();
   });
 });

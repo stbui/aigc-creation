@@ -31,3 +31,20 @@ export const ASSET_KIND_OPTIONS: Array<{ value: AssetKind; label: string }> = [
   { value: 'original', label: '本地上传' },
   { value: 'generated', label: '生成图片' },
 ];
+
+/**
+ * 日期筛选档位，与作品页同口径（`works/constants.ts` 的 `DatePreset`）。
+ * `custom` 由日期输入框隐式切换，不出现在快捷项里。
+ */
+export type AssetDatePreset = 'all' | 'today' | 'yesterday' | '7d' | 'custom';
+
+/** 日期筛选快捷项；`custom` 单独由日期输入框承载 */
+export const ASSET_DATE_OPTIONS: Array<{
+  value: Exclude<AssetDatePreset, 'custom'>;
+  label: string;
+}> = [
+  { value: 'all', label: '全部日期' },
+  { value: 'today', label: '今天' },
+  { value: 'yesterday', label: '昨天' },
+  { value: '7d', label: '近 7 天' },
+];

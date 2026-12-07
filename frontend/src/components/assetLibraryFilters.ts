@@ -45,26 +45,32 @@ export interface CapabilityOption {
   order: number;
 }
 
-/** 日期档位 → 起始时刻 */
-function startOfDay(filter: Exclude<DateFilter, 'all'>): number {
-  const d = new Date();
-  if (filter === 'yesterday') d.setDate(d.getDate() - 1);
-  if (filter === 'week') d.setDate(d.getDate() - 6);
-  d.setHours(0, 0, 0, 0);
-  return d.getTime();
-}
-
-/** 日期档位 → 结束时刻 */
-function endOfDay(filter: Exclude<DateFilter, 'all'>): number {
-  const d = new Date();
-  if (filter === 'yesterday') d.setDate(d.getDate() - 1);
-  if (filter === 'week') d.setDate(d.getDate() - 6);
-  d.setHours(23, 59, 59, 999);
-  return d.getTime();
+/**
+ * 日期档位 → 时间区间（本地时区，两端含当天整天）。
+ *
+ * 「近 7 天」是「今天往前 6 天到今天」这 7 个自然日，**不是** 6 天前的单日：
+ * 旧实现把 `endOfDay('week')` 也减了 6 天，区间塌成一个过去的单日，窗口内
+ * 永远筛不出刚上传的素材 —— 弹窗里「近 7 天」恒为 0 就是这个原因。
+ */
+export function dateFilterRange(
+  filter: Exclude<DateFilter, 'all'>,
+  now = new Date(),
+): { from: number; to: number } {
+  const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (filter === 'yesterday') {
+    const day = new Date(midnight.getTime() - 86400000);
+    return { from: day.getTime(), to: day.getTime() + 86400000 - 1 };
+  }
+  if (filter === 'week') {
+    return { from: midnight.getTime() - 6 * 86400000, to: midnight.getTime() + 86400000 - 1 };
+  }
+  return { from: midnight.getTime(), to: midnight.getTime() + 86400000 - 1 };
 }
 
 /** capability id → 展示名。能力清单不可用时退回 id, 不隐藏真实分类。 */
-export function buildCapabilityNames(capabilityItems: Array<{ id: string; name: string }> | undefined) {
+export function buildCapabilityNames(
+  capabilityItems: Array<{ id: string; name: string }> | undefined,
+) {
   const names = new Map<string, string>();
   for (const capability of capabilityItems ?? []) {
     names.set(capability.id, capability.name);
@@ -120,35 +126,56 @@ interface FilterInput {
   capabilityFilter: string;
   dateFilter: DateFilter;
   keyword: string;
+  /** 注入「现在」便于用例锁住日期边界；缺省取真实时间 */
+  now?: Date;
+}
+
+/**
+ * 按来源 / 日期圈定范围（不含用途与关键词）。
+ *
+ * 侧栏「用途分类」的计数必须落在这个范围里：否则用户切到「生成图片」后，
+ * 用途列表仍显示全库的条数，点进去却是空的。
+ */
+export function scopeAssets(
+  items: Asset[],
+  { kind, dateFilter, now }: Pick<FilterInput, 'kind' | 'dateFilter' | 'now'>,
+): Asset[] {
+  let list = items;
+  if (kind !== 'all') list = list.filter((a) => a.kind === kind);
+  if (dateFilter !== 'all') {
+    const { from, to } = dateFilterRange(dateFilter, now);
+    list = list.filter((a) => {
+      const t = new Date(a.createdAt ?? 0).getTime();
+      return t >= from && t <= to;
+    });
+  }
+  return list;
 }
 
 /** 按维度 / 用途 / 日期 / 关键词过滤素材。 */
 export function filterAssets(
   items: Asset[],
-  { kind, capabilityFilter, dateFilter, keyword }: FilterInput,
+  { kind, capabilityFilter, dateFilter, keyword, now }: FilterInput,
   capabilityLabel: (id: string | null | undefined) => string,
 ): Asset[] {
-  let list = items;
-  if (kind !== 'all') list = list.filter((a) => a.kind === kind);
+  let list = scopeAssets(items, { kind, dateFilter, now });
   if (capabilityFilter === NO_CAPABILITY) {
     list = list.filter((a) => !a.capability);
   } else if (capabilityFilter !== 'all') {
     list = list.filter((a) => a.capability === capabilityFilter);
-  }
-  if (dateFilter !== 'all') {
-    const from = startOfDay(dateFilter);
-    const to = endOfDay(dateFilter);
-    list = list.filter((a) => {
-      const t = new Date(a.createdAt ?? 0).getTime();
-      return t >= from && t <= to;
-    });
   }
   const kw = keyword.trim().toLowerCase();
   if (kw) {
     // placeholder 写的是“素材名称”，但 Asset 没有独立名称字段；
     // 用文件名/来源标题/能力名/来源站点一起匹配，避免用户按名字搜不到。
     list = list.filter((a) =>
-      [a.sourceUrl, a.sourceTitle ?? '', a.sourceSite ?? '', a.capability ?? '', capabilityLabel(a.capability)]
+      [
+        a.sourceUrl,
+        a.sourceTitle ?? '',
+        a.sourceSite ?? '',
+        a.capability ?? '',
+        capabilityLabel(a.capability),
+      ]
         .join(' ')
         .toLowerCase()
         .includes(kw),
