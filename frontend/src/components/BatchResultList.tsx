@@ -130,6 +130,9 @@ function lightboxItemsOf<Row extends BatchRow>(
     const sourceLabel = row.sourceUrls.length > 1 ? `商品原图 ${index + 1}` : '商品原图';
     list.push({
       id: `${row.key}:source:${index}`,
+      // 上传原图没有产出素材记录：用条目 id 作刷新标识，刷新取不到素材时
+      // 停在失败态并允许用户手动重试，不会把源地址换错
+      assetId: `${row.key}:source:${index}`,
       url: sourceUrl,
       alt: sourceLabel,
       meta: [sourceLabel],
@@ -139,6 +142,8 @@ function lightboxItemsOf<Row extends BatchRow>(
     if (!item.url) continue;
     list.push({
       id: item.id,
+      // 产出图带素材 id：签名过期时查看器凭它换新签名
+      assetId: item.assetId ?? item.id,
       url: item.url,
       alt: `${labelOf(item)}生成图`,
       width: item.width,

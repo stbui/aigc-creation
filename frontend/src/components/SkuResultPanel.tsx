@@ -120,6 +120,7 @@ export function SkuResultPanel({
 
   const previewItems = ready.map((item) => ({
     id: item.id,
+    assetId: item.assetId ?? item.id,
     url: item.url!,
     width: item.width ?? undefined,
     height: item.height ?? undefined,

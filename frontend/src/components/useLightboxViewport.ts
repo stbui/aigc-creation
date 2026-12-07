@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
+import { refreshAssetSignedUrl, refreshSignedUrl } from '../lib/download';
 import {
   MAX_ZOOM,
   MIN_ZOOM,
@@ -63,6 +64,16 @@ export function useLightboxViewport({ items, index, item, onIndexChange, onClose
     imageState.id === item?.id ? imageState.state : item && loadedIdsRef.current.has(item.id) ? 'loaded' : 'loading';
   /** 失败后「重试」自增，用来强制重建 <img> 让浏览器重新请求 */
   const [retryNonce, setRetryNonce] = useState(0);
+  /**
+   * 刷新后的地址（按图片 id 派生）。
+   *
+   * 签名地址有有效期：原图加载失败时先凭 `assetId` 换一次新签名，再把替换地址
+   * 用于 `<img src>`。存 id 是为了翻页后不会把上一张的新地址用到下一张上。
+   */
+  const [resolvedSrc, setResolvedSrc] = useState<{ id?: string; url: string } | null>(null);
+  /** 本张图是否已经尝试过签名刷新，避免坏图无限重试 */
+  const refreshAttemptedRef = useRef<string | null>(null);
+  const src = resolvedSrc && resolvedSrc.id === item?.id ? resolvedSrc.url : item?.url ?? '';
   const stageRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
   /** 拖拽起点；null 表示当前没有拖拽 */
@@ -94,11 +105,14 @@ export function useLightboxViewport({ items, index, item, onIndexChange, onClose
     setRotation(0);
     setImageState({ id: item?.id, state: item && loadedIdsRef.current.has(item.id) ? 'loaded' : 'loading' });
     setRetryNonce(0);
+    setResolvedSrc(null);
+    refreshAttemptedRef.current = null;
   }
 
   /*
    * 缓存兜底: 图片已在 HTTP 缓存里时, load 事件可能早于 React 挂上监听,
    * 于是永远停在「正在加载」。挂载/换图后查一次 complete 补上状态。
+   * 依赖 `resolvedSrc`：换过签名地址后新地址也可能命中缓存。
    */
   useEffect(() => {
     const img = imgRef.current;
@@ -106,7 +120,7 @@ export function useLightboxViewport({ items, index, item, onIndexChange, onClose
     if (img.complete && img.naturalWidth > 0) {
       setImageState({ id: item.id, state: 'loaded' });
     }
-  }, [item, retryNonce]);
+  }, [item, retryNonce, resolvedSrc]);
 
   // 成功加载过就记下, 供翻回时跳过淡入
   useEffect(() => {
@@ -270,16 +284,42 @@ export function useLightboxViewport({ items, index, item, onIndexChange, onClose
 
   const retry = useCallback(() => {
     if (!item) return;
-    setImageState({ id: item.id, state: 'loading' });
-    setRetryNonce((n) => n + 1);
+    const target = item;
+    setImageState({ id: target.id, state: 'loading' });
+    setResolvedSrc(null);
+    refreshAttemptedRef.current = target.id;
+    // 显式重试直接换新签名；取不到（素材已删 / 网络失败）就回到原地址再打一次
+    void refreshAssetSignedUrl(target.assetId).then((next) => {
+      if (next) setResolvedSrc({ id: target.id, url: next });
+      setRetryNonce((n) => n + 1);
+    });
   }, [item]);
 
   const onImageLoad = useCallback(() => {
     if (item) setImageState({ id: item.id, state: 'loaded' });
   }, [item]);
 
+  /*
+   * 加载失败：先试一次签名刷新（410 / 40104 才换地址），换到了就自动重载；
+   * 不是签名问题（文件真被清理、网络断了）才落到失败态，让用户手动重试。
+   */
   const onImageError = useCallback(() => {
-    if (item) setImageState({ id: item.id, state: 'failed' });
+    if (!item) return;
+    const target = item;
+    if (refreshAttemptedRef.current === target.id) {
+      setImageState({ id: target.id, state: 'failed' });
+      return;
+    }
+    refreshAttemptedRef.current = target.id;
+    void refreshSignedUrl(target.url, target.assetId).then((next) => {
+      if (!next) {
+        setImageState({ id: target.id, state: 'failed' });
+        return;
+      }
+      setImageState({ id: target.id, state: 'loading' });
+      setRetryNonce((n) => n + 1);
+      setResolvedSrc({ id: target.id, url: next });
+    });
   }, [item]);
 
   /** 舞台点击：黑色留白 = 关闭；图片 = 切换适应/2 倍。 */
@@ -461,6 +501,8 @@ export function useLightboxViewport({ items, index, item, onIndexChange, onClose
     pinching,
     imgState,
     retryNonce,
+    /** 实际用于 `<img src>` 的地址：签名刷新后是新签名，否则是条目原地址 */
+    src,
     stageRef,
     imgRef,
     go,

@@ -124,6 +124,8 @@ function useMattingResult(result: ToolResult | null) {
         .filter((item) => item.status === 'succeeded' && item.url && item.modality !== 'video')
         .map((item) => ({
           id: item.url!,
+          // 产出自带素材 id：签名过期时查看器凭它换一次新地址
+          assetId: item.assetId ?? item.url!,
           url: item.url!,
           width: item.width,
           height: item.height,

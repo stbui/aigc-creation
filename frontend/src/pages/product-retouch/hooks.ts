@@ -17,6 +17,7 @@ import { useToolHistory } from '../../hooks/useToolHistory';
 import { useToolUploadSlots } from '../../hooks/useToolUploadSlots';
 import { useApp } from '../../ui';
 import { resultCompareOf } from '../../domain/generation';
+import { assetIdForUrl } from '../../domain/media';
 import type { ToolAsset, ToolResult, UploadSpec } from './components';
 import { CAPABILITY, DEFAULT_MODE } from './constants';
 import { modeLabelOf, retouchPayload, type RetouchSettings } from './utils';
@@ -174,6 +175,8 @@ export function useProductRetouch(upload: UploadSpec) {
     results,
     images,
     previewUrl,
+    /** 预览地址对应的素材 id：签名过期时查看器凭它换新地址 */
+    previewAssetId: assetIdForUrl(previewUrl, [...images, controller.result]),
     setPreviewUrl,
     resultTag: controller.resultTag ?? '精修结果',
     resultCompare: controller.resultCompare,

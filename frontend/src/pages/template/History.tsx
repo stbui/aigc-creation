@@ -52,6 +52,7 @@ function TemplateHistoryImpl({
     () =>
       ready.map((item) => ({
         id: item.id,
+        assetId: item.assetId ?? item.id,
         url: item.url,
         alt: nameOf(item) ? `${nameOf(item)}生成写真` : '生成写真',
         width: item.width,

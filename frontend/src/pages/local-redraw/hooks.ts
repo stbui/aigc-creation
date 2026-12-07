@@ -409,12 +409,13 @@ export function useLocalRedraw(upload: UploadSpec) {
     lightboxUrl && resultImage?.url === lightboxUrl
       ? {
           id: resultImage.assetId ?? lightboxUrl,
+          assetId: resultImage.assetId ?? lightboxUrl,
           url: lightboxUrl,
           width: resultImage.width,
           height: resultImage.height,
         }
       : lightboxUrl && sourceImage?.url === lightboxUrl
-        ? { id: sourceImage.id, url: lightboxUrl, alt: '待重绘商品' }
+        ? { id: sourceImage.id, assetId: sourceImage.id, url: lightboxUrl, alt: '待重绘商品' }
         : null;
 
   return {

@@ -129,3 +129,30 @@ export function modalityOfFormat(format?: string | null): MediaModality {
     ? 'video'
     : 'image';
 }
+
+/** 仅含「地址 → 素材 id」映射的最小子集，避免依赖传输层 DTO。 */
+interface AssetLikeWithUrl {
+  id?: string | null;
+  url?: string | null;
+}
+
+/**
+ * 按可显示地址反查素材 id。
+ *
+ * 几处「传 URL 给预览」的入口（上传位 / 结果卡 / SKU 缩略图）手上只有地址，
+ * 但查看器需要素材 id 才能在签名过期（410 / 40104）后换一次新地址。候选列表
+ * 默认依次取上传位、当前产出、历史产出。
+ *
+ * 查不到时回落 `url` 本身：静态资源（模板预览等）没有素材记录，刷新 HEAD
+ * 成功会直接沿用原地址，不会把地址换错。
+ */
+export function assetIdForUrl(
+  url: string | null | undefined,
+  candidates: readonly (AssetLikeWithUrl | null | undefined)[] = [],
+): string {
+  if (!url) return '';
+  for (const candidate of candidates) {
+    if (candidate?.url === url && candidate.id) return candidate.id;
+  }
+  return url;
+}

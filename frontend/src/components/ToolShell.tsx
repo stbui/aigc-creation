@@ -137,6 +137,9 @@ export function ToolShell(props: Props) {
         .filter((item) => item.status === 'succeeded' && item.url && item.modality !== 'video')
         .map((item) => ({
           id: item.url!,
+          // 结果自带产出素材 id（`useToolTask` 从轮询结果透传）；缺省用地址兜底，
+          // 保证查看器至少有稳定标识
+          assetId: item.assetId ?? item.url!,
           url: item.url!,
           width: item.width,
           height: item.height,

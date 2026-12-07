@@ -47,7 +47,13 @@ export function ProductRetouchPage() {
         <>
           {retouch.previewUrl && (
             <ImageLightbox
-              items={[{ id: retouch.previewUrl, url: retouch.previewUrl }]}
+              items={[
+                {
+                  id: retouch.previewAssetId,
+                  assetId: retouch.previewAssetId,
+                  url: retouch.previewUrl,
+                },
+              ]}
               index={0}
               onIndexChange={() => undefined}
               onClose={() => retouch.setPreviewUrl(null)}

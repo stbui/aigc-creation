@@ -149,6 +149,7 @@ export function LibraryPage() {
           if (!url) return [];
           return [{
             id: asset.id,
+            assetId: asset.id,
             url,
             alt: `${capabilityName(asset.capability)} 素材`,
             width: asset.width ?? null,

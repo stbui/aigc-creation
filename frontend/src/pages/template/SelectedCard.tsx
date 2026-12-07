@@ -19,6 +19,7 @@ export function TemplateSelectedCard({ template, onClear }: TemplateSelectedCard
     ? [
         {
           id: template.id,
+          assetId: template.id,
           url: template.thumbFile,
           alt: `${template.name} 模板预览`,
           meta: [template.categoryName, template.groupName],

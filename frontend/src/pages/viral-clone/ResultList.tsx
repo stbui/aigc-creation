@@ -99,6 +99,18 @@ function ResultListImpl({
   const historyRows = useMemo<CompareRow[]>(() => {
     return items.map((item) => {
       const inputs = splitCloneInputs(item.inputUrls);
+      /*
+       * 素材快照与 URL 快照同序（后端保序 `[商品图..., 参考图]`）：
+       * 末位是参考图，其余是商品图，与 `splitCloneInputs` 的拆法对齐。
+       */
+      const inputAssets = item.inputAssets ?? [];
+      const productAssetIds = inputAssets
+        .slice(0, Math.max(inputAssets.length - 1, 0))
+        .map((asset) => asset.id);
+      const referenceAssetId =
+        inputs.referenceUrl && inputAssets.length > 0
+          ? inputAssets[inputAssets.length - 1]?.id
+          : undefined;
       const state: CompareState = item.url
         ? 'ready'
         : item.status === 'failed' || item.status === 'cancelled'
@@ -108,8 +120,11 @@ function ResultListImpl({
         key: item.id,
         item,
         productUrls: inputs.productUrls,
+        productAssetIds,
         referenceUrl: inputs.referenceUrl,
+        referenceAssetId,
         outputUrl: item.url,
+        outputAssetId: item.assetId,
         state,
         caption: item.caption,
         createdAt: item.createdAt,
@@ -139,8 +154,11 @@ function ResultListImpl({
     () => ({
       key: 'current',
       productUrls: images.map((image) => image.url).filter(Boolean),
+      productAssetIds: images.map((image) => image.id).filter(Boolean),
       referenceUrl: reference?.url || null,
+      referenceAssetId: reference?.id,
       outputUrl: result?.status === 'succeeded' ? result.url || '' : '',
+      outputAssetId: result?.status === 'succeeded' ? result.assetId : undefined,
       state: submitting
         ? 'generating'
         : result?.status === 'failed'

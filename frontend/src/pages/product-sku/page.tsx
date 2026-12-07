@@ -80,6 +80,7 @@ export function ProductSkuPage() {
     items,
     editorOpen,
     previewUrl,
+    previewAssetId,
     referenceBusy,
     settingsSeed,
     defaultRatio,
@@ -312,7 +313,7 @@ export function ProductSkuPage() {
 
       {previewUrl && (
         <ImageLightbox
-          items={[{ id: previewUrl, url: previewUrl }]}
+          items={[{ id: previewAssetId, assetId: previewAssetId, url: previewUrl }]}
           index={0}
           onIndexChange={() => undefined}
           onClose={() => setPreviewUrl(null)}

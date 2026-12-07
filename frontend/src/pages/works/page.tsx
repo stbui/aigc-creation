@@ -100,6 +100,8 @@ export function WorksPage() {
         .filter((task) => task.outputAsset && taskModality(task) !== 'video')
         .map((task) => ({
           id: task.id,
+          // 签名地址过期时查看器要凭 assetId 换新签名，不能只带任务 id
+          assetId: task.outputAsset?.id ?? task.id,
           url: assetSrc(task.outputAsset)!,
           width: task.outputAsset?.width ?? null,
           height: task.outputAsset?.height ?? null,

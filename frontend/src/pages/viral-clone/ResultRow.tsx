@@ -67,8 +67,14 @@ export interface CompareRow {
   /** 本次提交的行没有 gallery item */
   item?: GalleryItem;
   productUrls: string[];
+  /** 与 `productUrls` 同序的商品图素材 id；上传位才有，历史行可能缺省 */
+  productAssetIds?: string[];
   referenceUrl: string | null;
+  /** 参考图素材 id；与 `referenceUrl` 配对 */
+  referenceAssetId?: string;
   outputUrl: string;
+  /** 生成图素材 id；成功行才有 */
+  outputAssetId?: string;
   state: CompareState;
   caption?: string;
   createdAt?: string;
@@ -103,6 +109,8 @@ export function previewItemsOf(row: CompareRow): LightboxItem[] {
   row.productUrls.forEach((url, index) => {
     list.push({
       id: `${row.key}:product:${index}`,
+      // 输入素材同样会签名过期：有素材 id 就带上，缺省回落地址
+      assetId: row.productAssetIds?.[index] ?? url,
       url,
       alt: row.productUrls.length > 1 ? `商品上传图 ${index + 1}` : '商品上传图',
       meta: [row.productUrls.length > 1 ? `商品上传图 ${index + 1}` : '商品上传图'],
@@ -111,6 +119,7 @@ export function previewItemsOf(row: CompareRow): LightboxItem[] {
   if (row.referenceUrl) {
     list.push({
       id: `${row.key}:reference`,
+      assetId: row.referenceAssetId ?? row.referenceUrl,
       url: row.referenceUrl,
       alt: '参考图',
       meta: ['参考图'],
@@ -119,6 +128,7 @@ export function previewItemsOf(row: CompareRow): LightboxItem[] {
   if (row.outputUrl) {
     list.push({
       id: `${row.key}:output`,
+      assetId: row.outputAssetId ?? row.outputUrl,
       url: row.outputUrl,
       alt: row.caption ? `${row.caption}生成图` : '生成图',
       width: row.item?.width,

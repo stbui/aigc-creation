@@ -12,14 +12,22 @@ const PAGE_CLASS = [
 ].join(' ');
 
 export function ProductRecolorPage() {
-  const { input, output, slots, historyData, previewUrl, setPreviewUrl } = useRecolor();
+  const { input, output, slots, historyData, previewUrl, previewAssetId, setPreviewUrl } =
+    useRecolor();
 
   return (
     <SplitPanel
       title={TITLE}
       className={PAGE_CLASS}
       pane={<InputPane input={input} slots={slots} onPreview={setPreviewUrl} />}
-      overlays={<Overlays slots={slots} previewUrl={previewUrl} onClosePreview={() => setPreviewUrl(null)} />}
+      overlays={
+        <Overlays
+          slots={slots}
+          previewUrl={previewUrl}
+          previewAssetId={previewAssetId}
+          onClosePreview={() => setPreviewUrl(null)}
+        />
+      }
     >
       <ProductRecolorWorkspaceTabs
         history={historyData}

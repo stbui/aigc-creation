@@ -47,6 +47,9 @@ import {
 function templateLightboxItems(template: ShoppableCarouselTemplate): LightboxItem[] {
   return template.thumbFiles.map((url, index) => ({
     id: `${template.id}:${index}`,
+    // 模板预览是站内静态资源，没有素材记录；用模板 id 作刷新标识，
+    // 静态地址不会 410，失败时也不会被误换地址
+    assetId: template.id,
     url,
     alt: `${template.name} 第 ${index + 1} 张`,
     meta: [template.name, template.beats[index] ?? ''],

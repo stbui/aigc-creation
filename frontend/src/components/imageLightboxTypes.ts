@@ -9,6 +9,14 @@ import type { ReactNode } from 'react';
  */
 export interface LightboxItem {
   id: string;
+  /**
+   * 素材 id —— 签名地址过期（HTTP 410 / 错误码 40104）时凭它换一次新签名。
+   *
+   * 必填：查看器里「重新加载」与「下载原图」都会在失败后按它刷新地址，
+   * 缺这一步就只剩重打同一个已过期地址。模板类静态图没有素材记录时，
+   * 传一个稳定的本地标识（刷新会 HEAD 成功，直接沿用原地址）。
+   */
+  assetId: string;
   url: string;
   /** 图片替代文本；未传时沿用「生成图预览」 */
   alt?: string;

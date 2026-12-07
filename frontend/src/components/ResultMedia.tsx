@@ -55,6 +55,8 @@ export function ResultMedia({
   const [refreshedSrc, setRefreshedSrc] = useState<string | undefined>();
   const src = refreshedSrc ?? toAbsoluteUrl(url);
   const refreshAttempted = useRef(false);
+  /** 重试自增：无 assetId 时只能靠重建元素让浏览器重新请求 */
+  const [retryNonce, setRetryNonce] = useState(0);
   useEffect(() => {
     refreshAttempted.current = false;
     setRefreshedSrc(undefined);
@@ -77,9 +79,55 @@ export function ResultMedia({
   const label = useAigcLabel(aigc?.method === 'api-only');
   // 后台关闭可见角标后，视频播放器的补标也一并停用（图片侧由服务端不再合成）
   const showBadge = aigc?.method === 'api-only' && label.enabled;
+
+  /** 按 assetId 换一次新签名；失败返回 null（素材已删 / 网络不可用） */
+  const refreshSigned = async (): Promise<string | null> => {
+    if (!assetId) return null;
+    try {
+      const asset = await assetsApi.get(assetId);
+      return toAbsoluteUrl(asset.signedUrl || asset.sourceUrl) ?? null;
+    } catch {
+      return null;
+    }
+  };
+
   if (modality === 'video') {
+    if (failed) {
+      /*
+       * 视频失败态：原生播放器在地址过期时只留一块黑底，用户不知道是没生成完
+       * 还是链接过期。给出与图片破图一致的中性灰块（同样带 data-broken），
+       * 文案与重试入口都挂在 role="alert" 上，键盘可达。
+       */
+      return (
+        <span
+          className={`result-media-aigc ${className ?? ''}`.trim()}
+          data-broken="1"
+          role="alert"
+          aria-label="视频加载失败"
+        >
+          <span className="grid size-full place-items-center gap-2 bg-[var(--surface)] text-xs text-[color:var(--text-desc)]">
+            <span>视频加载失败</span>
+            <button
+              type="button"
+              aria-label="重新加载视频"
+              className="cursor-pointer rounded-[var(--radius-control)] border border-[var(--border-soft)] bg-card px-2.5 py-1 text-xs text-brand hover:bg-[var(--brand-bg)]"
+              onClick={() => {
+                setFailedSrc(undefined);
+                setRetryNonce((n) => n + 1);
+                void refreshSigned().then((next) => {
+                  if (next) setRefreshedSrc(next);
+                });
+              }}
+            >
+              重新加载
+            </button>
+          </span>
+        </span>
+      );
+    }
     const video = (
       <video
+        key={`${src}-${retryNonce}`}
         src={src}
         className={className}
         controls
@@ -88,6 +136,23 @@ export function ResultMedia({
         // ⚠️ 视频默认静音: 浏览器策略会拦截有声自动播放,
         // 而自动播放是本页的既有行为 (产出即展示)
         muted
+        onError={() => {
+          if (!src) return;
+          if (refreshAttempted.current) {
+            setFailedSrc(src);
+            return;
+          }
+          refreshAttempted.current = true;
+          // 视频 error 事件不给状态码：先换一次签名，换不到才进失败态
+          void refreshSigned().then((next) => {
+            if (next) {
+              setFailedSrc(undefined);
+              setRefreshedSrc(next);
+              return;
+            }
+            setFailedSrc(src);
+          });
+        }}
       >
         您的浏览器不支持视频播放
       </video>
