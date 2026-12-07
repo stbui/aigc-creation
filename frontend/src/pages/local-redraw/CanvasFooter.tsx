@@ -49,7 +49,7 @@ export function LocalRedrawCanvasFooter({
         <button
           type="button"
           className={cn(RD_FOOTER_BTN, 'px-0!')}
-          disabled={!canUndo || busy}
+          disabled={!canUndo || busy || dimmed}
           title="撤回 (Ctrl+Z)"
           onClick={onUndo}
         >
@@ -59,7 +59,7 @@ export function LocalRedrawCanvasFooter({
         <button
           type="button"
           className={cn(RD_FOOTER_BTN, 'px-0!')}
-          disabled={!canRedo || busy}
+          disabled={!canRedo || busy || dimmed}
           title="恢复 (Ctrl+Shift+Z)"
           onClick={onRedo}
         >
@@ -69,7 +69,7 @@ export function LocalRedrawCanvasFooter({
         <button
           type="button"
           className={cn(RD_FOOTER_BTN, 'px-0!')}
-          disabled={busy}
+          disabled={busy || dimmed}
           onClick={onClear}
         >
           <Trash2 size={16} />
@@ -81,6 +81,7 @@ export function LocalRedrawCanvasFooter({
           className={cn(RD_FOOTER_BTN, RD_ZOOM_BTN)}
           aria-label="缩小"
           title="缩小 (-)"
+          disabled={dimmed}
           onClick={onZoomOut}
         >
           <Minus size={16} />
@@ -91,6 +92,7 @@ export function LocalRedrawCanvasFooter({
           className={cn(RD_FOOTER_BTN, RD_ZOOM_BTN)}
           aria-label="放大"
           title="放大 (+)"
+          disabled={dimmed}
           onClick={onZoomIn}
         >
           <Plus size={16} />

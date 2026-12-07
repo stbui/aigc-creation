@@ -64,7 +64,8 @@ export function LocalRedrawAnnotationPanel({
             rows={2}
             value=""
             disabled
-            placeholder="请先在图片上标注区域..."
+            aria-label="标注1重绘描述"
+            placeholder="圈选区域后，在这里输入要修改的内容"
           />
         </div>
       ) : (

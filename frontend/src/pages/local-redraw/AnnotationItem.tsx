@@ -71,7 +71,8 @@ export function LocalRedrawAnnotationItem({
         rows={2}
         maxLength={MAX_PROMPT_LEN}
         value={draft?.prompt ?? ''}
-        placeholder="请输入您要重绘的内容，例如：更换颜色..."
+        aria-label={`${label}重绘描述`}
+        placeholder="输入要修改的内容，例如：把红色衣服改成白色"
         onChange={(event) => onDraftChange(region.id, { prompt: event.target.value })}
       />
       <ImageUploadArea

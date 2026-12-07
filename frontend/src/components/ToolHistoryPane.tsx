@@ -154,8 +154,8 @@ export function ToolHistoryGrid({
                             type="button"
                             className={`${HP_META_ACTIONS_BTN} ${busy ? HP_META_ACTION_DISABLED : ''} ${busy ? 'is-busy' : ''}`}
                             disabled={Boolean(reusingId)}
-                            aria-label="使用历史结果继续创作"
-                            title="使用此图继续"
+                            aria-label="重新生成"
+                            title="重新生成"
                             onClick={() => void reuse(task)}
                           >
                             <RefreshCw size={13} />
@@ -167,7 +167,7 @@ export function ToolHistoryGrid({
                           download={`history-${task.id.slice(-6)}.${extension}`}
                           target="_blank"
                           rel="noreferrer"
-                          aria-label="下载历史结果"
+                          aria-label="下载"
                           title="下载"
                         >
                           <Download size={13} />

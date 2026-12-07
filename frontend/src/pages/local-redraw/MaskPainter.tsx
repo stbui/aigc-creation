@@ -46,6 +46,7 @@ export const MaskPainter = memo(function MaskPainter({
   brush,
   zoom,
   pan,
+  disabled = false,
   maxRegions,
   onPanChange,
   onRegionLimit,
@@ -58,6 +59,7 @@ export const MaskPainter = memo(function MaskPainter({
   brush: number;
   zoom: number;
   pan: { x: number; y: number };
+  disabled?: boolean;
   maxRegions: number;
   onPanChange: (pan: { x: number; y: number }) => void;
   onRegionLimit: () => void;
@@ -72,6 +74,7 @@ export const MaskPainter = memo(function MaskPainter({
     brush,
     zoom,
     pan,
+    disabled,
     maxRegions,
     onPanChange,
     onRegionLimit,

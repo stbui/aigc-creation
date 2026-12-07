@@ -79,7 +79,10 @@ vi.mock('../AnnotationPanel', () => ({
   ),
 }));
 
-vi.mock('../HistoryPane', () => ({ LocalRedrawHistoryPane: () => null }));
+vi.mock('../HistoryPane', () => ({
+  LocalRedrawHistoryPane: () => null,
+  LocalRedrawHistoryContent: () => null,
+}));
 vi.mock('../Intro', () => ({ LocalRedrawIntro: () => null }));
 vi.mock('../Stage', () => ({ LocalRedrawStage: () => null }));
 vi.mock('../UploadPreview', () => ({ LocalRedrawUploadPreview: () => null }));

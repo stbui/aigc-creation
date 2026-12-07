@@ -78,9 +78,12 @@ export const ANNOTATION_CARD =
 export const ANNOTATION_LABEL =
   '[grid-area:1/1] flex min-h-5 items-center gap-2 text-sm leading-5 text-[color:var(--wb-text)]';
 
-/** 标注描述输入框：透明无边框，继承标注卡底色（原 `.redraw-prompt textarea`） */
+/**
+ * 标注描述输入框：使用独立的输入面板皮肤，让用户能明确识别可编辑区域。
+ * 不能只依赖 placeholder —— 输入后 placeholder 会消失，边界与聚焦态仍需保留。
+ */
 export const ANNOTATION_TEXTAREA =
-  '[grid-area:2/1] w-full min-h-[44px] resize-none overflow-hidden border-0 bg-transparent p-[2px_0] font-[inherit] text-sm leading-[22px] text-[color:var(--wb-text)] outline-none placeholder:text-[color:var(--text-desc)]';
+  '[grid-area:2/1] w-full min-h-[56px] resize-none overflow-hidden rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--card-bg)] px-2.5 py-2 font-[inherit] text-sm leading-[22px] text-[color:var(--wb-text)] outline-none transition-[border-color,box-shadow] duration-[0.16s] placeholder:text-[color:var(--text-body)] focus:border-[var(--brand-light)] focus:shadow-[0_0_0_2px_var(--brand-bg)] disabled:cursor-not-allowed disabled:opacity-70';
 
 /** 参考图上传位：空态虚线框，有图时实线并铺满缩略图 */
 export const ANNOTATION_REFERENCE =

@@ -78,6 +78,7 @@ export const LocalRedrawStage = memo(function LocalRedrawStage({
         <LocalRedrawToolbar
           tool={tool}
           brush={brush}
+          disabled={submitting}
           onToolChange={onToolChange}
           onBrushChange={onBrushChange}
         />
@@ -99,6 +100,7 @@ export const LocalRedrawStage = memo(function LocalRedrawStage({
             brush={brush}
             zoom={zoom}
             pan={pan}
+            disabled={submitting}
             maxRegions={MAX_ANNOTATIONS}
             onPanChange={onPanChange}
             onRegionLimit={onRegionLimit}

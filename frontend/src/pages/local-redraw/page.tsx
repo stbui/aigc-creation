@@ -3,16 +3,15 @@ import {
   ImageLightbox,
   MobileUploadModal,
   SplitPanel,
-  ToolTrailingContext,
   type UploadSpec,
 } from './components';
 import { CAPABILITY } from './constants';
-import { LocalRedrawHistoryPane } from './HistoryPane';
 import { useLocalRedraw } from './hooks';
 import { LocalRedrawIntro } from './Intro';
 import { LocalRedrawLeft } from './Left';
 import { LocalRedrawResult } from './Result';
 import { LocalRedrawStage } from './Stage';
+import { LocalRedrawWorkspaceTabs } from './WorkspaceTabs';
 
 const UPLOAD_SPEC: UploadSpec = {
   title: '上传图片',
@@ -51,11 +50,6 @@ export function LocalRedrawPage() {
           onSubmit={() => void redraw.submit()}
         />
       }
-      trailing={
-        <ToolTrailingContext.Provider value={redraw.historyControl}>
-          <LocalRedrawHistoryPane {...history} />
-        </ToolTrailingContext.Provider>
-      }
       overlays={
         <>
           {lightboxItem && (
@@ -84,21 +78,31 @@ export function LocalRedrawPage() {
         </>
       }
     >
-      <LocalRedrawResult
-        title="局部重绘"
-        desc="只想修改局部？圈出来写描述就行，适合去掉瑕疵、更换图案、修改画面中的元素"
-        emptyDesc="上传图片并标注区域、写下描述后，重绘结果将在此处展示"
-        capability={CAPABILITY}
-        submitting={redraw.submitting}
-        results={results}
-        images={uploads.images}
-        generatingAspect={redraw.stage.aspect}
-        sourcePane={
-          sourceImage ? <LocalRedrawStage image={sourceImage} {...redraw.stage} /> : <LocalRedrawIntro />
+      <LocalRedrawWorkspaceTabs
+        history={history}
+        historyControl={redraw.historyControl}
+        canvas={
+          <LocalRedrawResult
+            title="局部重绘"
+            desc="只想修改局部？圈出来写描述就行，适合去掉瑕疵、更换图案、修改画面中的元素"
+            emptyDesc="上传图片并标注区域、写下描述后，重绘结果将在此处展示"
+            capability={CAPABILITY}
+            submitting={redraw.submitting}
+            results={results}
+            images={uploads.images}
+            generatingAspect={redraw.stage.aspect}
+            sourcePane={
+              sourceImage ? (
+                <LocalRedrawStage image={sourceImage} {...redraw.stage} />
+              ) : (
+                <LocalRedrawIntro />
+              )
+            }
+            onPreview={setLightboxUrl}
+            onRegenerate={() => void redraw.submit()}
+            onReannotate={redraw.reannotate}
+          />
         }
-        onPreview={setLightboxUrl}
-        onRegenerate={() => void redraw.submit()}
-        onReannotate={redraw.reannotate}
       />
     </SplitPanel>
   );

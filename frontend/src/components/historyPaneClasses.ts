@@ -29,7 +29,7 @@ export const HP_HISTORY_GRID =
   'grid grid-cols-[repeat(2,minmax(0,1fr))] gap-[var(--space-10)] [@media(max-width:1200px)]:grid-cols-[minmax(0,1fr)] [@media(max-width:1200px)]:gap-[9px]';
 
 export const HP_HISTORY_CARD =
-  'border border-[var(--border)] rounded-[var(--radius-tag)] overflow-hidden no-underline text-[color:var(--text-muted)] bg-[var(--card-bg)]';
+  'group/item border border-[var(--border)] rounded-[var(--radius-tag)] overflow-hidden no-underline text-[color:var(--text-muted)] bg-[var(--card-bg)]';
 
 export const HP_HISTORY_CARD_IMG = 'block w-full aspect-square object-cover bg-[var(--surface)]';
 

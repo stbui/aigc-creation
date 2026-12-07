@@ -94,6 +94,10 @@ export {
 /** 窄屏历史抽屉 */
 export {
   ImageUploadArea,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
   Sheet,
   SheetContent,
   SheetHeader,

@@ -29,6 +29,7 @@ interface UseMaskPainterOptions {
   brush: number;
   zoom: number;
   pan: { x: number; y: number };
+  disabled?: boolean;
   maxRegions: number;
   onPanChange: (pan: { x: number; y: number }) => void;
   onRegionLimit: () => void;
@@ -44,6 +45,7 @@ export function useMaskPainter({
   brush,
   zoom,
   pan,
+  disabled = false,
   maxRegions,
   onPanChange,
   onRegionLimit,
@@ -182,6 +184,7 @@ export function useMaskPainter({
   }, [handleRef, session]);
 
   const onPointerDown = (e: ReactPointerEvent<HTMLCanvasElement>) => {
+    if (disabled) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     if (tool === 'hand') {
       panStartRef.current = { x: e.clientX, y: e.clientY, panX: pan.x, panY: pan.y };
@@ -195,6 +198,7 @@ export function useMaskPainter({
   };
 
   const onPointerMove = (e: ReactPointerEvent<HTMLCanvasElement>) => {
+    if (disabled) return;
     if (tool === 'hand' && panStartRef.current) {
       onPanChange({
         x: panStartRef.current.panX + e.clientX - panStartRef.current.x,
@@ -207,12 +211,14 @@ export function useMaskPainter({
   };
 
   const onPointerUp = () => {
+    if (disabled) return;
     panStartRef.current = null;
     gestureRectRef.current = null;
     session.endGesture();
   };
 
   const onPointerCancel = () => {
+    if (disabled) return;
     panStartRef.current = null;
     gestureRectRef.current = null;
     session.cancelGesture();
@@ -224,6 +230,7 @@ export function useMaskPainter({
     mode: 'move' | 'resize',
     handle?: ResizeHandle,
   ) => {
+    if (disabled) return;
     if (e.button !== 0) return;
     e.stopPropagation();
     e.preventDefault();
@@ -234,12 +241,14 @@ export function useMaskPainter({
   };
 
   const onMarkPointerMove = (e: ReactPointerEvent<HTMLElement>) => {
+    if (disabled) return;
     if (!session.isDragging()) return;
     e.stopPropagation();
     session.extendDrag(pointFromClient(e.clientX, e.clientY));
   };
 
   const endMarkInteraction = (e: ReactPointerEvent<HTMLElement>) => {
+    if (disabled) return;
     if (!session.isDragging()) return;
     e.stopPropagation();
     session.endDrag();
@@ -247,6 +256,7 @@ export function useMaskPainter({
   };
 
   const onFramePointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (disabled) return;
     if (tool === 'brush' || tool === 'eraser') {
       updateCursor(pointFromClient(e.clientX, e.clientY));
     }

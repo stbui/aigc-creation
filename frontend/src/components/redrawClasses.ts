@@ -98,15 +98,15 @@ export const RD_RESULT_STAGE =
 
 /** 结果舞台的画布容器：宽度受可用宽高共同约束，并按 `--redraw-image-aspect` 锁原图比例 */
 export const RD_RESULT_CANVAS_WRAP =
-  'relative flex-none! flex aspect-[var(--redraw-image-aspect)] items-center justify-center overflow-hidden max-h-full max-w-full w-[min(680px,calc(100%_-_80px),calc((100vh_-_var(--workspace-topbar-height)_-_144px)*var(--redraw-image-aspect)))]! max-[900px]:w-[min(600px,calc(100%_-_24px))]!';
+  'relative flex-none! flex aspect-[var(--redraw-image-aspect)] items-center justify-center overflow-hidden rounded-[var(--radius-card)] border border-[var(--border-soft)] bg-[var(--card-bg)] max-h-full max-w-full w-[min(680px,calc(100%_-_80px),calc((100vh_-_var(--workspace-topbar-height)_-_144px)*var(--redraw-image-aspect)))]! max-[900px]:w-[min(600px,calc(100%_-_24px))]!';
 
 /** 局部重绘标注画布容器：宽度由 `--redraw-canvas-w` 定值，高度锁原图比例 */
 export const RD_LOCAL_CANVAS_WRAP =
   'relative flex-none! flex items-center justify-center overflow-hidden w-[var(--redraw-canvas-w)]! max-w-full max-h-full aspect-[var(--redraw-image-aspect)] max-[900px]:w-[600px] max-[900px]:max-w-[calc(100%_-_24px)]';
 
-/** 局部重绘舞台（原 `.pk-source-pane.redraw-stage` + 页面级覆盖）：底色 page-bg，无内边距 */
+/** 局部重绘舞台（原 `.pk-source-pane.redraw-stage` + 页面级覆盖）：白色卡片底，无内边距 */
 export const RD_LOCAL_STAGE =
-  'relative flex flex-1 items-center justify-center gap-0! min-h-0 overflow-hidden! rounded-[var(--radius-panel)] bg-[var(--page-bg)] p-0! max-[900px]:min-h-[720px]';
+  'relative flex flex-1 items-center justify-center gap-0! min-h-0 overflow-hidden! rounded-[var(--radius-panel)] bg-[var(--card-bg)] p-0! max-[900px]:min-h-[720px]';
 
 /** 局部重绘顶栏：≤1200 收窄并居中，≤900 再收一层 */
 export const RD_LOCAL_TOPBAR =

@@ -22,7 +22,7 @@ const BRUSH_STEP = 2;
  * 画笔滑块是原生 range，轨道填充与白芯紫边滑块只能靠伪元素皮肤。
  */
 const TOOLBAR =
-  'absolute top-0 left-1/2 box-border w-[532px] max-w-[calc(100%_-_32px)]! h-10 min-h-10 py-0! px-4! flex-nowrap! gap-1.5! overflow-hidden -translate-x-1/2 max-[1200px]:static! max-[1200px]:w-full! max-[1200px]:max-w-none! max-[1200px]:overflow-x-auto! max-[1200px]:overflow-y-hidden! max-[1200px]:justify-start! max-[1200px]:translate-none';
+  'absolute top-3 left-1/2 box-border flex h-10 min-h-10 w-[532px] max-w-[calc(100%_-_32px)]! -translate-x-1/2 flex-nowrap! items-center! gap-1! overflow-hidden rounded-[var(--radius-control)] border border-[var(--border-soft)] bg-[var(--card-bg)] px-3! py-1! shadow-[var(--shadow-2)] max-[1200px]:static! max-[1200px]:w-full! max-[1200px]:max-w-none! max-[1200px]:translate-none max-[1200px]:overflow-x-auto! max-[1200px]:overflow-y-hidden! max-[1200px]:justify-start!';
 
 const TOOL_BTN_PADDING = 'p-1!';
 
@@ -35,6 +35,7 @@ const BRUSH_OUTPUT =
 interface LocalRedrawToolbarProps {
   tool: PaintTool;
   brush: number;
+  disabled?: boolean;
   onToolChange: (tool: PaintTool) => void;
   onBrushChange: (brush: number) => void;
 }
@@ -43,6 +44,7 @@ interface LocalRedrawToolbarProps {
 export function LocalRedrawToolbar({
   tool,
   brush,
+  disabled = false,
   onToolChange,
   onBrushChange,
 }: LocalRedrawToolbarProps) {
@@ -57,6 +59,7 @@ export function LocalRedrawToolbar({
         className={cn(RD_TOOL_BTN, tool === item.value && RD_TOOL_ACTIVE, TOOL_BTN_PADDING)}
         aria-pressed={tool === item.value}
         title={`${item.label} (${item.shortcut})`}
+        disabled={disabled}
         onClick={() => onToolChange(item.value)}
       >
         <Icon size={16} />
@@ -73,7 +76,7 @@ export function LocalRedrawToolbar({
         对比
       </button>
       {TRAILING_TOOLS.map(renderTool)}
-      <label className={cn('ml-0!', RD_TOOL_BRUSH)}>
+      <label className={cn('ml-2!', RD_TOOL_BRUSH, disabled && 'opacity-55')}>
         <span className="sr-only">画笔大小</span>
         <input
           aria-label="画笔大小"
@@ -83,6 +86,7 @@ export function LocalRedrawToolbar({
           max={BRUSH_MAX}
           step={BRUSH_STEP}
           value={brush}
+          disabled={disabled}
           style={
             {
               '--range-progress': `${((brush - BRUSH_MIN) / (BRUSH_MAX - BRUSH_MIN)) * 100}%`,
