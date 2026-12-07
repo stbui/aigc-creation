@@ -307,6 +307,11 @@ export function WorksPage() {
       }),
     );
     if (outcome.failed.length === 0) {
+      /* 选中项没有可用输出地址时 `flatMap` 已丢弃，ok=0 不是「下载了 0 个」 */
+      if (outcome.ok === 0) {
+        message.warning('没有可下载的文件');
+        return;
+      }
       message.success(`已下载 ${outcome.ok} 个文件`);
       return;
     }

@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   downloadAsset: vi.fn(),
+  downloadBatch: vi.fn(),
   resolveDownloadUrl: vi.fn(),
   triggerDownload: vi.fn(),
   message: { error: vi.fn(), warning: vi.fn(), success: vi.fn() },
@@ -13,6 +14,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('../../../lib/download', () => ({
   downloadAsset: mocks.downloadAsset,
+  downloadBatch: mocks.downloadBatch,
   resolveDownloadUrl: mocks.resolveDownloadUrl,
   triggerDownload: mocks.triggerDownload,
 }));
@@ -72,7 +74,13 @@ vi.mock('../useTasks', () => ({
 
 vi.mock('../Header', () => ({ WorksHeader: () => null }));
 vi.mock('../Toolbar', () => ({ WorksToolbar: () => null }));
-vi.mock('../SelectionBar', () => ({ WorksSelectionBar: () => null }));
+vi.mock('../SelectionBar', () => ({
+  WorksSelectionBar: ({ onDownload }: { onDownload: () => void }) => (
+    <button type="button" onClick={onDownload}>
+      下载所选
+    </button>
+  ),
+}));
 vi.mock('../CountBar', () => ({ WorksCountBar: () => null }));
 vi.mock('../LoadMore', () => ({ WorksLoadMore: () => null }));
 vi.mock('../GuestState', () => ({ WorksGuestState: () => null }));
@@ -81,13 +89,20 @@ vi.mock('../Grid', () => ({
   WorksGrid: ({
     tasks,
     onDownload,
+    onToggleSelect,
   }: {
     tasks: { id: string }[];
     onDownload: (task: unknown) => void;
+    onToggleSelect: (id: string) => void;
   }) => (
     <>
       {tasks.map((task) => (
-        <button key={task.id} type="button" onClick={() => onDownload(task)}>
+        <button key={task.id} type="button" onClick={() => onToggleSelect(task.id)}>
+          {`勾选-${task.id}`}
+        </button>
+      ))}
+      {tasks.map((task) => (
+        <button key={`dl-${task.id}`} type="button" onClick={() => onDownload(task)}>
           {`下载-${task.id}`}
         </button>
       ))}
@@ -167,5 +182,27 @@ describe('我的作品下载入口的签名刷新', () => {
       ),
     );
     expect(mocks.resolveDownloadUrl).toHaveBeenCalledWith('/uploads/v.mp4?sig=old', 'asset-video');
+  });
+
+  it('选中作品都没有可用输出地址时提示无可下载文件，不播报已下载 0 个', async () => {
+    // 输出素材地址缺失：页面 flatMap 会把条目全丢掉，批量下载收到空数组
+    mocks.tasks = [
+      { ...imageTask, outputAsset: { ...imageTask.outputAsset, signedUrl: null, sourceUrl: null } },
+    ];
+    mocks.downloadBatch.mockResolvedValue({ ok: 0, failed: [] });
+
+    render(
+      <MemoryRouter>
+        <WorksPage />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: '勾选-task-image' }));
+    fireEvent.click(await screen.findByRole('button', { name: '下载所选' }));
+
+    await vi.waitFor(() => expect(mocks.message.warning).toHaveBeenCalledWith('没有可下载的文件'));
+    expect(mocks.downloadBatch).toHaveBeenCalledWith([]);
+    expect(mocks.message.success).not.toHaveBeenCalled();
+    expect(mocks.downloadAsset).not.toHaveBeenCalled();
   });
 });

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   downloadAsset: vi.fn(),
+  downloadBatch: vi.fn(),
   resolveDownloadUrl: vi.fn(),
   triggerDownload: vi.fn(),
   assetSrc: vi.fn(),
@@ -24,6 +25,7 @@ vi.mock('../api', () => ({
 
 vi.mock('../../../lib/download', () => ({
   downloadAsset: mocks.downloadAsset,
+  downloadBatch: mocks.downloadBatch,
   resolveDownloadUrl: mocks.resolveDownloadUrl,
   triggerDownload: mocks.triggerDownload,
 }));
@@ -83,7 +85,13 @@ vi.mock('../components', () => ({
 
 vi.mock('../Toolbar', () => ({ LibraryToolbar: () => null }));
 vi.mock('../GroupPanel', () => ({ LibraryGroupPanel: () => null }));
-vi.mock('../BatchBar', () => ({ LibraryBatchBar: () => null }));
+vi.mock('../BatchBar', () => ({
+  LibraryBatchBar: ({ onDownload }: { onDownload: () => void }) => (
+    <button type="button" onClick={onDownload}>
+      下载所选
+    </button>
+  ),
+}));
 vi.mock('../LoadingState', () => ({ LibraryLoadingState: () => null }));
 vi.mock('../ErrorState', () => ({ LibraryErrorState: () => null }));
 vi.mock('../EmptyState', () => ({ LibraryEmptyState: () => null }));
@@ -93,13 +101,20 @@ vi.mock('../Grid', () => ({
   LibraryGrid: ({
     assets,
     onDownload,
+    onToggle,
   }: {
     assets: { id: string }[];
     onDownload: (asset: unknown) => void;
+    onToggle: (id: string) => void;
   }) => (
     <>
       {assets.map((asset) => (
-        <button key={asset.id} type="button" onClick={() => onDownload(asset)}>
+        <button key={asset.id} type="button" onClick={() => onToggle(asset.id)}>
+          {`勾选-${asset.id}`}
+        </button>
+      ))}
+      {assets.map((asset) => (
+        <button key={`dl-${asset.id}`} type="button" onClick={() => onDownload(asset)}>
           {`下载-${asset.id}`}
         </button>
       ))}
@@ -133,6 +148,7 @@ describe('素材库下载入口的签名刷新', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.downloadAsset.mockResolvedValue(undefined);
+    mocks.downloadBatch.mockResolvedValue({ ok: 1, failed: [] });
     mocks.resolveDownloadUrl.mockResolvedValue('/uploads/v.mp4?sig=fresh');
     mocks.assetSrc.mockImplementation(
       (asset?: { signedUrl?: string | null }) => asset?.signedUrl ?? undefined,
@@ -165,5 +181,21 @@ describe('素材库下载入口的签名刷新', () => {
       ),
     );
     expect(mocks.resolveDownloadUrl).toHaveBeenCalledWith('/uploads/v.mp4?sig=old', 'asset-video');
+  });
+
+  it('选中项都没有可用地址时提示无可下载文件，不播报已下载 0 张', async () => {
+    // 勾选后地址在被删 / 未签名时为空 —— 页面 flatMap 会把条目全丢掉
+    mocks.assets = [{ ...imageAsset, signedUrl: null, sourceUrl: null }];
+    mocks.assetSrc.mockReturnValue(undefined);
+    // 全部条目被 flatMap 丢弃：批量下载收到空数组，0 成功 0 失败
+    mocks.downloadBatch.mockResolvedValue({ ok: 0, failed: [] });
+    render(<LibraryPage />);
+    fireEvent.click(screen.getByRole('button', { name: '勾选-asset-image' }));
+    fireEvent.click(await screen.findByRole('button', { name: '下载所选' }));
+
+    await waitFor(() => expect(mocks.message.warning).toHaveBeenCalledWith('没有可下载的文件'));
+    expect(mocks.downloadBatch).toHaveBeenCalledWith([]);
+    expect(mocks.message.success).not.toHaveBeenCalled();
+    expect(mocks.downloadAsset).not.toHaveBeenCalled();
   });
 });

@@ -128,12 +128,11 @@ export async function downloadBatch(
       } else {
         try {
           await downloadAsset(item.url, item.filename, item.assetId);
-        } catch (error) {
+        } catch {
           /*
            * 云端签名地址不带 CORS 头时 blob 拉取会失败 —— 退回直链，不把原本
            * 能下的一次点击变成失败项；但直链也要先验/换签。
            */
-          if (!item.url) throw error;
           triggerDownload(await resolveDownloadUrl(item.url, item.assetId), item.filename);
         }
       }

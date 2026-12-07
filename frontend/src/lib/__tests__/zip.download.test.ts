@@ -70,15 +70,11 @@ describe('downloadUrlsAsZip', () => {
 
   it('签名过期（410）时按 assetId 换签后重拉，计入成功', async () => {
     getAsset.mockResolvedValue({ signedUrl: '/signed/fresh.png', sourceUrl: '/uploads/a.png' });
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+    // 旧地址无论 HEAD 还是 GET 都失效：回退到旧地址必须失败，才能真正锁住换签
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
       const url = String(input);
-      const method = (init as RequestInit | undefined)?.method;
-      // resolveDownloadUrl 的 HEAD 验签：旧地址已失效
-      if (method === 'HEAD') {
-        return Promise.resolve(new Response(null, { status: url.includes('fresh') ? 200 : 410 }));
-      }
       if (url.includes('expired')) return Promise.resolve(new Response(null, { status: 410 }));
-      return Promise.resolve(new Response(new Blob(['fresh']))).then((response) => response);
+      return Promise.resolve(new Response(new Blob(['fresh'])));
     });
 
     const outcome = await downloadUrlsAsZip('refreshed.zip', [
@@ -86,6 +82,10 @@ describe('downloadUrlsAsZip', () => {
     ]);
 
     expect(getAsset).toHaveBeenCalledWith('asset-1');
+    // 先 HEAD 验旧签名，再 GET 换签后的地址 —— 拉取的必须是新 URL 本身
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    expect(fetchSpy).toHaveBeenNthCalledWith(1, '/signed/expired.png', { method: 'HEAD' });
+    expect(fetchSpy).toHaveBeenNthCalledWith(2, '/signed/fresh.png');
     expect(outcome.packed).toBe(1);
     expect(outcome.failed).toEqual([]);
     fetchSpy.mockRestore();

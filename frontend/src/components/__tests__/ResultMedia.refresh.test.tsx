@@ -101,4 +101,47 @@ describe('ResultMedia 签名失效刷新', () => {
     expect(getAsset).not.toHaveBeenCalled();
     fetchSpy.mockRestore();
   });
+
+  it('换签请求失败时落到破图灰块，不无限重试', async () => {
+    getAsset.mockRejectedValue(new Error('network down'));
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response(null, { status: 410 }));
+
+    const { container } = render(
+      <ResultMedia url="/signed/expired.png" assetId="asset-1" alt="结果图" />,
+    );
+    fireEvent.error(container.querySelector('img')!);
+
+    await waitFor(() => expect(getAsset).toHaveBeenCalledWith('asset-1'));
+    await waitFor(() =>
+      expect(container.querySelector('img')!.getAttribute('data-broken')).toBe('1'),
+    );
+    expect(getAsset).toHaveBeenCalledTimes(1);
+    fetchSpy.mockRestore();
+  });
+
+  it('换签成功后再次失败不再请求第二次', async () => {
+    getAsset.mockResolvedValue({ signedUrl: '/signed/fresh.png' });
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response(null, { status: 410 }));
+
+    const { container } = render(
+      <ResultMedia url="/signed/expired.png" assetId="asset-1" alt="结果图" />,
+    );
+    fireEvent.error(container.querySelector('img')!);
+    await waitFor(() =>
+      expect(container.querySelector('img')!.getAttribute('src')).toBe('/signed/fresh.png'),
+    );
+
+    // 新签名同样过期：仍只换过一次签，直接落灰块，不再叠加请求
+    fireEvent.error(container.querySelector('img')!);
+    await waitFor(() =>
+      expect(container.querySelector('img')!.getAttribute('data-broken')).toBe('1'),
+    );
+    expect(getAsset).toHaveBeenCalledTimes(1);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    fetchSpy.mockRestore();
+  });
 });

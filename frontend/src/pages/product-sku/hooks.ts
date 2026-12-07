@@ -238,6 +238,8 @@ export function useSkuBatch({
                             ...entry,
                             status: result.status,
                             url: result.url,
+                            /* 一键下载换签要用素材 id，只用任务 id 拿不到新签名 */
+                            assetId: result.assetId,
                             width: result.width,
                             height: result.height,
                             errorCode: result.errorCode,
