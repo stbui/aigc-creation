@@ -89,7 +89,9 @@ export function buildZip(files: ZipInput[]): Blob {
     const central = new Uint8Array(46 + name.length);
     const centralView = new DataView(central.buffer);
     write32(centralView, 0, 0x02014b50);
-    write16(centralView, 4, 20);
+    // 高字节 = 创建平台：3 = Unix。写成 0（MS-DOS）会让 Info-ZIP 的 unzip
+    // 按 OEM 代码页二次转换 UTF-8 文件名，中文条目解压失败（Illegal byte sequence）。
+    write16(centralView, 4, 0x0314);
     write16(centralView, 6, 20);
     write16(centralView, 8, 0x0800);
     write16(centralView, 10, 0);
