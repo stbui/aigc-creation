@@ -14,7 +14,8 @@ export interface LightboxItem {
    *
    * 必填：查看器里「重新加载」与「下载原图」都会在失败后按它刷新地址，
    * 缺这一步就只剩重打同一个已过期地址。模板类静态图没有素材记录时，
-   * 传一个稳定的本地标识（刷新会 HEAD 成功，直接沿用原地址）。
+   * 传一个稳定的本地标识即可：`refreshAssetSignedUrl` 只按 id 取素材记录，
+   * 查不到返回 null，查看器停在失败态并允许手动重试，不会把地址换错。
    */
   assetId: string;
   url: string;

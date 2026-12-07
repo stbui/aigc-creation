@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import type { ToolResult } from '../../components/toolShellTypes';
 import {
   assetIdForUrl,
   buildDownloadName,
@@ -88,10 +89,30 @@ describe('assetIdForUrl：预览地址反查素材 id', () => {
     );
   });
 
-  it('没有候选项时回落地址本身（静态资源仍可刷新 HEAD）', () => {
+  it('没有候选项时回落地址本身（静态资源）', () => {
     expect(assetIdForUrl('/static/template.png', [{ id: 'asset-a', url: '/uploads/a.png' }])).toBe(
       '/static/template.png',
     );
+  });
+
+  it('候选只有 assetId（ToolResult 产出形状）时返回 assetId，而不是地址', () => {
+    // useToolTask 的产出是 ToolResult：`status / url / assetId`，没有 `id`。
+    const result: ToolResult = { status: 'succeeded', url: '/uploads/out.png', assetId: 'asset-out' };
+    expect(assetIdForUrl('/uploads/out.png', [result])).toBe('asset-out');
+  });
+
+  it('候选的 url 不匹配时仍回落地址本身', () => {
+    const result: ToolResult = { status: 'succeeded', url: '/uploads/other.png', assetId: 'asset-out' };
+    expect(assetIdForUrl('/uploads/out.png', [result])).toBe('/uploads/out.png');
+  });
+
+  it('候选 id 为空串时继续匹配后续候选的 assetId', () => {
+    expect(
+      assetIdForUrl('/uploads/c.png', [
+        { id: '', url: '/uploads/c.png' },
+        { assetId: 'asset-c', url: '/uploads/c.png' },
+      ]),
+    ).toBe('asset-c');
   });
 
   it('地址为空时返回空串', () => {
