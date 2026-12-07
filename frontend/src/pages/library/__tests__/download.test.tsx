@@ -294,8 +294,10 @@ describe('素材库下载入口的签名刷新', () => {
     expect(mocks.message.success).not.toHaveBeenCalled();
   });
 
-  it('视频也进同一个 ZIP：ZIP 只搬字节，签名刷新链路与图片相同', async () => {
+  it('视频不进 ZIP：与图片同选时只打包图片，视频逐条直链', async () => {
     mocks.assets = [imageAsset, videoAsset];
+    mocks.downloadUrlsAsZip.mockResolvedValue({ packed: 1, failed: [] });
+    mocks.downloadBatch.mockResolvedValue({ ok: 1, failed: [] });
     render(<LibraryPage />);
 
     fireEvent.click(screen.getByRole('button', { name: '勾选-asset-image' }));
@@ -304,6 +306,100 @@ describe('素材库下载入口的签名刷新', () => {
 
     await waitFor(() => expect(mocks.downloadUrlsAsZip).toHaveBeenCalledTimes(1));
     const files = mocks.downloadUrlsAsZip.mock.calls[0][1] as Array<{ name: string }>;
-    expect(files.map((file) => file.name)).toEqual(['01-asset-image.png', '02-asset-video.mp4']);
+    expect(files.map((file) => file.name)).toEqual(['01-asset-image.png']);
+    await waitFor(() => expect(mocks.downloadBatch).toHaveBeenCalledTimes(1));
+    const videos = mocks.downloadBatch.mock.calls[0][0] as Array<{
+      filename: string;
+      mode?: string;
+    }>;
+    expect(videos.map((item) => item.filename)).toEqual(['asset-video.mp4']);
+    expect(videos.every((item) => item.mode === 'direct')).toBe(true);
+  });
+
+  it('只选图片：照旧打一个 ZIP，不触发逐张链路', async () => {
+    mocks.assets = [imageAsset];
+    mocks.downloadUrlsAsZip.mockResolvedValue({ packed: 1, failed: [] });
+    render(<LibraryPage />);
+
+    fireEvent.click(screen.getByRole('button', { name: '勾选-asset-image' }));
+    fireEvent.click(await screen.findByRole('button', { name: '下载所选' }));
+
+    await waitFor(() => expect(mocks.message.success).toHaveBeenCalledWith('已打包下载 1 张素材'));
+    const files = mocks.downloadUrlsAsZip.mock.calls[0][1] as Array<{ name: string }>;
+    expect(files.map((file) => file.name)).toEqual(['01-asset-image.png']);
+    expect(mocks.downloadBatch).not.toHaveBeenCalled();
+  });
+
+  it('只选视频：不打 ZIP，逐条直链下载并按真实计数播报', async () => {
+    mocks.assets = [videoAsset];
+    mocks.downloadBatch.mockResolvedValue({ ok: 1, failed: [] });
+    render(<LibraryPage />);
+
+    fireEvent.click(screen.getByRole('button', { name: '勾选-asset-video' }));
+    fireEvent.click(await screen.findByRole('button', { name: '下载所选' }));
+
+    await waitFor(() => expect(mocks.message.success).toHaveBeenCalledWith('已开始下载 1 个视频'));
+    expect(mocks.downloadUrlsAsZip).not.toHaveBeenCalled();
+    expect(mocks.downloadBatch).toHaveBeenCalledTimes(1);
+    const videos = mocks.downloadBatch.mock.calls[0][0] as Array<{
+      filename: string;
+      assetId?: string;
+      mode?: string;
+    }>;
+    expect(videos).toHaveLength(1);
+    expect(videos[0]).toMatchObject({
+      filename: 'asset-video.mp4',
+      assetId: 'asset-video',
+      mode: 'direct',
+    });
+  });
+
+  it('图片 + 视频混合时提示里两类数字都出现', async () => {
+    const secondImage = { ...imageAsset, id: 'asset-second', signedUrl: '/uploads/b.png?sig=old' };
+    mocks.assets = [imageAsset, secondImage, videoAsset];
+    mocks.downloadUrlsAsZip.mockResolvedValue({ packed: 2, failed: [] });
+    mocks.downloadBatch.mockResolvedValue({ ok: 1, failed: [] });
+    render(<LibraryPage />);
+
+    fireEvent.click(screen.getByRole('button', { name: '勾选-asset-image' }));
+    fireEvent.click(screen.getByRole('button', { name: '勾选-asset-second' }));
+    fireEvent.click(screen.getByRole('button', { name: '勾选-asset-video' }));
+    fireEvent.click(await screen.findByRole('button', { name: '下载所选' }));
+
+    await waitFor(() =>
+      expect(mocks.message.success).toHaveBeenCalledWith('已打包 2 张图片，1 个视频已开始单独下载'),
+    );
+    const files = mocks.downloadUrlsAsZip.mock.calls[0][1] as Array<{ name: string }>;
+    expect(files.map((file) => file.name)).toEqual(['01-asset-image.png', '02-asset-second.png']);
+    const videos = mocks.downloadBatch.mock.calls[0][0] as Array<{
+      filename: string;
+      mode?: string;
+    }>;
+    expect(videos.map((item) => item.filename)).toEqual(['asset-video.mp4']);
+    expect(videos.every((item) => item.mode === 'direct')).toBe(true);
+  });
+
+  it('ZIP 抛错回退逐张时视频仍走 direct，不回退成读内存', async () => {
+    mocks.assets = [imageAsset, videoAsset];
+    mocks.downloadUrlsAsZip.mockRejectedValue(new Error('CORS'));
+    /* 第一次调用：图片回退逐张；第二次调用：视频直链 */
+    mocks.downloadBatch
+      .mockResolvedValueOnce({ ok: 1, failed: [] })
+      .mockResolvedValueOnce({ ok: 1, failed: [] });
+    render(<LibraryPage />);
+
+    fireEvent.click(screen.getByRole('button', { name: '勾选-asset-image' }));
+    fireEvent.click(screen.getByRole('button', { name: '勾选-asset-video' }));
+    fireEvent.click(await screen.findByRole('button', { name: '下载所选' }));
+
+    await waitFor(() => expect(mocks.downloadBatch).toHaveBeenCalledTimes(2));
+    const imageItems = mocks.downloadBatch.mock.calls[0][0] as Array<{ mode?: string }>;
+    expect(imageItems.every((item) => item.mode === undefined)).toBe(true);
+    const videoItems = mocks.downloadBatch.mock.calls[1][0] as Array<{
+      filename: string;
+      mode?: string;
+    }>;
+    expect(videoItems.map((item) => item.filename)).toEqual(['asset-video.mp4']);
+    expect(videoItems.every((item) => item.mode === 'direct')).toBe(true);
   });
 });

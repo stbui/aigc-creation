@@ -8,7 +8,15 @@ import {
 import { LibraryMoveAssetsDialog } from './MoveAssetsDialog';
 import { LibraryProjectManagerDialog } from './ProjectManagerDialog';
 import { assetsApi, assetSrc, projectsApi } from './api';
-import { useApp, useAuth, useCapabilities, useDocumentMeta, useImageUploadArea, useLightboxIndex, useProject } from './hooks';
+import {
+  useApp,
+  useAuth,
+  useCapabilities,
+  useDocumentMeta,
+  useImageUploadArea,
+  useLightboxIndex,
+  useProject,
+} from './hooks';
 import {
   DEFAULT_ASSET_KIND,
   PAGE_SIZE,
@@ -162,26 +170,31 @@ export function LibraryPage() {
         .flatMap((asset) => {
           const url = assetSrc(asset);
           if (!url) return [];
-          return [{
-            id: asset.id,
-            url,
-            alt: `${capabilityName(asset.capability)} 素材`,
-            width: asset.width ?? null,
-            height: asset.height ?? null,
-            createdAt: asset.createdAt,
-            meta: [
-              asset.kind === 'generated' ? '生成图片' : '上传图片',
-              asset.sourceTitle?.trim() || null,
-              asset.capability ? capabilityName(asset.capability) : null,
-            ].filter((value): value is string => Boolean(value)),
-          }];
+          return [
+            {
+              id: asset.id,
+              url,
+              alt: `${capabilityName(asset.capability)} 素材`,
+              width: asset.width ?? null,
+              height: asset.height ?? null,
+              createdAt: asset.createdAt,
+              meta: [
+                asset.kind === 'generated' ? '生成图片' : '上传图片',
+                asset.sourceTitle?.trim() || null,
+                asset.capability ? capabilityName(asset.capability) : null,
+              ].filter((value): value is string => Boolean(value)),
+            },
+          ];
         }),
     [shown],
   );
 
   // id→查看器下标：卡片渲染时 O(1) 取值；下标越界时收敛到最近一张，列表为空则关闭。
-  const { index: previewIndex, setIndex: setPreviewIndex, indexById: lightboxIndexById } =
-    useLightboxIndex(lightboxItems);
+  const {
+    index: previewIndex,
+    setIndex: setPreviewIndex,
+    indexById: lightboxIndexById,
+  } = useLightboxIndex(lightboxItems);
 
   /*
    * 上传前先自检。此前素材库只按 MIME 过滤, 于是把任意文件改名为 .png 就能
@@ -295,14 +308,17 @@ export function LibraryPage() {
   };
 
   /**
-   * 批量下载已选素材：ZIP 打包。
+   * 批量下载已选素材：图片打成一个 ZIP，视频逐条直链下载。
    *
-   * 逐张串行会被浏览器当成连续弹窗拦截，且用户要在一堆「另存为」里点 N 次。
+   * 图片：逐张串行会被浏览器当成连续弹窗拦截，且用户要在一堆「另存为」里点 N 次。
    * `downloadUrlsAsZip` 会先逐条 `resolveDownloadUrl` 验签、过期按 `assetId`
    * 换签再拉，单张失败不中断整包，因此「N 张里有 M 张失败」能按真实结果播报。
-   *
    * 打包本身抛错（例如云端未开放 CORS）时回退到 `downloadBatch` 逐张下载 ——
    * 明确提示已改为逐张，不静默吞掉失败。
+   *
+   * 视频不进 ZIP：`downloadUrlsAsZip` 会把每个条目整段 `arrayBuffer()` 读进内存，
+   * 多条 2K 视频就是数百 MB；视频改走 `downloadBatch` 的 `direct` 模式，交给
+   * 浏览器流式下载，与单张下载一致。
    */
   const downloadSelected = async () => {
     const list = items.filter((asset) => selectedIds.includes(asset.id));
@@ -313,20 +329,20 @@ export function LibraryPage() {
     const ready = list.flatMap((asset, index) => {
       const url = assetSrc(asset);
       if (!url) return [];
+      const filename = buildDownloadName({ prefix: 'asset', id: asset.id, format: asset.format });
       return [
         {
-          asset,
           url,
           assetId: asset.id,
+          /** 视频单独直链，不进 ZIP；图片沿用打包链路 */
+          isVideo: modalityOfFormat(asset.format) === 'video',
+          /** 单条下载用的文件名（视频直链用这个名字） */
+          filename,
           /*
            * 包内条目加两位序号：`buildDownloadName` 只取素材 id 末 6 位，
            * 同名尾号会在同一个 ZIP 里重名覆盖，序号保证每一条都落得下。
            */
-          name: `${String(index + 1).padStart(2, '0')}-${buildDownloadName({
-            prefix: 'asset',
-            id: asset.id,
-            format: asset.format,
-          })}`,
+          name: `${String(index + 1).padStart(2, '0')}-${filename}`,
         },
       ];
     });
@@ -335,41 +351,133 @@ export function LibraryPage() {
       message.warning('没有可下载的文件');
       return;
     }
-    try {
-      const outcome = await downloadUrlsAsZip(
-        libraryZipFilename(),
-        ready.map((item) => ({ name: item.name, url: item.url, assetId: item.assetId })),
-      );
+
+    const images = ready.filter((item) => !item.isVideo);
+    const videos = ready.filter((item) => item.isVideo);
+    /* 视频不进 ZIP：每条 direct，交给浏览器流式下载，不读进内存 */
+    const videoItems = videos.map((item) => ({
+      url: item.url,
+      assetId: item.assetId,
+      filename: item.filename,
+      mode: 'direct' as const,
+    }));
+
+    /**
+     * 图片打包；抛错时回退逐张（图片不带 `direct`，与改造前一致）。
+     * `fallback` 用于区分文案：是「已打包」还是「打包失败，已改为逐张」。
+     */
+    const packImages = async () => {
+      try {
+        const outcome = await downloadUrlsAsZip(
+          libraryZipFilename(),
+          images.map((item) => ({ name: item.name, url: item.url, assetId: item.assetId })),
+        );
+        return {
+          packed: outcome.packed,
+          failedNames: outcome.failed.map((item) => item.name),
+          fallback: false,
+        };
+      } catch {
+        const outcome = await downloadBatch(
+          images.map((item) => ({ url: item.url, assetId: item.assetId, filename: item.name })),
+        );
+        return {
+          packed: outcome.ok,
+          failedNames: outcome.failed.map((item) => item.filename),
+          fallback: true,
+        };
+      }
+    };
+
+    /* 只选视频：不打 ZIP，逐条直链；文案按真实成功 / 失败计数 */
+    if (images.length === 0) {
+      const outcome = await downloadBatch(videoItems);
+      if (outcome.ok === 0) {
+        message.error(`视频下载失败（共 ${videos.length} 个），请刷新页面后重试`);
+        return;
+      }
       if (outcome.failed.length === 0) {
-        message.success(`已打包下载 ${outcome.packed} 张素材`);
+        message.success(`已开始下载 ${outcome.ok} 个视频`);
         return;
       }
       message.warning(
-        `已打包 ${outcome.packed} 张，${outcome.failed.length} 张失败`,
-        outcome.failed.map((item) => item.name).join('、'),
+        `已开始下载 ${outcome.ok} 个视频，${outcome.failed.length} 个失败`,
+        outcome.failed.map((item) => item.filename).join('、'),
       );
-    } catch {
-      const outcome = await downloadBatch(
-        ready.map((item) => ({
-          url: item.url,
-          assetId: item.assetId,
-          filename: item.name,
-          mode: modalityOfFormat(item.asset.format) === 'video' ? ('direct' as const) : undefined,
-        })),
-      );
-      if (outcome.ok === 0) {
+      return;
+    }
+
+    /* 只选图片：保持原有打包行为与文案，不额外多弹一条提示 */
+    if (videos.length === 0) {
+      const result = await packImages();
+      if (!result.fallback) {
+        if (result.failedNames.length === 0) {
+          message.success(`已打包下载 ${result.packed} 张素材`);
+          return;
+        }
+        message.warning(
+          `已打包 ${result.packed} 张，${result.failedNames.length} 张失败`,
+          result.failedNames.join('、'),
+        );
+        return;
+      }
+      if (result.packed === 0) {
         message.error(
-          `打包下载失败，已改为逐张下载，但仍全部失败（共 ${ready.length} 张），请刷新页面后重试`,
+          `打包下载失败，已改为逐张下载，但仍全部失败（共 ${images.length} 张），请刷新页面后重试`,
         );
         return;
       }
       message.warning('打包下载失败，已改为逐张下载');
-      if (outcome.failed.length > 0) {
+      if (result.failedNames.length > 0) {
         message.warning(
-          `已下载 ${outcome.ok} 张素材，${outcome.failed.length} 张失败`,
-          outcome.failed.map((item) => item.filename).join('、'),
+          `已下载 ${result.packed} 张素材，${result.failedNames.length} 张失败`,
+          result.failedNames.join('、'),
         );
       }
+      return;
+    }
+
+    /* 图片 + 视频：一个只含图片的 ZIP，视频逐条直链；两类结果都如实播报 */
+    const imageResult = await packImages();
+    const videoOutcome = await downloadBatch(videoItems);
+
+    if (imageResult.failedNames.length === 0 && videoOutcome.failed.length === 0) {
+      if (imageResult.fallback) {
+        message.warning(
+          `打包下载失败，已改为逐张下载：已下载 ${imageResult.packed} 张图片，${videoOutcome.ok} 个视频已开始单独下载`,
+        );
+      } else {
+        message.success(
+          `已打包 ${imageResult.packed} 张图片，${videoOutcome.ok} 个视频已开始单独下载`,
+        );
+      }
+      return;
+    }
+
+    if (imageResult.failedNames.length === 0) {
+      message.success(
+        imageResult.fallback
+          ? `打包下载失败，已改为逐张下载：已下载 ${imageResult.packed} 张图片`
+          : `已打包 ${imageResult.packed} 张图片`,
+      );
+    } else if (imageResult.packed === 0) {
+      message.error(`图片下载失败（共 ${images.length} 张），请刷新页面后重试`);
+    } else {
+      message.warning(
+        `${imageResult.fallback ? '打包下载失败，已改为逐张下载：已下载' : '已打包'} ${imageResult.packed} 张图片，${imageResult.failedNames.length} 张失败`,
+        imageResult.failedNames.join('、'),
+      );
+    }
+
+    if (videoOutcome.failed.length === 0) {
+      message.success(`已开始下载 ${videoOutcome.ok} 个视频`);
+    } else if (videoOutcome.ok === 0) {
+      message.error(`视频下载失败（共 ${videos.length} 个），请刷新页面后重试`);
+    } else {
+      message.warning(
+        `已开始下载 ${videoOutcome.ok} 个视频，${videoOutcome.failed.length} 个失败`,
+        videoOutcome.failed.map((item) => item.filename).join('、'),
+      );
     }
   };
 
