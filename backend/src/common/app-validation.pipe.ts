@@ -6,24 +6,20 @@ import { AppError } from './app.exception';
  * 同一字段多条约束同时失败时的取值优先级。
  *
  * class-validator 把失败约束写进 `constraints` 对象，键顺序**取决于校验执行
- * 顺序**，同一处改个装饰器顺序或升级版本就可能换一条文案。缺值 / 类型错误比
- * 长度更贴近用户要修的点：昵称没填时应当提示「请输入昵称」，而不是
- * 「昵称最多 20 个字符」——后者对空值毫无指导意义。
+ * 顺序**，同一处改个装饰器顺序或升级版本就可能换一条文案。「字段没填」比
+ * 其他约束更贴近用户要修的点：昵称没填时应当提示「请输入昵称」，而不是
+ * 「昵称最多 20 个字符」——后者对空值毫无指导意义。所以这里只登记
+ * `isNotEmpty` / `isDefined` 两条「缺值」信号。
  *
- * 数组里没有登记的约束（如 `isEnum` / `isInt` / `isEmail`）落到最后的任意键。
+ * ⚠️ 不要把 `isString` / `isNumber` / `matches` / `isIn` / 长度约束提上来。
+ * 字段缺值时它们**通常会一起失败**，但它们的 message 大多没写中文，取到就会
+ * 把中文文案顶成 class-validator 的英文默认值（`phone must be a string`），
+ * 经 `frontend/src/lib/api.ts` 直接进用户 toast，违反
+ * `docs/backend-nestjs-conventions.md`「校验消息用中文短句」。
+ * 让它们退回对象键顺序兜底，与基线行为一致：只有真正触发该约束时才取它的
+ * 中文 message（如 `@Matches` 的「手机号格式不正确」）。
  */
-const CONSTRAINT_MESSAGE_PRIORITY = [
-  'isNotEmpty',
-  'isDefined',
-  'isString',
-  'isNumber',
-  'isBoolean',
-  'isArray',
-  'maxLength',
-  'minLength',
-  'matches',
-  'isIn',
-] as const;
+const CONSTRAINT_MESSAGE_PRIORITY = ['isNotEmpty', 'isDefined'] as const;
 
 /** 按优先级取该字段的一条约束文案；没有命中优先级表时回落到键顺序第一条。 */
 function pickConstraintMessage(

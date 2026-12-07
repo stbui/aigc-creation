@@ -24,6 +24,44 @@ function pngHeaderBuffer(width: number, height: number, size = 64): Buffer {
 }
 
 /**
+ * 只写文件头的 JPEG（SOI + APP0 + SOF0）。
+ *
+ * `createOriginal` 只按文件头判定格式与尺寸（Jimp 完整解码在别的入口），所以
+ * 这段字节足以走通真实校验路径；尺寸落在 SOF0 段里，与真实相机文件同构。
+ */
+function jpegHeaderBuffer(width: number, height: number, size = 128): Buffer {
+  const buffer = Buffer.alloc(Math.max(size, 40));
+  buffer[0] = 0xff;
+  buffer[1] = 0xd8; // SOI
+  buffer[2] = 0xff;
+  buffer[3] = 0xe0; // APP0
+  buffer.writeUInt16BE(0x0010, 4); // 段长 16（含自身两字节）
+  buffer.write('JFIF\0', 6, 'ascii');
+  const sof = 20;
+  buffer[sof] = 0xff;
+  buffer[sof + 1] = 0xc0; // SOF0
+  buffer.writeUInt16BE(0x0011, sof + 2); // 段长 17
+  buffer[sof + 4] = 8; // 精度
+  buffer.writeUInt16BE(height, sof + 5);
+  buffer.writeUInt16BE(width, sof + 7);
+  buffer[sof + 9] = 3; // 分量数
+  return buffer;
+}
+
+/** 只写文件头的 WebP（RIFF + WEBP + VP8X），尺寸为 24–29 字节的 24 位小端值减一。 */
+function webpHeaderBuffer(width: number, height: number, size = 64): Buffer {
+  const buffer = Buffer.alloc(Math.max(size, 30));
+  buffer.write('RIFF', 0, 'ascii');
+  buffer.writeUInt32LE(buffer.length - 8, 4);
+  buffer.write('WEBP', 8, 'ascii');
+  buffer.write('VP8X', 12, 'ascii');
+  buffer.writeUInt32LE(10, 16);
+  buffer.writeUIntLE(width - 1, 24, 3);
+  buffer.writeUIntLE(height - 1, 27, 3);
+  return buffer;
+}
+
+/**
  * `AssetsService.createOriginal` 的校验与落库投影。
  *
  * 守两层：**原图字节必须原样交给存储**（`cec3844e` 的意图是不改写字节，不是
@@ -134,6 +172,57 @@ describe('AssetsService 原图上传', () => {
         height: 1,
         storageKey: 'original/202612/test.png',
       }),
+    });
+  });
+
+  it.each([
+    ['upload-photo.jpg', 'image/jpeg', () => jpegHeaderBuffer(640, 480), 'image/jpeg', 'jpg'],
+    ['upload-pic.webp', 'image/webp', () => webpHeaderBuffer(320, 200), 'image/webp', 'webp'],
+  ])(
+    'JPG / WebP 成功上传，format 与宽高取自文件头真实值（%s）',
+    async (filename, mimetype, build, expectedFormat, expectedExt) => {
+      // 客户端声明的 mimetype 与真实字节一致；断言的是 service 自己读出的值，
+      // 落库的 format / width / height 必须来自文件头而不是这四个字段。
+      const file = await placeFile(filename, build(), mimetype);
+
+      await service.createOriginal('owner-1', 'project-1', file);
+
+      expect(provider.put).toHaveBeenCalledOnce();
+      expect(provider.put.mock.calls[0][2]).toBe(expectedFormat);
+      expect(storage.buildKey).toHaveBeenCalledWith('original', expectedExt);
+      const expectedDims =
+        expectedFormat === 'image/jpeg' ? { width: 640, height: 480 } : { width: 320, height: 200 };
+      expect(tx.asset.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          format: expectedFormat,
+          width: expectedDims.width,
+          height: expectedDims.height,
+        }),
+      });
+    },
+  );
+
+  it('按当前生效的 uploadLimits 判定字节上限，而不是写死的常量', async () => {
+    // 运营把上限调到 2MB：2MB 内的图放行，3MB 的图被拒，提示里的 MB 数也得是 2。
+    settings.uploadLimits.mockResolvedValue({ maxSizeMb: 2, maxBytes: 2 * 1024 * 1024 });
+
+    const threeMb = await placeFile('over-limit.png', pngHeaderBuffer(10, 10, 3 * 1024 * 1024));
+    await expect(service.createOriginal('owner-1', 'project-1', threeMb)).rejects.toMatchObject({
+      code: 40001,
+      message: '图片不能超过 2 MB',
+    });
+    expect(provider.put).not.toHaveBeenCalled();
+    expect(tx.asset.create).not.toHaveBeenCalled();
+
+    const withinLimit = await placeFile(
+      'within-limit.png',
+      pngHeaderBuffer(10, 10, 2 * 1024 * 1024 - 1024),
+    );
+    await service.createOriginal('owner-1', 'project-1', withinLimit);
+
+    expect(provider.put).toHaveBeenCalledOnce();
+    expect(tx.asset.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ format: 'image/png', width: 10, height: 10 }),
     });
   });
 

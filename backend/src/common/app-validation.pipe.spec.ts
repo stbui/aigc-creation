@@ -1,5 +1,9 @@
+import { plainToInstance } from 'class-transformer';
 import type { ValidationError } from 'class-validator';
+import { validate } from 'class-validator';
+import 'reflect-metadata';
 import { describe, expect, it } from 'vitest';
+import { SmsSendDto } from '../auth/dto/sms-send.dto';
 import { firstValidationMessage } from './app-validation.pipe';
 
 describe('firstValidationMessage', () => {
@@ -75,5 +79,29 @@ describe('firstValidationMessage', () => {
     ] as ValidationError[];
 
     expect(firstValidationMessage(errors)).toBe('邮箱格式不正确');
+  });
+
+  /*
+   * 管道级回归：缺值的字段同时触发 `isString` 与 `matches` / 长度约束时，
+   * 必须返回 DTO 上的中文 message，而不是 class-validator 的英文默认文案。
+   *
+   * 一旦有人把 `isString` / `matches` 重新放进优先级表，这里会先红：
+   * `phone` 缺值会变成 `phone must be a string`，随后经
+   * `frontend/src/lib/api.ts` 原样进用户 toast。
+   */
+  it('真实 DTO 缺字段时不返回英文默认文案', async () => {
+    const dto = plainToInstance(SmsSendDto, {});
+    const message = firstValidationMessage(await validate(dto));
+
+    expect(message).not.toContain('must be a');
+    expect(message).toBe('手机号格式不正确');
+  });
+
+  it('真实 DTO 缺 purpose 时返回用途的中文文案', async () => {
+    const dto = plainToInstance(SmsSendDto, { phone: '13800138000' });
+    const message = firstValidationMessage(await validate(dto));
+
+    expect(message).not.toContain('must be a');
+    expect(message).toBe('不支持的验证码用途');
   });
 });
