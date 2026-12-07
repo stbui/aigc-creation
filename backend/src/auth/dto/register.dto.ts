@@ -42,10 +42,10 @@ export class RegisterDto {
    * 后端改成选填: 昵称会出现在作品、邀请、订单等所有用户可见的位置,
    * 缺省用邮箱前缀拼出来的名字既难看又可能撞车。
    *
-   * 用 @IsNotEmpty 而不是 @IsString + @MinLength(1)：三者同时失败时,
-   * main.ts 的 flattenValidationErrors 取 constraints 的第一条, 实际取到的是
-   * 「昵称最多 20 个字符」——同一条错误里最不相关的那个。只留 IsNotEmpty 后
-   * 缺昵称的提示就是「请输入昵称」。纯空白字符串由 AuthService 的 trim 拦截。
+   * 缺值时会同时触发 `@IsNotEmpty` 与 `@MaxLength`（class-validator 的
+   * `maxLength` 收到 undefined 同样判失败）。最终返回哪条由 `AppValidationPipe`
+   * 的语义优先级决定：缺值 / 类型错误排在长度之前，因此没填昵称时用户看到的
+   * 是「请输入昵称」，超长时才是长度提示。纯空白字符串由 AuthService 的 trim 拦截。
    */
   @IsNotEmpty({ message: '请输入昵称' })
   @MaxLength(20, { message: '昵称最多 20 个字符' })
