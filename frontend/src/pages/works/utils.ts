@@ -18,8 +18,13 @@ export type { CapabilitiesData } from '../../lib/capabilities';
 export { runtimeOf, taskErrorText } from '../../lib/constants';
 /** 轮询到任务终态 (重试链路复用同一份实现) */
 export { waitForTask } from '../../lib/poll';
-/** 触发浏览器下载（带文件名，走 blob / 直链的既有实现） */
-export { triggerDownload } from '../../lib/download';
+/**
+ * 下载工具：`downloadAsset` 在签名地址失效时按 `assetId` 刷新一次并重试；
+ * `resolveDownloadUrl` 供 ZIP 打包前把过期地址换成新签名。
+ *
+ * `triggerDownload` 保留给无 `assetId` 的直链场景（无刷新能力时行为不变）。
+ */
+export { downloadAsset, resolveDownloadUrl, triggerDownload } from '../../lib/download';
 
 /** 本地时区的当天零点时间戳 */
 export function startOfDay(d: Date): number {

@@ -109,6 +109,7 @@ export function LibraryAssetCard({
               {shouldLoad && previewUrl && (isVideo ? (
                 <ResultMedia
                   url={previewUrl}
+                  assetId={asset.id}
                   modality="video"
                   alt={`${capabilityName(asset.capability)} 素材`}
                   priority={priority}
@@ -124,6 +125,7 @@ export function LibraryAssetCard({
                 >
                   <ResultMedia
                     url={previewUrl}
+                    assetId={asset.id}
                     modality="image"
                     alt={`${capabilityName(asset.capability)} 素材`}
                     priority={priority}

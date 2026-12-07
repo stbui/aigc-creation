@@ -14,7 +14,9 @@ import {
 } from './hooks';
 import { PAGE_SIZE } from './constants';
 import {
+  downloadAsset,
   outputExtension,
+  resolveDownloadUrl,
   runtimeOf,
   taskErrorText,
   taskModality,
@@ -151,19 +153,34 @@ export function WorksPage() {
    *
    * 必须用 `assetSrc()` 的完整地址，不能用网格里的 640px 缩略图；
    * 鼠标与键盘走同一个函数，避免键盘回车变成“新标签预览”。
+   *
+   * 图片走 `downloadAsset()`：签名 URL 有有效期，页面停留较久后渲染期抓到的
+   * 地址已 403，带 `assetId` 时它会重新取一次签名再下。
+   * 视频走 `resolveDownloadUrl()` + 直链：视频文件大，先 HEAD 验地址，失效就
+   * 换新签名，再交给浏览器流式下载，不把整个文件读进内存。
    */
-  const downloadTask = (task: Task) => {
+  const downloadTask = async (task: Task) => {
     const fullUrl = task.outputAsset ? assetSrc(task.outputAsset) : undefined;
     if (!fullUrl) {
       message.warning('该作品没有可下载的产出');
       return;
     }
     const extension = outputExtension(task);
-    const anchor = document.createElement('a');
-    anchor.href = fullUrl;
-    anchor.download = `${task.capability}-${task.id.slice(-6)}.${extension}`;
-    anchor.rel = 'noopener';
-    anchor.click();
+    const filename = `${task.capability}-${task.id.slice(-6)}.${extension}`;
+    const assetId = task.outputAsset?.id;
+    try {
+      if (taskModality(task) === 'video') {
+        triggerDownload(await resolveDownloadUrl(fullUrl, assetId), filename);
+        return;
+      }
+      await downloadAsset(fullUrl, filename, assetId);
+    } catch {
+      /*
+       * 云端存储（S3 / MinIO）的签名地址不带 CORS 头时 blob 拉取会失败，
+       * 此时退回改造前的直链下载，不把原本能下的一次点击变成报错。
+       */
+      triggerDownload(fullUrl, filename);
+    }
   };
 
   /**
@@ -255,6 +272,13 @@ export function WorksPage() {
     });
   };
 
+  /**
+   * 批量下载已选作品。
+   *
+   * 逐张带间隔触发（同一个 `setTimeout` 节奏，避免浏览器把连续 5 个下载
+   * 当成弹窗批量拦截）；每张都带 `assetId` 走 `downloadAsset`，签名过期时
+   * 单独刷新那一张，不因一张 403 让整批静默失败。
+   */
   const downloadSelected = () => {
     const list = tasks.filter((task) => selectedIds.includes(task.id) && task.outputAsset);
     if (list.length === 0) {
@@ -262,12 +286,22 @@ export function WorksPage() {
       return;
     }
     list.forEach((task, index) => {
-      const url = assetSrc(task.outputAsset)!;
+      const url = assetSrc(task.outputAsset);
       if (!url) return;
       // 扩展名跟着产出的真实格式走: 视频是 mp4/webm, 写死 jpg 会让下载的文件打不开
       const extension = outputExtension(task);
+      const filename = `${task.capability}-${task.id.slice(-6)}.${extension}`;
+      const assetId = task.outputAsset?.id;
+      const isVideo = taskModality(task) === 'video';
       window.setTimeout(() => {
-        triggerDownload(url, `${task.capability}-${task.id.slice(-6)}.${extension}`);
+        // 视频与单张下载同一分流：先验/换签名，再交给浏览器流式下载
+        const start = isVideo
+          ? resolveDownloadUrl(url, assetId).then((fresh) => triggerDownload(fresh, filename))
+          : // 云端签名地址无 CORS 时 blob 会失败，退回直链（与改造前一致）
+            downloadAsset(url, filename, assetId).catch(() => triggerDownload(url, filename));
+        void start.catch(() => {
+          message.error(`「${task.capability}」下载失败，请刷新页面后重试`);
+        });
       }, index * 220);
     });
     message.success(`已下载 ${list.length} 个文件`);

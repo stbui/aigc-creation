@@ -8,6 +8,16 @@
 
 /** 上传前的图片格式校验, 与后端解码白名单同源 */
 export { isSupportedImageFile } from '../../lib/constants';
+/**
+ * 素材下载：签名地址失效时按 `assetId` 刷新一次并重试。
+ *
+ * 素材卡的封面是缩略图签名，用户在页面停留超过签名有效期后再点下载，
+ * 渲染期抓到的地址已 403 —— 必须交给这个工具现取。
+ *
+ * 视频体积大，不走 blob；用 `resolveDownloadUrl` 验一次地址、失效则换新签名，
+ * 再交给浏览器流式下载。
+ */
+export { downloadAsset, resolveDownloadUrl, triggerDownload } from '../../lib/download';
 /** 能力 id → 展示名 / 工具页路径 */
 export { capabilityName, toolPath } from '../../lib/capabilities';
 /**

@@ -79,6 +79,7 @@ export function WorkCard({
           isVideo ? (
             <ResultMedia
               url={src}
+              assetId={task.outputAsset?.id}
               modality="video"
               // 视频没有容器元数据可写, 显式标识只能由播放器侧补 (图片已烙进像素)
               aigc={task.outputAsset?.aigc}
@@ -87,6 +88,7 @@ export function WorkCard({
           ) : (
             <WorkImage
               src={src}
+              assetId={task.outputAsset?.id}
               alt={capabilityName(task.capability)}
               ratio={coverRatio}
               priority={priority}

@@ -20,6 +20,9 @@ import {
   buildDownloadName,
   buildEmptyStateCopy,
   capabilityName,
+  downloadAsset as downloadAssetFile,
+  resolveDownloadUrl,
+  triggerDownload,
 } from './utils';
 import { useLibraryAssets } from './useAssets';
 import { useLibraryProjects } from './useProjects';
@@ -249,21 +252,37 @@ export function LibraryPage() {
     }
   };
 
-  const downloadAsset = (asset: Asset) => {
+  /**
+   * 单张素材下载。
+   *
+   * 图片走 `downloadAsset()` 并带 `assetId`：签名 URL 有有效期，页面停留较久后
+   * 渲染期抓到的地址已 403，它会重新取一次签名再下。
+   * 视频走 `resolveDownloadUrl()` + 直链，避免把整段视频读进内存。
+   */
+  const downloadAsset = async (asset: Asset) => {
     const url = assetSrc(asset);
     if (!url) return;
     // 文件名统一由 domain/media 拼：后端 format 是 mime，旧本地拼会得到 asset-x.image/png
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = buildDownloadName({ prefix: 'asset', id: asset.id, format: asset.format });
-    anchor.rel = 'noopener';
-    anchor.click();
+    const filename = buildDownloadName({ prefix: 'asset', id: asset.id, format: asset.format });
+    try {
+      if (modalityOfFormat(asset.format) === 'video') {
+        triggerDownload(await resolveDownloadUrl(url, asset.id), filename);
+        return;
+      }
+      await downloadAssetFile(url, filename, asset.id);
+    } catch {
+      /*
+       * 云端存储（S3 / MinIO）的签名地址不带 CORS 头时 blob 拉取会失败，
+       * 此时退回改造前的直链下载，不把原本能下的一次点击变成报错。
+       */
+      triggerDownload(url, filename);
+    }
   };
 
   const downloadSelected = () => {
     const list = items.filter((asset) => selectedIds.includes(asset.id));
     list.forEach((asset, index) => {
-      window.setTimeout(() => downloadAsset(asset), index * 200);
+      window.setTimeout(() => void downloadAsset(asset), index * 200);
     });
     message.success(`已下载 ${list.length} 张素材`);
   };
