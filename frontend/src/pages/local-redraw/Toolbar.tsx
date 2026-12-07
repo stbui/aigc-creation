@@ -2,13 +2,12 @@ import type { CSSProperties } from 'react';
 import { Columns2 } from 'lucide-react';
 
 import { TOOLS, type PaintTool } from './constants';
-import { cn } from '../../ui';
 import {
   RD_TOOL_ACTIVE,
   RD_TOOL_BRUSH,
   RD_TOOL_BTN,
-  RD_TOOL_DIVIDER,
-} from '../../components/redrawClasses';
+  cn,
+} from './components';
 
 /** 线上实拍工具栏顺序：抓手 / 擦除在对比按钮左侧，其余工具在右侧。 */
 const LEADING_TOOLS: PaintTool[] = ['hand', 'eraser'];

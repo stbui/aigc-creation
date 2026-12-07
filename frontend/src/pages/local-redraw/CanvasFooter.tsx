@@ -1,14 +1,14 @@
 import { Minus, Plus, Redo2, Trash2, Undo2 } from 'lucide-react';
 
-import { cn } from '../../ui';
-import { SHORTCUT_HINT } from './constants';
 import {
   RD_FOOTER_BTN,
   RD_SHORTCUT_HINT,
   RD_TOOL_DIVIDER,
   RD_ZOOM_BTN,
   RD_ZOOM_VALUE,
-} from '../../components/redrawClasses';
+  cn,
+} from './components';
+import { SHORTCUT_HINT } from './constants';
 
 interface LocalRedrawCanvasFooterProps {
   canUndo: boolean;

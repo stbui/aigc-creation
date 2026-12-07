@@ -2,8 +2,6 @@ import { memo } from 'react';
 import { ChevronRight, ChevronUp, History } from 'lucide-react';
 
 import type { ToolHistoryTask } from './hooks';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, ToolHistoryGrid } from './components';
-import { cn } from '../../ui';
 import {
   HP_FLOAT_TOGGLE_ALWAYS,
   HP_FLOAT_TOGGLE_EXPANDED_HIDDEN,
@@ -14,7 +12,13 @@ import {
   HP_HISTORY_PANE,
   HP_HISTORY_SCROLL,
   HP_PANE_COLLAPSED,
-} from '../../components/historyPaneClasses';
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  ToolHistoryGrid,
+  cn,
+} from './components';
 
 interface LocalRedrawHistoryPaneProps {
   tasks: ToolHistoryTask[];
@@ -25,8 +29,8 @@ interface LocalRedrawHistoryPaneProps {
   /** 窄屏抽屉开关；选中历史产出后由页面关闭 */
   drawerOpen: boolean;
   onToggle: () => void;
-  onExpand: () => void;
-  onOpenDrawer: () => void;
+  /** 浮动按钮：窄屏开抽屉，桌面展开右栏（视口判定在 hook） */
+  onToggleFromFloat: () => void;
   onCloseDrawer: () => void;
   onRetry: () => void;
 }
@@ -44,8 +48,7 @@ export const LocalRedrawHistoryPane = memo(function LocalRedrawHistoryPane({
   collapsed,
   drawerOpen,
   onToggle,
-  onExpand,
-  onOpenDrawer,
+  onToggleFromFloat,
   onCloseDrawer,
   onRetry,
 }: LocalRedrawHistoryPaneProps) {
@@ -97,11 +100,7 @@ export const LocalRedrawHistoryPane = memo(function LocalRedrawHistoryPane({
         data-testid="redraw-history-float-toggle"
         aria-label="历史记录"
         title="历史记录"
-        onClick={() => {
-          // 桌面端右栏收起后，浮动按钮把右栏展开；窄屏没有右栏，改用抽屉。
-          if (window.matchMedia('(max-width: 1200px)').matches) onOpenDrawer();
-          else onExpand();
-        }}
+        onClick={onToggleFromFloat}
       >
         <History size={16} />
       </button>

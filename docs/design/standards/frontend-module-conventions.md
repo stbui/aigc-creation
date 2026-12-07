@@ -186,7 +186,7 @@ hook 名）**在轮到它迁移前保持原样**，不批量改名 —— 目录
 | 文件 | 放什么 | 不放什么 |
 | --- | --- | --- |
 | `index.ts` | 目录对外导出 | 业务逻辑；内部文件互链 |
-| `page.tsx` | 页面编排、路由级状态、写操作（提交 / 删除 / 启停） | 可复用的取数与纯函数 |
+| `page.tsx` | 页面编排、路由级状态、写操作触发（提交 / 删除 / 启停的具体实现可按域落到本目录 hook 或独立 `useXxx.ts`） | 可复用的取数与纯函数 |
 | `components.ts` | 从 `src/admin-ui` / `src/components` / `src/vendor` 转出的共享控件与类型 | 本目录自己的业务组件（会形成循环引用） |
 | `api.ts` | 从 `src/lib/api` 转出的接口对象；只服务本目录的分页 / 聚合取数 | 组件、hook、纯函数 |
 | `hooks.ts` | 从 `src/admin-ui/providers` / `src/context` / `src/hooks` / `src/components` 转出的 hook；本目录自有的数据 hook | 组件、接口实现 |
@@ -292,13 +292,15 @@ import type { AdminChannelView } from './types';           // 跨模块类型（
     跨模块写操作仍留在 `page.tsx`）；
   - `frontend/src/pages/local-redraw/__tests__/modules.test.ts` ——
     C 端局部重绘目录（`src/pages/local-redraw` / `src/components` / `src/hooks` /
-    `src/lib` / `src/context`，含本页画布组件 `MaskPainter` 与页面的导入；画布舞台
+    `src/lib` / `src/context`，含本页画布组件 `MaskPainter` 与页面导入；画布舞台
     `LocalRedrawStage` 内含工具栏 `LocalRedrawToolbar` 与底部操作条
     `LocalRedrawCanvasFooter`，标注面板 `LocalRedrawAnnotationPanel` 逐条拆
     `LocalRedrawAnnotationItem`，另有历史栏 `LocalRedrawHistoryPane`、上传预览
-    `LocalRedrawUploadPreview` 与空态 `LocalRedrawIntro`；历史取数复用共享
-    `useToolHistory`（经 `hooks.ts` 转出），画布 / 提交 / 删除等写操作仍留在
-    `page.tsx`）；
+    `LocalRedrawUploadPreview` 与空态 `LocalRedrawIntro`；展示组件只收 props，
+    不读 context / 不直接取数；画布逻辑抽到 `useMaskPainter.ts`，`useMaskCache.ts` /
+    `useRedrawSubmit.ts` 单独成文件，`useMaskSession` / `useAnnotations` /
+    `useRedrawSettings` / `useRedrawHistory` 留在 `hooks.ts`，由 `useLocalRedraw`
+    组合成 controller，`page.tsx` 只做组合）；
   - `frontend/src/pages/background-remove/__tests__/modules.test.ts` ——
     C 端一键抠图目录（`src/pages/background-remove` / `src/components` / `src/hooks` /
     `src/lib` / `src/context`，含本页原图预览组件 `BackgroundSourcePreview` 与页面的导入；

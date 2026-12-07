@@ -9,15 +9,14 @@ import {
   ANNOTATION_REFERENCE_REMOVE,
   ANNOTATION_TEXTAREA,
 } from './constants';
+import { assetThumbUrl } from './api';
 import {
+  ImageUploadArea,
   RD_PROMPT,
   RD_PROMPT_LABEL,
   RD_PROMPT_TOOLS,
   RD_REMOVE_ANNOTATION,
-} from '../../components/redrawClasses';
-import { useUploadLimits } from './hooks';
-import { assetThumbUrl } from './api';
-import { ImageUploadArea } from './components';
+} from './components';
 
 const MAX_PROMPT_LEN = 200;
 
@@ -29,6 +28,8 @@ interface LocalRedrawAnnotationItemProps {
   removeDisabled: boolean;
   /** 该区域参考图正在上传 */
   uploading: boolean;
+  /** 允许上传的图片类型；由页面注入，组件本身不读上传上下文 */
+  accept: string;
   onRemove: (id: number) => void;
   onDraftChange: (id: number, patch: Partial<AnnotationDraft>) => void;
   onUploadReference: (id: number, file: File | undefined) => void;
@@ -41,11 +42,11 @@ export function LocalRedrawAnnotationItem({
   draft,
   removeDisabled,
   uploading,
+  accept,
   onRemove,
   onDraftChange,
   onUploadReference,
 }: LocalRedrawAnnotationItemProps) {
-  const { accept } = useUploadLimits();
   const label = `标注${index + 1}`;
   const reference = draft?.reference ?? null;
 

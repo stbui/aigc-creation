@@ -1,7 +1,11 @@
 import type { AnnotationDraft, RegionBounds } from './constants';
 import { ANNOTATION_CARD, ANNOTATION_LABEL, ANNOTATION_TEXTAREA } from './constants';
-import { RD_PROMPT, RD_PROMPT_DOT_PENDING, RD_PROMPT_LABEL } from '../../components/redrawClasses';
-import { ToolCard } from './components';
+import {
+  RD_PROMPT,
+  RD_PROMPT_DOT_PENDING,
+  RD_PROMPT_LABEL,
+  ToolCard,
+} from './components';
 import { LocalRedrawAnnotationItem } from './AnnotationItem';
 
 interface LocalRedrawAnnotationPanelProps {
@@ -12,6 +16,8 @@ interface LocalRedrawAnnotationPanelProps {
   /** 参考图上传期间禁止删除 */
   uploadBusy: boolean;
   referenceUploading: Set<number>;
+  /** 允许上传的图片类型；透传给单条标注卡 */
+  accept: string;
   onRemove: (id: number) => void;
   onDraftChange: (id: number, patch: Partial<AnnotationDraft>) => void;
   onUploadReference: (id: number, file: File | undefined) => void;
@@ -20,8 +26,8 @@ interface LocalRedrawAnnotationPanelProps {
 /**
  * 重绘描述面板：按画布上的有效区域逐条填写描述与参考图。
  *
- * 区域来自画布回调（`regions`），本组件不自行增删；删除动作回到页面，
- * 由页面同时通知画布按稳定 id 移除区域。
+ * 区域来自画布回调（`regions`），本组件不自行增删；删除意图回传 controller，
+ * 由 controller 通知画布按稳定 id 移除区域。
  */
 export function LocalRedrawAnnotationPanel({
   regions,
@@ -29,6 +35,7 @@ export function LocalRedrawAnnotationPanel({
   filledCount,
   uploadBusy,
   referenceUploading,
+  accept,
   onRemove,
   onDraftChange,
   onUploadReference,
@@ -69,6 +76,7 @@ export function LocalRedrawAnnotationPanel({
             draft={drafts[region.id]}
             removeDisabled={uploadBusy}
             uploading={referenceUploading.has(region.id)}
+            accept={accept}
             onRemove={onRemove}
             onDraftChange={onDraftChange}
             onUploadReference={onUploadReference}

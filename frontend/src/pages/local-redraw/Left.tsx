@@ -27,13 +27,42 @@ const SUBMIT_NOTICE_CLASSES = [
 ].join(' ');
 
 interface LocalRedrawLeftProps {
-  controller: LocalRedrawController;
   upload: UploadSpec;
+  uploads: LocalRedrawController['uploads'];
+  sourceImage: LocalRedrawController['sourceImage'];
+  annotations: LocalRedrawController['annotations'];
+  settings: Pick<
+    LocalRedrawController,
+    'ratio' | 'setRatio' | 'resolution' | 'setResolution' | 'settingsOpen' | 'toggleSettings'
+  >;
+  blocked: boolean;
+  unavailableReason: LocalRedrawController['unavailableReason'];
+  submitting: boolean;
+  canSubmit: boolean;
+  creditLabel: LocalRedrawController['creditLabel'];
+  onPreview: (url: string) => void;
+  onSubmit: () => void;
 }
 
-/** 局部重绘左栏：上传、逐区描述、模型设置与提交。 */
-export function LocalRedrawLeft({ controller, upload }: LocalRedrawLeftProps) {
-  const { uploads, sourceImage } = controller;
+/**
+ * 局部重绘左栏：上传、逐区描述、模型设置与提交。
+ *
+ * 纯展示组件：只消费页面传入的切片与回调，不直接取数、不读全局上下文。
+ */
+export function LocalRedrawLeft({
+  upload,
+  uploads,
+  sourceImage,
+  annotations,
+  settings,
+  blocked,
+  unavailableReason,
+  submitting,
+  canSubmit,
+  creditLabel,
+  onPreview,
+  onSubmit,
+}: LocalRedrawLeftProps) {
   const uploadWithSkin = {
     ...upload,
     dropzoneClassName: CANVAS_TOOL_DROPZONE_WITH_CARD,
@@ -63,29 +92,31 @@ export function LocalRedrawLeft({ controller, upload }: LocalRedrawLeftProps) {
             onOpenLibrary={uploads.library.openLibrary}
             onOpenMobile={() => uploads.setMobileOpen(true)}
             onRemove={uploads.removeImage}
-            onPreview={(image) => controller.setLightboxUrl(image.url)}
+            onPreview={(image) => onPreview(image.url)}
           />
 
-          {sourceImage && <LocalRedrawAnnotationPanel {...controller.annotations} />}
+          {sourceImage && (
+            <LocalRedrawAnnotationPanel {...annotations} accept={uploads.allowedAccept} />
+          )}
         </div>
 
-        {controller.blocked && controller.unavailableReason && !controller.submitting && (
-          <p className={SUBMIT_NOTICE_CLASSES}>{controller.unavailableReason}</p>
+        {blocked && unavailableReason && !submitting && (
+          <p className={SUBMIT_NOTICE_CLASSES}>{unavailableReason}</p>
         )}
 
         <ToolSubmitBar
-          submitting={controller.submitting}
-          disabled={!controller.canSubmit || controller.blocked}
+          submitting={submitting}
+          disabled={!canSubmit || blocked}
           label="开始重绘"
-          creditLabel={controller.creditLabel ?? undefined}
+          creditLabel={creditLabel ?? undefined}
           settings={
             <ToolSettingsPopover
-              open={controller.settingsOpen}
-              onToggle={controller.toggleSettings}
-              ratio={controller.ratio}
-              onRatioChange={controller.setRatio}
-              resolution={controller.resolution}
-              onResolutionChange={controller.setResolution}
+              open={settings.settingsOpen}
+              onToggle={settings.toggleSettings}
+              ratio={settings.ratio}
+              onRatioChange={settings.setRatio}
+              resolution={settings.resolution}
+              onResolutionChange={settings.setResolution}
               capabilityId={CAPABILITY}
               showRatio
               showResolution
@@ -94,14 +125,14 @@ export function LocalRedrawLeft({ controller, upload }: LocalRedrawLeftProps) {
                   capability={CAPABILITY}
                   requiredInputs={REQUIRED_INPUTS}
                   options={{
-                    ratio: controller.ratio,
-                    resolution: controller.resolution,
+                    ratio: settings.ratio,
+                    resolution: settings.resolution,
                   }}
                 />
               }
             />
           }
-          onSubmit={() => void controller.submit()}
+          onSubmit={onSubmit}
         />
       </div>
     </aside>

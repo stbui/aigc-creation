@@ -6,7 +6,7 @@ import {
   ToolTrailingContext,
   type UploadSpec,
 } from './components';
-import { CAPABILITY, HISTORY_COLUMNS, HISTORY_COLUMNS_COLLAPSED, WORKSPACE_CLASSES } from './constants';
+import { CAPABILITY } from './constants';
 import { LocalRedrawHistoryPane } from './HistoryPane';
 import { useLocalRedraw } from './hooks';
 import { LocalRedrawIntro } from './Intro';
@@ -24,12 +24,33 @@ const UPLOAD_SPEC: UploadSpec = {
 export function LocalRedrawPage() {
   const redraw = useLocalRedraw(UPLOAD_SPEC);
   const { uploads, sourceImage, results, history, lightboxItem, setLightboxUrl } = redraw;
-  const columns = history.collapsed ? HISTORY_COLUMNS_COLLAPSED : HISTORY_COLUMNS;
 
   return (
     <SplitPanel
       title="局部重绘"
-      pane={<LocalRedrawLeft controller={redraw} upload={UPLOAD_SPEC} />}
+      pane={
+        <LocalRedrawLeft
+          upload={UPLOAD_SPEC}
+          uploads={uploads}
+          sourceImage={sourceImage}
+          annotations={redraw.annotations}
+          settings={{
+            ratio: redraw.ratio,
+            setRatio: redraw.setRatio,
+            resolution: redraw.resolution,
+            setResolution: redraw.setResolution,
+            settingsOpen: redraw.settingsOpen,
+            toggleSettings: redraw.toggleSettings,
+          }}
+          blocked={redraw.blocked}
+          unavailableReason={redraw.unavailableReason}
+          submitting={redraw.submitting}
+          canSubmit={redraw.canSubmit}
+          creditLabel={redraw.creditLabel}
+          onPreview={setLightboxUrl}
+          onSubmit={() => void redraw.submit()}
+        />
+      }
       trailing={
         <ToolTrailingContext.Provider value={redraw.historyControl}>
           <LocalRedrawHistoryPane {...history} />

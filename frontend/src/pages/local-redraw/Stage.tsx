@@ -6,13 +6,13 @@ import {
   type MaskState,
   type PaintTool,
 } from './constants';
-import type { ToolAsset } from './components';
 import {
   RD_LOCAL_CANVAS_WRAP,
   RD_LOCAL_STAGE,
   RD_LOCAL_TOPBAR,
   RD_STAGE_MAIN,
-} from '../../components/redrawClasses';
+  type ToolAsset,
+} from './components';
 import { MaskPainter } from './MaskPainter';
 import { LocalRedrawCanvasFooter } from './CanvasFooter';
 import { LocalRedrawToolbar } from './Toolbar';
