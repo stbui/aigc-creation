@@ -4,14 +4,10 @@ import { AssetLibraryModal } from '../../components/AssetLibraryModal';
 import { ImageLightbox } from '../../components/ImageLightbox';
 import { MobileUploadModal } from '../../components/MobileUploadModal';
 import { SplitPanel } from '../../components/SplitPanel';
-import {
-  CANVAS_TOOL_DROPZONE,
-  ToolResultPane,
-  type UploadSpec,
-} from './components';
+import { CANVAS_TOOL_DROPZONE, ToolResultPane, type UploadSpec } from './components';
 import { useWatermarkRemove } from './hooks';
-import { LeftInputPane } from './LeftInputPane';
 import { Intro } from './Intro';
+import { LeftInputPane } from './LeftInputPane';
 import { Stage } from './Stage';
 import { WatermarkRemoveWorkspaceTabs } from './WorkspaceTabs';
 
@@ -73,9 +69,7 @@ export function WatermarkRemovePage() {
           resolution={pricing.resolution}
           onResolutionChange={pricing.setResolution}
           quoteOptions={pricing.quoteOptions}
-          onModelQuoteChange={pricing.onModelQuoteChange}
-          onQuoteFingerprintChange={pricing.onQuoteFingerprintChange}
-          onModelChange={pricing.onModelChange}
+          quoteState={pricing.quoteState}
           onSubmit={() => void task.submitCurrent()}
         />
       }

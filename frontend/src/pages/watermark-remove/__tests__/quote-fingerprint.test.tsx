@@ -1,4 +1,4 @@
-import { act, render, renderHook, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
@@ -16,13 +16,29 @@ vi.mock('../../../lib/models', async () => {
   return { ...actual, loadModels: vi.fn() };
 });
 
-vi.mock('../../../context/AuthContext', () => ({ useAuth: () => ({ token: null }) }));
+// 网络报价：按模型分组返回不同金额，用来验证「换模型 = 换价」走的是页面那份状态
+vi.mock('../../../lib/api', async () => {
+  const actual = await vi.importActual<typeof import('../../../lib/api')>('../../../lib/api');
+  return {
+    ...actual,
+    modelsApi: {
+      ...actual.modelsApi,
+      quote: vi.fn(),
+    },
+    assetSrc: () => null,
+    toAbsoluteUrl: () => null,
+  };
+});
+
+vi.mock('../../../context/AuthContext', () => ({
+  useAuth: () => ({ token: 't', openLogin: vi.fn() }),
+}));
 vi.mock('../../../hooks/useCapabilityRuntime', () => ({
   useCapabilityRuntime: () => ({ blocked: false, reason: null }),
 }));
 vi.mock('../../../hooks/useCreditLabel', () => ({
   useCreditLabel: () => undefined,
-  useCreditCost: () => 10,
+  useCreditCost: () => 0,
 }));
 vi.mock('../../../hooks/useProject', () => ({ useProject: () => ({ ensureProject: vi.fn() }) }));
 vi.mock('../../../hooks/useToolTask', () => ({
@@ -41,7 +57,21 @@ vi.mock('../../../hooks/useToolUploadSlots', () => ({
   useToolUploadSlots: () => ({
     images: [{ id: 'src-1', url: '/uploads/source.png', name: 'source.png' }],
     uploading: false,
-    library: { open: false },
+    library: {
+      open: false,
+      openLibrary: vi.fn(),
+      closeLibrary: vi.fn(),
+      loading: false,
+      items: [],
+    },
+    mobileOpen: false,
+    setMobileOpen: vi.fn(),
+    allowedAccept: 'image/*',
+    uploadFiles: vi.fn(),
+    removeImage: vi.fn(),
+    pickFromLibrary: vi.fn(),
+    addMobileAssets: vi.fn(),
+    reuseHistoryTask: vi.fn(),
   }),
 }));
 vi.mock('../../../ui', async (importOriginal) => {
@@ -61,7 +91,7 @@ vi.mock('../useMaskEditor', () => ({
     painted: true,
     canUndo: false,
     canRedo: false,
-    regions: [],
+    regions: [{ id: 1, x: 0, y: 0, width: 1, height: 1 }],
     onState: vi.fn(),
     onRemoveRegion: vi.fn(),
     onZoomIn: vi.fn(),
@@ -71,20 +101,23 @@ vi.mock('../useMaskEditor', () => ({
   }),
 }));
 
+import { modelsApi } from '../../../lib/api';
 import { loadModels, type PublicModelGroup, quoteFingerprintOf } from '../../../lib/models';
 import { ModelPicker } from '../components';
 import { useWatermarkRemove } from '../hooks';
+import { WatermarkRemovePage } from '../page';
 
 /**
  * Item 89 回归：去除水印页主按钮曾被永久禁用。
  *
- * 根因是两处各写一份「报价指纹」：`ModelPicker` 上报
- * `${capability}:${selectedId}:${optionsKey}`，而页面判据自造
- * `${selectedModelId}:${JSON.stringify(options)}` —— 两个字符串永不相等，
- * `quoteReady` 恒为 false，`canSubmit` 恒为 false，按钮灰着且没有任何提示。
+ * 根因有两层：
+ *   1. 两处各写一份「报价指纹」，`ModelPicker` 上报的串与页面判据自造的串
+ *      永不相等，`quoteReady` 恒为 false；
+ *   2. 报价状态原本寄生在 `ModelPicker` 里，而选择器只挂在高级设置浮层中 ——
+ *      浮层不展开时没有任何组件上报报价。
  *
- * 约束：报价指纹只能由 `lib/models` 的 `quoteFingerprintOf` 拼出；页面判据与
- * 选择器上报必须逐字相等。
+ * 现在的契约：报价与指纹只在 `hooks/useModelQuote` 一处维护，由页面层调用，
+ * `ModelPicker` 只是渲染层；`canSubmit` 仍要求「报价对应当下参数」。
  */
 
 const CAPABILITY = 'remove_watermark';
@@ -104,93 +137,154 @@ const model: PublicModelGroup = {
   capabilitySpec: {
     version: 1,
     capability: 'image',
-    inputs: { image: { min: 1, max: 1 } },
+    inputs: { image: { min: 1, max: 1 }, mask: { min: 1, max: 1 } },
   },
   supplyCount: 1,
+};
+
+const alternativeModel: PublicModelGroup = {
+  ...model,
+  id: 'remove_watermark:watermark-model-hq',
+  modelKey: 'watermark-model-hq',
+  name: '仿真图像·去水印（高质量）',
+  displayPrice: 30,
+  sortOrder: 1,
 };
 
 const UPLOAD_SPEC = { title: '上传图片', required: true, max: 1, hint: '' };
 
 const INITIAL_OPTIONS = { ratio: 'original', resolution: '1k' };
 
+/** 报价金额（微积分）：主模型 10 积分，高质量 30 积分 */
+function quoteFor(modelKey: string) {
+  return {
+    quote: {
+      capabilityId: CAPABILITY,
+      modelKey,
+      billingMode: 'fixed_request',
+      quantity: 1,
+      amountMicrocredits: modelKey === alternativeModel.modelKey ? 30_000_000 : 10_000_000,
+      estimated: false,
+      note: '',
+    },
+  };
+}
+
+const uploadSpec = UPLOAD_SPEC as unknown as Parameters<typeof useWatermarkRemove>[0];
+
 describe('去除水印报价指纹', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    window.localStorage.clear();
+    vi.mocked(loadModels).mockResolvedValue([model, alternativeModel]);
+    vi.mocked(modelsApi.quote).mockImplementation(async (_capability, modelKey) =>
+      quoteFor(modelKey),
+    );
   });
 
-  it('选择器上报的指纹与页面判据相等时 quoteReady 与 canSubmit 均为 true', async () => {
-    const { result } = renderHook(() => useWatermarkRemove(UPLOAD_SPEC));
+  it('报价回来且对应当下参数时 quoteReady 与 canSubmit 均为 true', async () => {
+    const { result } = renderHook(() => useWatermarkRemove(uploadSpec));
 
-    // 模型目录解析出默认模型
-    act(() => result.current.pricing.onModelChange(model));
-    // 用户选好参数但报价尚未返回：仍禁用
+    // 目录尚未解析出模型 / 报价未回：仍禁用
     expect(result.current.task.canSubmit).toBe(false);
 
-    act(() => {
-      result.current.pricing.onModelQuoteChange(10);
-      result.current.pricing.onQuoteFingerprintChange(
-        quoteFingerprintOf(CAPABILITY, model.id, INITIAL_OPTIONS),
-      );
-    });
-
-    await waitFor(() => expect(result.current.task.canSubmit).toBe(true));
+    await waitFor(() => expect(result.current.task.canSubmit).toBe(true), { timeout: 5000 });
+    expect(result.current.pricing.quoteReady).toBe(true);
   });
 
-  it('参数已改但新报价未回来时禁用（旧指纹不再匹配）', async () => {
-    const { result } = renderHook(() => useWatermarkRemove(UPLOAD_SPEC));
-
-    act(() => result.current.pricing.onModelChange(model));
-    act(() => {
-      result.current.pricing.onModelQuoteChange(10);
-      result.current.pricing.onQuoteFingerprintChange(
-        quoteFingerprintOf(CAPABILITY, model.id, INITIAL_OPTIONS),
-      );
-    });
-    await waitFor(() => expect(result.current.task.canSubmit).toBe(true));
+  it('参数已改但新报价未回来时禁用（旧指纹不再匹配），新报价回来后恢复', async () => {
+    const { result } = renderHook(() => useWatermarkRemove(uploadSpec));
+    await waitFor(() => expect(result.current.task.canSubmit).toBe(true), { timeout: 5000 });
 
     act(() => result.current.pricing.setResolution('2k'));
 
+    // 旧报价仍在 state 里，但已不对应当下参数
+    expect(result.current.pricing.quoteReady).toBe(false);
     expect(result.current.task.canSubmit).toBe(false);
+
+    await waitFor(() => expect(result.current.task.canSubmit).toBe(true), { timeout: 5000 });
+    expect(result.current.pricing.quoteState.fingerprint).toBe(
+      quoteFingerprintOf(CAPABILITY, model.id, { ratio: 'original', resolution: '2k' }),
+    );
   });
 
-  it('模型不可用时即使指纹一致也禁用', async () => {
-    const { result } = renderHook(() => useWatermarkRemove(UPLOAD_SPEC));
+  it('模型不可用时即使报价一致也禁用', async () => {
+    vi.mocked(loadModels).mockResolvedValue([{ ...model, available: false }]);
 
-    act(() => result.current.pricing.onModelChange({ ...model, available: false }));
-    act(() => {
-      result.current.pricing.onModelQuoteChange(10);
-      result.current.pricing.onQuoteFingerprintChange(
-        quoteFingerprintOf(CAPABILITY, model.id, INITIAL_OPTIONS),
-      );
+    const { result } = renderHook(() => useWatermarkRemove(uploadSpec));
+    // 等目录加载 + 报价窗口过去
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 900));
     });
 
+    expect(result.current.pricing.quoteReady).toBe(false);
     expect(result.current.task.canSubmit).toBe(false);
   });
 
-  it('报价参数对象由页面统一提供，选择器复用同一份', () => {
-    const { result } = renderHook(() => useWatermarkRemove(UPLOAD_SPEC));
+  it('报价参数对象由页面统一提供，指纹与页面判据同源', async () => {
+    const { result } = renderHook(() => useWatermarkRemove(uploadSpec));
+    await waitFor(() => expect(result.current.task.canSubmit).toBe(true), { timeout: 5000 });
 
-    expect(result.current.pricing.quoteOptions).toEqual(INITIAL_OPTIONS);
+    const { quoteOptions, quoteState } = result.current.pricing;
+    expect(quoteOptions).toEqual(INITIAL_OPTIONS);
+    expect(quoteState.fingerprint).toBe(quoteFingerprintOf(CAPABILITY, model.id, quoteOptions));
   });
 
-  it('真实 ModelPicker 上报的指纹与页面判据逐字相等（同一份 options）', async () => {
-    vi.mocked(loadModels).mockResolvedValue([model]);
-    const { result } = renderHook(() => useWatermarkRemove(UPLOAD_SPEC));
-    const reported: string[] = [];
+  it('真实选择器改选模型后，页面报价与价签跟随（不是选择器自己的副本）', async () => {
+    const { result } = renderHook(() => useWatermarkRemove(uploadSpec));
+    await waitFor(() => expect(result.current.task.canSubmit).toBe(true), { timeout: 5000 });
+    expect(result.current.pricing.creditLabel).toBe('本次约 10 积分（按所选模型）');
 
     render(
       <ModelPicker
         capability={CAPABILITY}
+        requiredInputs={['mask']}
         options={result.current.pricing.quoteOptions}
-        onQuoteFingerprintChange={(fingerprint) => reported.push(fingerprint)}
+        state={result.current.pricing.quoteState}
       />,
     );
 
-    // 选择器按目录默认模型上报；页面判据必须得到同一个串
-    await waitFor(() =>
-      expect(reported[reported.length - 1]).toBe(
-        quoteFingerprintOf(CAPABILITY, model.id, INITIAL_OPTIONS),
-      ),
+    await waitFor(() => expect(screen.getAllByTestId('model-option')).toHaveLength(2));
+    const hqButton = screen
+      .getAllByTestId('model-option')
+      .find((node) => node.getAttribute('data-model-id') === alternativeModel.id);
+    expect(hqButton).toBeTruthy();
+
+    fireEvent.click(hqButton as HTMLElement);
+
+    await waitFor(
+      () => expect(result.current.pricing.creditLabel).toBe('本次约 30 积分（按所选模型）'),
+      { timeout: 5000 },
     );
+    expect(result.current.pricing.quoteState.selectedId).toBe(alternativeModel.id);
+    expect(result.current.task.canSubmit).toBe(true);
+  });
+});
+
+describe('去除水印页默认路径（不展开高级设置）', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.localStorage.clear();
+    vi.mocked(loadModels).mockResolvedValue([model]);
+    vi.mocked(modelsApi.quote).mockImplementation(async (_capability, modelKey) =>
+      quoteFor(modelKey),
+    );
+  });
+
+  /**
+   * 验收条件原文：上传合法图 + 画出至少一个标注 → 主按钮可点击。
+   * 未展开高级设置时选择器不渲染，报价必须仍由页面层上报。
+   */
+  it('上传合法图并画出标注后，浮层未展开主按钮也可点击', async () => {
+    render(<WatermarkRemovePage />);
+
+    // 浮层默认关闭：选择器不存在
+    expect(screen.queryByTestId('model-picker')).toBeNull();
+
+    await waitFor(() => expect(screen.getByTestId('tool-primary-button')).not.toBeDisabled(), {
+      timeout: 5000,
+    });
+    expect(screen.queryByTestId('model-picker')).toBeNull();
+    expect(screen.getByTestId('tool-credit-label')).toHaveTextContent('本次约 10 积分');
   });
 });

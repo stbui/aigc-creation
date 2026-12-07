@@ -1,17 +1,17 @@
 import type { ReactNode } from 'react';
 
+import type { ModelQuoteState } from '../../hooks/useModelQuote';
+import { AnnotationPanel } from './AnnotationPanel';
 import {
   ModelPicker,
+  type SettingsSpec,
+  type ToolAsset,
   ToolSettingsPopover,
   ToolSubmitBar,
   ToolUploadCard,
-  type PublicModelGroup,
-  type SettingsSpec,
-  type ToolAsset,
   type UploadSpec,
   type WatermarkMaskRegion,
 } from './components';
-import { AnnotationPanel } from './AnnotationPanel';
 import { UploadPreview } from './UploadPreview';
 
 /**
@@ -49,13 +49,15 @@ export interface LeftInputPaneProps {
   resolution: string;
   onResolutionChange: (value: string) => void;
   /**
-   * 报价参数对象。必须与 `useWatermarkPricing` 计算报价指纹时用的是同一份，
+   * 报价参数对象。必须与 `useModelQuote` 计算报价指纹时用的是同一份，
    * 否则选择器上报的指纹与页面判据对不上，主按钮会一直禁用。
    */
   quoteOptions: Record<string, unknown>;
-  onModelQuoteChange?: (credits: number | null) => void;
-  onQuoteFingerprintChange?: (fingerprint: string) => void;
-  onModelChange?: (model: PublicModelGroup | null) => void;
+  /**
+   * 页面层 `useModelQuote` 的报价状态。浮层不展开时选择器不渲染，
+   * 报价与提交门禁不能依赖它的回调，只能依赖这份状态。
+   */
+  quoteState: ModelQuoteState;
   onSubmit: () => void;
 }
 
@@ -89,9 +91,7 @@ export function LeftInputPane({
   resolution,
   onResolutionChange,
   quoteOptions,
-  onModelQuoteChange,
-  onQuoteFingerprintChange,
-  onModelChange,
+  quoteState,
   onSubmit,
 }: LeftInputPaneProps) {
   const pane = (
@@ -164,9 +164,7 @@ export function LeftInputPane({
                   capability={capability}
                   requiredInputs={requiredInputs}
                   options={quoteOptions}
-                  onQuoteChange={onModelQuoteChange}
-                  onQuoteFingerprintChange={onQuoteFingerprintChange}
-                  onModelChange={onModelChange}
+                  state={quoteState}
                 />
               }
             />

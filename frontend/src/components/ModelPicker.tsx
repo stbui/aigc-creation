@@ -1,18 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { modelsApi } from '../lib/api';
-import { toCredits } from '../lib/microcredits';
+import { type ReactNode } from 'react';
 import {
-  readSelectedModelId,
-  subscribeModelSelection,
-  writeSelectedModelId,
-} from '../lib/modelSelection';
-import {
-  loadModels,
-  modelsForCapability,
-  type PublicModelGroup,
-  quoteFingerprintOf,
-  quoteOptionsKey,
-} from '../lib/models';
+  type ModelQuoteState,
+  type UseModelQuoteInputs,
+  useModelQuote,
+} from '../hooks/useModelQuote';
+import { type PublicModelGroup } from '../lib/models';
 import { Button, cn } from '../ui';
 import {
   SETTINGS_GROUP,
@@ -35,31 +27,19 @@ import {
  * 直接隐藏会让人以为产品只有一档。
  *
  * 复用工具页高级设置的 Tailwind 分组与选项样式。
+ *
+ * 本组件只是渲染层：模型目录、选中项与实时报价都由 `useModelQuote` 维护。
+ * 选择器在工具页挂在高级设置浮层里，浮层不展开时它不渲染 —— 需要「报价是否
+ * 对应当下参数」做提交门禁的页面必须在页面层自己调用 `useModelQuote`，再把
+ * 状态经 `state` 传进来，否则浮层关闭期间没有任何报价上报。
  */
 
-export interface ModelPickerProps {
-  /** 能力 id（与后端 capability.registry 一致） */
-  capability: string;
-  /** 本次请求必然提交的输入槽位（如局部重绘的 `mask`） */
-  requiredInputs?: readonly string[];
+export interface ModelPickerProps extends UseModelQuoteInputs {
   /**
-   * 当前参数（比例 / 画质等）。给出时按所选模型实时报价，
-   * 报价只驱动提交区按钮价签，让「换模型 = 换价」在点提交前就看见。
+   * 页面层已调用 `useModelQuote` 时传入，选择器复用这份状态（同一份报价，
+   * 浮层开不开都在）。不传则本组件自建一份，行为与基线一致。
    */
-  options?: Record<string, unknown>;
-  /**
-   * 实时报价（单次/单张，积分）。null = 未取到报价。
-   *
-   * 页面提交按钮的价签应优先用这份报价，而不是能力清单里的基础价 ——
-   * 用户选了更贵的模型时，两个数字并存会直接造成“按钮一个价、实际扣另一个价”。
-   */
-  onQuoteChange?: (credits: number | null) => void;
-  onQuoteFingerprintChange?: (fingerprint: string) => void;
-  /**
-   * 当前真正会被 `resolveModel` 选中的模型。目录尚未加载或加载失败时为 null。
-   * 上传数量等模型相关约束应从这里读，不能假设前端的页面上限就等于模型上限。
-   */
-  onModelChange?: (model: PublicModelGroup | null) => void;
+  state?: ModelQuoteState;
   className?: string;
 }
 
@@ -70,134 +50,23 @@ function priceText(model: PublicModelGroup): string {
   return '按渠道价格档';
 }
 
-export function ModelPicker({
-  capability,
-  requiredInputs = [],
-  options,
-  onQuoteChange,
-  onQuoteFingerprintChange,
-  onModelChange,
+/**
+ * 自建状态 + 渲染。拆成内层组件是为了遵守 hooks 调用规则：
+ * 不传 `state` 时自建一份，传了就直接用页面那份，两条路径渲染同一段 JSX。
+ */
+function ModelPickerView({
+  candidates,
+  selectedId,
+  select,
+  requiredInputs,
   className,
-}: ModelPickerProps) {
-  const [models, setModels] = useState<PublicModelGroup[]>([]);
-  const [selectedId, setSelectedId] = useState<string>('');
-  // 回调通常是内联 setState，用 ref 避免它进入报价 effect 依赖导致重复请求
-  const onQuoteChangeRef = useRef(onQuoteChange);
-  const onQuoteFingerprintChangeRef = useRef(onQuoteFingerprintChange);
-  const onModelChangeRef = useRef(onModelChange);
-  useEffect(() => {
-    onQuoteChangeRef.current = onQuoteChange;
-  }, [onQuoteChange]);
-  useEffect(() => {
-    onQuoteFingerprintChangeRef.current = onQuoteFingerprintChange;
-  }, [onQuoteFingerprintChange]);
-  useEffect(() => {
-    onModelChangeRef.current = onModelChange;
-  }, [onModelChange]);
-
-  const requiredInputsKey = requiredInputs.join('|');
-  const candidates = useMemo(
-    () =>
-      modelsForCapability(
-        capability,
-        models,
-        requiredInputsKey ? requiredInputsKey.split('|') : [],
-      ),
-    [capability, models, requiredInputsKey],
-  );
-
-  useEffect(() => {
-    let alive = true;
-    void loadModels()
-      .then((list) => {
-        if (!alive) return;
-        setModels(list);
-      })
-      .catch(() => {
-        // 目录拉取失败时选择器不出现（各入口提交时会给出更准确的原因）
-        if (alive) setModels([]);
-      });
-    return () => {
-      alive = false;
-    };
-  }, []);
-
-  // 选择：记忆值 → 默认（第一个可用）
-  useEffect(() => {
-    const remembered = readSelectedModelId(capability);
-    const rememberedModel = remembered
-      ? candidates.find((model) => model.id === remembered && model.available)
-      : null;
-    const fallback = candidates.find((model) => model.available) ?? null;
-    setSelectedId(rememberedModel?.id ?? fallback?.id ?? '');
-  }, [capability, candidates]);
-
-  // 同页其它选择器改选时同步（如工作台与工具页同时打开）
-  useEffect(
-    () =>
-      subscribeModelSelection(() => {
-        const remembered = readSelectedModelId(capability);
-        // 只跟随本目录里真实可用的模型：别的页面可能存了一个已下架 / 无线路的 id
-        if (remembered && candidates.some((model) => model.id === remembered && model.available)) {
-          setSelectedId(remembered);
-        }
-      }),
-    [capability, candidates],
-  );
-
-  /**
-   * 报价：参数或模型变化后重算，400ms 防抖；结果只回传给提交区价签，
-   * 高级设置里不再单独披露「单次约 X 积分」一行。
-   *
-   * 报价失败不是错误态 —— 未登录、参数还没填全时接口会拒绝，
-   * 此时价签回落到能力基础价，不额外渲染错误。
-   */
-  // 指纹必须与水印页等调用方的「报价是否过期」判据同源：统一由 `quoteFingerprintOf` 拼出。
-  const optionsKey = quoteOptionsKey(options);
-  const quoteFingerprint = quoteFingerprintOf(capability, selectedId, options);
-  useEffect(() => {
-    onQuoteFingerprintChangeRef.current?.(quoteFingerprint);
-    onQuoteChangeRef.current?.(null);
-    if (!selectedId || !options) {
-      return;
-    }
-    let alive = true;
-    const timer = window.setTimeout(() => {
-      /*
-       * 报价按「能力 id + 模型分组」：售价在能力级，切换线路不改价；
-       * 报价与建任务共用同一份能力定价。
-       */
-      const quoteModel = candidates.find((model) => model.id === selectedId);
-      modelsApi
-        .quote(capability, quoteModel?.modelKey ?? selectedId, { options })
-        .then((result) => {
-          if (alive) {
-            onQuoteChangeRef.current?.(
-              result.quote.amountMicrocredits === null
-                ? null
-                : Number(toCredits(result.quote.amountMicrocredits)),
-            );
-          }
-        })
-        .catch(() => {
-          if (alive) onQuoteChangeRef.current?.(null);
-        });
-    }, 400);
-    return () => {
-      alive = false;
-      window.clearTimeout(timer);
-    };
-    // optionsKey 是 options 的稳定序列化，直接依赖对象会在每次渲染重发请求；
-    // candidates 变化（目录加载完成）时也必须重算报价。
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedId, capability, optionsKey, candidates, quoteFingerprint]);
-
-  const selected = candidates.find((model) => model.id === selectedId) ?? null;
-
-  useEffect(() => {
-    onModelChangeRef.current?.(selected);
-  }, [selected]);
-
+}: {
+  candidates: PublicModelGroup[];
+  selectedId: string;
+  select: (modelId: string) => void;
+  requiredInputs: readonly string[];
+  className?: string;
+}): ReactNode {
   if (candidates.length === 0) {
     return (
       <div
@@ -246,8 +115,7 @@ export function ModelPicker({
               title={model.description || (model.available ? model.name : '当前无可用线路')}
               onClick={() => {
                 if (!model.available) return;
-                setSelectedId(model.id);
-                writeSelectedModelId(capability, model.id);
+                select(model.id);
               }}
             >
               <strong className="max-w-full text-center text-[13px] leading-[19px] font-medium [overflow-wrap:anywhere]">
@@ -263,4 +131,50 @@ export function ModelPicker({
       </div>
     </div>
   );
+}
+
+function SelfDrivenModelPicker({ className, requiredInputs, ...inputs }: ModelPickerProps) {
+  const state = useModelQuote({ ...inputs, requiredInputs });
+  return (
+    <ModelPickerView
+      candidates={state.candidates}
+      selectedId={state.selectedId}
+      select={state.select}
+      requiredInputs={requiredInputs ?? []}
+      className={className}
+    />
+  );
+}
+
+function InjectedModelPicker({
+  state,
+  requiredInputs = [],
+  className,
+}: {
+  state: ModelQuoteState;
+  requiredInputs?: readonly string[];
+  className?: string;
+}) {
+  return (
+    <ModelPickerView
+      candidates={state.candidates}
+      selectedId={state.selectedId}
+      select={state.select}
+      requiredInputs={requiredInputs}
+      className={className}
+    />
+  );
+}
+
+export function ModelPicker(props: ModelPickerProps) {
+  if (props.state) {
+    return (
+      <InjectedModelPicker
+        state={props.state}
+        requiredInputs={props.requiredInputs}
+        className={props.className}
+      />
+    );
+  }
+  return <SelfDrivenModelPicker {...props} />;
 }
