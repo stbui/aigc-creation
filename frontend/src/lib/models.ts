@@ -149,6 +149,32 @@ export function imageInputCountError(
 }
 
 /**
+ * 报价参数的稳定序列化 —— 同一组参数每次渲染都得到同一个串，参数一变串就变，
+ * 旧报价因此自动失效。依赖数组与指纹拼接都必须用它，不得各自 `JSON.stringify`。
+ */
+export function quoteOptionsKey(options?: Record<string, unknown> | null): string {
+  return options ? JSON.stringify(options) : '';
+}
+
+/**
+ * 报价标识串 —— 「这份报价对应哪组参数」的唯一拼接点。
+ *
+ * 报价与提交门禁必须比较**同一个字符串**：`ModelPicker` 上报它，页面据此判断
+ * 「当前报价是否对应当下模型与参数」。此前水印页自造了一份
+ * `${selectedModelId}:${JSON.stringify(options)}`，与选择器上报的
+ * `${capability}:${selectedId}:${optionsKey}` 永不相等，`quoteReady` 恒为
+ * false，主按钮永久禁用。任何新增的「报价是否过期」判断都必须用本函数，
+ * 不得再手写一份拼接。
+ */
+export function quoteFingerprintOf(
+  capability: string,
+  selectedId: string,
+  options?: Record<string, unknown> | null,
+): string {
+  return `${capability}:${selectedId}:${quoteOptionsKey(options)}`;
+}
+
+/**
  * 目录里该能力的候选模型分组（含不可用项，选择器需要把它们置灰列出）。
  */
 export function modelsForCapability(

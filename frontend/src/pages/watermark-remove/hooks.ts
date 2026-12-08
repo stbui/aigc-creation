@@ -13,15 +13,12 @@ import { useAuth } from '../../context/AuthContext';
 import { useCapabilityRuntime } from '../../hooks/useCapabilityRuntime';
 import { useCreditCost, useCreditLabel } from '../../hooks/useCreditLabel';
 import { useProject } from '../../hooks/useProject';
-import { useToolTask } from '../../hooks/useToolTask';
 import { useToolHistory } from '../../hooks/useToolHistory';
+import { useToolTask } from '../../hooks/useToolTask';
 import { useToolUploadSlots } from '../../hooks/useToolUploadSlots';
 import { useApp } from '../../ui';
 import { assetsApi } from './api';
-import {
-  type ToolAsset,
-  type UploadSpec,
-} from './components';
+import { type ToolAsset, type UploadSpec } from './components';
 import { useMaskEditor } from './useMaskEditor';
 import { useWatermarkPricing } from './useWatermarkPricing';
 import { useWatermarkResult } from './useWatermarkResult';
@@ -127,7 +124,14 @@ export function useWatermarkRemove(upload: UploadSpec) {
   const availability = useWatermarkAvailability();
   const autoCreditLabel = useCreditLabel(CAPABILITY);
   const creditCost = useCreditCost(CAPABILITY);
+  /*
+   * 报价由 `useWatermarkPricing` 在页面层持有：`ModelPicker` 挂在高级设置
+   * 浮层里，浮层不展开时它根本不渲染，靠它的回调驱动 `canSubmit` 会让主按钮
+   * 在默认路径上永久禁用。选择器展开时经 `quoteState` 复用同一份报价。
+   */
   const pricing = useWatermarkPricing({
+    capability: CAPABILITY,
+    requiredInputs: ['mask'],
     autoCreditLabel,
     creditCost,
   });
@@ -236,12 +240,14 @@ export function useWatermarkRemove(upload: UploadSpec) {
       setRatio: pricing.setRatio,
       resolution: pricing.resolution,
       setResolution: pricing.setResolution,
+      /** 报价参数：`ModelPicker` 与报价指纹判据必须同一份对象序列化 */
+      quoteOptions: pricing.quoteOptions,
+      /** 页面层报价状态，选择器展开时复用（浮层关闭时报价仍然有效） */
+      quoteState: pricing.quoteState,
+      quoteReady: pricing.quoteReady,
       settingsOpen: pricing.settingsOpen,
       toggleSettings: pricing.toggleSettings,
       creditLabel: pricing.creditLabel,
-      onModelQuoteChange: pricing.onModelQuoteChange,
-      onQuoteFingerprintChange: pricing.onQuoteFingerprintChange,
-      onModelChange: pricing.onModelChange,
     },
     task: {
       blocked: availability.blocked,
@@ -263,3 +269,5 @@ export function useWatermarkRemove(upload: UploadSpec) {
     },
   };
 }
+
+export type WatermarkRemoveController = ReturnType<typeof useWatermarkRemove>;
