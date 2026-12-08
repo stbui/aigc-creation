@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import type { DatePreset, WorkStatus } from './constants';
+import { WORKS_TOOLBAR_TEST_ID, type DatePreset, type WorkStatus } from './constants';
 import { capabilityName, startOfDay, taskModality, toggleInArray } from './utils';
 import type { CapabilitiesData } from './utils';
 import type { Task } from '../../types/api';
@@ -63,7 +63,7 @@ export function useWorksFilters({ tasks, caps, tab }: UseWorksFiltersArgs) {
     if (!capabilityOpen && !dateOpen && !statusOpen && !taskOpen) return;
     const onPointerDown = (e: PointerEvent) => {
       const target = e.target as Element | null;
-      if (target?.closest('.my-works-toolbar')) return;
+      if (target?.closest(`[data-testid="${WORKS_TOOLBAR_TEST_ID}"]`)) return;
       closeAll();
     };
     const onKeyDown = (e: KeyboardEvent) => {
