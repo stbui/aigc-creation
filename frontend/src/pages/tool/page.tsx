@@ -82,7 +82,7 @@ export function ToolPage() {
         <ExceptionPage
           kind="info"
           title={unavailableTitle}
-          desc={runtime.reason || '该创作工具当前不可提交，请稍后再试或联系客服。'}
+          desc={runtime.reason || '该功能当前不可提交，请稍后再试或联系客服。'}
           detail={
             IS_PROD
               ? undefined

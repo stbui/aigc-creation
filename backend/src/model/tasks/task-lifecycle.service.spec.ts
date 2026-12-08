@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { TaskLifecycleService } from './task-lifecycle.service';
+import { retryBlockOf, TaskLifecycleService } from './task-lifecycle.service';
 
 function setup() {
   const prisma = {
@@ -42,6 +42,34 @@ const runningTask = {
   creditCost: 10,
   parentTaskId: null,
 };
+
+describe('retryBlockOf 后台重试判定', () => {
+  const failedTask = { status: 'failed', errorCode: 'MODEL_ERROR', modelKey: 'gpt-image-1' };
+
+  it('账单结果不明优先于其它原因，禁止重试', () => {
+    expect(retryBlockOf(failedTask, true)?.code).toBe('billing_uncertain');
+    expect(retryBlockOf({ ...failedTask, status: 'running' }, true)?.code).toBe(
+      'billing_uncertain',
+    );
+  });
+
+  it('42206 结果不明即使账单已结清也不可重试', () => {
+    expect(retryBlockOf({ ...failedTask, errorCode: '42206' }, false)?.code).toBe(
+      'result_uncertain',
+    );
+  });
+
+  it('非失败任务与缺模型快照分别拒绝', () => {
+    expect(retryBlockOf({ ...failedTask, status: 'running' }, false)?.code).toBe('not_failed');
+    expect(retryBlockOf({ ...failedTask, modelKey: null }, false)?.code).toBe(
+      'no_model_snapshot',
+    );
+  });
+
+  it('普通失败任务可重试', () => {
+    expect(retryBlockOf(failedTask, false)).toBeNull();
+  });
+});
 
 describe('TaskLifecycleService 取消竞态', () => {
   it('先取消任务再回查 attempt；已进入派发态时账单只能转待核对', async () => {

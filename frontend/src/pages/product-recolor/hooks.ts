@@ -69,7 +69,7 @@ export function useRecolor() {
   const submit = () => {
     if (!canSubmit || submitting) return;
     if (blocked) {
-      message.warning(reason || '该创作工具当前不可提交');
+      message.warning(reason || '该功能当前不可提交');
       return;
     }
     const url = images[0]?.url;

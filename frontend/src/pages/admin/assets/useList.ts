@@ -168,7 +168,7 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
     appliedKind
       ? {
           key: 'kind',
-          label: appliedKind === 'original' ? '原始上传' : '生成图',
+          label: appliedKind === 'original' ? '原始素材' : '生成图片',
           onClear: () => {
             setKind(undefined);
             setQuery({ kind: undefined });
@@ -198,7 +198,7 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
     appliedCapability
       ? {
           key: 'capability',
-          label: `能力：${capabilityOptions.find((option) => option.value === appliedCapability)?.label ?? appliedCapability}`,
+          label: `生成类型：${capabilityOptions.find((option) => option.value === appliedCapability)?.label ?? appliedCapability}`,
           onClear: () => {
             setCapability(undefined);
             setQuery({ capability: undefined });

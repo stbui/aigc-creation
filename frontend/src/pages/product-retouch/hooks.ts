@@ -157,7 +157,7 @@ export function useProductRetouch(upload: UploadSpec) {
   const submit = async () => {
     if (!canSubmit || controller.submitting) return;
     if (blocked) {
-      message.warning(unavailableReason || '该创作工具当前不可提交');
+      message.warning(unavailableReason || '该功能当前不可提交');
       return;
     }
     await controller.submit(images, { ratio, resolution });

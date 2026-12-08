@@ -18,8 +18,8 @@ export const BACKEND_LABEL: Record<string, string> = {
 export const BACKEND_OPTIONS = ['local', 's3'].map((value) => ({ value, label: BACKEND_LABEL[value] }));
 
 export const KIND_OPTIONS = [
-  { value: 'original', label: '原始上传' },
-  { value: 'generated', label: '生成图' },
+  { value: 'original', label: '原始素材' },
+  { value: 'generated', label: '生成图片' },
 ];
 
 export const STATUS_OPTIONS = [

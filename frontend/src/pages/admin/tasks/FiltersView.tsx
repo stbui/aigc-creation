@@ -82,7 +82,7 @@ export function FiltersView({
         <SegmentedGroup ariaLabel="按状态筛选" value={status ?? ALL_STATUS_VALUE} onChange={(value) => onStatusChange(value === ALL_STATUS_VALUE ? undefined : value)} options={[{ value: ALL_STATUS_VALUE, label: '全部状态' }, ...STATUS_OPTIONS]} />
       </div>
       <div className="flex basis-full flex-wrap items-center gap-2">
-        <SegmentedGroup ariaLabel="按能力筛选" value={capability ?? ALL_CAPABILITY_VALUE} onChange={(value) => onCapabilityChange(value === ALL_CAPABILITY_VALUE ? undefined : value)} options={[{ value: ALL_CAPABILITY_VALUE, label: '全部能力' }, ...capabilityOptions]} />
+        <SegmentedGroup ariaLabel="按生成类型筛选" value={capability ?? ALL_CAPABILITY_VALUE} onChange={(value) => onCapabilityChange(value === ALL_CAPABILITY_VALUE ? undefined : value)} options={[{ value: ALL_CAPABILITY_VALUE, label: '全部生成类型' }, ...capabilityOptions]} />
       </div>
       <div className="flex basis-full flex-wrap items-center gap-2">
         <SegmentedGroup ariaLabel="日期快捷筛选" value={activeDatePreset(from, to)} onChange={(value) => onRangeChange(value === ALL_DATE_VALUE ? { from: '', to: '' } : (dateRangeForPreset(value) ?? { from, to }))} options={DATE_PRESET_OPTIONS} />

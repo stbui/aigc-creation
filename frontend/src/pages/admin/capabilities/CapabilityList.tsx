@@ -23,9 +23,9 @@ export function CapabilityList({
     <div className="flex flex-col gap-2 rounded-lg border border-border bg-card p-3">
       <div className="flex items-center justify-between gap-2">
         <div>
-          <div className="text-sm font-semibold text-foreground">能力清单</div>
+          <div className="text-sm font-semibold text-foreground">功能列表</div>
           <div className="mt-0.5 text-[12px] text-muted-foreground">
-            按能力查看可用商品、售价与影响面
+            按功能查看可用商品、售价与影响面
           </div>
         </div>
         <span className="text-xs tabular-nums text-muted-foreground">{rows.length} 项</span>

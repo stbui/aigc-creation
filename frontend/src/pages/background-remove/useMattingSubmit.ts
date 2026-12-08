@@ -58,7 +58,7 @@ export function useMattingSubmit({
     if (!canSubmit || submitting) return;
     // 能力不可提交 (未接通道 / 已下线): 不发这次注定 42204 的请求
     if (blocked) {
-      notice.warning(unavailableReason || '该创作工具当前不可提交');
+      notice.warning(unavailableReason || '该功能当前不可提交');
       return;
     }
     if (selectedColor === 'custom' && !customColorValid) {

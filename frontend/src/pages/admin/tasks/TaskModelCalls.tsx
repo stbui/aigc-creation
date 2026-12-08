@@ -53,7 +53,7 @@ const COLUMNS: Array<AdminColumn<ApiLogView>> = [
   },
   {
     key: 'channel',
-    title: '渠道',
+    title: '模型通道',
     width: 140,
     render: (row) => (
       <span className="block truncate text-[12px] text-foreground" title={row.channelName || row.channelId}>
@@ -63,7 +63,7 @@ const COLUMNS: Array<AdminColumn<ApiLogView>> = [
   },
   {
     key: 'model',
-    title: '模型',
+    title: '通道模型',
     width: 140,
     render: (row) => (
       <span className="block truncate font-mono text-[12px] text-muted-foreground" title={row.model}>
@@ -73,7 +73,7 @@ const COLUMNS: Array<AdminColumn<ApiLogView>> = [
   },
   {
     key: 'usage',
-    title: '耗时 / 轮询',
+    title: '耗时 / 查询',
     width: 110,
     render: (row) => (
       <div className="flex flex-col gap-0.5 text-[12px] tabular-nums text-muted-foreground">
@@ -116,7 +116,7 @@ function TaskModelCallsContent({ taskId }: { taskId: string }) {
         <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
           {summary && (
             <span>
-              共 {summary.total} 次 · 成功 {summary.success} · 失败/取消 {summary.failed}
+              共 {summary.total} 次 · 成功 {summary.success} · 失败或取消 {summary.failed}
               {summary.total > 0 ? ` · 平均耗时 ${formatDuration(summary.avgDurationMs)}` : ''}
             </span>
           )}
@@ -124,7 +124,7 @@ function TaskModelCallsContent({ taskId }: { taskId: string }) {
             className="inline-flex items-center gap-1 text-foreground hover:underline"
             to={adminModelCallsHref({ taskId })}
           >
-            查看全部调用
+            查看全部模型调用记录
             <ExternalLink className="size-3" aria-hidden />
           </Link>
         </span>
@@ -139,7 +139,7 @@ function TaskModelCallsContent({ taskId }: { taskId: string }) {
           loading={loading}
           error={data ? null : error}
           onRetry={() => void reload()}
-          emptyText="该任务尚无上游调用"
+            emptyText="该任务尚无模型服务调用"
           minWidth={840}
         />
       </div>

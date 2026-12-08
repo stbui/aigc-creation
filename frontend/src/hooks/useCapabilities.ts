@@ -20,7 +20,7 @@ export function useCapabilities(): UseCapabilitiesResult {
         if (alive) setData(d);
       })
       .catch((e: Error) => {
-        if (alive) setError(e.message || '能力清单加载失败');
+        if (alive) setError(e.message || '功能列表加载失败');
       })
       .finally(() => {
         if (alive) setLoading(false);

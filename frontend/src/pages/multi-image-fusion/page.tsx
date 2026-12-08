@@ -121,7 +121,7 @@ export function MultiFusionPage() {
    * 而不是先被一句「能力不可用」挡在门外。
    */
   const blockedReason =
-    token && capabilityBlocked ? capabilityReason || '该创作工具当前不可提交' : null;
+    token && capabilityBlocked ? capabilityReason || '该功能当前不可提交' : null;
   const task = useMultiFusionTask({
     subject,
     accents,

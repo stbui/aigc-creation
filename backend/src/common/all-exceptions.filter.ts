@@ -56,7 +56,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     // 两处都加会落成 `[rid=x] [AllExceptionsFilter] [rid=x] [...]`，grep 时噪声翻倍
 
     let code = 50001;
-    let message = 'Internal server error';
+    let message = '服务暂时不可用，请稍后再试';
     let status = HttpStatus.INTERNAL_SERVER_ERROR;
 
     if (exception instanceof AppError) {

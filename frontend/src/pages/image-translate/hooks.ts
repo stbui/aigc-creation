@@ -80,7 +80,7 @@ export function useImageTranslate(upload: UploadSpec) {
   const submit = async () => {
     if (!canSubmit || submitting) return;
     if (blocked) {
-      message.warning(runtime.reason || '该创作工具当前不可提交');
+      message.warning(runtime.reason || '该功能当前不可提交');
       return;
     }
     setSourceUrl(images[0].url);

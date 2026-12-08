@@ -130,11 +130,11 @@ export function previewItemsOf(row: CompareRow): LightboxItem[] {
       id: `${row.key}:output`,
       assetId: row.outputAssetId ?? row.outputUrl,
       url: row.outputUrl,
-      alt: row.caption ? `${row.caption}生成图` : '生成图',
+      alt: row.caption ? `${row.caption}生成图片` : '生成图片',
       width: row.item?.width,
       height: row.item?.height,
       createdAt: row.createdAt,
-      meta: [row.caption || '复刻生成图'],
+      meta: [row.caption || '复刻生成图片'],
     });
   }
   return list;
@@ -226,7 +226,7 @@ export function ResultRow({
                 size="icon-xs"
                 className={VC_RESULT_REGENERATE}
                 aria-label="一键下载这次复刻的全部图片"
-                title="打包下载商品图、参考图与生成图"
+                title="打包下载商品图、参考图与生成图片"
                 aria-busy={downloadingRow === row.key}
                 disabled={readyCount === 0 || Boolean(downloadingRow)}
                 onClick={() => onDownloadRow(row)}
@@ -395,13 +395,13 @@ export function ResultRow({
                   <Button
                     variant="ghost"
                     className={VC_COMPARE_OPEN}
-                    aria-label="查看生成图大图"
-                    title="查看生成图大图"
+                        aria-label="查看生成图片大图"
+                        title="查看生成图片大图"
                     onClick={() => onPreview(row, `${row.key}:output`)}
                   >
                     <img
                       src={assetThumbUrl(row.outputUrl, 720) ?? toAbsoluteUrl(row.outputUrl)}
-                      alt={row.caption ? `${row.caption}生成图` : '生成图'}
+                        alt={row.caption ? `${row.caption}生成图片` : '生成图片'}
                       loading={isCurrent ? 'eager' : 'lazy'}
                     />
                     <span className={VC_COMPARE_OPEN_MASK}>
@@ -414,7 +414,7 @@ export function ResultRow({
                         variant="ghost"
                         size="icon-xs"
                         className={VC_FLOAT_ACTION_BTN}
-                        aria-label="下载生成图"
+                        aria-label="下载生成图片"
                         title="下载原图"
                         onClick={() => onDownload(row)}
                       >
@@ -434,8 +434,8 @@ export function ResultRow({
                         variant="ghost"
                         size="icon-xs"
                         className={VC_FLOAT_ACTION_BTN}
-                        aria-label="删除生成图"
-                        title="删除生成图"
+                        aria-label="删除生成图片"
+                        title="删除生成图片"
                         onClick={() => onDelete(row.item!)}
                       >
                         <Trash2 />
@@ -463,7 +463,7 @@ export function ResultRow({
             <figcaption className={VC_COMPARE_CAPTION}>
               <span className={`${VC_COMPARE_STEP} ${VC_COMPARE_STEP_STATE}`}>3</span>
               <span className={VC_COMPARE_CAPTION_TEXT}>
-                <strong className={VC_COMPARE_CAPTION_STRONG}>生成图</strong>
+                <strong className={VC_COMPARE_CAPTION_STRONG}>生成图片</strong>
               </span>
             </figcaption>
           </figure>

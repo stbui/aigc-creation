@@ -111,7 +111,7 @@ export function useRotateAngle() {
   const submit = async () => {
     if (!canSubmit || submitting) return;
     if (blocked) {
-      message.warning(unavailableReason || '该创作工具当前不可提交');
+      message.warning(unavailableReason || '该功能当前不可提交');
       return;
     }
     setSourceUrl(images[0]?.url ?? '');

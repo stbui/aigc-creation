@@ -94,7 +94,7 @@ export function ShowView({ detailId, onClose }: { detailId: string | null; onClo
               },
               { label: '协议 / 格式', value: detail.apiFormat || '—' },
               {
-                label: '能力 / 操作',
+                label: '生成类型 / 操作',
                 value: `${CAPABILITY_LABELS[detail.capability] ?? detail.capability ?? '—'} · ${OPERATION_LABELS[detail.operation] ?? detail.operation ?? '—'}`,
               },
               { label: '上游状态', value: detail.providerStatus || '—' },

@@ -200,7 +200,7 @@ export function ProductDetailPage() {
     if (!formValid || generating) return;
     // guest 点击仍应走登录弹窗；已登录时才把「能力不可用」作为硬拦截。
     if (token && capabilityBlocked) {
-      message.warning(capabilityReason || '该创作工具当前不可提交');
+      message.warning(capabilityReason || '该功能当前不可提交');
       return;
     }
     setSubmitting(true);

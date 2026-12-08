@@ -185,7 +185,7 @@ function Shell() {
   // 加载中 data/error 都还是 null，不能把「尚未返回」当成「加载失败」。
   // 账户/交易页会先渲染骨架并继续等清单返回，这里只在请求真正结束后告警。
   if (!loading && (error || !data) && capabilityIndependent) {
-    console.warn('[shell] 能力清单加载失败，账户/交易页以无导航降级模式渲染', error);
+    console.warn('[shell] 功能列表加载失败，账户/交易页以无导航降级模式渲染', error);
   }
 
   const groups = data?.groups ?? [];
@@ -202,13 +202,13 @@ function Shell() {
 
   const content = capabilityPending ? (
     <div className="app-content-state">
-      <StateLoading tip="加载能力清单…" />
+      <StateLoading tip="加载功能列表…" />
     </div>
   ) : capabilityFailed ? (
     <ExceptionPage
       kind="warning"
       title="工具暂时不可用"
-      desc="能力清单加载失败，创作工具暂时无法使用。你可以先去账户、积分或订单页面，稍后再回来重试。"
+      desc="功能列表加载失败，创作工具暂时无法使用。你可以先去账户、积分或订单页面，稍后再回来重试。"
       detail={IS_PROD ? undefined : error ?? undefined}
       footnote={`默认后端地址 http://localhost:4100，如已改端口请检查 .env 的 VITE_API_BASE 配置。`}
       action={

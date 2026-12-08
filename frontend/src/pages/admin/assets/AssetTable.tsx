@@ -84,7 +84,7 @@ export function AssetTable({
       },
       {
         key: 'capability',
-        title: '能力',
+        title: '生成类型',
         width: 130,
         cellTitle: (row) => row.capability ?? undefined,
         render: (row) => row.capability ?? <span className="text-muted-foreground">—</span>,

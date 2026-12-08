@@ -22,7 +22,7 @@ const PROVIDER_COLUMNS: Array<AdminColumn<PluginProvider>> = [
   { key: 'label', title: '名称', render: (provider) => provider.label },
   {
     key: 'capabilities',
-    title: '能力',
+    title: '支持功能',
     render: (provider) => provider.capabilities.join(', ') || '—',
   },
   {

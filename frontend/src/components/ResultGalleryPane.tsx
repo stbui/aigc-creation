@@ -227,7 +227,7 @@ function GalleryThumb({
 }
 
 export interface ResultGalleryPaneProps {
-  /** 标题文字 (如「全部生成图」/「生成结果」) */
+  /** 标题文字 (如「全部生成图片」/「生成结果」) */
   title: string;
   items: GalleryItem[];
   loading: boolean;

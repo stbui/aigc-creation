@@ -97,7 +97,7 @@ describe('TaskModelCalls', () => {
 
     expect(await screen.findByText('渠道 A')).toBeInTheDocument();
     expect(listMock).toHaveBeenCalledWith({ taskId: 'task-1', page: 1, pageSize: 20 });
-    expect(screen.getByText(/共 3 次 · 成功 2 · 失败\/取消 1/)).toBeInTheDocument();
+    expect(screen.getByText(/共 3 次 · 成功 2 · 失败或终止 1/)).toBeInTheDocument();
     expect(screen.getByText('渠道 B')).toBeInTheDocument();
     expect(screen.getByText('flux-pro')).toBeInTheDocument();
     expect(screen.getByText('UPSTREAM_500')).toBeInTheDocument();
@@ -121,6 +121,6 @@ describe('TaskModelCalls', () => {
 
     renderCalls(true);
 
-    expect(await screen.findByText('该任务尚无上游调用')).toBeInTheDocument();
+    expect(await screen.findByText('该任务尚无模型服务调用')).toBeInTheDocument();
   });
 });

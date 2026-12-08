@@ -1,4 +1,4 @@
-import { ExternalLink, GitBranch, ImageOff, Image as ImageIcon, ShieldCheck } from 'lucide-react';
+import { ExternalLink, GitBranch, ImageOff, Image as ImageIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import {
   Alert,
@@ -48,30 +48,30 @@ type AttemptMeta = {
 function attemptMeta(attempt: AdminTaskRouteAttempt): AttemptMeta {
   if (PRE_CONNECTION_FAILURES.has(attempt.failureCode)) {
     return {
-      label: '建连前网络失败',
+      label: '通道连接失败',
       tone: 'warn',
-      note: '请求没有到达上游，可安全切线；无后续线路时由系统自动退款，无需人工复核。',
+      note: '请求未到达模型服务，可切换通道；无后续通道时系统自动退款。',
     };
   }
   if (attempt.status === 'succeeded') {
     return {
-      label: '上游已产出',
+      label: '模型服务已完成',
       tone: 'success',
-      note: '该线路已完成生成并返回结果。',
+      note: '模型服务已完成生成并返回结果。',
     };
   }
   if (attempt.status === 'dispatching' && attempt.dispatchState === 'accepted') {
     return {
-      label: '上游已接单',
+      label: '模型服务已接收',
       tone: 'brand',
-      note: '上游已受理请求，正在等待或轮询结果。',
+      note: '模型服务已接收请求，正在等待结果。',
     };
   }
   if (attempt.status === 'failed' && attempt.dispatchState === 'rejected_no_job') {
     return {
-      label: '上游未接单',
+      label: '模型服务未接收',
       tone: 'warn',
-      note: '已确认上游没有接下任务，可以安全切换线路。',
+      note: '已确认模型服务未接收任务，可以切换通道。',
     };
   }
   if (
@@ -79,22 +79,22 @@ function attemptMeta(attempt: AdminTaskRouteAttempt): AttemptMeta {
     (attempt.status === 'failed' && attempt.dispatchState === 'not_sent')
   ) {
     return {
-      label: '结果待确认',
+      label: '结果不明',
       tone: 'danger',
-      note: '可能已经发出请求；为避免重复扣费，不能自动重发，需要结合账单判断是否人工核对。',
+      note: '请求状态待确认；为避免重复扣费，不能自动重发，需要结合生成账单处理。',
     };
   }
   if (attempt.status === 'selected' || attempt.dispatchState === 'not_sent') {
     return {
-      label: '已选择，未派发',
+      label: '已选择，未发送',
       tone: 'muted',
-      note: '已选定线路，但请求尚未发出。',
+      note: '已选定模型通道，但请求尚未发送。',
     };
   }
   return {
     label: attempt.status || '状态未知',
     tone: 'muted',
-    note: '该线路记录尚未进入已知终态。',
+    note: '该通道记录尚未进入已知终态。',
   };
 }
 
@@ -146,27 +146,27 @@ function AttemptItem({ attempt }: { attempt: AdminTaskRouteAttempt }) {
 
         <div className="mt-2 grid grid-cols-1 gap-x-5 gap-y-1.5 text-[12px] sm:grid-cols-2">
           <div className="min-w-0">
-            <span className="text-muted-foreground">渠道：</span>
+            <span className="text-muted-foreground">模型通道：</span>
             <code className="break-all font-mono text-foreground">{attempt.channelId || '—'}</code>
           </div>
           <div className="min-w-0">
-            <span className="text-muted-foreground">渠道模型：</span>
+            <span className="text-muted-foreground">通道模型：</span>
             <code className="break-all font-mono text-foreground">
               {attempt.channelModelId || '—'}
             </code>
           </div>
           <div className="min-w-0">
-            <span className="text-muted-foreground">开始：</span>
+          <span className="text-muted-foreground">开始时间：</span>
             <span className="text-foreground tabular-nums">{formatDateTime(attempt.startedAt)}</span>
           </div>
           <div className="min-w-0">
-            <span className="text-muted-foreground">完成：</span>
+          <span className="text-muted-foreground">结束时间：</span>
             <span className="text-foreground tabular-nums">
               {formatDateTime(attempt.completedAt)}
             </span>
           </div>
           <div className="min-w-0 sm:col-span-2">
-            <span className="text-muted-foreground">上游请求号：</span>
+            <span className="text-muted-foreground">模型服务请求号：</span>
             <code className="break-all font-mono text-foreground">
               {attempt.providerRequestId || '—'}
             </code>
@@ -211,16 +211,16 @@ function RouteAttempts({ task, attempts }: { task: AdminTaskDetail; attempts: Ad
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
-          <h4 className="text-[13px] font-semibold text-foreground">线路尝试</h4>
+          <h4 className="text-[13px] font-semibold text-foreground">通道尝试</h4>
           <span className="text-[12px] text-muted-foreground">
-            {attempts.length > 0 ? `共 ${attempts.length} 次` : '尚无记录'}
+            {attempts.length > 0 ? `共 ${attempts.length} 次` : '暂无通道尝试'}
           </span>
         </div>
         <Link
           className="inline-flex items-center gap-1 text-[12px] text-foreground hover:underline"
           to={adminModelCallsHref({ taskId: task.id })}
         >
-          查看全部模型调用
+          查看全部模型调用记录
           <ExternalLink className="size-3" aria-hidden />
         </Link>
       </div>
@@ -232,7 +232,7 @@ function RouteAttempts({ task, attempts }: { task: AdminTaskDetail; attempts: Ad
               <GitBranch className="size-4" aria-hidden />
             </EmptyMedia>
             <EmptyDescription className="text-[12px]">
-              该任务尚未记录线路派发。排队任务或历史任务可能没有 RouteAttempt 快照。
+              该任务尚未记录通道派发。排队任务或历史任务可能没有通道快照。
             </EmptyDescription>
           </EmptyHeader>
         </Empty>
@@ -265,22 +265,22 @@ function ChainSummary({
       ? '已完成但无产出'
       : '尚未产出';
   const items = [
-    { label: '用户提交', value: formatDateTime(task.createdAt) },
+    { label: '提交', value: formatDateTime(task.createdAt) },
     {
-      label: '积分 / 结算',
-      value: canReadBilling ? '见下方账单' : '无查看权限',
+      label: '生成账单',
+      value: canReadBilling ? '见下方生成账单' : '无生成账单查看权限',
     },
     {
-      label: '线路派发',
+      label: '通道派发',
       value: lastAttempt
         ? `${attempts.length} 次 · 最近 ${attemptMeta(lastAttempt).label}`
-        : '尚无记录',
+        : '暂无通道记录',
     },
     {
       label: '模型调用',
-      value: canReadModelCalls ? '见下方明细' : '无查看权限',
+      value: canReadModelCalls ? '见下方调用记录' : '无模型调用查看权限',
     },
-    { label: '产出', value: outputState },
+    { label: '产出结果', value: outputState },
   ];
 
   return (
@@ -321,7 +321,7 @@ export function TaskFullChain({
   return (
     <DetailSection
       title="全链路"
-      note="用户提交 → 积分预留 → 线路派发 → 模型调用 → 产出 → 结算 / 退款 / 人工核对"
+      note="提交 → 生成账单 → 派发 → 调用 → 产出 → 结算"
     >
       <div className="flex flex-col gap-4">
         <ChainSummary
@@ -330,14 +330,6 @@ export function TaskFullChain({
           canReadBilling={canReadBilling}
           canReadModelCalls={canReadModelCalls}
         />
-
-        <Alert>
-          <ShieldCheck className="text-success-text" aria-hidden />
-          <AlertDescription>
-            链路事实均关联同一任务 ID。线路失败先看派发状态，资金是否已处理以账单终态为准；
-            系统对账退款不会进入人工核对队列。
-          </AlertDescription>
-        </Alert>
 
         <RouteAttempts task={task} attempts={attempts} />
         <TaskBillingOrders taskId={task.id} canRead={canReadBilling} />
@@ -362,6 +354,6 @@ function outputStateFor(task: AdminTaskDetail): string {
   }
   if (task.status === 'succeeded') return '任务标记为成功，但未关联产出素材，需要检查落盘链路。';
   if (task.status === 'failed') return '任务失败，未产出素材。';
-  if (task.status === 'cancelled') return '任务已终止，未产出素材。';
-  return '尚未产出，任务可能仍在排队或执行中。';
+  if (task.status === 'cancelled') return '任务已取消，未生成作品。';
+  return '尚未产出，任务可能仍在排队或进行中。';
 }

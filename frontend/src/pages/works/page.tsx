@@ -204,12 +204,12 @@ export function WorksPage() {
   const retryTask = (task: Task) => {
     const capability = caps?.items.find((item) => item.id === task.capability);
     if (!capability) {
-      message.warning('能力清单尚未加载完成，请稍后再试');
+          message.warning('功能列表尚未加载完成，请稍后再试');
       return;
     }
     const runtime = runtimeOf(capability);
     if (runtime.effective === 'disabled' || runtime.effective === 'unavailable') {
-      message.warning(runtime.reason || '该创作工具当前不可提交，请稍后再试');
+      message.warning(runtime.reason || '该功能当前不可提交，请稍后再试');
       return;
     }
     const inputs = task.inputAssetIds ?? [];

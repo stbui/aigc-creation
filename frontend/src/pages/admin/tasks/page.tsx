@@ -52,8 +52,8 @@ function GenerationTasksTab() {
     <>
       {(done === 'billing_settled' || done === 'billing_refunded') && (
         <ContextBanner
-          title={done === 'billing_refunded' ? '关联账单已退款' : '关联账单已结算'}
-          detail="账单终态已更新；如需重试，请重新发起并确认扣费影响。"
+          title={done === 'billing_refunded' ? '关联生成账单已退款' : '关联生成账单已结算'}
+          detail="生成账单状态已更新；如需重试，请重新发起并确认扣费影响。"
         />
       )}
 
@@ -61,9 +61,9 @@ function GenerationTasksTab() {
       {overloaded && (
         <Notice
           tone="warn"
-          title={`执行中 ${liveCongestion?.running} 已超阈值 ${liveCongestion?.runningThreshold}`}
+          title={`进行中 ${liveCongestion?.running} 已超阈值 ${liveCongestion?.runningThreshold}`}
         >
-          通道可能跟不上提交速度，先看概览页的线路状态与冷却通道。
+          模型通道可能跟不上提交速度，先查看通道状态与冷却通道。
         </Notice>
       )}
 
@@ -105,7 +105,6 @@ function GenerationTasksTab() {
         onSortChange={(sort) => filters.setQuery({ sort: sort ?? 'createdAt:desc' }, false)}
         onRetry={filters.reload}
         onResetFilters={filters.resetFilters}
-        onOpenDetail={openDetail}
         onPageChange={(page, pageSize) => {
           clearSelection();
           filters.setPage(page, pageSize);
@@ -150,7 +149,7 @@ export function AdminTasksPage() {
   return (
     <AdminPage
       title="任务监控"
-      description="查看生成任务状态，处理失败、积压和结果不明任务。"
+      description="查看生成任务状态，处理失败、排队和结果不明任务。"
     >
       <GenerationTasksTab />
     </AdminPage>

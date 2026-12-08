@@ -262,7 +262,7 @@ export function useHotRemakeAvailability(): string | null {
   const runtime = def ? runtimeOf(def) : null;
   if (!runtime) return null;
   if (runtime.effective !== 'unavailable' && runtime.effective !== 'disabled') return null;
-  return runtime.reason || '该创作工具当前不可提交，请稍后再试或联系客服。';
+  return runtime.reason || '该功能当前不可提交，请稍后再试或联系客服。';
 }
 
 /**

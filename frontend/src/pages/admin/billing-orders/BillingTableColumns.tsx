@@ -46,7 +46,7 @@ export function useBillingTableColumns({
       },
       {
         key: 'capability',
-        title: '能力',
+        title: '生成类型',
         width: 130,
         render: (row) => <span className="truncate text-xs">{row.capability}{row.scene ? ` · ${row.scene}` : ''}</span>,
       },

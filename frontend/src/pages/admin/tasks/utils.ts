@@ -41,10 +41,58 @@ export function shortId(id: string): string {
   return id.slice(-8);
 }
 
+/** 任务表格中的用户侧生成类型名称，避免直接暴露内部能力命名。 */
+const CAPABILITY_LABELS: Record<string, string> = {
+  free_create: '自由创作',
+  template: '写真模板',
+  detail_image: '商品详情图',
+  sku_image: '商品 SKU 图',
+  enhance: '产品精修',
+  hot_remake: '爆款复刻',
+  multi_fusion: '多图融合',
+  local_redraw: '局部重绘',
+  remove_watermark: '去除水印',
+  image_translate: '图片翻译',
+  image_to_video: '图生视频',
+  expand: '智能扩图',
+};
+
+export function taskCapabilityLabel(capability: string, fallback?: string): string {
+  return CAPABILITY_LABELS[capability] ?? fallback ?? capability;
+}
+
 /** 文件大小展示；未知或 0 显示破折号 */
 export function fmtBytes(n: number): string {
   if (n <= 0) return '—';
   if (n < 1024) return `${n}B`;
   if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)}KB`;
   return `${(n / 1024 / 1024).toFixed(2)}MB`;
+}
+
+/** 结果不明错误码（后端 TASK_ERROR.uncertain），与重试阻断口径一致。 */
+export const RESULT_UNCERTAIN_CODE = '42206';
+
+export interface RetryBlock {
+  code: NonNullable<AdminTaskRow['retryBlockCode']>;
+  reason: string;
+}
+
+/**
+ * 行是否可重试 —— 优先用后端结论，旧版响应缺字段时按 `42206` 兜底。
+ * 返回 null 表示可重试。
+ */
+export function retryBlockOf(row: AdminTaskRow): RetryBlock | null {
+  if (row.retryBlockCode) {
+    return {
+      code: row.retryBlockCode,
+      reason: row.retryBlockedReason ?? '',
+    };
+  }
+  if (row.status === 'failed' && row.errorCode === RESULT_UNCERTAIN_CODE) {
+    return {
+      code: 'result_uncertain',
+      reason: '结果不明的任务不能重试，请核对账单后由用户重新发起生成',
+    };
+  }
+  return null;
 }

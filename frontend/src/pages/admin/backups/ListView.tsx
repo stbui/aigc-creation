@@ -56,7 +56,7 @@ export function ListView({
           description={
             filter
               ? '清除筛选可查看全部备份记录。'
-              : '备份是恢复能力的前提；先执行一次手动备份，再开启定时备份。'
+              : '备份是数据恢复的前提；先执行一次手动备份，再开启定时备份。'
           }
           action={
             filter ? (

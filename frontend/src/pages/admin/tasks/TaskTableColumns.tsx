@@ -1,17 +1,20 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { ActionButton, StatusTag, type AdminColumn } from './components';
 import { assetThumbUrl } from './api';
 import {
+  adminBillingOrdersHref,
   adminTasksHref,
-  adminUserDetailHref,
   formatDateTime,
   formatDuration,
   isActiveStatus,
   isTerminalStatus,
+  retryBlockOf,
   shortId,
+  taskCapabilityLabel,
   taskErrorLabel,
 } from './utils';
+import { useToast } from './hooks';
 import type { AdminTaskRow, TaskActionKind } from './types';
 
 interface UseTaskTableColumnsOptions {
@@ -26,6 +29,17 @@ export function useTaskTableColumns({
   onOpenDetail,
   onAction,
 }: UseTaskTableColumnsOptions) {
+  const toast = useToast();
+
+  const copyTaskId = useCallback(async (id: string) => {
+    try {
+      await navigator.clipboard.writeText(id);
+      toast.success('任务 ID 已复制');
+    } catch {
+      toast.error('复制失败', '浏览器未授权剪贴板访问，请手动选择文本复制。');
+    }
+  }, [toast]);
+
   return useMemo<Array<AdminColumn<AdminTaskRow>>>(
     () => [
       {
@@ -45,19 +59,30 @@ export function useTaskTableColumns({
             ) : (
               <div className="size-7 shrink-0 rounded border border-dashed border-border bg-surface-muted" />
             )}
-            <code className="truncate font-mono text-[12px] text-muted-foreground">
+            <button
+              type="button"
+              className="cursor-pointer truncate rounded font-mono text-[12px] text-muted-foreground hover:text-foreground hover:underline"
+              title="复制完整任务 ID"
+              aria-label={`复制任务 ID ${row.id}`}
+              onClick={() => void copyTaskId(row.id)}
+            >
               {shortId(row.id)}
-            </code>
+            </button>
           </div>
         ),
       },
       {
         key: 'capability',
-        title: '能力',
+        title: '生成类型',
         width: 120,
         sortable: true,
-        cellTitle: (row) => `${row.capabilityName} · ${row.capability}`,
-        render: (row) => <span className="block truncate">{row.capabilityName}</span>,
+        cellTitle: (row) =>
+          `${taskCapabilityLabel(row.capability, row.capabilityName)} · ${row.capability}`,
+        render: (row) => (
+          <span className="block truncate">
+            {taskCapabilityLabel(row.capability, row.capabilityName)}
+          </span>
+        ),
       },
       {
         key: 'status',
@@ -70,13 +95,14 @@ export function useTaskTableColumns({
       },
       {
         key: 'user',
-        title: '用户',
+        title: '用户邮箱',
         width: 156,
         cellTitle: (row) => row.user.email,
         render: (row) => (
           <Link
             className="block truncate text-foreground hover:underline"
-            to={adminUserDetailHref(row.user.id)}
+            title="按用户邮箱筛选任务"
+            to={adminTasksHref({ email: row.user.email })}
           >
             {row.user.email}
           </Link>
@@ -101,7 +127,7 @@ export function useTaskTableColumns({
         title: '耗时',
         width: 76,
         align: 'right',
-        cellTitle: (row) => (row.status === 'running' ? '任务执行中，耗时仍在增长' : undefined),
+        cellTitle: (row) => (row.status === 'running' ? '任务进行中，耗时仍在增长' : undefined),
         render: (row) => (
           <span className="text-[12px] tabular-nums whitespace-nowrap">
             {formatDuration(row.durationMs)}
@@ -127,6 +153,13 @@ export function useTaskTableColumns({
         fixed: 'right',
         render: (row) => {
           const removable = isTerminalStatus(row.status) && can('task.delete');
+          /*
+           * 不可重试的任务（账单结果不明 / 42206）不再给一颗点了必 409 的按钮，
+           * 而是引导去核对生成账单。判定与后端共用同一份口径，这里只做展示。
+           */
+          const retryBlock = row.status === 'failed' ? retryBlockOf(row) : null;
+          const billingReviewable =
+            retryBlock?.code === 'billing_uncertain' || retryBlock?.code === 'result_uncertain';
           return (
             <div className="flex items-center gap-1 whitespace-nowrap">
               <ActionButton variant="ghost" size="sm" onClick={() => onOpenDetail(row.id)}>
@@ -138,10 +171,29 @@ export function useTaskTableColumns({
                * 删除同样按状态与权限平铺，风险由确认弹窗承担；平铺态最多三颗
                * （详情 + 重试 + 删除），列宽按此预留。
                */}
-              {row.status === 'failed' && can('task.retry') && (
+              {row.status === 'failed' && can('task.retry') && !retryBlock && (
                 <ActionButton variant="ghost" size="sm" onClick={() => onAction('retry', row)}>
                   重试
                 </ActionButton>
+              )}
+              {row.status === 'failed' && can('task.retry') && retryBlock && (
+                billingReviewable && can('billing_order.read') ? (
+                  <ActionButton variant="ghost" size="sm" asChild>
+                    <Link
+                      to={adminBillingOrdersHref({ taskId: row.id })}
+                      title={retryBlock.reason}
+                    >
+                      核对生成账单
+                    </Link>
+                  </ActionButton>
+                ) : (
+                  <span
+                    className="px-2 text-[12px] text-muted-foreground"
+                    title={retryBlock.reason}
+                  >
+                    不可重试
+                  </span>
+                )
               )}
               {isActiveStatus(row.status) && can('task.cancel') && (
                 <ActionButton
@@ -168,6 +220,6 @@ export function useTaskTableColumns({
         },
       },
     ],
-    [can, onAction, onOpenDetail],
+    [can, onAction, onOpenDetail, copyTaskId],
   );
 }

@@ -105,10 +105,10 @@ export async function resolveModel(
     throw new Error(
       requiredInputs.includes('mask')
         ? '当前没有支持遮罩重绘的模型，请稍后再试或联系客服'
-        : '该能力当前没有可用模型，请稍后再试',
+        : '该功能当前没有可用模型，请稍后再试',
     );
   }
-  if (!model.available) throw new Error('该能力当前没有可用线路，请稍后再试');
+  if (!model.available) throw new Error('该功能当前没有可用线路，请稍后再试');
   return model;
 }
 

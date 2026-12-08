@@ -212,7 +212,7 @@ export function EmailTemplatesPanel({ canManage }: { canManage: boolean }) {
               className="ml-2"
               onClick={() => void reload()}
             >
-              重新加载
+              刷新
             </ActionButton>
           </Notice>
         ) : (

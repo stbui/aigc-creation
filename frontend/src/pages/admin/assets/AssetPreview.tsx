@@ -125,7 +125,7 @@ export function AssetPreview({
             playsInline
             preload="metadata"
           >
-            您的浏览器不支持视频播放
+            你的浏览器不支持视频播放
           </video>
         ) : (
           <img
@@ -189,7 +189,7 @@ export function AssetPreview({
               />
             </div>
             <p className="mt-0.5 text-[12px] leading-5 text-muted-foreground">
-              {asset.kind === 'original' ? '原始上传' : '生成图'} ·{' '}
+              {asset.kind === 'original' ? '原始素材' : '生成图片'} ·{' '}
               {formatDateTime(asset.createdAt)}
             </p>
           </div>
@@ -269,7 +269,7 @@ export function AssetPreview({
               </p>
             ) : (
               <p className="text-[12px] leading-5 text-muted-foreground">
-                原始上传素材没有生成提示词。
+                原始素材没有生成提示词。
               </p>
             )}
           </section>
@@ -279,7 +279,7 @@ export function AssetPreview({
           <Button asChild variant="outline" size="sm">
             <a href={mediaUrl} download target="_blank" rel="noreferrer">
               <Download className="size-4" />
-              {isVideo ? '下载原视频' : '下载原图'}
+              {isVideo ? '下载原视频' : '下载原始素材'}
             </a>
           </Button>
           {canHide && (

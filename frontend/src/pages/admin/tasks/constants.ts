@@ -7,8 +7,8 @@
 /** 状态筛选的可选值。与后端 DTO 白名单一致 */
 export const STATUS_OPTIONS = [
   { value: 'queued', label: '排队中' },
-  { value: 'running', label: '执行中' },
+  { value: 'running', label: '进行中' },
   { value: 'succeeded', label: '已完成' },
   { value: 'failed', label: '失败' },
-  { value: 'cancelled', label: '已终止' },
+  { value: 'cancelled', label: '已取消' },
 ];

@@ -223,15 +223,15 @@ export function AdminCapabilitiesPage() {
                 <EmptyState
                   title={
                     hasFilters
-                      ? '没有符合当前筛选的能力或模型。'
+                      ? '没有符合当前筛选的功能或模型。'
                       : list.loading
-                        ? '正在读取能力清单'
-                        : '暂无能力'
+                        ? '正在读取功能列表'
+                        : '暂无功能'
                   }
                   description={
                     hasFilters
                       ? '换一个关键词或运行状态，也可以直接清除全部筛选。'
-                      : '能力清单由后端能力定义提供，当前没有可展示的售卖单元。'
+                      : '功能列表由后台配置提供，当前没有可展示的售卖单元。'
                   }
                   action={
                     hasFilters ? (

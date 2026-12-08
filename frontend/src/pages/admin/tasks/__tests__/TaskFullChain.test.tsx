@@ -153,10 +153,10 @@ describe('TaskFullChain', () => {
     );
 
     expect(await screen.findByText('系统对账退款')).toBeInTheDocument();
-    expect(screen.getByText('无需人工核对')).toBeInTheDocument();
-    expect(screen.getByText('建连前网络失败')).toBeInTheDocument();
-    expect(screen.getByText('上游未接单')).toBeInTheDocument();
-    expect(screen.getByText('已选择，未派发')).toBeInTheDocument();
+    expect(screen.getByText('无需核对')).toBeInTheDocument();
+    expect(screen.getByText('通道连接失败')).toBeInTheDocument();
+    expect(screen.getByText('模型服务未接收')).toBeInTheDocument();
+    expect(screen.getByText('已选择，未发送')).toBeInTheDocument();
     expect(screen.getAllByText(/第 \d 轮 · 第 \d 次/).map((node) => node.textContent)).toEqual([
       '第 1 轮 · 第 1 次',
       '第 1 轮 · 第 2 次',
@@ -179,7 +179,8 @@ describe('TaskFullChain', () => {
 
     renderChain(legacyTask);
 
-    expect(screen.getAllByText('尚无记录')).toHaveLength(2);
+    expect(screen.getByText('暂无通道尝试')).toBeInTheDocument();
+    expect(screen.getByText('暂无通道记录')).toBeInTheDocument();
     expect(screen.getByText(/历史任务可能没有 RouteAttempt 快照/)).toBeInTheDocument();
   });
 
@@ -195,7 +196,7 @@ describe('TaskFullChain', () => {
       ]),
     );
 
-    expect(await screen.findByText('结果待确认')).toBeInTheDocument();
-    expect(screen.getByText(/不能自动重发，需要结合账单判断是否人工核对/)).toBeInTheDocument();
+    expect(await screen.findByText('结果不明')).toBeInTheDocument();
+    expect(screen.getByText(/请求状态待确认；为避免重复扣费/)).toBeInTheDocument();
   });
 });

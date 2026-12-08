@@ -21,7 +21,7 @@ import { SignedUrlService } from '../common/signed-url.service';
 import { resolveUploadsDir } from '../config/env-files';
 import { isBillingOrderReviewable } from '../model/billing/billing.service';
 import { TaskAdmissionService } from '../model/tasks/task-admission.service';
-import { TASK_ERROR, TaskLifecycleService } from '../model/tasks/task-lifecycle.service';
+import { retryBlockOf, TaskLifecycleService } from '../model/tasks/task-lifecycle.service';
 import { TaskWorkerService } from '../model/tasks/task-worker.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { StorageBackend } from '../storage/storage.contract';
@@ -99,13 +99,11 @@ export class GenerateService {
   async retryTask(id: string) {
     const origin = await this.prisma.generationTask.findUnique({ where: { id } });
     if (!origin) throw new AppError(40400, '任务不存在', 404);
-    if (origin.status !== 'failed') throw new AppError(40000, '仅失败任务可重试', 400);
-    if (origin.errorCode === TASK_ERROR.uncertain) {
-      // 上游可能已经受理并计费；直接重试会二次计费，必须先人工核对账单
-      throw new AppError(40000, '结果不明的任务不能直接重试，请先核对上游账单', 400);
-    }
-    if (!origin.modelKey) {
-      throw new AppError(40000, '存量任务没有模型快照，无法重试', 400);
+    const blocked = retryBlockOf(origin, false);
+    if (blocked) {
+      // 结果不明属于当前状态冲突，用 409 与「参数不合法」区分开
+      const conflict = blocked.code === 'result_uncertain' || blocked.code === 'billing_uncertain';
+      throw new AppError(conflict ? 40901 : 40000, blocked.reason, conflict ? 409 : 400);
     }
 
     const retryKey = `task-retry:${origin.id}`;

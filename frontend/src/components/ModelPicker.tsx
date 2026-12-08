@@ -80,7 +80,7 @@ function ModelPickerView({
         <p className={SETTINGS_NOTE} data-testid="model-picker-empty">
           {requiredInputs.includes('mask')
             ? '当前没有支持遮罩重绘的模型，稍后再试。'
-            : '该创作工具当前暂不可用，请稍后再试。'}
+            : '该功能当前暂不可用，请稍后再试。'}
         </p>
       </div>
     );

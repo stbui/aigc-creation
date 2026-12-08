@@ -90,7 +90,7 @@ describe('AllExceptionsFilter', () => {
     filter.catch(new Error('ECONNREFUSED /var/run/db.sock'), host);
 
     expect(captured.status).toBe(500);
-    expect(captured.body).toMatchObject({ code: 50001, message: 'Internal server error' });
+    expect(captured.body).toMatchObject({ code: 50001, message: '服务暂时不可用，请稍后再试' });
     expect(JSON.stringify(captured.body)).not.toContain('db.sock');
     expect(logger.error).toHaveBeenCalledTimes(1);
   });

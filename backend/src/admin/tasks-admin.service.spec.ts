@@ -14,6 +14,10 @@ type MockPrisma = {
   routeAttempt: {
     findMany: ReturnType<typeof vi.fn>;
   };
+  billingOrder: {
+    findFirst: ReturnType<typeof vi.fn>;
+    findMany: ReturnType<typeof vi.fn>;
+  };
 };
 
 type MockGenerate = {
@@ -34,6 +38,10 @@ describe('TasksAdminService 删除任务', () => {
       },
       asset: { findMany: vi.fn().mockResolvedValue([]) },
       routeAttempt: { findMany: vi.fn().mockResolvedValue([]) },
+      billingOrder: {
+        findFirst: vi.fn().mockResolvedValue(null),
+        findMany: vi.fn().mockResolvedValue([]),
+      },
     };
     generate = { removeTask: vi.fn() };
     signedUrl = { displayUrl: vi.fn((url: string) => url) };
@@ -108,6 +116,10 @@ describe('TasksAdminService 任务详情全链路', () => {
       },
       asset: { findMany: vi.fn().mockResolvedValue([]) },
       routeAttempt: { findMany: vi.fn().mockResolvedValue([]) },
+      billingOrder: {
+        findFirst: vi.fn().mockResolvedValue(null),
+        findMany: vi.fn().mockResolvedValue([]),
+      },
     };
     signedUrl = { displayUrl: vi.fn((url: string) => `signed:${url}`) };
     service = new TasksAdminService(

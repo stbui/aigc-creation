@@ -161,7 +161,7 @@ export function MobileUploadModal({ open, projectId, onReceived, onCancel }: Mob
       setQrDataUrl(dataUrl);
       poll(s.sessionId);
     } catch (e) {
-      if (openedRef.current) message.error('二维码加载失败，请重试');
+      if (openedRef.current) message.error('二维码加载失败，请稍后重试');
     } finally {
       if (openedRef.current) setLoading(false);
     }

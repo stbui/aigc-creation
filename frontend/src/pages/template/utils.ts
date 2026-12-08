@@ -8,6 +8,8 @@
 export { assetThumbUrl } from '../../lib/api';
 /** 提交失败是否「结果不明」（5xx / 网络中断）—— 与带货图文页共用 */
 export { isUncertainSubmitError } from '../../lib/generateSubmit';
+/** 结果卡时间：同屏比较多个时刻时省略年份 */
+export { formatCompactDateTime } from '../../lib/format';
 
 import type { GalleryItem } from './hooks';
 import type { TemplateCatalogCategory } from './api';

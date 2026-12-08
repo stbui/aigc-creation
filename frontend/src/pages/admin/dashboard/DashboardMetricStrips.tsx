@@ -146,7 +146,7 @@ export function TotalsStrip({ data, finance }: { data: AdminOverview; finance: b
             key: 'tasks',
             label: '任务总数',
             value: formatNumber(t.tasks),
-            hint: `运行中 ${formatNumber(t.running)} · 排队 ${formatNumber(t.queued)}`,
+            hint: `进行中 ${formatNumber(t.running)} · 排队 ${formatNumber(t.queued)}`,
           },
           {
             key: 'success',
@@ -160,7 +160,7 @@ export function TotalsStrip({ data, finance }: { data: AdminOverview; finance: b
       key: 'assets',
       label: '素材总量',
       value: formatNumber(t.assets),
-      hint: `原始 ${formatNumber(t.originals)} · 生成 ${formatNumber(t.generated)}`,
+      hint: `原始素材 ${formatNumber(t.originals)} · 生成图片 ${formatNumber(t.generated)}`,
     },
   ];
 

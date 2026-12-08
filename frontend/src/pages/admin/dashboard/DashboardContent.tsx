@@ -237,8 +237,8 @@ export function AdminDashboardContent() {
               { label: '项目总数', value: formatNumber(data.totals.projects), hint: '平台全部项目' },
               ...(isFinance
                 ? [{ label: '累计实收', value: `¥${yuan(c.gmvCents)}`, hint: `${formatNumber(c.orders.paid)} 笔已支付订单` }]
-                : [{ label: '任务总数', value: formatNumber(data.totals.tasks), hint: `运行中 ${formatNumber(data.totals.running)} · 排队 ${formatNumber(data.totals.queued)}` }]),
-              { label: '素材总量', value: formatNumber(data.totals.assets), hint: `原始 ${formatNumber(data.totals.originals)} · 生成 ${formatNumber(data.totals.generated)}` },
+                : [{ label: '任务总数', value: formatNumber(data.totals.tasks), hint: `进行中 ${formatNumber(data.totals.running)} · 排队 ${formatNumber(data.totals.queued)}` }]),
+              { label: '素材总量', value: formatNumber(data.totals.assets), hint: `原始素材 ${formatNumber(data.totals.originals)} · 生成图片 ${formatNumber(data.totals.generated)}` },
             ]}
           />
         </div>

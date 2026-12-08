@@ -90,10 +90,10 @@ describe('TaskBillingOrders', () => {
     renderBilling();
 
     expect(await screen.findByText('系统对账退款')).toBeInTheDocument();
-    expect(screen.getByText(/建连前网络失败，请求没有到达上游/)).toBeInTheDocument();
-    expect(screen.getByText(/积分已自动退回，无需人工复核/)).toBeInTheDocument();
-    expect(screen.getByText('无需人工核对')).toBeInTheDocument();
-    expect(screen.queryByText('待人工核对')).not.toBeInTheDocument();
+    expect(screen.getByText(/通道连接失败，请求未到达模型服务/)).toBeInTheDocument();
+    expect(screen.getByText(/积分已自动退回/)).toBeInTheDocument();
+    expect(screen.getByText('无需核对')).toBeInTheDocument();
+    expect(screen.queryByText('待核对')).not.toBeInTheDocument();
   });
 
   it('上游结果不明且可核对时进入待人工核对队列', async () => {
@@ -111,9 +111,9 @@ describe('TaskBillingOrders', () => {
 
     renderBilling();
 
-    expect(await screen.findByText('待人工核对')).toBeInTheDocument();
-    expect(screen.getByText(/上游可能已经接单/)).toBeInTheDocument();
-    expect(screen.getByText('待人工核对 1 笔')).toBeInTheDocument();
+    expect(await screen.findByText('待核对')).toBeInTheDocument();
+    expect(screen.getByText(/模型服务可能已接收请求/)).toBeInTheDocument();
+    expect(screen.getByText('待核对 1 笔')).toBeInTheDocument();
   });
 
   it('线路切换的旧账单显示为内部重预留，不冒充真实退款', async () => {

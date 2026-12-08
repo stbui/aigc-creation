@@ -88,7 +88,7 @@ export function useMultiFusionTask({
           kind: 'generation',
           result: { status: 'failed', errorCode: 'EMPTY_OUTPUT' },
         });
-        message.error('模型没有返回可用图片，请重试');
+        message.error('生成结果为空，请调整素材后重试');
         return;
       }
 

@@ -1,6 +1,16 @@
 /** 后台任务域：列表行、拥堵指标、详情与线路尝试。 */
 import type { AdminTaskRouteAttempt } from "./task-route";
 
+/**
+ * 后台重试不可用的原因，与后端 `RetryBlockCode` 同值。
+ * 旧版后端响应可能不带这些字段，故一律可选。
+ */
+export type AdminTaskRetryBlockCode =
+  | "billing_uncertain"
+  | "result_uncertain"
+  | "no_model_snapshot"
+  | "not_failed";
+
 /** 列表行。字段与后端 tasks-admin.service list() 返回一一对应 */
 export interface AdminTask {
   id: string;
@@ -8,6 +18,10 @@ export interface AdminTask {
   capabilityName: string;
   status: "queued" | "running" | "succeeded" | "failed" | "cancelled";
   errorCode: string | null;
+  /** 后端统一判定的重试可用性；旧版响应缺失时按 errorCode 兜底 */
+  retryable?: boolean;
+  retryBlockCode?: AdminTaskRetryBlockCode | null;
+  retryBlockedReason?: string | null;
   creditCost: number;
   /** 由哪个失败任务重试而来 (null = 用户首次发起) */
   retriedFromId: string | null;
@@ -48,6 +62,9 @@ export interface AdminTaskDetail {
   capabilityName: string;
   status: AdminTask["status"];
   errorCode: string | null;
+  retryable?: boolean;
+  retryBlockCode?: AdminTaskRetryBlockCode | null;
+  retryBlockedReason?: string | null;
   creditCost: number;
   retriedFromId: string | null;
   user: { id: string; email: string };

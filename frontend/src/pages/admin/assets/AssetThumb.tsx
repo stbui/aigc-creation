@@ -49,7 +49,7 @@ export function AssetThumb({
         }}
         onError={() => setFailed(true)}
       >
-        您的浏览器不支持视频播放
+        你的浏览器不支持视频播放
       </video>
     );
   }

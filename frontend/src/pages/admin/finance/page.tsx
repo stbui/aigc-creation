@@ -206,7 +206,7 @@ export function AdminFinancePage() {
           '渠道',
           (row) => (row.label === '(无渠道)' ? null : adminModelCallsHref({ channelId: row.key })),
         )}
-        {breakdownPanel('按能力', '取订单数前 10', data?.byCapability, '能力')}
+        {breakdownPanel('按生成类型', '取订单数前 10', data?.byCapability, '生成类型')}
         {breakdownPanel('按场景', '取订单数前 10', data?.byScene, '场景')}
       </div>
     </AdminPage>

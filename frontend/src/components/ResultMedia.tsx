@@ -154,7 +154,7 @@ export function ResultMedia({
           });
         }}
       >
-        您的浏览器不支持视频播放
+        你的浏览器不支持视频播放
       </video>
     );
     if (!showBadge) return video;

@@ -41,6 +41,51 @@ export const TASK_ERROR = {
 
 export type TaskErrorCode = (typeof TASK_ERROR)[keyof typeof TASK_ERROR];
 
+export type RetryBlockCode =
+  | 'billing_uncertain'
+  | 'result_uncertain'
+  | 'no_model_snapshot'
+  | 'not_failed';
+
+export interface RetryBlock {
+  code: RetryBlockCode;
+  reason: string;
+}
+
+/**
+ * 后台重试的统一判定 —— 列表、详情与重试接口共用这一份口径。
+ *
+ * 顺序即优先级：
+ *   1. 账单结果不明时任何重试都可能二次计费，必须先人工核对；
+ *   2. 任务本身为 42206 时，即使账单已结清也不能重新执行，
+ *      上游可能已经产出，正确出口是让用户重新发起生成；
+ *   3. 存量任务缺模型快照无法解析线路，明确拒绝而不是排队后立刻失败。
+ */
+export function retryBlockOf(
+  task: { status: string; errorCode: string | null; modelKey: string | null },
+  billingUncertain: boolean,
+): RetryBlock | null {
+  if (billingUncertain) {
+    return {
+      code: 'billing_uncertain',
+      reason: '任务账单结果不明，请先在「生成账单」中核对并结算或退款；确认后由用户重新发起生成',
+    };
+  }
+  if (task.status !== 'failed') {
+    return { code: 'not_failed', reason: '仅失败任务可重试' };
+  }
+  if (task.errorCode === TASK_ERROR.uncertain) {
+    return {
+      code: 'result_uncertain',
+      reason: '结果不明的任务不能重试，请核对账单后由用户重新发起生成',
+    };
+  }
+  if (!task.modelKey) {
+    return { code: 'no_model_snapshot', reason: '存量任务没有模型快照，无法重试' };
+  }
+  return null;
+}
+
 export type FailureReason = 'generation_failed' | 'cancelled_by_admin' | 'recovered';
 
 @Injectable()
@@ -470,8 +515,8 @@ export class TaskLifecycleService {
         vars: { capability: capabilityName, credits, reason },
         fallbackTitle: refunded ? '生成失败，积分已退回' : '生成失败，积分未增加',
         fallbackBody: refunded
-          ? `任务「${capabilityName}」失败，${credits} 积分已退回。`
-          : `任务「${capabilityName}」失败，未增加可用积分，过期部分已作废。`,
+          ? `生成「${capabilityName}」失败，${credits} 积分已退回。`
+          : `生成「${capabilityName}」失败，未增加可用积分，过期部分已作废。`,
         link: '/works',
         emailEvent: 'task_failed',
       });

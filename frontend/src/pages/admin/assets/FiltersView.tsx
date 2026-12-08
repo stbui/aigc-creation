@@ -128,13 +128,13 @@ export function FiltersView({
       </div>
       <div className="flex basis-full flex-wrap items-center gap-2">
         <SegmentedGroup
-          ariaLabel="按能力筛选"
+          ariaLabel="按生成类型筛选"
           value={capability ?? ALL_CAPABILITY_VALUE}
           onChange={(value) =>
             onCapabilityChange(value === ALL_CAPABILITY_VALUE ? undefined : value)
           }
           options={[
-            { value: ALL_CAPABILITY_VALUE, label: '全部能力' },
+            { value: ALL_CAPABILITY_VALUE, label: '全部生成类型' },
             ...capabilityOptions,
           ]}
         />
@@ -172,8 +172,8 @@ export function FiltersView({
         />
         <ClearableField
           className="w-56"
-          placeholder="ID / 能力关键词"
-          ariaLabel="按素材 ID 或能力关键词筛选"
+          placeholder="ID / 生成类型关键词"
+          ariaLabel="按素材 ID 或生成类型关键词筛选"
           value={keyword}
           onChange={onKeywordChange}
           onEnter={onApply}

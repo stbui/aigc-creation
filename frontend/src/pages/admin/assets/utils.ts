@@ -20,16 +20,16 @@ export function fmtFormat(format: string): string {
   return format ? (format.split('/').pop() ?? format).toUpperCase() : '—';
 }
 
-/** 素材展示名：能力名优先，其次按来源区分 */
+/** 素材展示名：功能名称优先，其次按来源区分 */
 export function assetLabel(a: AssetRow): string {
-  return a.capability ?? (a.kind === 'original' ? '原始上传' : '生成图');
+  return a.capability ?? (a.kind === 'original' ? '原始素材' : '生成图片');
 }
 
 /**
  * 生成信息单行摘要：模型 · 比例 · 画质。
  *
  * 网格卡片一行放不下三项时逐项截断由容器负责；缺项直接跳过，
- * 不输出「—」占位 —— 原始上传没有生成信息，显示空串比显示破折号更干净。
+ * 不输出「—」占位 —— 原始素材没有生成信息，显示空串比显示破折号更干净。
  */
 export function generationLine(generation: NonNullable<AssetRow['generation']>): string {
   return [generation.modelName, generation.ratio, generation.quality].filter(Boolean).join(' · ');

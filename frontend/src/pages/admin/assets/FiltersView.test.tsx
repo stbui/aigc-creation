@@ -126,16 +126,16 @@ const props = () => ({
 describe('素材管理筛选条', () => {
   it('将筛选控件和操作固定在筛选行，条件芯片独立展示', () => {
     const onApply = vi.fn();
-    const view = render(<FiltersView {...props()} onApply={onApply} appliedChips={[{ key: 'kind', label: '原始上传' }]} />);
+    const view = render(<FiltersView {...props()} onApply={onApply} appliedChips={[{ key: 'kind', label: '原始素材' }]} />);
 
     expect(view.getByTestId('admin-filter')).toBeVisible();
     expect(screen.getByRole('group', { name: '按状态筛选' })).toBeVisible();
     expect(screen.getByRole('group', { name: '按类型筛选' })).toBeVisible();
     expect(screen.getByRole('group', { name: '按存储类型筛选' })).toBeVisible();
-    expect(screen.getByRole('group', { name: '按能力筛选' })).toBeVisible();
+    expect(screen.getByRole('group', { name: '按生成类型筛选' })).toBeVisible();
     expect(screen.getByRole('group', { name: '日期快捷筛选' })).toBeVisible();
     expect(screen.getByRole('textbox', { name: '按用户邮箱筛选' })).toBeVisible();
-    expect(screen.getByTestId('admin-filter-chips')).toHaveTextContent('原始上传');
+    expect(screen.getByTestId('admin-filter-chips')).toHaveTextContent('原始素材');
 
     fireEvent.click(screen.getByRole('button', { name: '查询' }));
     expect(onApply).toHaveBeenCalledTimes(1);

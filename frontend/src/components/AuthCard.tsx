@@ -160,7 +160,7 @@ export function AuthCard({
         }
         setSmsCountdown(SMS_COUNTDOWN);
       } catch (e) {
-        message.error('验证码发送失败，请稍后重试');
+        message.error('验证码请求失败，请稍后重试');
       } finally {
         setSendingSms(false);
       }
@@ -192,7 +192,7 @@ export function AuthCard({
       }
       setEmailCountdown(SMS_COUNTDOWN);
     } catch (e) {
-      message.error('验证码发送失败，请稍后重试');
+      message.error('验证码请求失败，请稍后重试');
     } finally {
       setSendingEmail(false);
     }

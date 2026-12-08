@@ -347,7 +347,7 @@ export function AdminPaymentRulesPage() {
             </Panel>
 
             <Panel
-              title="支付能力策略"
+              title="支付策略"
               note="控制多收款通道的分流方式和支付宝移动端唤起体验。"
             >
               {renderGrid(PAYMENT_STRATEGY_KEYS)}

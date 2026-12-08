@@ -72,7 +72,7 @@ export function QrLoginPanel({ onSuccess }: QrLoginPanelProps) {
       setRemaining(Math.max(0, Math.round((new Date(res.expiresAt).getTime() - Date.now()) / 1000)));
     } catch (e) {
       if (epoch !== epochRef.current) return;
-      setError('二维码加载失败，请重试');
+      setError('二维码加载失败，请稍后重试');
     } finally {
       if (epoch === epochRef.current) setLoading(false);
     }

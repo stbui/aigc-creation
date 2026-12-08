@@ -79,7 +79,7 @@ export function PromptFormDrawer({
         control={form.control}
         name="modality"
         label="适用模态"
-        hint="与能力定义的产出模态同口径"
+        hint="与功能定义的产出模态同口径"
         ariaLabel="适用模态"
         options={MODALITY_OPTIONS}
       />

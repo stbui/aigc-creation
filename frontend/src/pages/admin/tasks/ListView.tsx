@@ -30,7 +30,6 @@ interface ListProps {
   onSortChange: (sort: string | null) => void;
   onRetry: () => void;
   onResetFilters: () => void;
-  onOpenDetail: (id: string) => void;
   onPageChange: (page: number, pageSize: number) => void;
 }
 
@@ -52,7 +51,6 @@ export function ListView({
   onSortChange,
   onRetry,
   onResetFilters,
-  onOpenDetail,
   onPageChange,
 }: ListProps) {
   const result = data?.result;
@@ -132,11 +130,6 @@ export function ListView({
             hideSelectionSummary
             selected={selected}
             onSelectedChange={onSelectedChange}
-            /*
-             * 整行可点开详情。此前只有最右侧那个「详情」文字链是入口，
-             * 而它恰好是被横向裁掉的那一列。
-             */
-            onRowClick={(row) => onOpenDetail(row.id)}
             emptyText={hasFilter ? '暂无匹配任务' : '暂无任务'}
             emptyDescription={
               hasFilter

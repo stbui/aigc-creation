@@ -44,4 +44,4 @@ export function isRuntimeFilter(
 }
 
 /** 下线不要求运营手填原因，统一给用户一句可读提示。 */
-export const DEFAULT_OFFLINE_REASON = '该能力已暂时下线，请稍后再试。';
+export const DEFAULT_OFFLINE_REASON = '该功能已暂时下线，请稍后再试。';

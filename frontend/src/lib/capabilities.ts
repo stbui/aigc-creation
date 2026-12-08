@@ -52,7 +52,7 @@ export async function loadCapabilities(force = false): Promise<CapabilitiesData>
     const token = getToken();
     if (token) headers.set('Authorization', `Bearer ${token}`);
     const res = await fetch(`${API_ROOT}/capabilities`, { headers });
-    if (!res.ok) throw new Error(`能力清单加载失败（${res.status}）`);
+    if (!res.ok) throw new Error(`功能列表加载失败（${res.status}）`);
     const data = unwrapEnvelope<CapabilitiesData>(await res.json());
     cache = {
       ...data,

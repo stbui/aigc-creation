@@ -39,7 +39,7 @@ export function RightOutputPane({
 }: RightOutputPaneProps) {
   return (
     <ResultGalleryPane
-      title={generating ? '生成中…' : '全部生成图'}
+      title={generating ? '生成中…' : '全部生成图片'}
       items={items}
       loading={loading}
       error={error}

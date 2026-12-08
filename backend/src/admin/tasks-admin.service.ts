@@ -8,6 +8,7 @@ import { CSV_EXPORT_MAX_ROWS, toCsv } from '../common/csv';
 import { CAPABILITIES, getCapability } from '../capabilities/capability.registry';
 import { buildPage, paginate, type PageQueryInput, type PageResult } from './dto/page-query.dto';
 import { SignedUrlService } from '../common/signed-url.service';
+import { retryBlockOf } from '../model/tasks/task-lifecycle.service';
 
 /** 任务列表查询入参（HTTP 层传 TaskListQueryInput，结构兼容） */
 export interface TaskListQueryInput extends PageQueryInput {
@@ -109,6 +110,7 @@ export class TasksAdminService {
           capability: true,
           status: true,
           errorCode: true,
+          modelKey: true,
           creditCost: true,
           retriedFromId: true,
           createdAt: true,
@@ -123,16 +125,33 @@ export class TasksAdminService {
       this.congestion(),
     ]);
 
+    /*
+     * 账单结果不明是「不可重试」的首要原因，但它在 BillingOrder 而非
+     * GenerationTask 上。这里按当前页任务 ID 一次性批量取，避免逐行查询；
+     * 判定口径统一交给 retryBlockOf，前端只消费结论。
+     */
+    const uncertainBills = rows.length
+      ? await this.prisma.billingOrder.findMany({
+          where: { taskId: { in: rows.map((t) => t.id) }, status: 'uncertain' },
+          select: { taskId: true },
+        })
+      : [];
+    const uncertainTaskIds = new Set(uncertainBills.map((b) => b.taskId));
+
     return {
       result: paginate(
         rows.map((t) => {
           const def = getCapability(t.capability);
+          const retryBlock = retryBlockOf(t, uncertainTaskIds.has(t.id));
           return {
             id: t.id,
             capability: t.capability,
             capabilityName: def?.name ?? t.capability,
             status: t.status,
             errorCode: t.errorCode,
+            retryable: retryBlock === null,
+            retryBlockCode: retryBlock?.code ?? null,
+            retryBlockedReason: retryBlock?.reason ?? null,
             creditCost: t.creditCost,
             retriedFromId: t.retriedFromId,
             user: { id: t.owner.id, email: t.owner.email },
@@ -302,6 +321,7 @@ export class TasksAdminService {
         capability: true,
         status: true,
         errorCode: true,
+        modelKey: true,
         creditCost: true,
         retriedFromId: true,
         createdAt: true,
@@ -318,7 +338,7 @@ export class TasksAdminService {
     if (!task) throw new AppError(40400, '任务不存在', 404);
 
     const inputIds = safeParse<string[]>(task.inputAssetIds, []);
-    const [assets, attempts] = await Promise.all([
+    const [assets, attempts, uncertainBill] = await Promise.all([
       this.prisma.asset.findMany({
         where: { id: { in: inputIds } },
         select: { id: true, sourceUrl: true, width: true, height: true, kind: true },
@@ -327,11 +347,16 @@ export class TasksAdminService {
         where: { taskId: id },
         orderBy: [{ routeRun: 'asc' }, { attemptNumber: 'asc' }],
       }),
+      this.prisma.billingOrder.findFirst({
+        where: { taskId: id, status: 'uncertain' },
+        select: { id: true },
+      }),
     ]);
     const byId = new Map(assets.map((a) => [a.id, a]));
 
     const def = getCapability(task.capability);
     const output = task.outputAsset;
+    const retryBlock = retryBlockOf(task, Boolean(uncertainBill));
 
     return {
       id: task.id,
@@ -339,6 +364,9 @@ export class TasksAdminService {
       capabilityName: def?.name ?? task.capability,
       status: task.status,
       errorCode: task.errorCode,
+      retryable: retryBlock === null,
+      retryBlockCode: retryBlock?.code ?? null,
+      retryBlockedReason: retryBlock?.reason ?? null,
       creditCost: task.creditCost,
       retriedFromId: task.retriedFromId,
       user: { id: task.owner.id, email: task.owner.email },
@@ -421,17 +449,25 @@ export class TasksAdminService {
      * 结果不明的账单必须先结清。`retryTask` 已拦 `errorCode=42206`，但超时/5xx
      * 等失败也可能留下 `BillingOrder.status='uncertain'`；此时重试会再次真实
      * 调用上游，而上游可能已经计费 —— 属于二次计费。
+     *
+     * 判定与列表、详情共用 `retryBlockOf`，避免三处各写一份阈值漂移。
      */
-    const uncertain = await this.prisma.billingOrder.findFirst({
-      where: { taskId: id, status: 'uncertain' },
-      select: { id: true },
-    });
-    if (uncertain) {
-      throw new AppError(
-        40901,
-        '任务账单结果不明，请先在「生成账单」中结算或退款后再重试',
-        409,
-      );
+    const [task, uncertain] = await Promise.all([
+      this.prisma.generationTask.findUnique({
+        where: { id },
+        select: { status: true, errorCode: true, modelKey: true },
+      }),
+      this.prisma.billingOrder.findFirst({
+        where: { taskId: id, status: 'uncertain' },
+        select: { id: true },
+      }),
+    ]);
+    if (!task) throw new AppError(40400, '任务不存在', 404);
+
+    const blocked = retryBlockOf(task, Boolean(uncertain));
+    if (blocked) {
+      const conflict = blocked.code === 'billing_uncertain' || blocked.code === 'result_uncertain';
+      throw new AppError(conflict ? 40901 : 40000, blocked.reason, conflict ? 409 : 400);
     }
 
     const result = await this.generate.retryTask(id);

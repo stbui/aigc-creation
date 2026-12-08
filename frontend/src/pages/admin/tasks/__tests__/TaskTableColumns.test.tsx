@@ -9,6 +9,11 @@ vi.mock('../api', () => ({
   assetThumbUrl: (url: string) => url,
 }));
 
+vi.mock('../hooks', () => {
+  const toast = { success: vi.fn(), error: vi.fn() };
+  return { useToast: () => toast };
+});
+
 import { useTaskTableColumns } from '../TaskTableColumns';
 
 const BASE_TASK: AdminTaskRow = {
@@ -78,5 +83,27 @@ describe('任务表格操作列', () => {
     expect(screen.queryByRole('button', { name: '重试' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '终止' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /删除任务/ })).not.toBeInTheDocument();
+  });
+
+  it('42206 结果不明任务不显示重试，改为引导核对生成账单', () => {
+    renderOps({ ...BASE_TASK, errorCode: '42206' }, () => true);
+
+    expect(screen.queryByRole('button', { name: '重试' })).not.toBeInTheDocument();
+    const link = screen.getByRole('link', { name: '核对生成账单' });
+    expect(link).toHaveAttribute('href', '/admin/billing-orders?taskId=task-1');
+  });
+
+  it('点击任务 ID 复制完整 id，点击用户邮箱按邮箱筛选', async () => {
+    const user = userEvent.setup();
+    renderOps(BASE_TASK, () => true);
+
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText');
+    await user.click(screen.getByRole('button', { name: '复制任务 ID task-1' }));
+    expect(writeText).toHaveBeenCalledWith('task-1');
+
+    expect(screen.getByRole('link', { name: 'user@example.com' })).toHaveAttribute(
+      'href',
+      '/admin/tasks?email=user%40example.com',
+    );
   });
 });

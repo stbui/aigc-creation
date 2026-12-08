@@ -24,7 +24,7 @@ describe('campaignFormSchema', () => {
     expect(paths).toEqual(expect.arrayContaining(['productId', 'priceCents']));
   });
 
-  it('限时免费要求至少一项能力 ID', () => {
+  it('限时免费要求至少一项功能 ID', () => {
     expect(issuePaths(draft({ type: 'limited_free', capabilityIds: ' , ' }))).toContain(
       'capabilityIds',
     );
@@ -45,7 +45,7 @@ describe('toCampaignPayload', () => {
     expect(payload.payload).toEqual({ productId: 'p1', priceCents: 990 });
   });
 
-  it('限时免费把能力 ID 拆分去空白', () => {
+  it('限时免费把功能 ID 拆分去空白', () => {
     const payload = toCampaignPayload(
       draft({ type: 'limited_free', capabilityIds: 'free_create, image_edit' }),
     );

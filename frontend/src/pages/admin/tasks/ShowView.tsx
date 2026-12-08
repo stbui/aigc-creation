@@ -21,9 +21,8 @@ import { TaskFullChain } from './TaskFullChain';
 import { TaskTimeline, type StepState } from './TaskTimeline';
 import {
   adminAssetHref,
+  adminBillingOrdersHref,
   adminChannelHref,
-  adminCreditHref,
-  adminOrderHref,
   adminTaskHref,
   adminTasksHref,
   adminUserDetailHref,
@@ -32,6 +31,7 @@ import {
   formatDuration,
   isActiveStatus,
   isTerminalStatus,
+  retryBlockOf,
   taskErrorLabel,
 } from './utils';
 import type { AdminTaskDetail, AdminTaskRow, TaskActionKind } from './types';
@@ -44,6 +44,9 @@ function toRow(detail: AdminTaskDetail): AdminTaskRow {
     capabilityName: detail.capabilityName,
     status: detail.status,
     errorCode: detail.errorCode,
+    retryable: detail.retryable,
+    retryBlockCode: detail.retryBlockCode,
+    retryBlockedReason: detail.retryBlockedReason,
     creditCost: detail.creditCost,
     retriedFromId: detail.retriedFromId,
     user: detail.user,
@@ -65,9 +68,9 @@ function toTimelineItems(detail: AdminTaskDetail): Array<{
     const description = node.at
       ? formatDateTime(node.at)
       : node.done
-        ? '未记录具体时间'
+        ? '时间未记录'
         : detail.status === 'queued'
-          ? '尚未开始'
+          ? '等待开始'
           : '进行中';
 
     if (node.key !== 'finished') {
@@ -137,15 +140,31 @@ export function ShowView({
 
   const renderFooter = (d: AdminTaskDetail) => {
     const row = rowById.get(d.id) ?? toRow(d);
+    const retryBlock = d.status === 'failed' ? retryBlockOf(row) : null;
+    const billingReviewable =
+      retryBlock?.code === 'billing_uncertain' || retryBlock?.code === 'result_uncertain';
     return (
       <div className="flex w-full flex-wrap items-center gap-2">
         <ActionButton variant="ghost" size="sm" className="mr-auto" onClick={onClose}>
           关闭
         </ActionButton>
-        {d.status === 'failed' && canRetry && (
+        {d.status === 'failed' && canRetry && !retryBlock && (
           <ActionButton variant="default" size="sm" onClick={() => onAction('retry', row)}>
             重试此任务
           </ActionButton>
+        )}
+        {d.status === 'failed' && canRetry && retryBlock && (
+          billingReviewable && canReadBilling ? (
+            <ActionButton variant="default" size="sm" asChild>
+              <Link to={adminBillingOrdersHref({ taskId: d.id })} title={retryBlock.reason}>
+                去核对生成账单
+              </Link>
+            </ActionButton>
+          ) : (
+            <span className="text-[12px] text-muted-foreground" title={retryBlock.reason}>
+              此任务不可重试
+            </span>
+          )
         )}
         {isActiveStatus(d.status) && canCancel && (
           <ActionButton variant="destructive" size="sm" onClick={() => onAction('cancel', row)}>
@@ -170,7 +189,6 @@ export function ShowView({
     <AdminModal<AdminTaskDetail>
       open={detailId !== null}
       title="任务详情"
-      description="按同一任务 ID 串联提交、线路派发、模型调用与账单终态。"
       size="xl"
       onClose={onClose}
       fetcher={detailFetcher}
@@ -193,9 +211,6 @@ export function ShowView({
               >
                 {d.capabilityName}
               </h2>
-              <code className="rounded bg-surface-muted px-1.5 py-0.5 font-mono text-[12px] text-muted-foreground">
-                {d.capability}
-              </code>
               <code
                 className="min-w-0 font-mono text-[12px] break-all text-muted-foreground"
                 title={d.id}
@@ -223,14 +238,14 @@ export function ShowView({
                       {d.errorCode}
                     </code>
                   )}
-                  <span>{errorLabel ?? '未登记错误说明，请结合生成参数与模型调用记录排查。'}</span>
-                  {/* 42204 无可用线路 / 42205 无遮罩编辑线路：原因在供应侧，给一键入口 */}
+                  <span>{errorLabel ?? '未登记错误说明'}</span>
+                  {/* 42204 / 42205：模型通道不可用，提供快捷入口 */}
                   {(d.errorCode === '42204' || d.errorCode === '42205') && canReadChannels && (
                     <Link
                       className="ml-auto shrink-0 font-medium whitespace-nowrap underline underline-offset-2"
                       to={adminChannelHref()}
                     >
-                      检查线路
+                      检查模型通道
                     </Link>
                   )}
                 </AlertDescription>
@@ -243,33 +258,14 @@ export function ShowView({
                 inline
                 items={[
                   {
-                    label: '用户',
+                    label: '用户邮箱',
                     value: (
-                      <span className="flex flex-col gap-1">
-                        <Link
-                          className="truncate text-foreground hover:underline"
-                          to={adminUserDetailHref(d.user.id)}
-                        >
-                          {d.user.email}
-                        </Link>
-                        <span className="flex gap-3 text-[12px]">
-                          <Link
-                            className="text-foreground hover:underline"
-                            to={adminCreditHref({
-                              userId: d.user.id,
-                              email: d.user.email,
-                            })}
-                          >
-                            积分账本
-                          </Link>
-                          <Link
-                            className="text-foreground hover:underline"
-                            to={adminOrderHref({ email: d.user.email })}
-                          >
-                            订单记录
-                          </Link>
-                        </span>
-                      </span>
+                      <Link
+                        className="truncate text-foreground hover:underline"
+                        to={adminUserDetailHref(d.user.id)}
+                      >
+                        {d.user.email}
+                      </Link>
                     ),
                   },
                   {
@@ -284,7 +280,7 @@ export function ShowView({
                     ),
                   },
                   {
-                    label: '积分消耗',
+                    label: '消耗积分',
                     value: <span className="tabular-nums">{d.creditCost} 积分</span>,
                   },
                   {
@@ -333,7 +329,7 @@ export function ShowView({
                   ? `已等待 ${formatDuration(d.durationMs)}`
                   : d.status === 'running'
                     ? `已执行 ${formatDuration(d.durationMs)}`
-                    : `总耗时 ${formatDuration(d.durationMs)}`
+                    : `执行耗时 ${formatDuration(d.durationMs)}`
               }
             >
               <TaskTimeline items={toTimelineItems(d)} />
@@ -400,7 +396,7 @@ export function ShowView({
                     </EmptyMedia>
                     <EmptyDescription className="text-[12px]">
                       {d.status === 'succeeded'
-                        ? '任务已完成但未关联产出图，数据可能异常，请核对任务记录。'
+                        ? '任务已完成，但未关联产出图。'
                         : '任务尚未产出图片。'}
                     </EmptyDescription>
                   </EmptyHeader>

@@ -193,7 +193,7 @@ export function useWatermarkRemove(upload: UploadSpec) {
   const submitCurrent = useCallback(async () => {
     if (!canSubmit || submitting) return;
     if (availability.blocked) {
-      message.warning(availability.unavailableReason || '该创作工具当前不可提交');
+      message.warning(availability.unavailableReason || '该功能当前不可提交');
       return;
     }
     setSourceUrl(uploadSlots.images[0]?.url ?? '');

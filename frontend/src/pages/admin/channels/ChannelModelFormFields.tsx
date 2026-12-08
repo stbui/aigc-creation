@@ -209,7 +209,7 @@ export function ChannelModelBasicFields({
           hint="按服务商提供的接入方式选择"
           ariaLabel="接入方式"
           options={protocolOptions}
-          placeholder={protocolOptions.length === 0 ? '该能力暂无可选接入方式' : '请选择接入方式'}
+          placeholder={protocolOptions.length === 0 ? '该功能暂无可选接入方式' : '请选择接入方式'}
         />
 
         <Controller

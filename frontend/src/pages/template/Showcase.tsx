@@ -31,6 +31,8 @@ interface TemplateShowcaseProps {
   galleryError: string | null;
   onRefreshGallery: () => void;
   onOpenAll: () => void;
+  onDeleteResult: (item: GalleryItem) => void;
+  onGoCreate: () => void;
 }
 
 /**
@@ -58,6 +60,8 @@ export function TemplateShowcase({
   galleryError,
   onRefreshGallery,
   onOpenAll,
+  onDeleteResult,
+  onGoCreate,
 }: TemplateShowcaseProps) {
   const activeCategory = useMemo(
     () => catalog.find((category) => category.id === categoryId) ?? null,
@@ -126,6 +130,8 @@ export function TemplateShowcase({
           error={galleryError}
           onRefresh={onRefreshGallery}
           onOpenAll={onOpenAll}
+          onDelete={onDeleteResult}
+          onGoCreate={onGoCreate}
         />
       }
     />

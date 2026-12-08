@@ -129,7 +129,7 @@ export function campaignFormSchema() {
           ctx.addIssue({
             code: 'custom',
             path: ['capabilityIds'],
-            message: '请至少填写一项能力 ID',
+            message: '请至少填写一项功能 ID',
           });
         }
       } else {

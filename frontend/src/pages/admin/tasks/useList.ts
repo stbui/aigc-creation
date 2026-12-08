@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import type { AppliedFilter, SelectFieldOption } from './components';
 import { adminTasksApi } from './api';
 import { STATUS_OPTIONS } from './constants';
+import { taskCapabilityLabel } from './utils';
 import { useAdminList, useAdminUrlFilterSync, useToast } from './hooks';
 import type { AdminTaskListResult } from './types';
 
@@ -53,6 +54,7 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
   const [to, setTo] = useState(initialTo);
   const appliedUrlStatus = useRef<string | undefined>(initialStatus);
   const appliedUrlProject = useRef(initialProject);
+  const appliedUrlOwner = useRef(initialOwner);
   const onQueryChangeRef = useRef(onQueryChange);
   onQueryChangeRef.current = onQueryChange;
 
@@ -105,6 +107,16 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
     setProject(next);
     notifyQueryChange();
     setQuery({ projectId: next || undefined });
+  }, [searchParams, setQuery, notifyQueryChange]);
+
+  /* 列表「用户邮箱」列点击按邮箱筛选：同页只改 URL，也要同步到查询条件。 */
+  useEffect(() => {
+    const next = searchParams.get('email') ?? '';
+    if (next === appliedUrlOwner.current) return;
+    appliedUrlOwner.current = next;
+    setOwner(next);
+    notifyQueryChange();
+    setQuery({ email: next || undefined });
   }, [searchParams, setQuery, notifyQueryChange]);
 
   useAdminUrlFilterSync({
@@ -239,7 +251,7 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
     appliedCapability
       ? {
           key: 'capability',
-          label: `能力：${appliedCapability}`,
+          label: `生成类型：${taskCapabilityLabel(appliedCapability)}`,
           onClear: clearCapability,
         }
       : null,

@@ -62,7 +62,7 @@ export function useTaskActions({
         toast.success(`已用原参数新建任务 ${shortId(result.taskId)}`);
       } else if (confirm.kind === 'cancel') {
         await adminTasksApi.cancel(confirm.task.id);
-        toast.success('任务已终止');
+      toast.success('任务已取消');
       } else {
         await adminTasksApi.remove(confirm.task.id);
         toast.success('任务及其产出已删除');

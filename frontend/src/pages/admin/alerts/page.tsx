@@ -248,7 +248,7 @@ export function AdminAlertsPage() {
             24 小时升为紧急。
           </li>
           <li className="mb-1.5 break-inside-avoid">
-            任务：近 24 小时有失败任务，或运行中任务超过 50 个；失败达到 10 个升为紧急。
+            任务：近 24 小时有失败任务，或进行中任务超过 50 个；失败达到 10 个升为紧急。
           </li>
           <li className="mb-1.5 break-inside-avoid">
             对账：仍有状态为「待处置」的差异；达到 5 笔升为紧急。

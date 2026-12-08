@@ -52,7 +52,7 @@ export function useAdminList<
       })
       .catch((e: unknown) => {
         if (current !== seq.current) return;
-        setError(e instanceof Error ? e.message : '加载失败');
+        setError(e instanceof Error ? e.message : '列表加载失败，请稍后刷新');
       })
       .finally(() => {
         if (current === seq.current) setLoading(false);
@@ -103,7 +103,7 @@ export function useAdminResource<T>(fetcher: () => Promise<T>, deps: readonly un
     } catch (e) {
       if (current !== seq.current) return;
       // 保留上一次数据：刷新失败时页面仍可读，只是上方给提示
-      setError(e instanceof Error ? e.message : '加载失败');
+      setError(e instanceof Error ? e.message : '资源加载失败，请稍后刷新');
     } finally {
       if (current === seq.current && !opts?.silent) setLoading(false);
     }

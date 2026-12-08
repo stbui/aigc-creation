@@ -153,7 +153,7 @@ export function ShowView({
                     },
                     { label: '前台模型', value: detail.model || '—' },
                     {
-                      label: '能力 / 场景',
+                      label: '生成类型 / 场景',
                       value: `${detail.capability}${detail.scene ? ` · ${detail.scene}` : ''}`,
                     },
                     { label: '用户分组', value: detail.userGroup || 'default' },

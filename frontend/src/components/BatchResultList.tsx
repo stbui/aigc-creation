@@ -145,7 +145,7 @@ function lightboxItemsOf<Row extends BatchRow>(
       // 产出图带素材 id：签名过期时查看器凭它换新签名
       assetId: item.assetId ?? item.id,
       url: item.url,
-      alt: `${labelOf(item)}生成图`,
+      alt: `${labelOf(item)}生成图片`,
       width: item.width,
       height: item.height,
       createdAt: item.createdAt,
@@ -293,7 +293,7 @@ function BatchResultListImpl<Row extends BatchRow>({
             >
               <img
                 src={assetThumbUrl(item.url, 640, true)}
-                alt={`${label}生成图`}
+                alt={`${label}生成图片`}
                 loading="lazy"
               />
             </button>
@@ -446,7 +446,7 @@ function BatchResultListImpl<Row extends BatchRow>({
                           <span
                             className={`${PD_RESULT_CARD_SOURCE_EMPTY} u-font-12`}
                           >
-                            原图已删除
+                            原素材已删除
                           </span>
                         )}
                       </div>
@@ -544,7 +544,7 @@ function BatchResultListImpl<Row extends BatchRow>({
                         </div>
                       ) : (
                         <div className={`${PD_RESULT_THUMB} ${PD_RESULT_THUMB_EMPTY} u-font-12`}>
-                          <span className={`${PD_RESULT_FAILURE_LABEL} u-font-12`}>原图已删除</span>
+                          <span className={`${PD_RESULT_FAILURE_LABEL} u-font-12`}>原素材已删除</span>
                         </div>
                       )}
                       <figcaption

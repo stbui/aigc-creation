@@ -193,6 +193,9 @@
 任务详情弹窗把分散在同一 `taskId` 下的数据组成集中排障页，但保留各自权限边界：
 
 - `GET /admin/tasks/:id`：提交时间、任务状态、参数、线路尝试、产出，`task.read`。
+
+任务列表与详情统一返回重试判定：`retryable`、`retryBlockCode`（`billing_uncertain` \| `result_uncertain` \| `no_model_snapshot` \| `not_failed` \| `null`）与 `retryBlockedReason`。账单 `uncertain` 或任务 `errorCode=42206` 时 `retryable=false`，后台重试接口直接返回 409（`40901`），正确出口是先核对账单，再由用户重新发起生成；前端不得对这类任务展示可点重试。
+
 - `GET /admin/api-logs?taskId=`：模型调用摘要及全部调用深链，`model.call_read`；最近 20 条用于弹窗内定位，完整列表在 `/admin/model-calls?taskId=`。
 - `GET /admin/billing-orders?taskId=`：积分预留、结算、退款与人工核对结果，`billing_order.read`；详情弹窗最多加载 100 条，完整列表在 `/admin/billing-orders?taskId=`。
 

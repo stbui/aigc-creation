@@ -291,7 +291,7 @@ export function ItemFormDrawer({
         />
       </FormField>
 
-      <FormField label="预览图" required hint="原图会保存到当前存储后端，C 端读取时重新生成访问地址">
+              <FormField label="预览图" required hint="原始素材会保存到当前存储后端，C 端读取时重新生成访问地址">
         <div className="flex flex-col gap-2">
           <Button
             type="button"

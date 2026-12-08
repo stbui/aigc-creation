@@ -12,8 +12,8 @@ export const BACKEND_ORDER: StorageBackendId[] = ['local', 's3'];
 
 /** Asset.kind → 中文。未知值原样显示，不静默丢弃 */
 export const KIND_LABEL: Record<string, string> = {
-  original: '上传原图',
-  generated: 'AI 产出',
+  original: '原始素材',
+  generated: '生成图片',
 };
 
 export const KIND_ORDER = ['original', 'generated'];

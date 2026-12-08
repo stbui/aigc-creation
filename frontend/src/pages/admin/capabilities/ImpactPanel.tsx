@@ -143,7 +143,7 @@ export function ImpactPanel({
             </div>
           ) : rows.length === 0 ? (
             <div className="px-3 py-8 text-center text-xs text-muted-foreground">
-              还没有配置商品，用户暂时不能提交该能力。请到「商品绑定」页添加。
+              还没有配置商品，用户暂时不能提交该功能。请到「商品绑定」页添加。
             </div>
           ) : (
             rows.map((row) => {

@@ -160,7 +160,7 @@ export function UserGenerationSection({
             {generation.byCapability.length > 0 && (
               <div className="mt-3">
                 <h4 className="mb-1.5 text-[13px] font-medium text-foreground">
-                  按能力
+                  按生成类型
                 </h4>
                 <ul className="grid grid-cols-2 gap-x-5 gap-y-1">
                   {generation.byCapability.map((item) => (

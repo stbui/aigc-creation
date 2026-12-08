@@ -288,7 +288,7 @@ function ResultListImpl({
         {error && (
           <Alert variant="destructive">
             <CircleAlert aria-hidden />
-            <AlertDescription>历史生成图加载失败：{error}</AlertDescription>
+            <AlertDescription>历史生成图片加载失败：{error}</AlertDescription>
           </Alert>
         )}
         {showFailureNotice && (
@@ -317,7 +317,7 @@ function ResultListImpl({
               </EmptyMedia>
               <EmptyTitle>上传商品图和参考图开始复刻</EmptyTitle>
               <EmptyDescription>
-                每次生成都会保留一组「商品上传图 → 参考图 → 生成图」对照，方便回看与继续调整。
+              每次生成都会保留一组「商品上传图 → 参考图 → 生成图片」对照，方便回看与继续调整。
               </EmptyDescription>
             </EmptyHeader>
             <EmptyContent>

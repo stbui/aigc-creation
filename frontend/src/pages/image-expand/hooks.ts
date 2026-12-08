@@ -117,7 +117,7 @@ export function useImageExpand(upload: UploadSpec) {
       return;
     }
     if (blocked) {
-      message.warning(unavailableReason || '该创作工具当前不可提交');
+      message.warning(unavailableReason || '该功能当前不可提交');
       return;
     }
     setPreparing(true);
@@ -135,7 +135,7 @@ export function useImageExpand(upload: UploadSpec) {
       );
     } catch (error) {
       console.error('[image-expand] failed to prepare task', error);
-      message.error('扩图参数计算失败，请重试');
+      message.error('扩图参数计算失败，请稍后重试');
     } finally {
       setPreparing(false);
     }

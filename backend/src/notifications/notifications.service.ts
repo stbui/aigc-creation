@@ -71,7 +71,7 @@ const FALLBACK: Record<string, { title: string; body: string; link?: string }> =
   },
   task_failed: {
     title: '生成失败',
-    body: '任务「{capability}」执行失败，积分处理结果请查看任务账单。',
+    body: '生成「{capability}」失败，积分处理结果请查看任务账单。',
     link: '/works',
   },
   membership_expired: {

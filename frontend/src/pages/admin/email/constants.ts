@@ -72,7 +72,7 @@ export const PROVIDERS: ProviderMeta[] = [
     shortLabel: '本地记录',
     description: '仅记录邮件内容，不实际发送',
     detail:
-      '适用于开发和联调。邮件只会保存为本地记录，不会送达用户收件箱，也不能用于验证真实发信能力。',
+      '适用于开发和联调。邮件只会保存为本地记录，不会送达用户收件箱，也不能用于验证真实发信。',
     icon: Terminal,
   },
   {
@@ -317,7 +317,7 @@ export const EMAIL_TEMPLATE_GROUPS: EmailTemplateGroup[] = [
       {
         code: 'welcome',
         label: '注册欢迎邮件',
-        description: '注册成功后介绍账号能力与下一步操作，受“注册欢迎邮件”业务开关控制。',
+        description: '注册成功后介绍账号功能与下一步操作，受“注册欢迎邮件”业务开关控制。',
         icon: UserPlus,
         syntax: 'single',
         defaultSubject: '欢迎加入货觉AI',
@@ -375,13 +375,13 @@ export const EMAIL_TEMPLATE_GROUPS: EmailTemplateGroup[] = [
       {
         code: 'task_failed',
         label: '任务失败',
-        description: '生成任务失败且积分处理完成后发送能力名称与失败原因。',
+        description: '生成任务失败且积分处理完成后发送生成类型名称与失败原因。',
         icon: CircleX,
         syntax: 'single',
         defaultSubject: '生成失败 · {capability}',
-        defaultBody: '任务「{capability}」执行失败（{reason}）。\n\n积分处理结果请查看任务账单。',
+        defaultBody: '生成「{capability}」失败（{reason}）。\n\n积分处理结果请查看任务账单。',
         variables: [
-          { key: 'capability', label: '能力名称', example: '图片生成' },
+          { key: 'capability', label: '生成类型名称', example: '图片生成' },
           { key: 'reason', label: '失败原因', example: '上游服务超时' },
         ],
       },

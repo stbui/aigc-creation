@@ -17,7 +17,7 @@ export const PERMISSION_LABELS: Record<string, string> = {
   "asset.delete": "删除素材",
   "task.read": "查看任务",
   "task.retry": "重试失败任务",
-  "task.cancel": "终止运行中任务",
+  "task.cancel": "取消进行中任务",
   "task.delete": "删除任务与产出",
   "product.read": "查看商品",
   "product.write": "编辑商品",

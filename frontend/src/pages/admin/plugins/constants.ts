@@ -16,7 +16,7 @@ export function contributionText(plugin: PluginView): string {
     ['commands', '命令'],
     ['assetSources', '素材源'],
     ['usageObservers', '用量观察'],
-    ['aiCapabilities', 'AI 能力'],
+    ['aiCapabilities', 'AI 功能'],
     ['agents', '智能体'],
     ['importExport', '导入导出'],
   ];

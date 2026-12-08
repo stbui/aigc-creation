@@ -182,32 +182,32 @@ export function CampaignFormDrawer({
 
       {type === 'limited_free' && (
         <FormField
-          label="免费能力"
+          label="免费功能"
           required
-          hint="选择活动期间可免费使用的能力"
+          hint="选择活动期间可免费使用的功能"
           error={form.formState.errors.capabilityIds?.message as string | undefined}
         >
           <div className="flex flex-col gap-3 rounded-md border border-border p-3">
             <TextField
-              ariaLabel="搜索能力"
-              placeholder="按能力名称或 ID 搜索"
+              ariaLabel="搜索功能"
+              placeholder="按功能名称或 ID 搜索"
               value={capabilityQuery}
               onChange={setCapabilityQuery}
             />
             {capabilitiesLoading && (
-              <p className="text-[13px] text-muted-foreground">正在加载能力清单…</p>
+              <p className="text-[13px] text-muted-foreground">正在加载功能列表…</p>
             )}
             {capabilitiesError && (
-              <p className="text-[13px] text-destructive">能力清单加载失败：{capabilitiesError}</p>
+              <p className="text-[13px] text-destructive">功能列表加载失败：{capabilitiesError}</p>
             )}
             {!capabilitiesLoading && !capabilitiesError && capabilityItems.length === 0 && (
-              <p className="text-[13px] text-muted-foreground">没有匹配的能力。</p>
+              <p className="text-[13px] text-muted-foreground">没有匹配的功能。</p>
             )}
             <div className="flex max-h-56 flex-col gap-2 overflow-y-auto">
               {capabilityItems.map((item) => (
                 <CheckboxField
                   key={item.id}
-                  ariaLabel={`选择能力 ${item.name}`}
+                  ariaLabel={`选择功能 ${item.name}`}
                   checked={selectedCapabilityIds.includes(item.id)}
                   onChange={(checked) => toggleCapability(item.id, checked)}
                   label={
@@ -221,7 +221,7 @@ export function CampaignFormDrawer({
             </div>
             {selectedCapabilityIds.some((id) => !knownCapabilityIds.has(id)) && (
               <p className="text-[12px] text-amber-700">
-                已保留历史能力 ID：{selectedCapabilityIds.filter((id) => !knownCapabilityIds.has(id)).join('、')}
+                已保留历史功能 ID：{selectedCapabilityIds.filter((id) => !knownCapabilityIds.has(id)).join('、')}
               </p>
             )}
           </div>

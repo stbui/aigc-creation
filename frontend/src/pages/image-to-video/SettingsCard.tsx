@@ -154,7 +154,7 @@ export function VideoSettingsCard({
       {!loading && !error && !definition && (
         <Alert variant="destructive">
           <AlertCircle aria-hidden />
-          <AlertDescription>能力清单中未找到图生视频配置，请稍后刷新重试。</AlertDescription>
+          <AlertDescription>功能列表中未找到图生视频配置，请稍后刷新重试。</AlertDescription>
         </Alert>
       )}
     </ToolCard>

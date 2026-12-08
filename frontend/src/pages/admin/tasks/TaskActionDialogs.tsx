@@ -25,7 +25,7 @@ const CONFIRM_COPY: Record<
       ),
       impact: [
         '新增 1 个任务，原任务记录不变',
-        '将真实消耗模型额度',
+        '将真实消耗平台模型额度，不扣用户积分',
         '用户端历史页会出现一条新记录',
       ],
     },
@@ -37,7 +37,7 @@ const CONFIRM_COPY: Record<
           原因会在结果里逐条列出。
         </p>
       ),
-      impact: ['最多新增 N 个任务', '每个任务将真实消耗模型额度'],
+      impact: ['最多新增 N 个任务', '每个任务将真实消耗平台模型额度，不扣用户积分'],
     },
   },
   cancel: {
@@ -61,8 +61,8 @@ const CONFIRM_COPY: Record<
       titlePrefix: '批量终止',
       description: (
         <p>
-          选中的<strong>排队中 / 执行中</strong>任务会被终止为失败并立即对用户可见。
-          已完成或已终止的行会被跳过。已发出的模型调用仍会跑完并计费，但产出图不再入库。
+          选中的<strong>排队中 / 进行中</strong>任务会被取消并立即对用户可见。
+          已完成或已取消的任务会被跳过。已发出的模型调用仍会完成并计费，但生成图片不再入库。
         </p>
       ),
       impact: ['目标任务状态变为失败', '不可撤销（需重新发起生成）'],
@@ -187,7 +187,8 @@ export function TaskActionDialogs({
             <>
               {CONFIRM_COPY[batchKind].batch.description}
               <p className="text-muted-foreground">
-                最多新增 {selectedCount} 个任务；重试会真实消耗模型额度，请先确认数量。
+                最多新增 {selectedCount} 个任务；重试会真实消耗平台模型额度（不扣用户积分），
+                生成账单结果不明或 42206 的任务会被跳过，请先核对数量。
               </p>
             </>
           }

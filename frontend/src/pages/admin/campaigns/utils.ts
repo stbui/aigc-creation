@@ -26,7 +26,7 @@ export function payloadSummary(c: AdminCampaign): string {
   }
   if (c.type === 'limited_free') {
     const ids = p.capabilityIds ?? [];
-    return ids.length ? `${ids.length} 项能力免费` : '未选择能力';
+    return ids.length ? `${ids.length} 项功能免费` : '未选择功能';
   }
   return p.title || '未设置标题';
 }

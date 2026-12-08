@@ -232,7 +232,7 @@ export function AdminEmailPage() {
         <EmptyState
           title="暂时无法读取邮箱配置"
           description="未获取到邮箱配置项，请刷新页面后重试。如问题持续，请联系系统管理员。"
-          action={<RefreshButton label="重新加载" onRefresh={() => void config.reload()} />}
+          action={<RefreshButton label="刷新" onRefresh={() => void config.reload()} />}
         />
       )}
     </AdminPage>

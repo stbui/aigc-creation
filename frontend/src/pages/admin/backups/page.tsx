@@ -99,7 +99,7 @@ export function AdminBackupPage() {
                 onClick={() => setRunOpen(true)}
                 disabled={actions.busy}
               >
-                {actions.busy ? '执行中…' : '立即备份'}
+                {actions.busy ? '备份中…' : '立即备份'}
               </ActionButton>
             </>
           ) : null}

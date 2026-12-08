@@ -32,7 +32,7 @@ export function useDeleteGalleryItem({ removeItem, onDeleted }: Options) {
             await generateApi.remove(item.id);
             removeItem(item.id);
             onDeleted?.(item);
-            message.success('已删除作品及其生成图');
+            message.success('已删除作品及其生成图片');
           } catch (e) {
             message.error((e as Error).message || '删除失败');
           }

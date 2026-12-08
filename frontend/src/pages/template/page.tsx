@@ -294,6 +294,8 @@ export function TemplatePage() {
           galleryError={gallery.error}
           onRefreshGallery={refreshGallery}
           onOpenAll={() => setHistoryOpen(true)}
+          onDeleteResult={deleteItem}
+          onGoCreate={() => setRightTab('demo')}
         />
       </div>
 
