@@ -25,8 +25,7 @@ export interface TemplateHistoryProps {
   loading: boolean;
   error?: string | null;
   onRefresh: () => void;
-  onOpenAll: () => void;
-  /** 删除一条结果（与「全部记录」弹窗共用同一确认流程） */
+  /** 删除一条结果 */
   onDelete: (item: GalleryItem) => void;
   /** 空态出口：切回「创作灵感」选模板 */
   onGoCreate: () => void;
@@ -40,7 +39,7 @@ const GRID =
 const CARD =
   'group flex flex-col rounded-xl border border-border bg-card px-[7px] pt-[7px] pb-2.5 transition-[border-color,box-shadow] hover:border-[var(--border-hover)] hover:shadow-card';
 
-/** 结果区内的文字动作（全部记录 / 刷新） */
+/** 结果区内的文字动作（刷新） */
 const TEXT_ACTION =
   'inline-flex cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-xs hover:text-brand-hover disabled:cursor-not-allowed disabled:text-[color:var(--text-desc)] disabled:hover:text-[color:var(--text-desc)]';
 
@@ -70,7 +69,6 @@ function TemplateHistoryImpl({
   loading,
   error,
   onRefresh,
-  onOpenAll,
   onDelete,
   onGoCreate,
 }: TemplateHistoryProps) {
@@ -120,14 +118,6 @@ function TemplateHistoryImpl({
           )}
         </strong>
         <div className="inline-flex items-center gap-3">
-          <button
-            type="button"
-            className={`${TEXT_ACTION} text-brand`}
-            onClick={onOpenAll}
-            disabled={items.length === 0}
-          >
-            全部记录
-          </button>
           <button
             type="button"
             className={`${TEXT_ACTION} text-[color:var(--text-body)]`}

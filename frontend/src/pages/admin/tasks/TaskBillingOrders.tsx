@@ -38,9 +38,9 @@ type ReviewMeta = {
 function reviewMeta(order: BillingOrderView): ReviewMeta {
   if (order.refundReason === 'route_switch') {
     return {
-      label: '通道切换重预留',
+      label: '换线重预留',
       tone: 'brand',
-      note: '旧账单预留已转到新模型通道，不计入实际退款。',
+      note: '旧账单预留已转到新模型通道，不计入真实退款。',
     };
   }
   if (order.reviewable) {
@@ -292,7 +292,7 @@ export function TaskBillingOrders({ taskId, canRead }: { taskId: string; canRead
     return (
       <div className="flex items-start gap-2 rounded-lg border border-border bg-surface-hover px-3 py-2.5 text-[12px] leading-5 text-muted-foreground">
         <ShieldCheck className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-        <span>当前角色没有计费查看权限，预留、退款和核对结果暂不可见。</span>
+        <span>当前角色没有账单查看权限，预留、退款和核对结果暂不可见。</span>
       </div>
     );
   }

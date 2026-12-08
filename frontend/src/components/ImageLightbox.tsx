@@ -99,7 +99,7 @@ export function ImageLightbox({
   index,
   onIndexChange,
   onClose,
-  ariaLabel = '生成图片预览',
+  ariaLabel = '生成图预览',
   renderActions,
   onItemContextMenu,
 }: ImageLightboxProps) {
@@ -286,7 +286,7 @@ export function ImageLightbox({
           ref={imgRef}
           data-viewer-img="1"
           src={src}
-          alt={item.alt ?? '生成图片预览'}
+          alt={item.alt ?? '生成图预览'}
           draggable={false}
           decoding="async"
           fetchPriority="high"

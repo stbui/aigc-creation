@@ -30,7 +30,6 @@ interface TemplateShowcaseProps {
   galleryLoading: boolean;
   galleryError: string | null;
   onRefreshGallery: () => void;
-  onOpenAll: () => void;
   onDeleteResult: (item: GalleryItem) => void;
   onGoCreate: () => void;
 }
@@ -59,7 +58,6 @@ export function TemplateShowcase({
   galleryLoading,
   galleryError,
   onRefreshGallery,
-  onOpenAll,
   onDeleteResult,
   onGoCreate,
 }: TemplateShowcaseProps) {
@@ -129,7 +127,6 @@ export function TemplateShowcase({
           loading={galleryLoading}
           error={galleryError}
           onRefresh={onRefreshGallery}
-          onOpenAll={onOpenAll}
           onDelete={onDeleteResult}
           onGoCreate={onGoCreate}
         />

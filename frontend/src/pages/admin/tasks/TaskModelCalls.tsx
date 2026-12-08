@@ -116,7 +116,7 @@ function TaskModelCallsContent({ taskId }: { taskId: string }) {
         <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
           {summary && (
             <span>
-              共 {summary.total} 次 · 成功 {summary.success} · 失败或取消 {summary.failed}
+              共 {summary.total} 次 · 成功 {summary.success} · 失败或终止 {summary.failed}
               {summary.total > 0 ? ` · 平均耗时 ${formatDuration(summary.avgDurationMs)}` : ''}
             </span>
           )}
@@ -124,7 +124,7 @@ function TaskModelCallsContent({ taskId }: { taskId: string }) {
             className="inline-flex items-center gap-1 text-foreground hover:underline"
             to={adminModelCallsHref({ taskId })}
           >
-            查看全部模型调用记录
+            查看全部调用
             <ExternalLink className="size-3" aria-hidden />
           </Link>
         </span>

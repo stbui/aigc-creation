@@ -232,7 +232,7 @@ function RouteAttempts({ task, attempts }: { task: AdminTaskDetail; attempts: Ad
               <GitBranch className="size-4" aria-hidden />
             </EmptyMedia>
             <EmptyDescription className="text-[12px]">
-              该任务尚未记录通道派发。排队任务或历史任务可能没有通道快照。
+              该任务尚未记录通道派发。排队任务或历史任务可能没有 RouteAttempt 快照。
             </EmptyDescription>
           </EmptyHeader>
         </Empty>

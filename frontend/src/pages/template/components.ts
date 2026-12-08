@@ -16,7 +16,7 @@ export { AssetLibraryModal } from '../../components/AssetLibraryModal';
 export { MobileUploadModal } from '../../components/MobileUploadModal';
 /** 大图查看器与它的数据类型 */
 export { ImageLightbox, type LightboxItem } from '../../components/ImageLightbox';
-/** 结果网格 (全部记录抽屉) */
+/** 通用结果网格（其他页面使用） */
 export { ResultGalleryPane } from '../../components/ResultGalleryPane';
 /** 右栏「创作灵感 / 创作结果」页签外壳（与商品主图 / 商品详情共用） */
 export { OutputTabsPane, type OutputTab } from '../../components/OutputTabsPane';

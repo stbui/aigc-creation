@@ -293,7 +293,7 @@ function BatchResultListImpl<Row extends BatchRow>({
             >
               <img
                 src={assetThumbUrl(item.url, 640, true)}
-                alt={`${label}生成图片`}
+                alt={`${label}生成图`}
                 loading="lazy"
               />
             </button>

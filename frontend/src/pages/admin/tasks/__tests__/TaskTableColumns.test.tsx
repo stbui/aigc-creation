@@ -41,9 +41,19 @@ function renderOps(
   const { result } = renderHook(() =>
     useTaskTableColumns({ can, onOpenDetail, onAction }),
   );
+  const taskColumn = result.current.find((column) => column.key === 'task');
+  const userColumn = result.current.find((column) => column.key === 'user');
   const ops = result.current.find((column) => column.key === 'ops');
-  if (!ops?.render) throw new Error('ops 列未定义');
-  render(<MemoryRouter>{ops.render(task, 0)}</MemoryRouter>);
+  if (!taskColumn?.render || !userColumn?.render || !ops?.render) {
+    throw new Error('任务、用户或操作列未定义');
+  }
+  render(
+    <MemoryRouter>
+      {taskColumn.render(task, 0)}
+      {userColumn.render(task, 0)}
+      {ops.render(task, 0)}
+    </MemoryRouter>,
+  );
   return { onAction, onOpenDetail };
 }
 
