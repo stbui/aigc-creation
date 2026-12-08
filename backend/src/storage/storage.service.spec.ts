@@ -229,14 +229,17 @@ describe('StorageService S3 兼容后端', () => {
     const prisma = fakePrisma();
     const { service, restore } = makeService(prisma);
 
-    // 配置本身会落库；当前测试依赖已安装的 S3 SDK，因此会即时注册 provider。
+    vi.spyOn(service as unknown as { buildProvider: () => unknown }, 'buildProvider')
+      .mockImplementation(() => {
+        throw new Error('Cannot find module minio');
+      });
     await service.saveConfig('s3', S3_VALUES, 'admin-1');
     expect(prisma.rows.size).toBe(1);
-    expect(service.get('s3')).not.toBeNull();
+    expect(service.get('s3')).toBeNull();
 
     const draft = await service.testDraft('s3', S3_VALUES);
-    expect(typeof draft.ok).toBe('boolean');
     expect(draft.ok).toBe(false);
+    expect(draft.message).toContain('Cannot find module minio');
     expect(prisma.rows.size).toBe(1); // testDraft 不落库；配置已由 saveConfig 持久化
     restore();
   });

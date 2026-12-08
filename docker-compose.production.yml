@@ -103,7 +103,7 @@ services:
       target: tools
       args:
         NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmmirror.com}
-        NODE_IMAGE: ${NODE_IMAGE:-node:24-slim}
+        NODE_IMAGE: ${NODE_IMAGE:-node:26.14.0-slim}
     image: ${HUOJUE_IMAGE_PREFIX:-}huojue-backend-tools:${HUOJUE_IMAGE_TAG:-production}
     command: ["npx", "prisma", "migrate", "deploy"]
     depends_on:
@@ -118,7 +118,7 @@ services:
       target: prod
       args:
         NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmmirror.com}
-        NODE_IMAGE: ${NODE_IMAGE:-node:24-slim}
+        NODE_IMAGE: ${NODE_IMAGE:-node:26.14.0-slim}
     image: ${HUOJUE_IMAGE_PREFIX:-}huojue-backend:${HUOJUE_IMAGE_TAG:-production}
     stop_grace_period: 30s
     depends_on:
@@ -140,7 +140,7 @@ services:
       target: runtime
       args:
         NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmmirror.com}
-        NODE_IMAGE: ${NODE_IMAGE:-node:24-slim}
+        NODE_IMAGE: ${NODE_IMAGE:-node:26.14.0-slim}
         NGINX_IMAGE: ${NGINX_IMAGE:-nginx:1.27-alpine}
         # 同源部署保持空；只有前端单独挂 CDN 时才填绝对地址。
         VITE_API_BASE: ${VITE_API_BASE:-}
@@ -186,7 +186,7 @@ services:
       target: tools
       args:
         NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmmirror.com}
-        NODE_IMAGE: ${NODE_IMAGE:-node:24-slim}
+        NODE_IMAGE: ${NODE_IMAGE:-node:26.14.0-slim}
     image: ${HUOJUE_IMAGE_PREFIX:-}huojue-backend-tools:${HUOJUE_IMAGE_TAG:-production}
     command: ["npm", "run", "seed:all"]
     depends_on:

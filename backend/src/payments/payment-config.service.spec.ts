@@ -364,7 +364,7 @@ describe('PaymentConfigService.availableVisible', () => {
     expect(visible.map((item) => item.id)).toEqual(['wechat']);
   });
 
-  it('非生产环境在固定两项之后追加已启用的沙箱', async () => {
+  it('历史沙箱实例即使已启用也不会出现在结账选项', async () => {
     const { service } = makeService({
       sources: { alipay: 'official', wechat: 'official' },
       rows: {
@@ -376,15 +376,10 @@ describe('PaymentConfigService.availableVisible', () => {
 
     const visible = await service.availableVisible('CNY');
 
-    expect(visible.map((item) => item.id)).toEqual(['alipay', 'wechat', 'sandbox']);
-    expect(visible[visible.length - 1]).toMatchObject({
-      name: '沙箱（站内模拟）',
-      checkoutMode: 'sandbox',
-      sandbox: true,
-    });
+    expect(visible.map((item) => item.id)).toEqual(['alipay', 'wechat']);
   });
 
-  it('沙箱实例停用时不追加', async () => {
+  it('仅有停用的历史沙箱实例时没有可选支付方式', async () => {
     const { service } = makeService({
       rows: { sandbox: row('sandbox', {}, { enabled: false }) },
     });

@@ -68,7 +68,7 @@ async function createOrder(tag: string, token = userToken, targetProductId = pro
     quantity: 1,
     idempotencyKey: `it-${run}-${tag}`,
   });
-  expect(res.status).toBe(201);
+  expect(res.status, `创建测试订单 ${tag}：${res.body.message ?? res.text}`).toBe(201);
   expect(res.body.code).toBe(0);
   return res.body.data as { id: string; orderNo: string; paidCents: number };
 }
@@ -414,14 +414,24 @@ describe('支付 HTTP 集成', () => {
     const settings = await api('get', '/api/v1/payments/settings');
     expect(settings.status).toBe(200);
     expect(settings.body.data.defaultCurrency).toBe('CNY');
-    // 测试环境额外返回已启用的沙箱（站内模拟）；真实来源仍只投影成 alipay
-    expect(settings.body.data.providers.map((p: { id: string }) => p.id)).toEqual([
-      'alipay',
-      'sandbox',
-    ]);
+    expect(settings.body.data.providers.map((p: { id: string }) => p.id)).toEqual(['alipay']);
 
     const anon = await api('get', '/api/v1/payments/providers');
     expect(anon.status).toBe(401);
+  });
+
+  it('新支付请求拒绝站内沙箱', async () => {
+    const order = await createOrder('no-sandbox');
+    try {
+      const response = await api('post', `/api/v1/payments/${order.id}/intent`, userToken)
+        .send({ providerId: 'sandbox' });
+
+      expect(response.status).toBe(400);
+    } finally {
+      // 意图被拒绝不会取消订单，避免占用共享用户的待支付名额。
+      const cancelled = await api('post', `/api/v1/orders/${order.id}/cancel`, userToken);
+      expect(cancelled.body.data?.status).toBe('cancelled');
+    }
   });
 
   it('下单 → intent → 易支付回调 → 入账，重复回调幂等', async () => {

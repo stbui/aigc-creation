@@ -1,3 +1,4 @@
+import { Jimp } from 'jimp';
 import { describe, expect, it, vi } from 'vitest';
 
 import { TaskMediaService, generatedOutputStorageKey } from './task-media.service';
@@ -52,10 +53,6 @@ function setup(options: { existing?: unknown[]; createError?: unknown } = {}) {
 }
 
 const VIDEO_OUTPUT = { buffer: Buffer.from('video'), format: 'video/mp4', durationMs: 1000 };
-const ONE_PIXEL_TRANSPARENT_PNG = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M/wHwAF/gL+ZQqVvwAAAABJRU5ErkJggg==',
-  'base64',
-);
 
 describe('TaskMediaService 产物落盘', () => {
   it('产出使用任务内确定性 key', async () => {
@@ -182,7 +179,8 @@ describe('TaskMediaService 产物落盘', () => {
       storageBackend: 'local',
       format: 'image/png',
     });
-    vi.spyOn(service, 'readAssetBytes').mockResolvedValue(ONE_PIXEL_TRANSPARENT_PNG);
+    const png = await new Jimp({ width: 1, height: 1, color: 0x00000000 }).getBuffer('image/png');
+    vi.spyOn(service, 'readAssetBytes').mockResolvedValue(png);
 
     const result = await service.maskReference(
       'mask-1',

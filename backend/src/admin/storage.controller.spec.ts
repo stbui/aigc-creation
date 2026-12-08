@@ -24,14 +24,14 @@ describe('AdminStorageController', () => {
 
     let thrown: unknown;
     try {
-      await controller.setActive('minio');
+      await controller.setActive('s3');
     } catch (error) {
       thrown = error;
     }
 
     expect(thrown).toMatchObject({
       code: 40001,
-      response: { code: 40001, message: '后端未启用: minio' },
+      response: { code: 40001, message: '后端未启用: s3' },
     });
     expect(storage.setActive).not.toHaveBeenCalled();
   });
@@ -102,7 +102,7 @@ describe('AdminStorageController', () => {
     let thrown: unknown;
     try {
       await controller.saveConfig(
-        'ftp',
+        'minio',
         { values: {} },
         { id: 'admin-42', email: 'a@b.c', role: 'admin' },
       );

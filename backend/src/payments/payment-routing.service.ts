@@ -58,8 +58,8 @@ export class PaymentRoutingService {
     const out: AvailableProviderView[] = [];
     for (const adapter of allAdapters()) {
       const d = adapter.descriptor;
+      if (d.id === 'sandbox') continue;
       if (!d.supportedCurrencies.includes(currency)) continue;
-      if (d.id === 'sandbox' && !this.sandboxAllowed()) continue;
       const rows = await this.store.latestRowsByInstance(d.id);
       const usable = rows.some((row) => {
         if (!row.enabled) return false;
@@ -76,13 +76,13 @@ export class PaymentRoutingService {
         icon: d.icon,
         checkoutMode: d.checkoutMode,
         supportedCurrencies: d.supportedCurrencies,
-        sandbox: d.id === 'sandbox',
+        sandbox: false,
       });
     }
     return out;
   }
 
-  /** C 端可见支付方式（生产固定两项；非生产无真实方式时沙箱兜底）；不推进轮询游标。 */
+  /** C 端可见支付方式，不推进轮询游标。 */
   async availableVisible(
     currency: PaymentCurrency,
     amountCents?: number,
@@ -106,7 +106,7 @@ export class PaymentRoutingService {
   }
 
   /**
-   * 一次解析全部可见方式（生产两个，非生产可能加沙箱）及其真实实例。
+   * 一次解析全部可见方式及其真实实例。
    * 创建订单必须直接消费这里的结果，
    * 不能再次 resolveVisible，否则轮询/最少金额可能在下单前漂移。
    */
@@ -131,31 +131,6 @@ export class PaymentRoutingService {
         },
         resolved,
       });
-    }
-    /*
-     * 沙箱是**独立的第三项**，不是来源、也不参与官方/易支付选择。
-     *
-     * 它只在非生产、且后台显式启用了沙箱实例时出现（生产与停用后都不返回），
-     * 因此不是「真实渠道失败后偷偷降级」：用户看到并点选的就是标注了
-     * 「站内模拟、不产生真实扣款」的独立方式。开发/测试没有商户号时，
-     * 它是唯一能走通「下单 → pending 尝试 → 模拟支付 → 入账发积分」全链路的路径。
-     */
-    if (this.sandboxAllowed()) {
-      const resolved = await this.resolveVisible('sandbox', currency, amountCents, options);
-      if (resolved) {
-        const descriptor = requireAdapter(resolved.providerId).descriptor;
-        out.push({
-          view: {
-            id: 'sandbox',
-            name: '沙箱（站内模拟）',
-            icon: 'sandbox',
-            checkoutMode: descriptor.checkoutMode,
-            supportedCurrencies: descriptor.supportedCurrencies,
-            sandbox: true,
-          },
-          resolved,
-        });
-      }
     }
     return out;
   }

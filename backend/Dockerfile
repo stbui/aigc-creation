@@ -1,14 +1,14 @@
 # 基础镜像可覆盖：受限网络/内网镜像仓库可在构建时传入
-#   --build-arg NODE_IMAGE=registry.example.com/library/node:24-slim
-ARG NODE_IMAGE=node:24-slim
+#   --build-arg NODE_IMAGE=registry.example.com/library/node:26.14.0-slim
+ARG NODE_IMAGE=node:26.14.0-slim
 
 # ─────────────────────────────────────────────────────────────────────────────
 # 后端镜像（NestJS + Prisma SQLite）
 #
-# 为什么用 node:24-slim
+# 为什么用 Node slim 镜像
 # ---------------------
 # SQLite 使用 Prisma 官方 @prisma/adapter-better-sqlite3（底层 better-sqlite3）。
-# 本项目要求 Node >= 22.12，以支持 @nestjs/config 的 require(esm)。
+# 基础镜像的 Node 版本与仓库根目录 .node-version 同步。
 #
 # 为什么不用 alpine
 # ---------------
@@ -45,7 +45,7 @@ RUN --mount=type=cache,target=/root/.npm \
 FROM ${NODE_IMAGE} AS build
 WORKDIR /app
 
-# Prisma CLI 会探测 OpenSSL 以选择 schema engine；node:24-slim 不带该二进制，
+# Prisma CLI 会探测 OpenSSL 以选择 schema engine；Node slim 镜像不带该二进制，
 # 缺失时会回落到 1.1.x 引擎并在 Debian 12 上产生运行期风险。
 RUN apt-get update \
  && apt-get install -y --no-install-recommends openssl \

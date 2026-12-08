@@ -167,10 +167,9 @@ function check(name, ok, detail = '') {
   check('切换到 local 成功', sw.status === 200 || sw.status === 201, sw.data?.note);
   const badSw = await call('POST', '/admin/storage/active?backend=ftp', T);
   check('非法后端被拒', badSw.status === 400, badSw.message);
-  const notEnabled = await call('POST', '/admin/storage/active?backend=minio', T);
-  check('未启用后端不可切换', notEnabled.status === 400 && notEnabled.code === 40001 &&
-    String(notEnabled.message).includes('后端未启用: minio'),
-  `HTTP ${notEnabled.status} ${notEnabled.code ?? ''} ${notEnabled.message ?? ''}`.trim());
+  const removed = await call('POST', '/admin/storage/active?backend=minio', T);
+  check('已下线的后端不可切换', removed.status === 400 && removed.code === 40001 &&
+    String(removed.message).includes('非法后端'), removed.message);
 
   console.log('\n【参数校验】');
   const badStatus = await call('PATCH', `/admin/assets/${sample.id}/status`, T, { status: 'deleted' });

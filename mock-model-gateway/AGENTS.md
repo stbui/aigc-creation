@@ -27,7 +27,7 @@
 | `test/` | `node:test` 单元 / 集成测试 |
 | `scripts/smoke.js` | 对已启动实例或 `--spawn` 临时实例做联网冒烟 |
 
-要求 Node ≥ 22.12，没有任何第三方依赖，不需要 `npm install`。
+Node 版本见仓库根目录 `.node-version`。本网关零依赖，可直接运行。
 
 ## 3. 启动与配置
 

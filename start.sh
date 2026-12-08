@@ -7,7 +7,7 @@
 #   2. 前端必须落在后端 CORS 放行的来源上 → 显式覆盖 FRONTEND_PORT 时自动注入 CORS_ORIGINS
 #   3. 不能用 `nest start`（会触发安全守卫拒绝清空 dist）→ 只跑 node dist/main.js
 #   4. 首次运行自动应用 Prisma 迁移 (prisma migrate deploy) 并 provision 演示账号 (seed，幂等)
-#   5. Node 需 >= 22.12（node:sqlite + @nestjs/config 的 require(esm)）
+#   5. Node 固定为仓库 .node-version 指定版本
 #   6. 开发档 Redis 为可选：不可达时仍启动（仅警告），测试/生产档为硬前置条件
 #
 # 三环境（2026-10-20 起）
@@ -309,6 +309,12 @@ if [ "$MODE" = stop ]; then
   exit 0
 fi
 
+if ! command -v node >/dev/null 2>&1; then
+  c_err '未找到 Node.js，请安装 .node-version 指定的版本'; exit 1
+fi
+
+node "$ROOT/scripts/check-node-version.mjs" || exit 1
+
 # background 模式不注册 trap：脚本退出即返回，服务由 nohup 守护。
 # 若这里照旧 trap EXIT cleanup，脚本一退出就会把刚起的服务杀干净。
 if [ "$MODE" = foreground ]; then
@@ -339,19 +345,6 @@ if [ "$APP_ENV" = production ]; then
   fi
   c_ok '.env.production 已就位'
 fi
-
-if ! command -v node >/dev/null 2>&1; then
-  c_err '未找到 node，请先安装 Node.js >= 22.12'; exit 1
-fi
-
-NODE_VER="$(node -v)"
-node -e '
-  const [maj, min] = process.versions.node.split(".").map(Number);
-  if (maj < 22 || (maj === 22 && min < 5)) process.exit(1);
-' || {
-  c_err "Node 版本过低：需要 >= 22.12（node:sqlite + require(esm)），当前 $NODE_VER"; exit 1;
-}
-c_ok "Node $NODE_VER ✓"
 
 check_modules() {
   local dir="$1" name="$2"

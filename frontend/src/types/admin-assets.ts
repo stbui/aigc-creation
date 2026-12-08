@@ -9,7 +9,7 @@
 import type { Project } from "./api";
 
 /** 存储后端标识 */
-export type StorageBackendId = "local" | "s3" | "minio";
+export type StorageBackendId = "local" | "s3";
 
 /** 素材上架状态。hidden = 已下架, 用户端不可见但记录与文件保留 */
 export type AssetStatus = "visible" | "hidden";
@@ -48,7 +48,7 @@ export interface AdminAssetListResult {
     /** 可访问 URL。本地为 /uploads/key, 云端为签名 URL(会过期, 不入库) */
     sourceUrl: string;
     /** 写入时的后端 —— 切换默认后端后老素材仍从这里读 */
-    storageBackend: StorageBackendId;
+    storageBackend: string;
     /** 存储内相对 key, 唯一真相, 不含域名 */
     storageKey: string | null;
     ownerId: string;

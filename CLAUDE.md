@@ -194,7 +194,7 @@ npx biome format --write <files>
 
 ## 7. 环境踩坑
 
-1. **Node ≥ 22.12**。双方言：本地 development / test 用 SQLite（`@prisma/adapter-better-sqlite3` + `src/generated/prisma-sqlite`），production 用 PostgreSQL（`@prisma/adapter-pg` + `src/generated/prisma`），按 `DATABASE_URL` 的 `file:` 协议选择（`src/prisma/create-prisma-client.ts`）。`@nestjs/config` 是纯 ESM 而项目为 CommonJS，依赖 Node 的 `require(esm)`。低于该版本会 `ERR_REQUIRE_ESM`。
+1. **Node 版本以 `.node-version` 为准**。CI 直接读取该文件。升级时同步 Docker 镜像、各包 `engines` 与锁文件。开发 / 测试用 SQLite（`@prisma/adapter-better-sqlite3` + `src/generated/prisma-sqlite`），production 用 PostgreSQL（`@prisma/adapter-pg` + `src/generated/prisma`），按 `DATABASE_URL` 的 `file:` 协议选择（`src/prisma/create-prisma-client.ts`）。`@nestjs/config` 是纯 ESM 而项目为 CommonJS，依赖 Node 的 `require(esm)`。
 2. **不要用 `nest start`**。安全守卫会拒绝清空 `dist`；使用 `npm run build` + `node dist/main.js`。
 3. **端口固定后端 4100、前端 5100**。开发 / 测试 / 生产同端口；开发 / 测试启动时若占用则先停占用进程，不回退端口。
 4. **CORS 默认只放行 `http://localhost:5100`**。`localhost` 与 `127.0.0.1` 是不同来源；排障先看启动日志的 `CORS origins:`。`CORS_ORIGINS` 给定时覆盖默认规则，`CORS_ALLOW_PRIVATE_LAN=1` 供手机调试。

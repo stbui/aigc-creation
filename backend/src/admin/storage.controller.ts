@@ -34,7 +34,7 @@ export class AdminStorageController {
   /**
    * 保存某个后端的配置，即时生效（无需重启）。
    *
-   * local 只保存公开访问地址；oss / minio 保存完整连接配置。
+   * local 只保存公开访问地址；s3 保存完整连接配置。
    * @AdminUser 仅用于审计日志的 updatedBy，不作为凭据。
    */
   @Put('config/:backend')

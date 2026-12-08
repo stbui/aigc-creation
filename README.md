@@ -29,7 +29,7 @@
 
 ## 快速开始
 
-前置：Node.js ≥ 22.12、npm、Redis（任务队列使用官方 `@nestjs/bullmq`；本机默认 `redis://127.0.0.1:6379`，也可用 `docker compose up -d redis`）。
+前置：Node.js（版本见 `.node-version`）、npm、Redis（任务队列使用官方 `@nestjs/bullmq`；本机默认 `redis://127.0.0.1:6379`，也可用 `docker compose up -d redis`）。
 
 ```bash
 npm run setup

@@ -1,7 +1,7 @@
 /**
  * 素材管理的选项表与默认值。
  *
- * `BACKEND_LABEL` 同时是存储后端的白名单来源：URL 里的 `backend` 值不在表内
+ * `BACKEND_OPTIONS` 同时是存储后端的白名单来源：URL 里的 `backend` 值不在表内
  * 即忽略，避免手工改地址栏把列表打到后端不认识的筛选值。
  */
 
@@ -12,13 +12,10 @@ export type AssetRow = AdminAssetListResult['items'][number];
 export const BACKEND_LABEL: Record<string, string> = {
   local: '本地',
   s3: 'S3 对象存储',
-  minio: 'MinIO',
+  minio: 'MinIO（已下线）',
 };
 
-export const BACKEND_OPTIONS = Object.entries(BACKEND_LABEL).map(([value, label]) => ({
-  value,
-  label,
-}));
+export const BACKEND_OPTIONS = ['local', 's3'].map((value) => ({ value, label: BACKEND_LABEL[value] }));
 
 export const KIND_OPTIONS = [
   { value: 'original', label: '原始上传' },

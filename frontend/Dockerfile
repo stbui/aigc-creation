@@ -1,7 +1,7 @@
 # 基础镜像可覆盖：受限网络/内网镜像仓库可在构建时传入
-#   --build-arg NODE_IMAGE=registry.example.com/library/node:24-slim
+#   --build-arg NODE_IMAGE=registry.example.com/library/node:26.14.0-slim
 #   --build-arg NGINX_IMAGE=registry.example.com/library/nginx:1.27-alpine
-ARG NODE_IMAGE=node:24-slim
+ARG NODE_IMAGE=node:26.14.0-slim
 ARG NGINX_IMAGE=nginx:1.27-alpine
 
 # ─────────────────────────────────────────────────────────────────────────────

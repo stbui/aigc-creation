@@ -21,7 +21,7 @@ export interface S3CompatibleProviderConfig {
   urlExpiresSeconds?: number;
   /**
    * 寻址方式。公有云（COS / OBS / Kodo / TOS）只认 virtual-host，
-   * 自建 MinIO / Ceph 常需要 path-style，因此必须可配而不是写死。
+   * 部分 S3 兼容服务需要 path-style，因此必须可配而不是写死。
    */
   pathStyle?: boolean;
 }
@@ -29,13 +29,7 @@ export interface S3CompatibleProviderConfig {
 /**
  * S3 兼容后端 —— 市面主流对象存储的统一入口。
  *
- * 与 minio 后端的区别：minio 面向**自建**服务（默认 9000 端口、path-style 寻址、
- * 无 STS），而公有云要求 443 + virtual-host + 带 Region 的 SigV4。用 minio 后端
- * 连云上 COS 会在寻址这一步就拿到 404，所以这里按公有云的正确默认另建一个 provider，
- * 底层复用同一个 minio SDK（S3 协议实现），只是参数口径不同。
- *
- * 复用 SDK 而非引入 @aws-sdk/client-s3：后者是十几个包的体积，且按需 require 的
- * 约定（见 storage.contract.ts）只需要一个已验证可用的 S3 实现。
+ * 使用 HTTPS、带 Region 的 SigV4 和可配置寻址方式。配置 S3 时按需加载 `minio` SDK。
  */
 export class S3CompatibleStorageProvider implements StorageProvider {
   readonly backend = 's3' as const;
@@ -75,7 +69,7 @@ export class S3CompatibleStorageProvider implements StorageProvider {
       accessKey: cfg.accessKey,
       secretKey: cfg.secretKey,
       region: this.resolvedRegion,
-      // SDK 默认 pathStyle=true，那是为自建 MinIO 定的；公有云必须 virtual-host
+      // SDK 默认 pathStyle=true；公有云通常必须使用 virtual-host
       pathStyle: cfg.pathStyle === true,
       ...(cfg.sessionToken ? { sessionToken: cfg.sessionToken } : {}),
     });

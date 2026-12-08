@@ -185,8 +185,8 @@ function shanghaiDate(offsetDays) {
   const providers = await call('GET', '/payments/providers', TA);
   check('登录用户可读支付渠道', providers.code === 0 && Array.isArray(providers.data?.items), providers.message);
   check(
-    '渠道列表包含沙箱',
-    (providers.data?.items ?? []).some((p) => p.id === 'sandbox' && p.sandbox === true),
+    '结账渠道列表只包含支付宝和微信',
+    (providers.data?.items ?? []).every((p) => ['alipay', 'wechat'].includes(p.id)),
   );
   const providersAnon = await call('GET', '/payments/providers', null);
   check('未登录不可读支付渠道 (401)', providersAnon.httpStatus === 401, providersAnon.message);

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { AppliedFilter, SelectFieldOption } from './components';
 import { adminAssetsApi } from './api';
-import { BACKEND_LABEL, GRID_PAGE_SIZE, TABLE_PAGE_SIZE } from './constants';
+import { BACKEND_LABEL, BACKEND_OPTIONS, GRID_PAGE_SIZE, TABLE_PAGE_SIZE } from './constants';
 import { useAdminList, useAdminUrlFilterSync, useCapabilities } from './hooks';
 import type { AdminAssetListResult } from './types';
 
@@ -41,7 +41,7 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
   const initialStatus = rawStatus === 'visible' || rawStatus === 'hidden' ? rawStatus : undefined;
   const rawBackend = searchParams.get('backend');
   const initialBackend =
-    rawBackend && Object.prototype.hasOwnProperty.call(BACKEND_LABEL, rawBackend)
+    rawBackend && BACKEND_OPTIONS.some((option) => option.value === rawBackend)
       ? rawBackend
       : undefined;
   const initialCapability = searchParams.get('capability') ?? undefined;

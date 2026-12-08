@@ -79,8 +79,9 @@
 | GET | `/api/v1/membership/plans`、`/me` | 会员套餐 / 我的会员 |
 | POST | `/api/v1/membership/{subscribe,cancel}` | 订阅 / 取消自动续费（取消后 `status='cancelled'`，已付周期保留至 `expiresAt`，到期由调度任务失效；续费可重新激活并顺延） |
 | GET | `/api/v1/products/:sku` | 商品详情（结算页用） |
-| GET | `/api/v1/orders/:id`、POST `/pay`、POST `/cancel` | 订单详情 / 发起沙箱支付 / 用户取消未支付订单（仅 `pending → cancelled`，幂等；已支付只能走退款） |
-| POST | `/api/v1/payments/:orderId/intent` | 发起真实渠道支付（返回 `redirect` 跳转或 `qrcode` 扫码） |
+| GET | `/api/v1/orders/:id`、POST `/cancel` | 订单详情 / 用户取消未支付订单（仅 `pending → cancelled`，幂等；已支付只能走退款） |
+| POST | `/api/v1/payments/:orderId/intent` | 发起渠道支付。`providerId` 只接受 `alipay` / `wechat`，非法值返回 `40001`。响应包含跳转地址或二维码。 |
+| POST | `/api/v1/orders/:id/pay` | 非生产环境的站内模拟支付接口，仅接受标记为 `sandbox` 的订单。 |
 | GET/POST | `/api/v1/payment/webhook/easypay` | 易支付固定回调入口（公开，无信封）；按历史 Payment 反查配置版本，验签 + 金额核对 + 幂等 |
 | POST | `/api/v1/payment/webhook/alipay` | 支付宝官方固定回调入口（公开，无信封）；按历史 Payment 反查配置版本 |
 | POST | `/api/v1/payment/webhook/wxpay` | 微信支付固定回调入口（公开，无信封）；先用历史 APIv3 密钥解密，再按历史配置验签 |
@@ -116,17 +117,17 @@
 | POST | `/api/v1/admin/orders/:id/refunds/:refundId/confirm` | 异步退款最终人工核销：`{ outcome: 'succeeded' \| 'failed', providerRefundId?, reason }`。`succeeded` 原子回收积分并推进订单；`failed` 只关闭退款单，订单与积分不变；两者均要求原因，`order.refund` |
 | GET/PUT/POST/DELETE | `/api/v1/admin/{coupons,campaigns,marketing-rules}*` | 营销管理。券列表支持 `status` / `type` / `code` / `name` / `from` / `to` 筛选（`keyword` 兼容券码或名称模糊查）；券/活动删除只允许没有关联订单的记录；已有订单返回 **409**，券提示改为停用、活动提示改为下线 |
 | GET/POST | `/api/v1/admin/invoices*` | 发票列表 / 开具 / 驳回；`POST /:id/red-flush` 登记已开具发票冲红，请求体 `{ reason }`（必填）。读 / 写统一使用 `invoice.write`，冲红保留历史 |
-| GET | `/api/v1/admin/payments/providers` | 支付适配器视图列表（沙箱 / 支付宝 / 微信）：启用状态、是否配置齐、缺哪几项、checkoutMode、关单分钟、配置版本、字段元数据、风险告警。**只回配置状态不回密钥明文**（`secretConfigured` 只给布尔），`payment.read` |
+| GET | `/api/v1/admin/payments/providers` | 支付适配器视图列表：启用状态、是否配置齐、缺哪几项、checkoutMode、关单分钟、配置版本、字段元数据、风险告警。**只回配置状态不回密钥明文**（`secretConfigured` 只给布尔），`payment.read` |
 | POST | `/api/v1/admin/payments/providers/:providerId/instances` | 新建服务商实例；可选名称、凭据、关单分钟、实例限额、退款开关与支付方式子集，`payment.write` |
 | PUT | `/api/v1/admin/payments/providers/:providerId/instances/:instanceId/config` | 保存指定实例的新版本配置；请求体 `{ enabled, closeAfterMinutes, values }`，保存不要求填写原因；密钥字段留空表示沿用旧值，身份类字段锁定不可改，`payment.write` |
 | PATCH | `/api/v1/admin/payments/providers/:providerId/instances/order` | 按 `{ instanceIds }` 调整实例排序，`payment.write` |
 | GET | `/api/v1/admin/system-performance` | 系统信息只读快照：宿主机（主机名 / 平台 / 内核 / 架构 / CPU 型号与核数 / 总内存 / 负载均值）、运行时（进程内存 / CPU 累计时间 / 事件循环延迟）、数据库元信息（引擎 / 版本 / 脱敏位置 / 库体积 / 表数量 / 迁移进度，不含凭据）、存储探活（30 秒缓存）、近 24 小时任务与上游调用 P95、线路冷却；`setting.read` |
 | POST | `/api/v1/admin/settings/upload` | 上传设置图片（multipart 字段 `file`），返回 `{ value, previewUrl, width, height, sizeBytes }`；`setting.write` |
 | GET/PATCH | `/api/v1/admin/settings` | 系统设置读写；第三方登录 provider 的开关、端点、回调地址与凭据在此配置，敏感字段只回配置状态与脱敏提示；`setting.read` / `setting.write` |
-| GET | `/api/v1/admin/storage/status` | 存储后端状态：各后端 `available`/`configured`/`active`/`config`（可编辑字段定义 + 非密钥明文 + 密钥是否配置与脱敏，明文密钥不出服务端）+ `editable=true`；`setting.read`。后端白名单 `local` / `s3` / `minio` |
-| PUT | `/api/v1/admin/storage/config/:backend` | 保存 S3 / MinIO 配置（`{ values: Record<string,string> }`），凭据加密落库并即时生效免重启；密钥留空沿用旧值，`updatedBy` 记管理员 id；`setting.write`。契约反转见 `docs/non-upstream-extensions.md` EXT-2026-11-20-01 |
+| GET | `/api/v1/admin/storage/status` | 返回 `local` / `s3` 的 `available`、`configured`、`active` 和脱敏配置，以及 `editable=true`。需要 `setting.read`。 |
+| PUT | `/api/v1/admin/storage/config/:backend` | 保存 `local` / `s3` 配置（`{ values: Record<string,string> }`）。凭据加密落库并即时生效，密钥留空沿用旧值。需要 `setting.write`。 |
 | POST | `/api/v1/admin/storage/probe` | 连通性测试（`?backend=` 可选），写 1 字节探针读回校验后删除；`channel.test` |
-| POST | `/api/v1/admin/storage/active` | 切换默认后端（`?backend=local\|s3\|minio`），仅影响新上传；`setting.write` |
+| POST | `/api/v1/admin/storage/active` | 切换默认后端（`?backend=local\|s3`），仅影响新上传；`setting.write` |
 | GET/PUT | `/api/v1/admin/payments/settings` | 支付设置：`defaultCurrency` / `alipaySource` / `wechatSource`，字段均可选，PUT 只更新实际提交项；读 `payment.read` / 写 `payment.write` |
 | GET | `/api/v1/admin/payments/orders` | 支付订单列表（服务端分页，默认 30）：筛选 `status` / `providerId` / `keyword` / `timeField` / `from` / `to` / `sort`，`payment.read` |
 | GET | `/api/v1/admin/payments/orders/:id` | 订单详情（含最近 50 次支付尝试），`payment.read` |

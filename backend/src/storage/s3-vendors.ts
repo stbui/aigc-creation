@@ -11,7 +11,7 @@
  * `AccessDenied`，而不是 DNS 失败或网关 404 —— 说明地址与寻址方式都对。
  *
  * 约定：
- *   - `host(region)` 返回 **纯主机名**（不带协议与端口），minio SDK 只吃这种形态；
+ *   - `host(region)` 返回纯主机名（不带协议与端口）；
  *   - `host` 为 undefined 表示该厂商的地址无法从 Region 推导（R2 带账户 ID、
  *     custom 由用户填写），此时必须显式配置 endpoint；
  *   - `defaultRegion` 只在用户没填时兜底，避免「Region 留空 → 签名域错」。
@@ -128,7 +128,7 @@ export function normalizeS3Host(raw: string): { host?: string; error?: string } 
     }
     if (parsed.pathname.replace(/\/+$/g, '')) return { error: '服务地址不能包含路径或 Bucket' };
     hostname = parsed.hostname;
-    if (parsed.port) return { error: '对象存储后端固定使用 443 端口，非标准端口请改用「MinIO」后端' };
+    if (parsed.port) return { error: 'S3 对象存储使用 HTTPS 443 端口，请填写支持该端口的服务地址' };
   } else {
     if (hostname.includes('/')) return { error: '服务地址不能包含路径或 Bucket' };
     if (hostname.includes('@')) return { error: '服务地址不能包含认证信息' };

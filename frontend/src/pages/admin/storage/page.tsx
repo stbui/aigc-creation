@@ -52,7 +52,7 @@ export function AdminStoragePage() {
           <>
             <SkeletonStats className="mt-4" count={4} />
             <SkeletonPanel rows={3} />
-            <SkeletonCards count={3} />
+            <SkeletonCards count={2} />
           </>
         }
       />

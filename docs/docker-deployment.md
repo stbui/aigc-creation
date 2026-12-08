@@ -69,11 +69,11 @@ docker compose --profile test down
 NPM_REGISTRY=https://registry.npmjs.org docker compose build
 ```
 
-基础镜像默认是 `node:24-slim` / `nginx:1.27-alpine`，也可指向可信的
+基础镜像默认是 `node:26.14.0-slim` / `nginx:1.27-alpine`，也可指向可信的
 镜像仓库（BuildKit 不会自动使用 Docker daemon 的 `registry-mirrors`）：
 
 ```bash
-NODE_IMAGE=registry.example.com/library/node:24-slim \
+NODE_IMAGE=registry.example.com/library/node:26.14.0-slim \
 NGINX_IMAGE=registry.example.com/library/nginx:1.27-alpine \
   docker compose -f docker-compose.production.yml build
 ```

@@ -20,11 +20,7 @@ https://mp.weixin.qq.com/s/oH1ce7uivmn3pZQyLy9LAw
 
 todo：
 
-- 模型能力
-- 积分系统
-- 支付系统
-- 用户系统
-- 经营系统
+
 - agent
 - 无限画布 open-ai-canvas
 
@@ -40,7 +36,6 @@ todo：
 模特服装展示
 
 支持：android
-tailwind-merge
 
 
 API 定价目录
@@ -49,33 +44,6 @@ https://www.seeany.com/tutorials
 https://www.seeany.com/vip
 
 
-
-
-
-
-积分账本：http://localhost:5100/admin/credits?status=normal
-
-
-
-抽屉：标题栏只显示标题，不要扩展内容
-
-日期：今天、昨天、近 7 天、近 30 天、日期组件
-
-表格：
-操作列：平铺显示
-
-筛选条件已同步为平铺排版：
-
-- 状态：全部状态、待处理、处理中、已解决、已关闭
-- 类型：全部类型、功能异常、投诉、咨询、发票问题、其他
-- 优先级：全部优先级、高、中、低
-- 归属：全部归属、仅未指派
-- 日期：全部日期、今天、昨天、近 7 天、近 30 天 + 日期组件
-- 用户邮箱、工单号 / 标题 / 正文：保留输入框
-- 查询 / 重置：统一放在最后一行
-
-
-优化术语文案
 
 
 环境信息
@@ -98,12 +66,3 @@ redis：
 
 postsql:
 连接地址：ssh root@8.166.109.24
-
-
-<SplitPanel
-      title="去除水印"
-      pane={<LeftInputPane />}
-      overlays={}
-      >
-{/* ── 右:创作 ── */}
-</SplitPanel>

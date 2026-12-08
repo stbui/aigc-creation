@@ -8,7 +8,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { getAdapter } from './adapters';
 import {
   type CheckoutPaymentMethod,
-  isCheckoutPaymentMethod,
+  isVisiblePaymentMethod,
   PaymentAdapter,
   PaymentContext,
   PaymentCurrency,
@@ -163,7 +163,7 @@ export class PaymentIntentService {
           throw new AppError(40001, '存在多个可用支付方式，请指定 providerId', 400);
         }
         method = options[0].view.id;
-      } else if (!isCheckoutPaymentMethod(input.providerId)) {
+      } else if (!isVisiblePaymentMethod(input.providerId)) {
         throw new AppError(40001, `支付方式不可用: ${input.providerId}`, 400);
       } else {
         method = input.providerId;

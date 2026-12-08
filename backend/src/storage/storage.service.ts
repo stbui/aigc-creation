@@ -8,7 +8,6 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SecretCipher } from '../model/infra/secret-cipher';
 import { STORAGE_BACKENDS, type StorageBackend, type StorageProvider } from './storage.contract';
 import { LocalStorageProvider } from './local-storage.provider';
-import { MinioStorageProvider } from './minio-storage.provider';
 import { S3CompatibleStorageProvider } from './s3-compatible-storage.provider';
 import { S3_VENDOR_OPTIONS, resolveS3Endpoint } from './s3-vendors';
 import { isSdkInstalled, maskSecret } from './storage.utils';
@@ -194,109 +193,6 @@ export const STORAGE_CONFIG_FIELDS: Record<StorageBackend, StorageConfigField[]>
       group: '高级',
     },
   ],
-  minio: [
-    {
-      name: 'endPoint',
-      label: '服务地址',
-      type: 'text',
-      required: true,
-      placeholder: '127.0.0.1',
-      hint: 'MinIO 或 S3 兼容服务的主机名，不含协议与端口。',
-      group: '连接位置',
-    },
-    {
-      name: 'port',
-      label: '端口',
-      type: 'number',
-      required: false,
-      default: '9000',
-      min: 1,
-      max: 65535,
-      group: '连接位置',
-    },
-    {
-      name: 'useSSL',
-      label: '使用 HTTPS',
-      type: 'switch',
-      required: false,
-      default: 'false',
-      hint: '开启后服务端与浏览器都走 TLS；自签证书需让后端信任该 CA。',
-      group: '连接位置',
-    },
-    {
-      name: 'region',
-      label: 'Region',
-      type: 'text',
-      required: false,
-      default: 'us-east-1',
-      placeholder: 'us-east-1',
-      hint: '自建 MinIO 默认 us-east-1；云厂商兼容服务按控制台填写。',
-      group: '连接位置',
-    },
-    {
-      name: 'bucket',
-      label: 'Bucket',
-      type: 'text',
-      required: false,
-      default: 'huojue',
-      hint: '对象写入的桶名；留空回落到 huojue。',
-      group: '连接位置',
-    },
-    {
-      name: 'pathPrefix',
-      label: '路径前缀',
-      type: 'text',
-      required: false,
-      default: 'huojue',
-      placeholder: 'huojue',
-      hint: '对象 key 的前缀，便于同桶多应用隔离。留空 = huojue。',
-      group: '连接位置',
-    },
-    {
-      name: 'publicBaseUrl',
-      label: '公开访问域名',
-      type: 'text',
-      required: false,
-      placeholder: 'https://media.example.com',
-      hint: 'CDN 或自定义域名，只影响浏览器读取出口。填写后预览走直读，不生成预签名链接。',
-      group: '读取出口',
-    },
-    {
-      name: 'urlExpiresSeconds',
-      label: '预签名有效期（秒）',
-      type: 'number',
-      required: false,
-      min: 60,
-      max: 604800,
-      hint: '私有桶预签名链接的有效期，仅用于页面即时预览，不入库。留空使用 SDK 默认（7 天）。',
-      group: '读取出口',
-    },
-    {
-      name: 'accessKey',
-      label: 'Access Key',
-      type: 'text',
-      required: true,
-      secret: true,
-      group: '服务端凭据',
-    },
-    {
-      name: 'secretKey',
-      label: 'Secret Key',
-      type: 'password',
-      required: true,
-      secret: true,
-      group: '服务端凭据',
-    },
-    {
-      name: 'autoCreateBucket',
-      label: '桶不存在时自动创建',
-      type: 'switch',
-      required: false,
-      default: 'false',
-      hint: '自建 MinIO 可开启；公有云兼容服务请预建桶并授予最小权限。',
-      group: '高级',
-    },
-  ],
 };
 
 /** 字段分组展示顺序；未标注 group 的字段归入「其他」。 */
@@ -347,7 +243,7 @@ export function validatePublicBaseUrl(raw: string): string {
   return '';
 }
 
-/** 判定 useSSL 字符串是否为真（与 env.validation 的 boolean 解析口径一致）。 */
+/** 判定存储配置中的布尔字段是否为真。 */
 function truthy(v: string | undefined): boolean {
   return String(v ?? '').trim().toLowerCase() === 'true';
 }
@@ -355,7 +251,7 @@ function truthy(v: string | undefined): boolean {
 /**
  * S3 桶名与寻址方式的一致性校验。
  *
- * 关键坑：minio SDK 在 `https` 下遇到**含点号的桶名**会静默退回 path-style
+ * 关键坑：S3 客户端在 `https` 下遇到含点号的桶名可能退回 path-style
  * （TLS 通配证书限制），而多数公有云只接受 virtual-host 寻址 —— 表现就是
  * 「配置看着没问题，探测报 404」。保存时拦下来比让人抓包省力。
  */
@@ -430,7 +326,7 @@ export class StorageService implements OnModuleInit {
     this.register(this.buildLocal());
   }
 
-  /** 启动时把三个后端都从 DB 加载；没有数据库记录时保持 local 的默认行为。 */
+  /** 启动时从 DB 加载存储后端配置。 */
   async onModuleInit(): Promise<void> {
     for (const backend of STORAGE_BACKENDS) {
       await this.loadBackend(backend);
@@ -568,31 +464,17 @@ export class StorageService implements OnModuleInit {
   /** 依据明文配置构造 provider（不读 env）。 */
   private buildProvider(backend: StorageBackend, v: StorageConfigValues): StorageProvider {
     if (backend === 'local') return this.buildLocal(v);
-    if (backend === 's3') {
-      return new S3CompatibleStorageProvider({
-        vendor: v.vendor,
-        region: v.region,
-        accessKey: v.accessKey,
-        secretKey: v.secretKey,
-        bucket: v.bucket,
-        ...(v.endpoint ? { endpoint: v.endpoint } : {}),
-        ...(v.sessionToken ? { sessionToken: v.sessionToken } : {}),
-        ...(v.publicBaseUrl ? { publicBaseUrl: v.publicBaseUrl } : {}),
-        ...(positiveInt(v.urlExpiresSeconds) ? { urlExpiresSeconds: positiveInt(v.urlExpiresSeconds) } : {}),
-        pathStyle: truthy(v.pathStyle),
-      });
-    }
-    return new MinioStorageProvider({
-      endPoint: v.endPoint,
-      port: positiveInt(v.port) ?? 9000,
-      useSSL: truthy(v.useSSL),
+    return new S3CompatibleStorageProvider({
+      vendor: v.vendor,
+      region: v.region,
       accessKey: v.accessKey,
       secretKey: v.secretKey,
-      bucket: v.bucket || 'huojue',
-      ...(v.region ? { region: v.region } : {}),
+      bucket: v.bucket,
+      ...(v.endpoint ? { endpoint: v.endpoint } : {}),
+      ...(v.sessionToken ? { sessionToken: v.sessionToken } : {}),
       ...(v.publicBaseUrl ? { publicBaseUrl: v.publicBaseUrl } : {}),
       ...(positiveInt(v.urlExpiresSeconds) ? { urlExpiresSeconds: positiveInt(v.urlExpiresSeconds) } : {}),
-      autoCreateBucket: truthy(v.autoCreateBucket),
+      pathStyle: truthy(v.pathStyle),
     });
   }
 
@@ -703,15 +585,6 @@ export class StorageService implements OnModuleInit {
     }
     const publicError = validatePublicBaseUrl(values.publicBaseUrl ?? '');
     if (publicError) return publicError;
-    if (backend === 'minio') {
-      const port = Number(values.port);
-      if (values.port && (!Number.isInteger(port) || port < 1 || port > 65535)) {
-        return `端口必须是 1-65535 的整数（当前 ${values.port}）`;
-      }
-      if (/^[a-z]+:\/\//i.test(values.endPoint ?? '')) {
-        return '服务地址只填主机名，不要带 http:// 或 https://（协议由「使用 HTTPS」控制）';
-      }
-    }
     const expires = values.urlExpiresSeconds;
     if (expires) {
       const field = STORAGE_CONFIG_FIELDS[backend].find((f) => f.name === 'urlExpiresSeconds');
@@ -724,31 +597,22 @@ export class StorageService implements OnModuleInit {
   }
 
   private sdkHint(backend: StorageBackend): string {
-    // s3 与 minio 共用 minio SDK（同一份 S3 协议实现）
-    const name = backend === 'minio' || backend === 's3' ? 'minio' : null;
+    const name = backend === 's3' ? 'minio' : null;
     if (!name || isSdkInstalled(name)) return '';
     return `；未安装 SDK ${name}，请先执行 npm --prefix backend install --no-save ${name}`;
   }
 
   /** 逐个点名云端后端未启用的原因；active 后端的缺失升到 WARN。 */
   private logDisabledBackends(): void {
-    for (const backend of ['s3', 'minio'] as const) {
-      if (this.providers.has(backend)) continue;
-      const sdk = 'minio';
-      const values = this.values.get(backend);
-      const absent = values
-        ? STORAGE_CONFIG_FIELDS[backend]
-            .filter((f) => f.required && !String(values[f.name] ?? '').trim())
-            .map((f) => f.name)
-        : [];
-      const reasons = [
-        values ? (absent.length > 0 ? `缺配置 ${absent.join(', ')}（后台存储配置页）` : '') : '尚未在后台保存配置',
-        isSdkInstalled(sdk) ? '' : `未安装 SDK ${sdk}（npm --prefix backend install --no-save ${sdk}）`,
-      ].filter(Boolean);
-      const line = `后端 ${backend} 未启用：${reasons.length > 0 ? reasons.join('；') : '初始化失败，见上方 error 日志'}`;
-      if (this.active === backend) this.logger.warn(line);
-      else this.logger.log(line);
-    }
+    const backend = 's3';
+    if (this.providers.has(backend)) return;
+    const reasons = [
+      this.values.has(backend) ? '' : '尚未在后台保存完整配置',
+      this.sdkHint(backend).replace(/^；/, ''),
+    ].filter(Boolean);
+    const line = `后端 ${backend} 未启用：${reasons.join('；') || '初始化失败，见上方 error 日志'}`;
+    if (this.active === backend) this.logger.warn(line);
+    else this.logger.log(line);
   }
 
   private register(p: StorageProvider): void {

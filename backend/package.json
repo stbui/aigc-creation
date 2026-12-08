@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "货觉AI 后端 (NestJS + Prisma + SQLite/PostgreSQL + Jimp)",
   "private": true,
+  "engines": {
+    "node": "26.14.0"
+  },
   "scripts": {
     "build": "npm run prisma:generate && nest build",
     "start": "node dist/main.js",

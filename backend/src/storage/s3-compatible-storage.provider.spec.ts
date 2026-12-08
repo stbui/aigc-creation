@@ -4,7 +4,7 @@ import { S3CompatibleStorageProvider } from './s3-compatible-storage.provider';
 /**
  * S3 兼容后端单测。
  *
- * 与 minio provider 同一套口径：SDK 刻意不进 package.json，单测走构造函数注入的
+ * SDK 按需安装，单测走构造函数注入的
  * client，不联网、不碰真实桶，只验证本后端自己的契约 —— 厂商寻址方式、Region 兜底、
  * 探测语义、凭据脱敏。这里最要紧的是**寻址方式**：市面云 OSS 只认 virtual-host，
  * 一旦回退 path-style 就是 404，所以 base() 与 SDK 参数都得钉住。

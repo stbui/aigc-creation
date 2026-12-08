@@ -61,7 +61,7 @@ export function WatermarkRemovePage() {
           creditLabel={pricing.creditLabel}
           capability="remove_watermark"
           requiredInputs={['mask']}
-          settings={{}}
+          settings={{ ratio: true }}
           settingsOpen={pricing.settingsOpen}
           onToggleSettings={pricing.toggleSettings}
           ratio={pricing.ratio}

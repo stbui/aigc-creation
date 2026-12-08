@@ -381,6 +381,7 @@ describe('TaskWorkerService 派发状态机', () => {
       capability: 'image',
       protocol: 'openai-image',
       concurrencyLimit: 1,
+      adapter: { metadata: { requiresPublicMediaUrls: false } },
     });
     (worker as any).requests = {
       build: vi.fn().mockResolvedValue({ request: { operation: 'generate' } }),
@@ -435,6 +436,7 @@ describe('TaskWorkerService 派发状态机', () => {
       capability: 'video',
       protocol: 'minimax-video',
       concurrencyLimit: 1,
+      adapter: { metadata: { requiresPublicMediaUrls: false } },
     });
     (worker as any).requests = {
       build: vi.fn().mockResolvedValue({ request: { operation: 'image_to_video' } }),
@@ -491,6 +493,7 @@ describe('TaskWorkerService 派发状态机', () => {
       capability: 'video',
       protocol: 'minimax-video',
       concurrencyLimit: 1,
+      adapter: { metadata: { requiresPublicMediaUrls: false } },
     });
     (worker as any).requests = {
       build: vi.fn().mockResolvedValue({ request: { operation: 'image_to_video' } }),

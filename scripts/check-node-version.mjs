@@ -1,8 +1,9 @@
-const [major, minor] = process.versions.node.split('.').map(Number);
-const supported = major > 22 || (major === 22 && minor >= 12);
+import { readFileSync } from 'node:fs';
 
-if (!supported) {
-  console.error(`需要 Node >= 22.12.0，当前为 ${process.versions.node}`);
+const required = readFileSync(new URL('../.node-version', import.meta.url), 'utf8').trim();
+
+if (process.versions.node !== required) {
+  console.error(`需要 Node ${required}，当前为 ${process.versions.node}`);
   process.exit(1);
 }
 
