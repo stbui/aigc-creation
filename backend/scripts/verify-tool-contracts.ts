@@ -334,6 +334,9 @@ try {
     } as never,
     {} as never,
     {} as never,
+    // 第 4 参是 SettingsService（`createOriginal` 用它读上传字节上限）。
+    // 这里提前因项目不存在失败，不会真正读到设置，给个空替身即可。
+    {} as never,
   );
   let projectRejected = false;
   try {

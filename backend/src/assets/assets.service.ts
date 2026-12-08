@@ -6,7 +6,9 @@ import { AppError } from '../common/app.exception';
 import { StorageService } from '../storage/storage.service';
 import { resolveUploadsDir } from '../config/env-files';
 import { SignedUrlService } from '../common/signed-url.service';
+import { SettingsService } from '../common/settings.service';
 import type { StorageBackend } from '../storage/storage.contract';
+import { inspectUploadedImage } from './image-validation';
 import { detachAssetFromTasks } from './task-output-links';
 
 /**
@@ -49,6 +51,7 @@ export class AssetsService {
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
     private readonly signedUrl: SignedUrlService,
+    private readonly settings: SettingsService,
   ) {}
 
   /**
@@ -90,13 +93,24 @@ export class AssetsService {
         throw new AppError(40001, '项目不存在或无权限', 403);
       }
 
-      // 上传链路只复制原始字节；图片识别、解码和处理属于独立后台流程。
+      /*
+       * 上传链路**原样保存原始字节**（不解码、不重新编码），但必须先按字节校验。
+       *
+       * 客户端声明的 `mimetype` / `originalname` 完全可伪造：只信它们的话，
+       * 一个 11MB PNG、`image/gif`、`text/plain` 或十几字节的伪 PNG 都能落库并
+       * 进入建任务链路。multer 只挡部署硬上限（100MB），运营配置的真实上限
+       * （默认 10MB）由这里按字节读取后校验。
+       */
       const buf = await fsp.readFile(tempPath);
+      // 每张图读取一次当前生效配置；运营保存后无需重启，下一次上传即采用新值。
+      const info = inspectUploadedImage(buf, {
+        maxBytes: (await this.settings.uploadLimits()).maxBytes,
+      });
 
       provider = this.storage.getActive();
-      const ext = extensionFromName(file.originalname);
-      const key = this.storage.buildKey('original', ext);
-      const contentType = file.mimetype || 'application/octet-stream';
+      // 扩展名与 content-type 都取文件头判定的真实格式，不沿用客户端声明。
+      const key = this.storage.buildKey('original', info.ext);
+      const contentType = info.mime;
       const stored = await provider.put(key, buf, contentType);
       storedKey = key;
       const url = await provider.url(key);
@@ -121,8 +135,8 @@ export class AssetsService {
             sourceUrl: url,
             format: contentType,
             sizeBytes: stored.sizeBytes,
-            width: null,
-            height: null,
+            width: info.width,
+            height: info.height,
             storageBackend: provider.backend,
             storageKey: key,
             ...normalizeSource(source),
@@ -406,9 +420,4 @@ function safeParse(raw?: string | null): Record<string, unknown> {
   } catch {
     return {};
   }
-}
-
-function extensionFromName(name: string): string {
-  const match = /\.([a-z0-9]{1,10})$/i.exec(name || '');
-  return match?.[1].toLowerCase() || 'bin';
 }
