@@ -17,6 +17,7 @@ import { useToolTask } from '../../hooks/useToolTask';
 import { useToolHistory } from '../../hooks/useToolHistory';
 import { useToolUploadSlots } from '../../hooks/useToolUploadSlots';
 import { useApp } from '../../ui';
+import { assetIdForUrl } from '../../domain/media';
 import type { ToolAsset, ToolResult, UploadSpec } from './components';
 import {
   CAPABILITY,
@@ -146,6 +147,8 @@ export function useRotateAngle() {
         ? { beforeUrl: sourceUrl, beforeLabel: '参考图片', afterLabel: '旋转结果' }
         : undefined,
     previewUrl,
+    /** 预览地址对应的素材 id：签名过期时查看器凭它换新地址 */
+    previewAssetId: assetIdForUrl(previewUrl, [...images, result]),
     setPreviewUrl,
     blocked,
     unavailableReason,

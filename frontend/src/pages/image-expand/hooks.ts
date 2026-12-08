@@ -16,6 +16,7 @@ import { useToolTask } from '../../hooks/useToolTask';
 import { useToolHistory } from '../../hooks/useToolHistory';
 import { useToolUploadSlots } from '../../hooks/useToolUploadSlots';
 import { useApp } from '../../ui';
+import { assetIdForUrl } from '../../domain/media';
 import type { ToolAsset, ToolResult, UploadSpec } from './components';
 import {
   CAPABILITY,
@@ -165,6 +166,12 @@ export function useImageExpand(upload: UploadSpec) {
     results,
     resultTag: `占比 ${effectiveOccupy}% · ${positionLabelOf(position) ?? ''}`,
     previewUrl,
+    /**
+     * 预览地址对应的素材 id：签名过期时查看器凭它换新地址。
+     *
+     * 预览可能来自上传位或当前产出，两者都带素材 id；都没有时回落地址本身。
+     */
+    previewAssetId: assetIdForUrl(previewUrl, [...images, result]),
     setPreviewUrl,
     blocked,
     unavailableReason,

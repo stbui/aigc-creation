@@ -146,3 +146,44 @@ export async function downloadBatch(
   }
   return outcome;
 }
+
+/**
+ * 凭素材 id 换一次新签名（无判定，直接取素材记录）。
+ *
+ * 视频播放器的 `error` 事件拿不到状态码，无法区分 410 与解码失败；
+ * 用户点「重新加载」时直接取一次新地址，比反复重放已过期地址可靠。
+ * 取不到（素材被删除 / 网络失败）返回 null，由调用方保持失败态。
+ */
+export async function refreshAssetSignedUrl(assetId?: string): Promise<string | null> {
+  if (!assetId) return null;
+  try {
+    const asset = await assetsApi.get(assetId);
+    return toAbsoluteUrl(asset.signedUrl || asset.sourceUrl) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * 图片签名刷新（单次）：只有 410（签名过期）或信封错误码 40104（素材签名不可用）
+ * 才换新地址；其它失败说明不是签名问题，返回 null 让调用方停在失败态，
+ * 避免对着一个真实坏文件反复请求素材接口。
+ */
+export async function refreshSignedUrl(url: string, assetId?: string): Promise<string | null> {
+  if (!assetId) return null;
+  try {
+    const response = await fetch(url);
+    if (response.status !== 410) {
+      let code: unknown;
+      try {
+        code = (await response.json())?.code;
+      } catch {
+        code = undefined;
+      }
+      if (code !== 40104) return null;
+    }
+  } catch {
+    return null;
+  }
+  return refreshAssetSignedUrl(assetId);
+}

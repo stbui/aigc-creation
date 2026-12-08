@@ -88,17 +88,19 @@ export function useImageTranslate(upload: UploadSpec) {
   };
 
   const resultUrl = result?.status === 'succeeded' ? result.url : undefined;
-  const preview =
-    previewUrl &&
-    (images.find((image) => image.url === previewUrl) ??
-      (resultUrl === previewUrl
-        ? {
-            id: resultUrl,
-            url: resultUrl,
-            width: result?.width,
-            height: result?.height,
-          }
-        : null));
+  /** 预览可能来自上传位或当前产出；两者都带素材 id，供签名过期后换新地址 */
+  const previewSource = previewUrl ? images.find((image) => image.url === previewUrl) : undefined;
+  const preview = previewSource
+    ? { id: previewSource.id, assetId: previewSource.id, url: previewSource.url }
+    : previewUrl && resultUrl === previewUrl
+      ? {
+          id: resultUrl,
+          assetId: result?.assetId ?? resultUrl,
+          url: resultUrl,
+          width: result?.width,
+          height: result?.height,
+        }
+      : null;
 
   return {
     slots,

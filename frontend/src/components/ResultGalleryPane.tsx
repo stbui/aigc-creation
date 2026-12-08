@@ -518,7 +518,15 @@ export function ResultGalleryPane({
       {/* 生成图大图查看器 (点缩略图打开; 整屏、可缩放、可翻页) */}
       {previewIndex >= 0 && readyItems[previewIndex] && (
         <ImageLightbox
-          items={readyItems}
+          items={readyItems.map((item) => ({
+            id: item.id,
+            assetId: item.assetId ?? item.id,
+            url: item.url,
+            width: item.width,
+            height: item.height,
+            createdAt: item.createdAt,
+            prompt: item.prompt,
+          }))}
           index={previewIndex}
           onIndexChange={(next) => setPreviewId(readyItems[next]?.id ?? null)}
           onClose={() => setPreviewId(null)}

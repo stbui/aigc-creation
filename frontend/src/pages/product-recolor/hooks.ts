@@ -15,6 +15,7 @@ import { useToolTask } from '../../hooks/useToolTask';
 import { useToolHistory } from '../../hooks/useToolHistory';
 import { useToolUploadSlots } from '../../hooks/useToolUploadSlots';
 import { useApp } from '../../ui';
+import { assetIdForUrl } from '../../domain/media';
 import type { ToolAsset } from './components';
 import { CAPABILITY, DEFAULT_COLOR, DEFAULT_CUSTOM_COLOR, UPLOAD_SPEC } from './constants';
 import { colorLabelOf, isValidHexColor, measureImageAspect, normalizeHexColor, recolorPayload } from './utils';
@@ -82,6 +83,8 @@ export function useRecolor() {
     historyData,
     result,
     previewUrl,
+    /** 预览地址对应的素材 id：签名过期时查看器凭它换新地址 */
+    previewAssetId: assetIdForUrl(previewUrl, [...images, result]),
     setPreviewUrl,
     input: {
       color,

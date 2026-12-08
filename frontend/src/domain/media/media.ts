@@ -129,3 +129,42 @@ export function modalityOfFormat(format?: string | null): MediaModality {
     ? 'video'
     : 'image';
 }
+
+/**
+ * 仅含「地址 → 素材 id」映射的最小子集，避免依赖传输层 DTO。
+ *
+ * 两种来源并存：上传位 / 模板 / 历史记录用 `id`，`useToolTask` 的产出
+ * （`ToolResult`，见 `components/toolShellTypes.ts`）只有 `assetId`、没有 `id`。
+ * 两者都认，否则「预览当前产出」会漏掉 assetId。
+ */
+interface AssetLikeWithUrl {
+  id?: string | null;
+  assetId?: string | null;
+  url?: string | null;
+}
+
+/**
+ * 按可显示地址反查素材 id。
+ *
+ * 几处「传 URL 给预览」的入口（上传位 / 结果卡 / SKU 缩略图）手上只有地址，
+ * 但查看器需要素材 id 才能在签名过期（410 / 40104）后换一次新地址。候选列表
+ * 默认依次取上传位、当前产出、历史产出。
+ *
+ * 候选取 `id ?? assetId`：上传位 / 模板用 `id`，`ToolResult` 产出用 `assetId`。
+ *
+ * 查不到时回落 `url` 本身（保持既有调用点语义，不改成空串）：静态资源
+ * （模板预览等）没有素材记录，凭它刷新签名只会拿到一次失败结果，调用方
+ * 停在失败态，不会把地址换错。
+ */
+export function assetIdForUrl(
+  url: string | null | undefined,
+  candidates: readonly (AssetLikeWithUrl | null | undefined)[] = [],
+): string {
+  if (!url) return '';
+  for (const candidate of candidates) {
+    if (candidate?.url !== url) continue;
+    const assetId = candidate.id ?? candidate.assetId;
+    if (assetId) return assetId;
+  }
+  return url;
+}

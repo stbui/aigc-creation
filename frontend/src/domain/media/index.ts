@@ -6,6 +6,7 @@
  */
 export type { MediaAssetLike, MediaCompare, MediaModality, MediaRef } from './types';
 export {
+  assetIdForUrl,
   buildDownloadName,
   mediaExtension,
   modalityOfFormat,

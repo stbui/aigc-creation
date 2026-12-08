@@ -44,7 +44,13 @@ export function ImageExpandPage() {
         <>
           {expand.previewUrl && (
             <ImageLightbox
-              items={[{ id: expand.previewUrl, url: expand.previewUrl }]}
+              items={[
+                {
+                  id: expand.previewAssetId,
+                  assetId: expand.previewAssetId,
+                  url: expand.previewUrl,
+                },
+              ]}
               index={0}
               onIndexChange={() => undefined}
               onClose={() => expand.setPreviewUrl(null)}

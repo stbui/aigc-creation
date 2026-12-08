@@ -170,21 +170,20 @@ export function LibraryPage() {
         .flatMap((asset) => {
           const url = assetSrc(asset);
           if (!url) return [];
-          return [
-            {
-              id: asset.id,
-              url,
-              alt: `${capabilityName(asset.capability)} 素材`,
-              width: asset.width ?? null,
-              height: asset.height ?? null,
-              createdAt: asset.createdAt,
-              meta: [
-                asset.kind === 'generated' ? '生成图片' : '上传图片',
-                asset.sourceTitle?.trim() || null,
-                asset.capability ? capabilityName(asset.capability) : null,
-              ].filter((value): value is string => Boolean(value)),
-            },
-          ];
+          return [{
+            id: asset.id,
+            assetId: asset.id,
+            url,
+            alt: `${capabilityName(asset.capability)} 素材`,
+            width: asset.width ?? null,
+            height: asset.height ?? null,
+            createdAt: asset.createdAt,
+            meta: [
+              asset.kind === 'generated' ? '生成图片' : '上传图片',
+              asset.sourceTitle?.trim() || null,
+              asset.capability ? capabilityName(asset.capability) : null,
+            ].filter((value): value is string => Boolean(value)),
+          }];
         }),
     [shown],
   );

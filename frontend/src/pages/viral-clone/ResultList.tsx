@@ -151,9 +151,9 @@ function ResultListImpl({
       key: 'current',
       productUrls: productImages.map((image) => image.url),
       referenceUrl: reference?.url || null,
+      referenceAssetId: reference?.id,
       outputUrl: result?.status === 'succeeded' ? result.url || '' : '',
       productAssetIds: productImages.map((image) => image.id),
-      referenceAssetId: reference?.id,
       outputAssetId: result?.status === 'succeeded' ? result.assetId : undefined,
       state: submitting
         ? 'generating'

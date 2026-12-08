@@ -1,9 +1,12 @@
+import { useState } from 'react';
 import { Download, Film, LoaderCircle, TriangleAlert } from 'lucide-react';
 
+import { downloadAsset, triggerDownload } from '../../lib/download';
 import type { ToolAsset, ToolResult } from './components';
 import type { CapabilityParam } from './constants';
 import {
   Badge,
+  Button,
   Empty,
   EmptyDescription,
   EmptyHeader,
@@ -43,7 +46,11 @@ interface VideoResultPaneProps {
  *   - 生成中保留轨道与转圈，但循环动画走 Tailwind 的 `animate-spin`，
  *     不再为页面注册 `image-to-video-spin` 关键帧；
  *   - 参数摘要胶囊改用 `Badge variant="secondary"`，首个标签用品牌浅底强调；
- *   - 下载从自绘 `<a>` 改为 `Button asChild`（`variant` 默认实心品牌色）。
+ *   - 下载从自绘 `<a>` 改为 `Button`（见下）。
+ *
+ * 2026-12-07 下载改走 `downloadAsset`：裸 `<a href={result.url} download>` 在
+ * 签名过期后只会下到一个 410 页面。带 `assetId` 时先取 blob，失败后换一次新签名
+ * 再重试；CORS 未放行的云端地址退回直链，与改造前一样至少能下。
  */
 const RESULT_CARD =
   'flex flex-1 min-w-0 min-h-0 flex-col gap-4 rounded-[var(--radius-panel)] bg-[radial-gradient(circle_at_82%_6%,var(--video-result-glow),transparent_28%),var(--card-bg)] p-[18px] max-[640px]:p-3.5';
@@ -65,6 +72,29 @@ export function VideoResultPane({
   const failed = result?.status === 'failed';
   const summary = videoConfigSummary(params, succeeded ? submittedValues : currentValues);
   const duration = formatDuration(result?.durationMs);
+  /** 正在准备下载（可能要先刷新签名 / 拉取二进制） */
+  const [downloading, setDownloading] = useState(false);
+
+  /**
+   * 下载视频。
+   *
+   * 页面停留久了签名会过期，裸 `<a href download>` 只会下到一个 410 页面。
+   * 统一走 `downloadAsset`：带 `assetId` 时它会在取 blob 失败后换一次新签名
+   * 再重试。CORS 未放行的云端地址（blob 拉取被拒）退回直链。
+   */
+  const download = async () => {
+    if (!result?.url || downloading) return;
+    const { url, assetId } = result;
+    setDownloading(true);
+    try {
+      await downloadAsset(url, VIDEO_DOWNLOAD_NAME, assetId);
+    } catch {
+      triggerDownload(url, VIDEO_DOWNLOAD_NAME);
+    } finally {
+      setDownloading(false);
+    }
+  };
+
   const statusClass = succeeded
     ? 'bg-[var(--success-bg)] text-[color:var(--success-text)]'
     : submitting
@@ -101,7 +131,11 @@ export function VideoResultPane({
                 className="absolute -top-6 size-[110px] animate-spin rounded-full border border-dashed border-[var(--video-loading-ring)] motion-reduce:animate-none"
                 aria-hidden
               />
-              <LoaderCircle size={34} className="animate-spin text-[color:var(--brand)]" aria-hidden />
+              <LoaderCircle
+                size={34}
+                className="animate-spin text-[color:var(--brand)]"
+                aria-hidden
+              />
               <strong className="text-[15px] leading-6 font-bold text-[color:var(--wb-text)]">
                 正在生成视频
               </strong>
@@ -132,6 +166,7 @@ export function VideoResultPane({
             <div className="min-h-[260px] flex-1 overflow-hidden rounded-xl bg-[var(--surface-ink)] max-[901px]:min-h-[300px]">
               <ResultMedia
                 url={result.url}
+                assetId={result.assetId}
                 modality="video"
                 alt="图生视频生成结果"
                 className="block size-full max-h-[min(64vh,640px)] object-contain"
@@ -139,7 +174,10 @@ export function VideoResultPane({
             </div>
             <div className="flex items-center justify-between gap-3.5 max-[640px]:flex-col max-[640px]:items-start">
               <div className="flex flex-wrap justify-start gap-1.5">
-                <Badge variant="secondary" className={`${CHIP} bg-[var(--brand-bg)] text-[color:var(--brand-hover)]`}>
+                <Badge
+                  variant="secondary"
+                  className={`${CHIP} bg-[var(--brand-bg)] text-[color:var(--brand-hover)]`}
+                >
                   <Film size={14} aria-hidden />
                   视频
                 </Badge>
@@ -154,23 +192,25 @@ export function VideoResultPane({
                   </Badge>
                 )}
               </div>
-              <a
-                className="inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-[var(--radius-control)] bg-[var(--brand)] px-3.5 text-xs font-semibold text-[color:var(--on-brand)] no-underline hover:bg-[var(--brand-hover)] max-[640px]:w-full max-[640px]:justify-center"
-                href={result.url}
-                download={VIDEO_DOWNLOAD_NAME}
-                target="_blank"
-                rel="noreferrer"
+              <Button
+                type="button"
+                className="inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-[var(--radius-control)] bg-[var(--brand)] px-3.5 text-xs font-semibold text-[color:var(--on-brand)] no-underline hover:bg-[var(--brand-hover)] disabled:cursor-wait disabled:opacity-70 max-[640px]:w-full max-[640px]:justify-center"
+                aria-label="一键下载"
+                disabled={downloading}
+                onClick={() => void download()}
               >
                 <Download size={15} aria-hidden />
-                一键下载
-              </a>
+                {downloading ? '准备中…' : '一键下载'}
+              </Button>
             </div>
           </div>
         ) : (
           <div className="flex flex-1 flex-col items-center justify-center gap-[18px] p-[18px] max-[640px]:px-0 max-[640px]:py-3">
             <div
               className={`relative grid aspect-video w-[min(620px,82%)] place-items-center overflow-hidden rounded-[14px] border border-[var(--tool-border-7)] bg-[radial-gradient(circle_at_50%_42%,var(--video-preview-glow),transparent_38%),linear-gradient(145deg,var(--tool-surface-brand-2),var(--surface))] max-[901px]:w-[min(620px,92%)] max-[640px]:w-full${
-                source ? '' : ' before:absolute before:size-[150px] before:rounded-full before:border before:border-dashed before:border-[var(--video-preview-ring)] before:blur-[2px] before:content-[""] after:absolute after:size-[88px] after:rounded-full after:border after:border-[var(--video-preview-ring-soft)] after:content-[""]'
+                source
+                  ? ''
+                  : ' before:absolute before:size-[150px] before:rounded-full before:border before:border-dashed before:border-[var(--video-preview-ring)] before:blur-[2px] before:content-[""] after:absolute after:size-[88px] after:rounded-full after:border after:border-[var(--video-preview-ring-soft)] after:content-[""]'
               }`}
             >
               {source ? (

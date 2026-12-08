@@ -79,6 +79,8 @@ export function ToolHistoryGrid({
   const previewItems = tasks
     .map((task) => ({
       id: task.id,
+      // 历史产出的素材 id 用于签名过期后换新地址
+      assetId: task.outputAsset?.id ?? task.id,
       url: assetSrc(task.outputAsset) ?? '',
       width: task.outputAsset?.width,
       height: task.outputAsset?.height,

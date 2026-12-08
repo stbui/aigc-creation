@@ -7,6 +7,7 @@ import {
 } from './constants';
 import type { SkuRegion, ToolAsset } from './components';
 import { assetsApi, toToolAsset } from './api';
+import { assetIdForUrl } from '../../domain/media';
 import { useProject } from '../../hooks/useProject';
 import { useUploadLimits } from '../../context/UploadLimitsContext';
 import { useGenerateError } from '../../hooks/useGenerateError';
@@ -206,6 +207,16 @@ export function useSkuDraft({ onResetBatch }: UseSkuDraftOptions) {
     validationMessage,
     applyDraft,
     setPreviewUrl,
+    /**
+     * 预览地址对应的素材 id：签名过期时查看器凭它换新地址。
+     *
+     * 预览来自模板图或 SKU 变体参考图，两者都是带 id 的 `ToolAsset`；
+     * 查不到时（理论上不会发生）回落地址本身。
+     */
+    previewAssetId: assetIdForUrl(previewUrl, [
+      template,
+      ...items.flatMap((item) => Object.values(item.variants).map((variant) => variant.reference)),
+    ]),
     setEditorOpen,
   };
 }

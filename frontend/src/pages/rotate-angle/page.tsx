@@ -57,7 +57,13 @@ export function RotateAnglePage() {
           />
           {rotate.previewUrl && (
             <ImageLightbox
-              items={[{ id: rotate.previewUrl, url: rotate.previewUrl }]}
+              items={[
+                {
+                  id: rotate.previewAssetId,
+                  assetId: rotate.previewAssetId,
+                  url: rotate.previewUrl,
+                },
+              ]}
               index={0}
               onIndexChange={() => undefined}
               onClose={() => rotate.setPreviewUrl(null)}

@@ -1,6 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, ChevronLeft, ChevronRight, Copy, Download, FileText, Minus, Plus, RotateCw, X } from 'lucide-react';
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Download,
+  FileText,
+  Minus,
+  Plus,
+  RotateCw,
+  X,
+} from 'lucide-react';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
+import { downloadAsset, triggerDownload } from '../lib/download';
+import { safeFileSegment, urlExtension } from '../domain/media';
 import { MAX_ZOOM, MIN_ZOOM, ZOOM_STEP } from '../lib/lightboxViewport';
 import { useLightboxViewport } from './useLightboxViewport';
 import { Button } from '../ui';
@@ -66,6 +79,21 @@ import {
  */
 export type { LightboxItem } from './imageLightboxTypes';
 
+/**
+ * 下载文件名：取原图地址的文件名主干，带上条目 id 尾 6 位（按 id 不是地址时）。
+ *
+ * 扩展名跟地址走（`urlExtension`）；厂商直链常没有后缀，回落到 png。
+ */
+function downloadFilenameOf(item: { id: string }, url: string): string {
+  const path = url.split(/[?#]/)[0];
+  const name = path.split('/').pop() ?? '';
+  const dot = name.lastIndexOf('.');
+  const stem = dot > 0 ? name.slice(0, dot) : name;
+  const idTail = /[/:]/.test(item.id) ? '' : item.id.slice(-6);
+  const base = safeFileSegment([stem || 'image', idTail].filter(Boolean).join('-')) || 'image';
+  return `${base}.${urlExtension(url, 'png')}`;
+}
+
 export function ImageLightbox({
   items,
   index,
@@ -84,6 +112,7 @@ export function ImageLightbox({
     pinching,
     imgState,
     retryNonce,
+    src,
     stageRef,
     imgRef,
     go,
@@ -98,6 +127,30 @@ export function ImageLightbox({
 
   const [promptOpen, setPromptOpen] = useState(false);
   const [promptCopied, setPromptCopied] = useState(false);
+  /** 正在准备下载（可能要先刷新签名 / 拉取二进制） */
+  const [downloading, setDownloading] = useState(false);
+
+  /**
+   * 下载原图。
+   *
+   * 查看器里停留久了签名会过期，裸 `<a href download>` 只会下到一个 410 页面。
+   * 统一走 `downloadAsset`：带 `assetId` 时它会在取 blob 失败后换一次新签名再重试。
+   * CORS 未放行的云端地址（blob 拉取被拒）退回直链 —— 与改造前一样至少能下。
+   */
+  const download = async () => {
+    if (!item || downloading) return;
+    const target = item;
+    const href = src || target.url;
+    const filename = downloadFilenameOf(target, href);
+    setDownloading(true);
+    try {
+      await downloadAsset(href, filename, target.assetId);
+    } catch {
+      triggerDownload(href, filename);
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   const rootRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -158,7 +211,10 @@ export function ImageLightbox({
 
   if (!item) return null;
 
-  const meta = [items.length > 1 ? `${index + 1} / ${items.length}` : null, ...(item.meta ?? [])].filter(Boolean) as string[];
+  const meta = [
+    items.length > 1 ? `${index + 1} / ${items.length}` : null,
+    ...(item.meta ?? []),
+  ].filter(Boolean) as string[];
 
   const copyPrompt = async () => {
     if (!item.prompt) return;
@@ -229,7 +285,7 @@ export function ImageLightbox({
           key={`${item.id}-${retryNonce}`}
           ref={imgRef}
           data-viewer-img="1"
-          src={item.url}
+          src={src}
           alt={item.alt ?? '生成图预览'}
           draggable={false}
           decoding="async"
@@ -237,7 +293,9 @@ export function ImageLightbox({
           className={`${IV_IMG} ${imgState === 'loaded' ? IV_IMG_LOADED : ''}`}
           onLoad={onImageLoad}
           onError={onImageError}
-          style={{ transform: `translate3d(${offset.x}px, ${offset.y}px, 0) scale(${zoom}) rotate(${rotation}deg)` }}
+          style={{
+            transform: `translate3d(${offset.x}px, ${offset.y}px, 0) scale(${zoom}) rotate(${rotation}deg)`,
+          }}
         />
 
         {/* 加载态: 与缩略图同款淡底, 不闪白; 失败态给出可点重试的原因提示 */}
@@ -259,21 +317,39 @@ export function ImageLightbox({
       </div>
 
       <div className={IV_BAR} onClick={(e) => e.stopPropagation()}>
-        <span className={IV_META} aria-live="polite">{meta.join(' · ')}</span>
+        <span className={IV_META} aria-live="polite">
+          {meta.join(' · ')}
+        </span>
         <div className={IV_ZOOM}>
-          <Button variant="ghost" className={IV_ZOOM_BUTTON} aria-label="缩小" title="缩小（-）" disabled={zoom <= MIN_ZOOM} onClick={() => zoomBy(-ZOOM_STEP)}>
+          <Button
+            variant="ghost"
+            className={IV_ZOOM_BUTTON}
+            aria-label="缩小"
+            title="缩小（-）"
+            disabled={zoom <= MIN_ZOOM}
+            onClick={() => zoomBy(-ZOOM_STEP)}
+          >
             <Minus size={16} />
           </Button>
           <Button
             variant="ghost"
             className={`${IV_ZOOM_BUTTON} ${IV_ZOOM_VALUE}`}
-            aria-label={zoom === 1 ? '适应窗口' : `当前缩放 ${Math.round(zoom * 100)}%，点击适应窗口`}
+            aria-label={
+              zoom === 1 ? '适应窗口' : `当前缩放 ${Math.round(zoom * 100)}%，点击适应窗口`
+            }
             title="适应窗口（0）"
             onClick={resetView}
           >
             {zoom === 1 ? '适应' : `${Math.round(zoom * 100)}%`}
           </Button>
-          <Button variant="ghost" className={IV_ZOOM_BUTTON} aria-label="放大" title="放大（+）" disabled={zoom >= MAX_ZOOM} onClick={() => zoomBy(ZOOM_STEP)}>
+          <Button
+            variant="ghost"
+            className={IV_ZOOM_BUTTON}
+            aria-label="放大"
+            title="放大（+）"
+            disabled={zoom >= MAX_ZOOM}
+            onClick={() => zoomBy(ZOOM_STEP)}
+          >
             <Plus size={16} />
           </Button>
         </div>
@@ -287,10 +363,17 @@ export function ImageLightbox({
         >
           <RotateCw size={15} className="size-[15px]" />
         </Button>
-        <a className={IV_DOWNLOAD} href={item.url} download target="_blank" rel="noreferrer" aria-label="下载原图" title="下载原图">
+        <Button
+          variant="ghost"
+          className={IV_DOWNLOAD}
+          aria-label="下载原图"
+          title="下载原图"
+          disabled={downloading}
+          onClick={() => void download()}
+        >
           <Download size={15} />
-          <span className={IV_DOWNLOAD_TEXT}>下载原图</span>
-        </a>
+          <span className={IV_DOWNLOAD_TEXT}>{downloading ? '准备中…' : '下载原图'}</span>
+        </Button>
         {item.prompt && (
           <Button
             variant="ghost"
@@ -307,11 +390,24 @@ export function ImageLightbox({
       </div>
 
       {item.prompt && promptOpen && (
-        <div className={IV_PROMPT} role="region" aria-label="生成提示词" onClick={(e) => e.stopPropagation()}>
+        <div
+          className={IV_PROMPT}
+          role="region"
+          aria-label="生成提示词"
+          onClick={(e) => e.stopPropagation()}
+        >
           <div className={IV_PROMPT_HEAD}>
             <strong className={IV_PROMPT_HEAD_STRONG}>生成提示词</strong>
-            <Button variant="ghost" className={IV_PROMPT_HEAD_BUTTON} onClick={() => void copyPrompt()}>
-              {promptCopied ? <Check size={14} className="size-[14px]" /> : <Copy size={14} className="size-[14px]" />}
+            <Button
+              variant="ghost"
+              className={IV_PROMPT_HEAD_BUTTON}
+              onClick={() => void copyPrompt()}
+            >
+              {promptCopied ? (
+                <Check size={14} className="size-[14px]" />
+              ) : (
+                <Copy size={14} className="size-[14px]" />
+              )}
               {promptCopied ? '已复制' : '复制'}
             </Button>
           </div>

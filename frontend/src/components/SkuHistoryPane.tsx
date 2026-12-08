@@ -69,6 +69,7 @@ function HistoryList({ items, loading, error, activeId, onOpen, onRestore, onDow
       .filter((item) => item.url)
       .map((item) => ({
         id: item.id,
+        assetId: item.assetId ?? item.id,
         url: item.url,
         width: item.width,
         height: item.height,

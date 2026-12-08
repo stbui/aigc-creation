@@ -113,6 +113,9 @@ function TemplateGalleryImpl({
     () =>
       templates.map((template) => ({
         id: template.id,
+        // 模板预览是站内静态资源，没有素材记录；用模板 id 作刷新标识，
+        // 静态地址不会 410，失败时也不会被误换地址
+        assetId: template.id,
         url: template.thumbFile,
         alt: `${template.name} 模板预览`,
         meta: [template.categoryName, template.groupName],
