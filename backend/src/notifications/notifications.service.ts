@@ -413,7 +413,7 @@ export class NotificationsService {
     try {
       return new URL(value).toString();
     } catch {
-      const base = (this.config.get<string>('app.webBase') || 'http://localhost:5100').replace(
+      const base = (SettingsService.runtime('system.webBase', 'http://localhost:5100') || 'http://localhost:5100').replace(
         /\/+$/,
         '',
       );

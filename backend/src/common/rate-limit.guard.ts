@@ -36,6 +36,7 @@ import { Reflector } from '@nestjs/core';
 import type { Request, Response } from 'express';
 import { AppError } from './app.exception';
 import { JwtService } from './jwt.service';
+import { SettingsService } from './settings.service';
 import { AppFileLogger } from './logger/file-logger';
 
 export interface RateLimitRule {
@@ -87,7 +88,7 @@ export class RateLimitGuard implements CanActivate {
     private readonly logger: AppFileLogger,
     private readonly jwt: JwtService,
   ) {
-    this.enabled = this.config.get<boolean>('rateLimit.enabled') ?? true;
+    this.enabled = SettingsService.runtime('system.rateLimitEnabled', true) ?? true;
     if (!this.enabled) {
       this.logger.warn(
         'RATE_LIMIT_ENABLED=false：全站限流已关闭（仅限本地压测，生产禁用）',

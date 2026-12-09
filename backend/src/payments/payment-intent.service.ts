@@ -464,7 +464,7 @@ export class PaymentIntentService {
   }
 
   private webBase(): string {
-    return (this.config.get<string>('app.webBase') || 'http://localhost:5100').replace(/\/$/, '');
+    return (SettingsService.runtime('system.webBase', 'http://localhost:5100') || 'http://localhost:5100').replace(/\/$/, '');
   }
 
   /**

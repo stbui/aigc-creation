@@ -108,16 +108,6 @@ export const ENV_SPECS = [
     def: 'dev-huojue-secret-do-not-use-in-prod',
   },
   /** 仅 test 档可跳过邮箱验证码；生产即使误配也强制验证 */
-  {
-    key: 'auth.emailVerificationBypass',
-    env: 'AUTH_EMAIL_VERIFICATION_BYPASS',
-    type: 'boolean',
-    def: false,
-  },
-  // 前端站点基址 —— 邮件里的「重置密码」链接用它拼绝对地址。
-  // 与 ASSET_PUBLIC_BASE 分开：后者是给**外部模型网关**拉参考图用的，
-  // 需要公网可达；这里只需要用户浏览器能打开。
-  { key: 'app.webBase', env: 'WEB_BASE_URL', type: 'string', def: 'http://localhost:5100' },
 
   // ── 支付通道（2026-11 支付重构）────────────────────────────────────
   // ⚠ 支付**不会**在凭据缺失时回落沙箱：
@@ -128,7 +118,6 @@ export const ENV_SPECS = [
   /** 支付配置加密密钥（base64 的 32 字节）。生产必须显式配置 */
   { key: 'payment.secretKey', env: 'PAYMENT_SECRET_KEY', type: 'string', def: '' },
   /** 支付后台任务开关；仅测试/排障时置 false */
-  { key: 'payment.workerEnabled', env: 'PAYMENT_WORKER_ENABLED', type: 'boolean', def: true },
 
   // ── 日志（本文件引入的新配置面）────────────────────────────────────────
   { key: 'log.level', env: 'LOG_LEVEL', type: 'string', def: 'log', oneOf: LOG_LEVELS },
@@ -156,19 +145,11 @@ export const ENV_SPECS = [
   // 模型通道（渠道 / 渠道模型 / 前台模型 / 价格档）全部由后台配置，走数据库，
   // 不再有 GATEWAY_* 环境变量：P6 起旧 providers 层已删除，环境变量配通道会
   // 出现「填了却不生效」的静默配置错误，故启动期直接不再声明这些键。
-  { key: 'asset.publicBase', env: 'ASSET_PUBLIC_BASE', type: 'string', def: '' },
 
   // ── 安全与可观测（B5, 2026-10-21）──────────────────────────────────────
-  // 限流默认开启：登录/短信/生成/上传都有真实成本，默认关等于默认不设防。
-  // 本地压测可临时 RATE_LIMIT_ENABLED=false，生产禁止。
-  { key: 'rateLimit.enabled', env: 'RATE_LIMIT_ENABLED', type: 'boolean', def: true },
-  // 是否信任反向代理传来的 X-Forwarded-For。默认 false —— 直接暴露的实例
-  // 若信任该头，任何人伪造它即可绕开全部按 IP 的限流。
-  { key: 'rateLimit.trustProxy', env: 'RATE_LIMIT_TRUST_PROXY', type: 'boolean', def: false },
   // 素材签名密钥。留空 = /uploads 保持公开（默认行为）；设置后要求 HMAC 签名。
   { key: 'asset.signingSecret', env: 'ASSET_SIGNING_SECRET', type: 'string', def: '' },
   // 未处理异常的告警 webhook（可选）。留空则只落盘，不发外部请求。
-  { key: 'observability.errorWebhookUrl', env: 'ERROR_WEBHOOK_URL', type: 'string', def: '' },
 
   // ── 渠道与模型子系统（移植自 open-ai-canvas）───────────────────────────
   // 渠道凭证加密密钥（base64 编码的 32 字节）。留空 = 开发态自动生成并落盘；
@@ -184,7 +165,6 @@ export const ENV_SPECS = [
     def: 'plugins-installed',
   },
   // 服务商目录（远端 JSON 清单）。留空 = 目录为空态，不内置任何假条目
-  { key: 'model.providerCatalogUrl', env: 'MODEL_PROVIDER_CATALOG_URL', type: 'string', def: '' },
 ] as const satisfies readonly Spec[];
 
 /**
@@ -194,13 +174,12 @@ export const ENV_SPECS = [
  * `ENV_SPECS` 派生的扁平键（见下方 `AppConfigValues`）。
  */
 export interface AppConfigTree {
-  app: { port: number; host: string; prefix: string; env: string; webBase: string };
+  app: { port: number; host: string; prefix: string; env: string };
   db: { url: string };
   redis: { url: string };
   path: { uploads: string; backups: string };
   cors: { origins: string[]; allowPrivateLan: boolean };
   jwt: { secret: string };
-  auth: { emailVerificationBypass: boolean };
   oauth: {
     enabled: string[];
     callbackBase: string;
@@ -259,7 +238,6 @@ export interface AppConfigTree {
   payment: {
     secretKey: string;
     notifyBase: string;
-    workerEnabled: boolean;
     alipay: {
       appId: string;
       sellerId: string;
@@ -292,14 +270,11 @@ export interface AppConfigTree {
     console: boolean;
     errorFile: boolean;
   };
-  asset: { publicBase: string; signingSecret: string };
-  rateLimit: { enabled: boolean; trustProxy: boolean };
-  observability: { errorWebhookUrl: string };
+  asset: { signingSecret: string };
   model: {
     secretKey: string;
     pluginDir: string;
     pluginInstallDir: string;
-    providerCatalogUrl: string;
     activeTaskLimit: number;
     httpTimeoutMs: number;
     mediaTimeoutMs: number;

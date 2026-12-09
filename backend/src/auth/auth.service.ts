@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { SettingsService } from '../common/settings.service';
 import type { AppConfigValues } from '../config/env.validation';
 import { Prisma } from '../generated/prisma/client';
 import * as bcrypt from 'bcryptjs';
@@ -105,7 +106,7 @@ export class AuthService {
     // 仅测试环境允许显式旁路；生产即使误配该变量也仍然强制验证。
     const emailVerificationBypassed =
       this.config.get<string>('app.env') === 'test' &&
-      this.config.get<boolean>('auth.emailVerificationBypass') === true;
+      SettingsService.runtime<boolean>('system.emailVerificationBypass', false) === true;
     if (!emailVerificationBypassed) {
       if (!dto.emailCode) {
         throw new AppError(40002, '请先获取并填写邮箱验证码', 400);
@@ -587,7 +588,7 @@ export class AuthService {
 
   /** 重置链接的前端基址。未配置时按开发端口兜底 */
   private webBase(): string {
-    return (this.config.get<string>('app.webBase') || 'http://localhost:5100').replace(
+    return (SettingsService.runtime('system.webBase', 'http://localhost:5100') || 'http://localhost:5100').replace(
       /\/+$/,
       '',
     );

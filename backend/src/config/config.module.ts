@@ -32,7 +32,6 @@ import { validateEnv } from './env.validation';
     NestConfigModule.forRoot({
       isGlobal: true,
       cache: true,
-      // .env 里可写 ASSET_PUBLIC_BASE=http://api.example.com:${PORT} 这类引用
       expandVariables: true,
       envFilePath: resolveEnvFiles(process.env.NODE_ENV),
       ignoreEnvFile: false,

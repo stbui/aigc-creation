@@ -7,6 +7,7 @@ import {
   Injectable,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { SettingsService } from './settings.service';
 import type { AppConfigValues } from '../config/env.validation';
 import type { Request, Response } from 'express';
 import { AppError } from './app.exception';
@@ -130,7 +131,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
    * 告警链路绝不能反过来拖住错误响应。
    */
   private async notifyErrorWebhook(payload: Record<string, unknown>): Promise<void> {
-    const url = (this.config.get<string>('observability.errorWebhookUrl') ?? '').trim();
+    const url = (SettingsService.runtime('system.errorWebhookUrl', '') ?? '').trim();
     if (!url) return;
     try {
       const controller = new AbortController();

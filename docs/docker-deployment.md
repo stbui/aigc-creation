@@ -98,8 +98,8 @@ chmod 600 backend/.env.production
 | `JWT_SECRET` | 强随机，不能为空；否则后端拒绝启动 |
 | `ASSET_SIGNING_SECRET` | ≥ 32 字符；为空会让 `/uploads` 退化为公开 |
 | `CORS_ORIGINS` | 线上 HTTPS 域名白名单，逗号分隔 |
-| `WEB_BASE_URL` | 线上 HTTPS 基址，用于邮件重置链接 |
-| `ASSET_PUBLIC_BASE` | 模型网关访问上传/生成素材的公网基址；不要填写前端静态文件 CDN 域名 |
+| 站点公网地址 | 系统配置 `system.webBase`，用于邮件重置和 OAuth 链接 |
+| 素材公网地址 | 后台存储配置 `publicBaseUrl`；模型网关访问上传/生成素材，不要填写前端静态文件 CDN |
 | `PAYMENT_PROVIDER` 及通道凭据 | 使用真实通道时必须齐全；缺失时发起支付返回 503 |
 | `MODEL_SECRET_KEY` | 渠道凭证加密密钥（base64 32 字节）；留空用文件密钥 |
 

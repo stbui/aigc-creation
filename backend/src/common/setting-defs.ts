@@ -114,6 +114,12 @@ export const SETTING_DEFS: SettingDef[] = [
     maxLength: 32,
     group: 'system',
   },
+  { key: 'system.webBase', label: '站点公网地址', description: '邮件、OAuth 等业务链接使用的站点地址。', type: 'string', default: 'http://localhost:5100', maxLength: 500, group: 'system' },
+  { key: 'system.emailVerificationBypass', label: '跳过邮箱验证', description: '仅用于测试环境；生产环境不会生效。', type: 'boolean', default: false, group: 'system' },
+  { key: 'system.rateLimitEnabled', label: '启用接口限流', description: '登录、上传、生成等接口的业务限流开关。', type: 'boolean', default: true, group: 'system' },
+  { key: 'system.rateLimitTrustProxy', label: '信任反向代理', description: '按代理转发的客户端 IP 限流；仅在实例位于可信反向代理之后开启。', type: 'boolean', default: false, group: 'system' },
+  { key: 'system.paymentWorkerEnabled', label: '启用支付后台任务', description: '周期处理支付通知、超时订单和对账任务。', type: 'boolean', default: true, group: 'system' },
+  { key: 'system.errorWebhookUrl', label: '异常告警 Webhook', description: '未处理异常的可选外部告警地址。', type: 'string', default: '', maxLength: 1000, group: 'system' },
   // ── 产品品牌 ────────────────────────────────────────────────────────
   {
     key: 'brand.name',

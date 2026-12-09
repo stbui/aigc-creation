@@ -8,6 +8,7 @@ import { contextOf } from '../request-source';
 import { RateLimit, type RateLimitOptions } from '../../common/rate-limit.guard';
 import { JwtAuthGuard } from '../../common/jwt-auth.guard';
 import { CurrentUser, type AuthUser } from '../../common/current-user.decorator';
+import { SettingsService } from '../../common/settings.service';
 
 const RL_OAUTH_AUTHORIZE: RateLimitOptions = {
   name: 'auth-oauth-authorize',
@@ -122,7 +123,7 @@ export class OAuthController {
   }
 
   private webBase(): string {
-    return (this.config.get<string>('app.webBase') || 'http://localhost:5100').replace(
+    return (SettingsService.runtime('system.webBase', 'http://localhost:5100') || 'http://localhost:5100').replace(
       /\/+$/,
       '',
     );

@@ -1,6 +1,7 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { Interval } from '@nestjs/schedule';
 import { ConfigService } from '@nestjs/config';
+import { SettingsService } from '../common/settings.service';
 import type { AppConfigValues } from '../config/env.validation';
 import { PrismaService } from '../prisma/prisma.service';
 import { PaymentOrderService } from './payment-order.service';
@@ -50,7 +51,7 @@ export class PaymentWorkerService implements OnModuleInit {
   ) {}
 
   onModuleInit(): void {
-    this.enabled = this.config.get<boolean>('payment.workerEnabled') !== false;
+    this.enabled = SettingsService.runtime<boolean>('system.paymentWorkerEnabled', true) !== false;
     if (!this.enabled) {
       this.logger.warn('支付后台任务已禁用 (PAYMENT_WORKER_ENABLED=false)');
       return;

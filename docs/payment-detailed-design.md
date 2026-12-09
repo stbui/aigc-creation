@@ -1737,7 +1737,7 @@ const TICK_MS = 15_000;
 
 @Injectable()
 export class PaymentWorkerService implements OnModuleInit {
-  onModuleInit(): void;          // 读取 PAYMENT_WORKER_ENABLED；禁用时周期触发直接返回
+  onModuleInit(): void;          // 读取系统配置 system.paymentWorkerEnabled；禁用时周期触发直接返回
   @Interval('payment-worker:tick', TICK_MS)
   private scheduledTick(): void; // 由 @nestjs/schedule 挂载，关闭应用时统一清理
   tick(): Promise<void>;         // 测试直接调用
@@ -1755,7 +1755,7 @@ export class PaymentWorkerService implements OnModuleInit {
 4. 每 30 秒（`lastQueriedAt < now-30s`）查最多 20 笔未过期 pending 订单；已支付则入账。
 5. 本地时间 10:15 后，若当日尚未尝试，则对昨日已启用且支持对账的渠道各跑一次 `ReconciliationService.run()`；单渠道失败写 run，不阻塞下一渠道。
 
-单实例串行；若未来多实例，增加数据库租约表或把 worker 拆成独立进程，不能仅靠内存锁。`PAYMENT_WORKER_ENABLED=false` 仅用于测试/排障，默认 true；该开关不改变接口行为。
+单实例串行；若未来多实例，增加数据库租约表或把 worker 拆成独立进程，不能仅靠内存锁。`system.paymentWorkerEnabled=false` 仅用于测试/排障，默认 true；该开关不改变接口行为。
 
 #### 20.8.5 下单时的商品校验与库存
 

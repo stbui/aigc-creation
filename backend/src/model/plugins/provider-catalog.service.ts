@@ -6,7 +6,7 @@
  * 厂商」从改代码降级成点一下安装。
  *
  * 三条纪律：
- *   1. **未配置就是未配置**：`MODEL_PROVIDER_CATALOG_URL` 为空时返回空列表
+ *   1. **未配置就是未配置**：系统配置 `system.modelProviderCatalogUrl` 为空时返回空列表
  *      并附带原因，绝不内置一份假目录让人以为「已经支持 200 家厂商」；
  *   2. 拉目录与下载包都走 `outboundRequest`（SSRF 校验、超时、体积上限），
  *      远端返回什么都不能绕过出站策略；
@@ -18,6 +18,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { AppConfigValues } from '../../config/env.validation';
 import { AppError } from '../../common/app.exception';
+import { SettingsService } from '../../common/settings.service';
 import { createHash } from 'node:crypto';
 import { outboundRequest } from '../infra/outbound';
 import { PluginAdminService, type PluginView } from './plugin.admin.service';
@@ -168,7 +169,7 @@ export class ProviderCatalogService {
   }
 
   private sourceUrl(): string {
-    return String(this.config.get<string>('model.providerCatalogUrl') ?? '').trim();
+    return String(SettingsService.runtime('system.modelProviderCatalogUrl', '') ?? '').trim();
   }
 }
 

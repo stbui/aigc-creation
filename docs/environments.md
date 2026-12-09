@@ -34,7 +34,7 @@
 | `HOST` | `0.0.0.0`（容器必须） | `0.0.0.0` | `0.0.0.0`（容器必须） |
 | `JWT_SECRET` | 留空（用内置开发密钥） | 独立测试密钥 | **必填**，缺失则拒绝启动 |
 | 登录会话有效期 | 系统配置 `system.jwtTtl`（默认 `7d`） | 同开发 | 通过后台「系统配置 → 登录会话有效期」设置 |
-| `AUTH_EMAIL_VERIFICATION_BYPASS` | `false` | `true` | `false`（强制） | 仅 test 档可跳过邮箱验证码；服务端也只在该档承认此开关 |
+| 邮箱验证旁路 | 系统配置 `system.emailVerificationBypass` | 测试档可开启 | 生产强制关闭 | 仅测试环境生效 |
 | `CORS_ORIGINS` | 留空走默认本机白名单 | 显式放行 5100 | **必填**线上域名 |
 | 后台管理员预设 | `admin@admin.com / 123456789` | 同开发 | 不设默认密码，必须显式配置或用随机密码 |
 | 界面角标 | 「开发」 | 「测试」 | 不显示 |
@@ -50,7 +50,7 @@ PayPal、Stripe、易支付、ZPay。真实渠道在后台「支付配置 → �
 | 变量 | 开发 | 测试 | 生产 | 说明 |
 |---|---|---|---|---|
 | `PAYMENT_SECRET_KEY` | 空 | 空 | **必填** | base64 编码的 32 字节密钥，AES-256-GCM 加密渠道凭据。开发留空会在 `data/.payment-secret-key` 生成持久化密钥；生产留空会拒绝加解密 |
-| `PAYMENT_WORKER_ENABLED` | `true` | `true` | `true` | 支付后台任务开关；仅测试/排障时设 `false` |
+| 支付后台任务 | 系统配置 `system.paymentWorkerEnabled` | `true` | `true` | 仅测试/排障时可关闭 |
 三条必须记住的规则（以及一条操作规则）：
 
 1. **凭据或真实回调地址缺失返回 503，绝不静默降级为沙箱**。否则「生产漏配」会表现为「支付一直成功但一分钱没收到」。
@@ -103,7 +103,7 @@ PayPal / ZPay 没有规范回调地址，当前不会被选路到；接入前必
 |---|---|---|---|---|
 | `MODEL_SECRET_KEY` | 空 | 空 | **必填** | base64 编码的 32 字节密钥，AES-256-GCM 加密渠道凭证。留空时在 `data/.model-secret-key` 生成并持久化（换钥匙 = 全部凭证作废） |
 | `MODEL_PLUGIN_DIR` / `MODEL_PLUGIN_INSTALL_DIR` | `plugins` / `plugins-installed` | 同开发 | 同开发 | 内置包（随代码入库、不可卸载）与后台上传包两个目录，分开扫描 |
-| `MODEL_PROVIDER_CATALOG_URL` | 空 | 空 | 空 | 服务商目录远端 JSON；留空 = 后台目录为空态，不内置任何厂商条目 |
+| 服务商目录地址 | 系统配置 `system.modelProviderCatalogUrl` | 空 | 空 | 留空 = 后台目录为空态，不内置任何厂商条目 |
 | `MODEL_ACTIVE_TASK_LIMIT` | `64` | `64` | 按实例配额调 | 本进程同时执行的任务数上限（1–64）；用户并发与渠道并发另由会员套餐与渠道配置限制 |
 | `MODEL_HTTP_TIMEOUT_MS` / `MODEL_MEDIA_TIMEOUT_MS` | `120000` / `180000` | `30000` / `60000` | 按上游调 | 单次上游请求 / 产物下载超时 |
 | `MODEL_SLOT_WAIT_MS` | `60000` | `60000` | `60000` | 渠道并发槽等槽上限；超时即切线（任务）或 `429`（中转），验收脚本会压到百毫秒级 |
@@ -173,11 +173,11 @@ OAuth 配置不再使用环境变量，统一在后台「系统设置 → 第三
 | 变量 | 开发 | 测试 | 生产 | 说明 |
 |---|---|---|---|---|
 | `ASSET_SIGNING_SECRET` | 空（`/uploads/*` 公开） | 空 | **必填**（≥ 32 字符） | HMAC-SHA256 签名密钥。生产档：为空只 WARN（提醒素材公开），**长度不足直接拒绝启动** |
-| `RATE_LIMIT_ENABLED` | `true` | `true` | **必须 `true`** | 关闭时启动打 WARN。仅本地压测可关 |
-| `RATE_LIMIT_TRUST_PROXY` | `false` | `false` | 反代后为 `true` | 是否信任 `X-Forwarded-For`。**默认不信任**，否则伪造一个头就等于没有限流 |
+| 接口限流 | 系统配置 `system.rateLimitEnabled` | `true` | **必须 `true`** | 关闭时启动打 WARN。仅本地压测可关 |
+| 信任反向代理 | 系统配置 `system.rateLimitTrustProxy` | `false` | 反代后按需开启 | 是否信任 `X-Forwarded-For` |
 | `RATE_LIMIT_AUTH_PER_MIN` | `10` | `200` | `10` | 登录/注册/短信登录配额（请求期读取，冒烟靠它放宽） |
 | `RATE_LIMIT_RESET_TOKEN` | 空 | `test-reset-token` | **留空** | 测试重置入口 `POST /test/rate-limit/reset` 的令牌。非 test 环境该路由**直接 404**，令牌留空则一律拒绝 |
-| `ERROR_WEBHOOK_URL` | 空 | 空 | 按需 | 异常上报地址；留空只落本地日志 |
+| 异常告警 Webhook | 系统配置 `system.errorWebhookUrl` | 空 | 按需 | 留空只落本地日志 |
 
 三条必须记住的规则：
 

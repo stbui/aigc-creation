@@ -78,7 +78,7 @@ async function bootstrap(): Promise<void> {
    * 全部按 IP 的限流 (登录爆破、短信刷量)。只有确实部署在 Nginx/LB 之后
    * 才打开 RATE_LIMIT_TRUST_PROXY=1, 且必须保证只有代理能连到本端口。
    */
-  if (config.get<boolean>('rateLimit.trustProxy')) {
+  if (SettingsService.runtime('system.rateLimitTrustProxy', false)) {
     app.set('trust proxy', 1);
     logger.warn('已信任 X-Forwarded-For（RATE_LIMIT_TRUST_PROXY=1）：仅当本服务位于可信代理之后时才可开启', 'Bootstrap');
   }
@@ -204,7 +204,7 @@ async function bootstrap(): Promise<void> {
     'Bootstrap',
   );
   // 安全面横切开关放在启动日志里回显: 「以为开了签名其实没配密钥」是最难查的一类问题
-  const rateLimitOn = config.get<boolean>('rateLimit.enabled') ?? true;
+  const rateLimitOn = SettingsService.runtime('system.rateLimitEnabled', true);
   const signingOn = (config.get<string>('asset.signingSecret') ?? '').trim().length > 0;
   logger.log(
     `限流 ${rateLimitOn ? '开启' : '已关闭'} · 素材签名 ${signingOn ? '开启(/uploads 需 sig)' : '关闭(公开)'} · 健康检查 /api/v1/health`,
