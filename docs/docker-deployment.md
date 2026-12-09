@@ -16,21 +16,27 @@
 |---|---|---|
 | 后端项目目录 | `backend/`（源码 + node_modules + dist） | `/app`（Node） |
 | 前端构建产物 | `frontend/dist/` | `/usr/share/nginx/html`（Nginx，只读） |
-| Nginx 配置 | `frontend/nginx.conf.template` | `/etc/nginx/templates/default.conf.template`（只读） |
+| Nginx 配置 | `dockers/nginx.conf.template` | `/etc/nginx/templates/default.conf.template`（只读） |
 | PostgreSQL 数据 | `./data/postgres` | `/var/lib/postgresql/data` |
 | Redis AOF | `./data/redis-prod` | `/data` |
 | 后端业务数据 | `./backend/uploads`、`./backend/backups`、`./backend/logs` | `/app/uploads`、`/app/backups`、`/app/logs` |
+| 就绪探针 | `dockers/healthcheck.js` | `/opt/huojue/healthcheck.js`（只读） |
 
 生产公网入口是 frontend Nginx 的宿主机 80 端口，域名为 `431103.com`。Nginx 在容器内按路径代理：`/api` 和 `/uploads` → backend，其余路径提供前端静态文件并回退到 `index.html`。
 
 | 文件 | 用途 | 默认入口 |
 |---|---|---|
-| `docker-compose.yml` | 生产：postgres + redis + migrate + backend + frontend + seed | `431103.com:80` |
-| `docker-compose.dev.yml` | 本地：redis + backend + frontend + migrate | `4100` / `5100` |
-| `docker-compose.dev.yml --profile test` | 测试档（默认端口同开发，不能同起） | `4100` / `5100` |
-| `*-compose.yml --profile build` | 使用 Node 镜像装依赖 + 构建，一次性 `run --rm` | — |
+| `dockers/docker-compose.yml` | 生产：postgres + redis + migrate + backend + frontend + seed | `431103.com:80` |
+| `dockers/docker-compose.dev.yml` | 本地：redis + backend + frontend + migrate | `4100` / `5100` |
+| `dockers/docker-compose.dev.yml --profile test` | 测试档（默认端口同开发，不能同起） | `4100` / `5100` |
+| `dockers/*-compose.yml --profile build` | 使用 Node 镜像装依赖 + 构建，一次性 `run --rm` | — |
+| `dockers/nginx.conf.template` | 前端 Nginx 配置模板（envsubst 渲染） | — |
+| `dockers/healthcheck.js` | backend 容器就绪探针（挂 `/opt/huojue/`） | — |
+| `dockers/backend.dockerignore` / `dockers/frontend.dockerignore` | 存档的 ignore 规则；当前无自定义镜像构建，不参与运行 | — |
 
-生产 frontend 不运行 Vite preview，而是使用 `nginx:1.27-alpine`。前端构建仍由 `node:26.14.0` 完成，构建产物直接写入宿主机 `frontend/dist`。
+> Docker 相关文件统一收在 `dockers/`。compose 以**编排文件所在目录**（`dockers/`）为项目目录解析相对路径，所以文件内挂载仓库根目录时写 `../backend`、`../frontend`、`../data`；执行命令时从仓库根加 `-f dockers/...`。`.env`（`POSTGRES_PASSWORD` 插值用）也按 compose 项目目录解析，实际指 `dockers/.env`，见 §3.1。
+
+生产 frontend 不运行 Vite preview，而是使用 `nginx:1.27-alpine`。前端构建仍由 `node:26.14.0` 完成；生产 `.env.production` 中的 `VITE_STATIC_CDN_BASE=https://img.431103.com/` 会让 Vite 生成的 JS/CSS/字体等构建资源从 CDN 加载，CDN 的目录结构需与 `frontend/dist` 保持一致。用户上传和生成图片仍由后台 OSS 存储配置的 `publicBaseUrl` 提供，不使用该 CDN 配置。
 
 > Node 版本固定 `node:26.14.0`（与 `.node-version` 一致），不用 `latest` 以免漂移。
 
@@ -44,12 +50,12 @@ npm run verify:compose
 
 ```bash
 # 1. 首次装依赖 + 构建（挂目录，产物落在宿主机 backend/、frontend/）
-docker compose -f docker-compose.dev.yml --profile build run --rm backend-build
-docker compose -f docker-compose.dev.yml --profile build run --rm frontend-build
+docker compose -f dockers/docker-compose.dev.yml --profile build run --rm backend-build
+docker compose -f dockers/docker-compose.dev.yml --profile build run --rm frontend-build
 
 # 2. 起容器
-docker compose -f docker-compose.dev.yml up -d
-docker compose -f docker-compose.dev.yml ps -a
+docker compose -f dockers/docker-compose.dev.yml up -d
+docker compose -f dockers/docker-compose.dev.yml ps -a
 
 # 3. 验收
 curl -fsS http://127.0.0.1:5100/healthz
@@ -59,8 +65,8 @@ curl -fsS http://127.0.0.1:5100/api/v1/health/ready
 测试档（默认端口与开发相同，需先停开发；并行请覆盖 `*_TEST_HOST_PORT`）：
 
 ```bash
-docker compose -f docker-compose.dev.yml --profile build run --rm frontend-build  # 已含 build:test
-docker compose -f docker-compose.dev.yml --profile test up -d
+docker compose -f dockers/docker-compose.dev.yml --profile build run --rm frontend-build  # 已含 build:test
+docker compose -f dockers/docker-compose.dev.yml --profile test up -d
 ```
 
 `backend-migrate` / `backend-migrate-test` 是一次性任务，成功退出码 0 后停住属正常。
@@ -70,8 +76,8 @@ docker compose -f docker-compose.dev.yml --profile test up -d
 改了源码后**只需重启**（本地前端跑 vite dev、后端跑 dist；后端改源码需重新 build）：
 
 ```bash
-docker compose -f docker-compose.dev.yml --profile build run --rm backend-build
-docker compose -f docker-compose.dev.yml up -d --force-recreate backend
+docker compose -f dockers/docker-compose.dev.yml --profile build run --rm backend-build
+docker compose -f dockers/docker-compose.dev.yml up -d --force-recreate backend
 ```
 
 npm registry 默认走 `https://registry.npmmirror.com`，可用 `NPM_REGISTRY` 覆盖。
@@ -93,16 +99,20 @@ chmod 600 backend/.env.production
 | `ASSET_SIGNING_SECRET` | ≥ 32 字符；为空会让 `/uploads` 退化为公开 |
 | `CORS_ORIGINS` | 线上 HTTPS 域名白名单，逗号分隔 |
 | `WEB_BASE_URL` | 线上 HTTPS 基址，用于邮件重置链接 |
-| `ASSET_PUBLIC_BASE` | 公网可达的静态资源基址；模型网关需要能访问上传图 |
+| `ASSET_PUBLIC_BASE` | 模型网关访问上传/生成素材的公网基址；不要填写前端静态文件 CDN 域名 |
 | `PAYMENT_PROVIDER` 及通道凭据 | 使用真实通道时必须齐全；缺失时发起支付返回 503 |
 | `MODEL_SECRET_KEY` | 渠道凭证加密密钥（base64 32 字节）；留空用文件密钥 |
 
-数据库密码不写进 env 文件，用 shell 或仓库根 `.env` 提供给 compose：
+数据库密码不写进 env 文件，用 shell 或 compose 项目目录（`dockers/`）下的 `.env` 提供给 compose：
 
 ```bash
-printf 'POSTGRES_PASSWORD=%s\n' '<强密码>' > .env
-chmod 600 .env
+printf 'POSTGRES_PASSWORD=%s\n' '<强密码>' > dockers/.env
+chmod 600 dockers/.env
 ```
+
+> compose 的 env 插值 `.env` 按**项目目录**（编排文件所在 `dockers/`）查找，不是仓库根。
+> 旧部署把 `.env` 放在仓库根的，需要挪到 `dockers/.env`；否则 `POSTGRES_PASSWORD` 未设置、编排拒绝启动。
+> `.gitignore` 已同时兜底仓库根与 `dockers/` 两层的 `.env`。
 
 `DATABASE_URL` / `REDIS_URL` / `UPLOAD_DIR` 等由 compose 覆盖成容器形态
 （`postgres:5432`、`redis:6379`、`/app/*`），不需要在 env 文件里改成宿主机路径。
@@ -113,8 +123,8 @@ chmod 600 .env
 `frontend/`。宿主机不需装 Node：
 
 ```bash
-docker compose -f docker-compose.yml --profile build run --rm backend-build
-docker compose -f docker-compose.yml --profile build run --rm frontend-build
+docker compose -f dockers/docker-compose.yml --profile build run --rm backend-build
+docker compose -f dockers/docker-compose.yml --profile build run --rm frontend-build
 mkdir -p data/prod/uploads data/prod/backups data/prod/logs data/postgres data/redis-prod
 ```
 
@@ -124,8 +134,8 @@ mkdir -p data/prod/uploads data/prod/backups data/prod/logs data/postgres data/r
 ### 3.3 启动与验收
 
 ```bash
-docker compose -f docker-compose.yml up -d
-docker compose -f docker-compose.yml ps -a
+docker compose -f dockers/docker-compose.yml up -d
+docker compose -f dockers/docker-compose.yml ps -a
 
 # 通过生产 Nginx 验收前端与同域 API
 curl -fsS http://431103.com/healthz
@@ -136,7 +146,7 @@ curl -fsS http://431103.com/api/v1/capabilities
 预期：`migrate` 退出码 0，`backend` 和 `frontend` 均为 `healthy`。`seed` 是显式 profile：
 
 ```bash
-docker compose -f docker-compose.yml --profile seed run --rm seed
+docker compose -f dockers/docker-compose.yml --profile seed run --rm seed
 ```
 
 管理员初始密码只输出一次，请立即保存。
@@ -200,7 +210,7 @@ backend 已设 `RATE_LIMIT_TRUST_PROXY=true`，限流按 `X-Forwarded-For` 里�
 
 ```bash
 FRONTEND_BIND_ADDR=0.0.0.0 FRONTEND_HOST_PORT=8080 \
-  docker compose -f docker-compose.yml up -d
+  docker compose -f dockers/docker-compose.yml up -d
 ```
 
 > `vite preview` 自带 SPA 路由回退（未匹配路径返回 `index.html`），但 `/api` 与
@@ -214,7 +224,7 @@ FRONTEND_BIND_ADDR=0.0.0.0 FRONTEND_HOST_PORT=8080 \
 优先用后台「数据备份」功能。冷备份 PG：
 
 ```bash
-docker compose -f docker-compose.yml exec -T postgres \
+docker compose -f dockers/docker-compose.yml exec -T postgres \
   pg_dump -U huojue huojue_prod > backups/huojue-$(date +%Y%m%d-%H%M%S).sql
 ```
 
@@ -229,11 +239,11 @@ docker compose -f docker-compose.yml exec -T postgres \
 # 1. 先备份（见上一节）
 # 2. 拉取新代码，在 Docker 里重新构建
 git pull
-docker compose -f docker-compose.yml --profile build run --rm backend-build
-docker compose -f docker-compose.yml --profile build run --rm frontend-build
+docker compose -f dockers/docker-compose.yml --profile build run --rm backend-build
+docker compose -f dockers/docker-compose.yml --profile build run --rm frontend-build
 
 # 3. 重启容器；migrate 会先跑
-docker compose -f docker-compose.yml up -d --force-recreate backend frontend migrate
+docker compose -f dockers/docker-compose.yml up -d --force-recreate backend frontend migrate
 
 # 4. 验收（直连 backend 回环端口；vite preview 不反代 /api）
 curl -fsS http://127.0.0.1:4100/api/v1/health/ready
@@ -246,17 +256,17 @@ curl -fsS http://127.0.0.1:4100/api/v1/health/ready
 
 ```bash
 # 状态与日志
-docker compose -f docker-compose.yml ps -a
-docker compose -f docker-compose.yml logs -f --tail=200 backend
+docker compose -f dockers/docker-compose.yml ps -a
+docker compose -f dockers/docker-compose.yml logs -f --tail=200 backend
 
 # 单独重跑建表（幂等）
-docker compose -f docker-compose.yml run --rm migrate
+docker compose -f dockers/docker-compose.yml run --rm migrate
 
 # 重启应用（保留数据）
-docker compose -f docker-compose.yml restart backend frontend
+docker compose -f dockers/docker-compose.yml restart backend frontend
 
 # 停止（保留容器与数据）
-docker compose -f docker-compose.yml stop
+docker compose -f dockers/docker-compose.yml stop
 ```
 
 应用层日志同时落宿主机 `LOG_DIR`（`./data/prod/logs`）并按天轮转，

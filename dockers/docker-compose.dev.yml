@@ -4,14 +4,17 @@
 # 形态（与 `docker run -v <项目目录>:/app node:26.14.0` 一致）：
 #   · 后端 / 前端直接用官方 node 镜像，把整个 backend/ frontend/ 目录挂到 /app；
 #   · 前端本地跑 vite dev server（自带 /api proxy 到 backend，开发体验与裸机一致）；
-#   · Redis 用官方镜像，数据 bind mount 到宿主机 ./data/redis-dev。
+#   · Redis 用官方镜像，数据 bind mount 到宿主机 ../data/redis-dev。
 #   代码、依赖（node_modules）、产物、数据都在宿主机项目目录 —— 镜像不持有业务内容。
 #
-# 起法：
-#   docker compose -f docker-compose.dev.yml up -d
-#   docker compose -f docker-compose.dev.yml --profile test up -d   # 测试档
-# 开发与测试共用 Redis，靠 0 / 1 号库隔离；库与数据各自在 ./data/{dev,test}。
-# 首次需装依赖：docker compose -f docker-compose.dev.yml --profile build run --rm backend-build
+# 路径口径：本文件在 dockers/ 下，compose 以**本文件所在目录**为项目目录解析相对路径，
+# 因此仓库根的 backend/ frontend/ data/ 一律写成 ../。
+#
+# 起法（在仓库根执行）：
+#   docker compose -f dockers/docker-compose.dev.yml up -d
+#   docker compose -f dockers/docker-compose.dev.yml --profile test up -d   # 测试档
+# 开发与测试共用 Redis，靠 0 / 1 号库隔离；库与数据各自在 ../data/{dev,test}。
+# 首次需装依赖：docker compose -f dockers/docker-compose.dev.yml --profile build run --rm backend-build
 # ─────────────────────────────────────────────────────────────────────────────
 
 name: huojue-dev
@@ -21,7 +24,7 @@ x-backend-base: &backend-base
   working_dir: /app
   init: true
   volumes:
-    - ./backend:/app
+    - ../backend:/app
   networks:
     - huojue
 
@@ -44,7 +47,7 @@ services:
     environment:
       NPM_CONFIG_REGISTRY: ${NPM_REGISTRY:-https://registry.npmmirror.com}
     volumes:
-      - ./frontend:/app
+      - ../frontend:/app
     command: ["sh", "-c", "npm ci && npm run build:test"]
     networks:
       - huojue
@@ -58,7 +61,7 @@ services:
     ports:
       - "${REDIS_HOST_PORT:-6379}:6379"
     volumes:
-      - ./data/redis-dev:/data
+      - ../data/redis-dev:/data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
@@ -94,6 +97,10 @@ services:
       CORS_ORIGINS: ${CORS_ORIGINS:-}
       CORS_ALLOW_PRIVATE_LAN: ${CORS_ALLOW_PRIVATE_LAN:-1}
       LOG_CONSOLE: "1"
+    volumes:
+      - ../backend:/app
+      # volumes 整体替换，需重列 ../backend:/app；探针脚本见 dockers/healthcheck.js。
+      - ./healthcheck.js:/opt/huojue/healthcheck.js:ro
     ports:
       - "${BACKEND_HOST_PORT:-4100}:4100"
     depends_on:
@@ -103,7 +110,7 @@ services:
         condition: service_healthy
     command: ["node", "dist/main.js"]
     healthcheck:
-      test: ["CMD", "node", "docker/healthcheck.js"]
+      test: ["CMD", "node", "/opt/huojue/healthcheck.js"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -119,7 +126,7 @@ services:
       VITE_PORT: "5100"
       VITE_API_PROXY: http://backend:4100
     volumes:
-      - ./frontend:/app
+      - ../frontend:/app
     ports:
       - "${FRONTEND_HOST_PORT:-5100}:5100"
     depends_on:
@@ -159,6 +166,9 @@ services:
       JWT_SECRET: test-only-secret-do-not-reuse-in-prod
       JWT_TTL: 1h
       LOG_CONSOLE: "1"
+    volumes:
+      - ../backend:/app
+      - ./healthcheck.js:/opt/huojue/healthcheck.js:ro
     ports:
       - "${BACKEND_TEST_HOST_PORT:-4100}:4100"
     depends_on:
@@ -168,7 +178,7 @@ services:
         condition: service_healthy
     command: ["node", "dist/main.js"]
     healthcheck:
-      test: ["CMD", "node", "docker/healthcheck.js"]
+      test: ["CMD", "node", "/opt/huojue/healthcheck.js"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -185,7 +195,7 @@ services:
       VITE_PORT: "5100"
       VITE_API_PROXY: http://backend-test:4100
     volumes:
-      - ./frontend:/app
+      - ../frontend:/app
     ports:
       - "${FRONTEND_TEST_HOST_PORT:-5100}:5100"
     depends_on:

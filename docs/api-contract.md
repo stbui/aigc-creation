@@ -245,13 +245,13 @@
 
 ## 4. 鉴权与时长
 
-JWT TTL 默认 7 天（`JWT_TTL` 可覆盖；本地 MVP 无 refresh，生产应恢复短 TTL + refresh）。
+JWT TTL 默认 7 天（后台「系统配置 → 登录会话有效期」可调整；本地 MVP 无 refresh，生产应恢复短 TTL + refresh）。
 
 三类令牌的寿命各不相同，不要混用：
 
 | 令牌 | 寿命 | 用途 |
 | --- | --- | --- |
-| 登录 JWT | 7 天（`JWT_TTL`） | 常规接口鉴权 |
+| 登录 JWT | 7 天（系统配置 `system.jwtTtl`） | 常规接口鉴权 |
 | 第三方登录短时票据 | 60 秒 | 回调 → `POST /auth/oauth/complete` 换正式 JWT，不存消费记录 |
 | 扫码登录票据 | 120 秒 | 桌面轮询换 JWT，库内只存 SHA-256，兑换一次性 |
 

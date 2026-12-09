@@ -105,6 +105,15 @@ export const SETTING_DEFS: SettingDef[] = [
     group: 'system',
     public: true,
   },
+  {
+    key: 'system.jwtTtl',
+    label: '登录会话有效期',
+    description: '登录 JWT 的有效期，例如 2h、1d、7d。修改后新签发的令牌立即使用新值，已有令牌仍按签发时的过期时间生效。',
+    type: 'string',
+    default: '7d',
+    maxLength: 32,
+    group: 'system',
+  },
   // ── 产品品牌 ────────────────────────────────────────────────────────
   {
     key: 'brand.name',

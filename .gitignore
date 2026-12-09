@@ -20,6 +20,8 @@ data/
 *.local
 .env
 .env.production
+# compose 插值密钥落在编排项目目录 dockers/.env（见 docs/docker-deployment.md §3.1），同样不入库
+dockers/.env
 
 # ── 编辑器 / 系统 ──────────────────────────────────────────────────────────
 .DS_Store

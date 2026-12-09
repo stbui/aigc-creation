@@ -263,7 +263,7 @@ ensure_redis() {
 
   c_err "Redis 不可达：$url"
   c_err "任务队列使用 @nestjs/bullmq，$APP_ENV 档启动前必须先启动 Redis。"
-  c_err "  本机：docker compose up -d redis   （或安装 redis-server 后 redis-server --daemonize yes）"
+  c_err "  本机：docker compose -f dockers/docker-compose.dev.yml up -d redis   （或安装 redis-server 后 redis-server --daemonize yes）"
   c_err "  生产：确保 REDIS_URL 指向可用的 Redis，且 backend 与 Redis 网络互通。"
   return 1
 }

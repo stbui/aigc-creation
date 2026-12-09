@@ -35,7 +35,7 @@
 | 测试 | Vitest + Playwright + HTTP 冒烟 | `backend/scripts/`、`frontend/tests/`、`mock-model-gateway/` |
 | Agent | Node + OpenAI Codex SDK | `agent/src/` |
 | 浏览器扩展 | Chrome MV3 | `extension/` |
-| 基础设施 | Docker Compose + CI | `start.sh`、`docker-compose*.yml`、`.github/workflows/` |
+| 基础设施 | Docker Compose + CI | `start.sh`、`dockers/docker-compose*.yml`、`.github/workflows/` |
 
 目录级细则：`backend/AGENTS.md`、`frontend/AGENTS.md`、`mock-model-gateway/AGENTS.md`。它们只补充各自目录，跨线规则仍以本文件为准。
 
@@ -107,7 +107,7 @@
 
 主责：环境变量、启动脚本、容器、CI、版本与发布门禁。
 
-- 可改：`start.sh`、`docker-compose*.yml`、`.github/workflows/**`、`backend/src/config/**`、`.env.*`、`scripts/check-node-version.mjs`、`scripts/verify-compose.mjs`
+- 可改：`start.sh`、`dockers/docker-compose*.yml`、`.github/workflows/**`、`backend/src/config/**`、`.env.*`、`scripts/check-node-version.mjs`、`scripts/verify-compose.mjs`
 - 环境变量四处同批：`ENV_SPECS`、`backend/.env.example`、三档 env、`docs/environments.md`
 - 验证：`npm run check:node`、`npm run verify:env-sync`、`npm run verify:compose`；编排按 CI 的 `docker-build` 校验
 
@@ -223,3 +223,5 @@ oss-cn-guangzhou.aliyuncs.com
 文件目录：/Users/bright/github/aigc-creation/mock-model-gateway
 启动命令：cd mock-model-gateway && node server.js
 调用地址：http://127.0.0.1:3900
+
+静态资源：img.431103.com

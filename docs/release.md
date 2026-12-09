@@ -41,11 +41,11 @@
 ```bash
 # 1. 拉代码，在 Docker 里构建（镜像不含代码，产物写回宿主机）
 git pull
-docker compose -f docker-compose.yml --profile build run --rm backend-build
-docker compose -f docker-compose.yml --profile build run --rm frontend-build
+docker compose -f dockers/docker-compose.yml --profile build run --rm backend-build
+docker compose -f dockers/docker-compose.yml --profile build run --rm frontend-build
 
 # 2. 起容器；migrate 先执行 prisma migrate deploy
-docker compose -f docker-compose.yml up -d --force-recreate
+docker compose -f dockers/docker-compose.yml up -d --force-recreate
 ```
 
 - 数据库迁移由 `migrate` 任务执行，失败则 backend 不启动，不带病放流量。

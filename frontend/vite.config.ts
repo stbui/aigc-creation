@@ -33,8 +33,11 @@ export default defineConfig(({ mode }) => {
   const fileEnv = loadEnv(mode, process.cwd(), 'VITE_');
   const port = Number(process.env.VITE_PORT || fileEnv.VITE_PORT || 5100);
   const apiProxy = process.env.VITE_API_PROXY || fileEnv.VITE_API_PROXY || 'http://localhost:4100';
+  const staticCdnBase = process.env.VITE_STATIC_CDN_BASE || fileEnv.VITE_STATIC_CDN_BASE || '/';
 
   return {
+    // Production bundles are served from the dedicated static-resource CDN.
+    base: staticCdnBase.replace(/\/?$/, '/'),
     plugins: [react(), tailwindcss()],
     /*
      * `~` 是 `src` 的别名，供 shadcn 组件与后台代码使用（`components.json` 的
@@ -64,7 +67,7 @@ export default defineConfig(({ mode }) => {
          * 自然解码失败 → 图片位置显示 alt 文本与破图, 而网络面板全是 200。
          * 排查时容易误判成"素材没上传成功"或"路径拼错"。
          *
-         * 生产由 Nginx 反代 /uploads (见 nginx.conf.template), 不受此影响。
+         * 生产由 Nginx 反代 /uploads (见 dockers/nginx.conf.template), 不受此影响。
          */
         '/uploads': {
           target: apiProxy,

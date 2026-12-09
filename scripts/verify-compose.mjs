@@ -12,24 +12,24 @@ if (docker.error || docker.status !== 0) {
 const checks = [
   {
     label: '本地开发编排',
-    args: ['-f', 'docker-compose.dev.yml', 'config', '--quiet'],
+    args: ['-f', 'dockers/docker-compose.dev.yml', 'config', '--quiet'],
   },
   {
     label: '本地测试编排',
-    args: ['-f', 'docker-compose.dev.yml', '--profile', 'test', 'config', '--quiet'],
+    args: ['-f', 'dockers/docker-compose.dev.yml', '--profile', 'test', 'config', '--quiet'],
   },
   {
     label: '本地构建编排',
-    args: ['-f', 'docker-compose.dev.yml', '--profile', 'build', 'config', '--quiet'],
+    args: ['-f', 'dockers/docker-compose.dev.yml', '--profile', 'build', 'config', '--quiet'],
   },
   {
     label: '生产编排',
-    args: ['-f', 'docker-compose.yml', 'config', '--quiet'],
+    args: ['-f', 'dockers/docker-compose.yml', 'config', '--quiet'],
     env: { POSTGRES_PASSWORD: 'verify-only-placeholder' },
   },
   {
     label: '生产构建编排',
-    args: ['-f', 'docker-compose.yml', '--profile', 'build', 'config', '--quiet'],
+    args: ['-f', 'dockers/docker-compose.yml', '--profile', 'build', 'config', '--quiet'],
     env: { POSTGRES_PASSWORD: 'verify-only-placeholder' },
   },
 ];

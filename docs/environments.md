@@ -33,11 +33,12 @@
 | 前端端口 | 5100（compose 映射） | 5100（同开发） | `127.0.0.1:5100`（绑回环，外层反代指向静态产物） |
 | `HOST` | `0.0.0.0`（容器必须） | `0.0.0.0` | `0.0.0.0`（容器必须） |
 | `JWT_SECRET` | 留空（用内置开发密钥） | 独立测试密钥 | **必填**，缺失则拒绝启动 |
-| `JWT_TTL` | `7d` | `1h` | 建议 `2h` |
+| 登录会话有效期 | 系统配置 `system.jwtTtl`（默认 `7d`） | 同开发 | 通过后台「系统配置 → 登录会话有效期」设置 |
 | `AUTH_EMAIL_VERIFICATION_BYPASS` | `false` | `true` | `false`（强制） | 仅 test 档可跳过邮箱验证码；服务端也只在该档承认此开关 |
 | `CORS_ORIGINS` | 留空走默认本机白名单 | 显式放行 5100 | **必填**线上域名 |
 | 后台管理员预设 | `admin@admin.com / 123456789` | 同开发 | 不设默认密码，必须显式配置或用随机密码 |
 | 界面角标 | 「开发」 | 「测试」 | 不显示 |
+| 前端静态资源 CDN | 本地 `/` | 本地 `/` | `https://img.431103.com/`（`VITE_STATIC_CDN_BASE`） |
 | Docker profile | 默认 | `--profile test` | 见下方「生产部署」 |
 
 ## 支付通道（后台多通道配置）
@@ -229,7 +230,7 @@ production : .env.production.local  > .env.production
 
 容器化部署是当前主路径（见「Docker」章节与 `docker-deployment.md`）；
 `start.sh` 保留用于**裸机直跑**（无 Docker 的开发调试、环境排查），
-生产部署请用 `docker compose -f docker-compose.yml up -d`。
+生产部署请用 `docker compose -f dockers/docker-compose.yml up -d`。
 
 ```bash
 ./start.sh                    # 裸机开发（非容器）
@@ -312,10 +313,10 @@ npx ts-node -T scripts/probe-environments.ts
 ### 本地（开发 + 测试）
 
 ```bash
-docker compose -f docker-compose.dev.yml --profile build run --rm backend-build
-docker compose -f docker-compose.dev.yml --profile build run --rm frontend-build
-docker compose -f docker-compose.dev.yml up -d
-# 测试档：docker compose -f docker-compose.dev.yml --profile test up -d
+docker compose -f dockers/docker-compose.dev.yml --profile build run --rm backend-build
+docker compose -f dockers/docker-compose.dev.yml --profile build run --rm frontend-build
+docker compose -f dockers/docker-compose.dev.yml up -d
+# 测试档：docker compose -f dockers/docker-compose.dev.yml --profile test up -d
 ```
 
 开发与测试共用 Redis，靠 0 / 1 号库隔离；SQLite 库与数据落宿主机 `./data/{dev,test}`。
@@ -324,10 +325,10 @@ docker compose -f docker-compose.dev.yml up -d
 
 ```bash
 cp backend/.env.production.example backend/.env.production   # 填凭据
-printf 'POSTGRES_PASSWORD=%s\n' '<强密码>' > .env             # compose 插值用
-docker compose -f docker-compose.yml --profile build run --rm backend-build
-docker compose -f docker-compose.yml --profile build run --rm frontend-build
-docker compose -f docker-compose.yml up -d
+printf 'POSTGRES_PASSWORD=%s\n' '<强密码>' > dockers/.env    # compose 插值用（按项目目录解析）
+docker compose -f dockers/docker-compose.yml --profile build run --rm backend-build
+docker compose -f dockers/docker-compose.yml --profile build run --rm frontend-build
+docker compose -f dockers/docker-compose.yml up -d
 ```
 
 生产 PostgreSQL / Redis 由 compose 服务提供（服务名 `postgres` / `redis`），
@@ -348,8 +349,8 @@ docker compose -f docker-compose.yml up -d
 | `frontend/.env.development` / `.env.test` / `.env.production.example` | 三档配置 |
 | `backend/prisma.config.ts` | Prisma CLI 侧读同一份档位 |
 | `start.sh` | `--env` 串起 NODE_ENV 与 Vite mode；裸机直跑时用 |
-| `docker-compose.dev.yml` | 本地编排（官方 node 镜像挂目录；Redis + backend + frontend + migrate，含 `--profile build` / `test`） |
-| `docker-compose.yml` | 生产编排（底座 + migrate + backend + frontend + seed） |
+| `dockers/docker-compose.dev.yml` | 本地编排（官方 node 镜像挂目录；Redis + backend + frontend + migrate，含 `--profile build` / `test`） |
+| `dockers/docker-compose.yml` | 生产编排（底座 + migrate + backend + frontend + seed） |
 | `docs/docker-deployment.md` | 容器部署、备份恢复与排障操作手册 |
 
 ## 排查清单

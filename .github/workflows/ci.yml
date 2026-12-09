@@ -137,7 +137,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      BACKEND_ENV_FILE: ./backend/.env.production.example
+      BACKEND_ENV_FILE: ../backend/.env.production.example
       POSTGRES_PASSWORD: ci-placeholder
     steps:
       - uses: actions/checkout@v4

@@ -22,7 +22,7 @@
 ## 2. 令牌与会话
 
 - JWT 使用 **HS256**，`JWT_SECRET` 必须在生产显式配置；缺失时生产**拒绝启动**，开发 / 测试回退内置密钥并告警。
-- `JWT_TTL` 默认 `7d` 是演示取值；生产应缩短并配套 refresh 机制（当前未实现，属已知缺口）。
+- 登录 JWT 有效期由后台「系统配置 → 登录会话有效期」（`system.jwtTtl`）控制，默认 `7d` 是演示取值；生产应缩短并配套 refresh 机制（当前未实现，属已知缺口）。
 - 令牌通过 `Authorization: Bearer` 传递，**不使用 Cookie**，因此没有 CSRF 面；代价是前端存 `localStorage`，XSS 可直接窃取令牌。
 - 改密 / 重置 / 注销会自增 `tokenVersion`，旧令牌下一次请求即失效；后台同样执行该校验。
 - 后台重置的临时密码：`mustChangePassword` 期间只放行读 `/me` 与改 `/me/password`，过期返回 `40304`。

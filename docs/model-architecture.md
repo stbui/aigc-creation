@@ -316,7 +316,7 @@ C 端目录接口：`GET /models?capability=`（可选身份，登录后按分�
 | `MODEL_SLOT_WAIT_MS` | 60000 | 渠道并发槽等槽上限；超时即切线 / `429` |
 | `MODEL_ALLOW_PRIVATE_UPSTREAMS` / `MODEL_ALLOWED_PRIVATE_UPSTREAM_HOSTS` | false / 空 | 是否允许私网上游（本地联调才开） |
 | `MODEL_PROXY_*` | 见 env.validation | 中转的开关、体积、超时、并发 |
-| `ASSET_PUBLIC_BASE` | 空 | 参考图回传基址；留空取 `http://localhost:<PORT>` |
+| `ASSET_PUBLIC_BASE` | 空 | 模型网关访问参考图的回传基址；生产填写素材 API/存储公网域名，留空取 `http://localhost:<PORT>`；不要填写前端静态文件 CDN |
 
 两条超时由 `model/protocol/timeout.config.ts` 的 `readChannelTimeouts` 单点读取，
 在 `ChannelRuntimeService.prepare` 每次派发时装配进 runtime（与凭证同一口径，

@@ -308,7 +308,7 @@ section('ENV_SPECS 覆盖度');
   const names = new Set(ENV_SPECS.map((s) => s.env));
   for (const required of [
     'NODE_ENV', 'PORT', 'HOST', 'DATABASE_URL', 'UPLOAD_DIR', 'BACKUP_DIR',
-    'CORS_ORIGINS', 'JWT_SECRET', 'JWT_TTL', 'LOG_LEVEL', 'LOG_DIR',
+    'CORS_ORIGINS', 'JWT_SECRET', 'LOG_LEVEL', 'LOG_DIR',
     'ASSET_PUBLIC_BASE',
   ]) {
     check(`${required} 在 ENV_SPECS 中`, names.has(required));

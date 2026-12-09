@@ -107,7 +107,6 @@ export const ENV_SPECS = [
     type: 'string',
     def: 'dev-huojue-secret-do-not-use-in-prod',
   },
-  { key: 'jwt.ttl', env: 'JWT_TTL', type: 'string', def: '7d' },
   /** 仅 test 档可跳过邮箱验证码；生产即使误配也强制验证 */
   {
     key: 'auth.emailVerificationBypass',
@@ -200,7 +199,7 @@ export interface AppConfigTree {
   redis: { url: string };
   path: { uploads: string; backups: string };
   cors: { origins: string[]; allowPrivateLan: boolean };
-  jwt: { secret: string; ttl: string };
+  jwt: { secret: string };
   auth: { emailVerificationBypass: boolean };
   oauth: {
     enabled: string[];
@@ -480,9 +479,6 @@ export function validateEnv(env: NodeJS.ProcessEnv = process.env): AppConfigTree
     );
   }
 
-  // 演示账号的宽松 TTL 只作为告警，不阻断启动。
-  const usingDemoTtl = tree.jwt.ttl === '7d';
-
   // ⚠️ 必须先抛错再入队警告。顺序反了的话, 一次**校验失败**的调用也会把告警
   // 塞进模块级队列, 而那次调用的产物根本不会被使用 —— 于是同一条告警会被
   // AppFileLogger 重复 flush, 且永远对不上是哪次配置触发的。
@@ -499,11 +495,6 @@ export function validateEnv(env: NodeJS.ProcessEnv = process.env): AppConfigTree
   if (signingSecret.length === 0 && tree.app.env === 'production') {
     startupWarnings.push(
       'ASSET_SIGNING_SECRET 未设置：/uploads/* 在生产环境仍公开可访问，任何拿到路径的人都能下载素材',
-    );
-  }
-  if (tree.app.env === 'production' && usingDemoTtl) {
-    startupWarnings.push(
-      'JWT_TTL=7d 是演示环境的宽松取值：生产建议改短（如 2h/1d）并配套 refresh token',
     );
   }
   // 生产环境若沿用开发库的库名之外、但仍是相对路径，需提醒数据不在挂载卷上
