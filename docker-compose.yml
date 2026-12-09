@@ -1,16 +1,24 @@
 # ─────────────────────────────────────────────────────────────────────────────
-# 生产 / 单机 Docker Compose 部署
+# 生产编排：底座 + 前后端，全部用官方镜像挂项目目录运行
 #
-# 设计约束：
-#   · migrate 先建表，成功后才启动 backend；
-#   · 生产数据库为 PostgreSQL（compose 内置 postgres 服务），SQLite 只用于本地；
-#   · 上传图 / 备份 / 日志统一落 huojue-prod-data 卷；
-#   · seed 是显式 profile，不会随普通 up 自动跑。
+# 形态（与 `docker run -v <项目目录>:/app node:26.14.0` 一致）：
+#   · 后端 / 前端直接用官方 node 镜像，把整个 backend/ frontend/ 目录挂到 /app；
+#   · 构建也在这两个镜像里对挂载目录跑 npm 命令，node_modules 落宿主机项目目录；
+#   · 代码、依赖、产物、数据都在宿主机项目目录里 —— 镜像不持有任何业务内容；
+#   · PostgreSQL / Redis 用官方镜像，数据 bind mount 到宿主机 ./data/*。
+#
+# 部署顺序（宿主机不需装 Node）：
+#   docker compose -f docker-compose.yml --profile build run --rm backend-build
+#   docker compose -f docker-compose.yml --profile build run --rm frontend-build
+#   POSTGRES_PASSWORD=<强密码> docker compose -f docker-compose.yml up -d
+# 密码也可放仓库根 .env（compose 插值自动读取）。公网 TLS 由宿主机外层反代终结。
 # ─────────────────────────────────────────────────────────────────────────────
 
-name: huojue-production
+name: huojue-prod
 
 x-backend-base: &backend-base
+  image: node:26.14.0
+  working_dir: /app
   restart: unless-stopped
   init: true
   env_file:
@@ -21,50 +29,62 @@ x-backend-base: &backend-base
     PORT: 4100
     API_PREFIX: api/v1
     TZ: ${TZ:-Asia/Shanghai}
-    DATABASE_URL: postgresql://${POSTGRES_USER:-huojue}:${POSTGRES_PASSWORD:?设置 POSTGRES_PASSWORD（生产库密码）}@postgres:5432/${POSTGRES_DB:-huojue_prod}?schema=public
+    DATABASE_URL: postgresql://${POSTGRES_USER:-huojue}:${POSTGRES_PASSWORD:?设置 POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-huojue_prod}?schema=public
     REDIS_URL: redis://redis:6379/0
-    UPLOAD_DIR: /app/data/uploads
-    BACKUP_DIR: /app/data/backups
-    LOG_DIR: /app/data/logs
-    # 后端只在内网，前面固定有 frontend Nginx；限流才能拿到真实客户端 IP。
+    UPLOAD_DIR: /app/uploads
+    BACKUP_DIR: /app/backups
+    LOG_DIR: /app/logs
     RATE_LIMIT_TRUST_PROXY: "true"
   volumes:
-    - huojue-prod-data:/app/data
-  security_opt:
-    - no-new-privileges:true
-  logging:
-    driver: json-file
-    options:
-      max-size: "10m"
-      max-file: "5"
+    # 整个后端目录挂到 /app：源码、node_modules、dist、上传、日志都在宿主机
+    - ./backend:/app
   networks:
     - huojue
 
 services:
-  # PostgreSQL —— 生产数据库。凭据从 .env.production / 宿主机环境读取，
-  # 缺 POSTGRES_PASSWORD 时 compose 直接报错，不会起一个空密码库。
+  # ── 构建（一次性，--profile build）────────────────────────────────────────
+  backend-build:
+    <<: *backend-base
+    profiles: ["build"]
+    restart: "no"
+    env_file: []           # 构建不需要生产凭据
+    environment:
+      NODE_ENV: development   # prisma CLI / nest 属 devDependencies
+      NPM_CONFIG_REGISTRY: ${NPM_REGISTRY:-https://registry.npmmirror.com}
+    command: ["sh", "-c", "npm ci && npm run build"]
+
+  frontend-build:
+    image: node:26.14.0
+    working_dir: /app
+    profiles: ["build"]
+    restart: "no"
+    init: true
+    environment:
+      NPM_CONFIG_REGISTRY: ${NPM_REGISTRY:-https://registry.npmmirror.com}
+    volumes:
+      - ./frontend:/app
+    command: ["sh", "-c", "npm ci && npm run build:prod"]
+    networks:
+      - huojue
+
+  # ── 底座 ───────────────────────────────────────────────────────────────────
   postgres:
     image: ${POSTGRES_IMAGE:-postgres:16-alpine}
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-huojue}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?设置 POSTGRES_PASSWORD（生产库密码）}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?设置 POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB:-huojue_prod}
       TZ: ${TZ:-Asia/Shanghai}
+    ports:
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5432}:5432"
     volumes:
-      - huojue-prod-pgdata:/var/lib/postgresql/data
+      - ./data/postgres:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 10s
       timeout: 3s
       retries: 10
-    security_opt:
-      - no-new-privileges:true
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "5"
     networks:
       - huojue
 
@@ -72,29 +92,22 @@ services:
     image: redis:7-alpine
     restart: unless-stopped
     command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:${REDIS_HOST_PORT:-6379}:6379"
     volumes:
-      - huojue-redis-data:/data
+      - ./data/redis-prod:/data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
       timeout: 3s
       retries: 5
-    security_opt:
-      - no-new-privileges:true
     networks:
       - huojue
 
+  # ── 应用 ───────────────────────────────────────────────────────────────────
   migrate:
     <<: *backend-base
     restart: "no"
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-      target: tools
-      args:
-        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmmirror.com}
-        NODE_IMAGE: ${NODE_IMAGE:-node:26.14.0-slim}
-    image: ${HUOJUE_IMAGE_PREFIX:-}huojue-backend-tools:${HUOJUE_IMAGE_TAG:-production}
     command: ["npx", "prisma", "migrate", "deploy"]
     depends_on:
       postgres:
@@ -102,15 +115,11 @@ services:
 
   backend:
     <<: *backend-base
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-      target: prod
-      args:
-        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmmirror.com}
-        NODE_IMAGE: ${NODE_IMAGE:-node:26.14.0-slim}
-    image: ${HUOJUE_IMAGE_PREFIX:-}huojue-backend:${HUOJUE_IMAGE_TAG:-production}
     stop_grace_period: 30s
+    command: ["node", "dist/main.js"]
+    ports:
+      # 只绑回环：外层反代把 /api 与 /uploads 分流到这里；公网不直连。
+      - "127.0.0.1:${BACKEND_HOST_PORT:-4100}:4100"
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -124,59 +133,28 @@ services:
       start_period: 30s
 
   frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
-      target: runtime
-      args:
-        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmmirror.com}
-        NODE_IMAGE: ${NODE_IMAGE:-node:26.14.0-slim}
-        NGINX_IMAGE: ${NGINX_IMAGE:-nginx:1.27-alpine}
-        # 同源部署保持空；只有前端单独挂 CDN 时才填绝对地址。
-        VITE_API_BASE: ${VITE_API_BASE:-}
-        VITE_ENV_LABEL: ${VITE_ENV_LABEL:-}
-    image: ${HUOJUE_IMAGE_PREFIX:-}huojue-frontend:${HUOJUE_IMAGE_TAG:-production}
+    image: node:26.14.0
+    working_dir: /app
     restart: unless-stopped
     init: true
     environment:
-      BACKEND_UPSTREAM: backend:4100
-      DNS_RESOLVER: 127.0.0.11
+      # vite preview 只提供静态产物；/api 与 /uploads 由宿主机外层反代分流到 backend。
+      TZ: ${TZ:-Asia/Shanghai}
+    volumes:
+      - ./frontend:/app
     ports:
-      - "${FRONTEND_BIND_ADDR:-127.0.0.1}:${FRONTEND_HOST_PORT:-80}:5100"
+      - "${FRONTEND_BIND_ADDR:-127.0.0.1}:${FRONTEND_HOST_PORT:-5100}:5100"
+    command: ["npx", "vite", "preview", "--host", "0.0.0.0", "--port", "5100"]
     depends_on:
       backend:
         condition: service_healthy
-    healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:5100/healthz"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 10s
-    security_opt:
-      - no-new-privileges:true
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "5"
     networks:
       - huojue
 
-  # 可选初始化任务：
-  #   docker compose -f docker-compose.production.yml --profile seed run --rm seed
-  # 会执行 seed:all（管理员随机密码只在本次输出中显示一次，请立即保存）。
   seed:
     <<: *backend-base
     profiles: ["seed"]
     restart: "no"
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-      target: tools
-      args:
-        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmmirror.com}
-        NODE_IMAGE: ${NODE_IMAGE:-node:26.14.0-slim}
-    image: ${HUOJUE_IMAGE_PREFIX:-}huojue-backend-tools:${HUOJUE_IMAGE_TAG:-production}
     command: ["npm", "run", "seed:all"]
     depends_on:
       migrate:
@@ -185,11 +163,3 @@ services:
 networks:
   huojue:
     driver: bridge
-
-volumes:
-  huojue-prod-data:
-    name: ${HUOJUE_DATA_VOLUME:-huojue-prod-data}
-  huojue-prod-pgdata:
-    name: ${HUOJUE_PG_VOLUME:-huojue-prod-pgdata}
-  huojue-redis-data:
-    name: ${HUOJUE_REDIS_VOLUME:-huojue-redis-data}

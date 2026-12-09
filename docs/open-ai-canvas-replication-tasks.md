@@ -6,6 +6,15 @@
 
 范围已锁定：**不含短剧 / 世界引擎 / Live2D / Previs / 时间线剪辑 / 团队空间 / MCP 市场**；画布全量，不做最小画布。
 
+> **现状注记（2026-12-09）**：本文是当时的任务分解记录，表中条目描述的是**历史计划**，不代表当前编排
+> （例如 M0 表里的 `backend/Dockerfile`、`frontend/nginx.conf.template` 均已不存在）。
+> 现行部署形态：所有服务直接用官方镜像（node / postgres / redis），把项目目录挂到容器 `/app`，
+> 没有自定义 Dockerfile；代码、依赖（node_modules）、产物（dist）与数据都在宿主机项目目录，
+> 镜像只提供运行时。构建也由 Docker 里的 `--profile build` 一次性服务完成，产物写回宿主机。
+> 前端本地跑 `vite dev server`，生产跑 `vite preview`（只服务静态产物，`/api` 与 `/uploads`
+> 由宿主机外层反代分流到 backend）。
+> 现行事实源见 [`docker-deployment.md`](docker-deployment.md) 与 [`environments.md`](environments.md)。
+
 ---
 
 ## 0. 使用说明

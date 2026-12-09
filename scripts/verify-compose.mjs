@@ -6,22 +6,31 @@ if (docker.error || docker.status !== 0) {
   process.exit(1);
 }
 
+// 两个编排都是完整应用编排（代码与数据从宿主机 bind mount，不进镜像/卷）。
+// 构建也由 Docker 完成（--profile build 的一次性服务）。
+// 生产编排的 POSTGRES_PASSWORD 用占位值注入，只为结构校验，不连库。
 const checks = [
   {
     label: '本地开发编排',
-    args: ['-f', 'docker-compose.yml', 'config', '--quiet'],
+    args: ['-f', 'docker-compose.dev.yml', 'config', '--quiet'],
   },
   {
     label: '本地测试编排',
-    args: ['-f', 'docker-compose.yml', '--profile', 'test', 'config', '--quiet'],
+    args: ['-f', 'docker-compose.dev.yml', '--profile', 'test', 'config', '--quiet'],
+  },
+  {
+    label: '本地构建编排',
+    args: ['-f', 'docker-compose.dev.yml', '--profile', 'build', 'config', '--quiet'],
   },
   {
     label: '生产编排',
-    args: ['-f', 'docker-compose.production.yml', 'config', '--quiet'],
-    env: {
-      BACKEND_ENV_FILE:
-        process.env.BACKEND_ENV_FILE || './backend/.env.production.example',
-    },
+    args: ['-f', 'docker-compose.yml', 'config', '--quiet'],
+    env: { POSTGRES_PASSWORD: 'verify-only-placeholder' },
+  },
+  {
+    label: '生产构建编排',
+    args: ['-f', 'docker-compose.yml', '--profile', 'build', 'config', '--quiet'],
+    env: { POSTGRES_PASSWORD: 'verify-only-placeholder' },
   },
 ];
 
@@ -37,4 +46,4 @@ for (const check of checks) {
   console.log(`✓ ${check.label}`);
 }
 
-console.log('Docker Compose 配置校验通过 ✓');
+console.log('Compose 配置校验通过 ✓');

@@ -132,12 +132,13 @@ jobs:
         run: ./start.sh --stop || true
 
   docker-build:
-    name: Docker build
+    # 所有服务用官方镜像挂项目目录，没有自定义镜像可构建；只校验编排结构。
+    name: Compose validation
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
     env:
       BACKEND_ENV_FILE: ./backend/.env.production.example
-      NPM_REGISTRY: https://registry.npmjs.org
+      POSTGRES_PASSWORD: ci-placeholder
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -145,6 +146,3 @@ jobs:
           node-version-file: .node-version
       - name: Validate Compose files
         run: npm run verify:compose
-      - uses: docker/setup-buildx-action@v3
-      - name: Build production images
-        run: docker compose -f docker-compose.production.yml build migrate backend frontend

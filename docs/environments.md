@@ -24,14 +24,14 @@
 |---|---|---|---|
 | 后端 env 文件 | `backend/.env.development` | `backend/.env.test` | `backend/.env.production`（**不入库**，由 `.example` 复制） |
 | 前端 env 文件 | `frontend/.env.development` | `frontend/.env.test` | `frontend/.env.production`（**不入库**） |
-| 数据库 | SQLite `file:./dev.db` | SQLite `file:./test.db` | **PostgreSQL** `postgresql://…/huojue_prod`（compose 内置 `postgres` 服务；禁止 `file:`） |
-| Redis（BullMQ） | `redis://127.0.0.1:6379`（0 号库） | `redis://127.0.0.1:6379/1`（**与开发分库**） | `redis://redis:6379/0`（生产编排内置） |
-| 上传目录 | `uploads` | `uploads-test` | `/app/data/uploads`（绝对路径 + 卷） |
-| 备份目录 | `backups` | `backups-test` | `/app/data/backups` |
-| 日志目录 | `logs` | `logs/test` | `/app/data/logs` |
-| 后端端口 | 4100（固定；占用则停掉占用进程） | 4100（同开发） | 4100（同开发；`.env.production` 可覆盖） |
-| 前端端口 | 5100（固定；占用则停掉占用进程） | 5100（同开发） | 5100（同开发） |
-| `HOST` | `127.0.0.1` | `127.0.0.1` | `0.0.0.0`（容器必须） |
+| 数据库 | SQLite `file:./data/dev.db`（宿主机 bind mount） | SQLite `file:./data/test.db`（宿主机 bind mount） | **PostgreSQL** `postgresql://…@postgres:5432/…`（compose 服务名；禁止 `file:`） |
+| Redis（BullMQ） | `redis://redis:6379/0`（compose 服务名） | `redis://redis:6379/1`（**与开发分库**） | `redis://redis:6379/0`（compose 服务名） |
+| 上传目录 | `./data/dev/uploads` | `./data/test/uploads` | `./data/prod/uploads`（宿主机，挂到容器 `/app/uploads`） |
+| 备份目录 | `./data/dev/backups` | `./data/test/backups` | `./data/prod/backups` |
+| 日志目录 | `./data/dev/logs` | `./data/test/logs` | `./data/prod/logs` |
+| 后端端口 | 4100（compose 映射） | 4100（同开发） | `127.0.0.1:4100`（绑回环，外层反代分流 `/api`） |
+| 前端端口 | 5100（compose 映射） | 5100（同开发） | `127.0.0.1:5100`（绑回环，外层反代指向静态产物） |
+| `HOST` | `0.0.0.0`（容器必须） | `0.0.0.0` | `0.0.0.0`（容器必须） |
 | `JWT_SECRET` | 留空（用内置开发密钥） | 独立测试密钥 | **必填**，缺失则拒绝启动 |
 | `JWT_TTL` | `7d` | `1h` | 建议 `2h` |
 | `AUTH_EMAIL_VERIFICATION_BYPASS` | `false` | `true` | `false`（强制） | 仅 test 档可跳过邮箱验证码；服务端也只在该档承认此开关 |
@@ -127,7 +127,7 @@ PayPal / ZPay 没有规范回调地址，当前不会被选路到；接入前必
 Redis 是否为启动前置条件随档位不同（`start.sh` 的 `ensure_redis`）：
 
 - **development**：可选。不可达时后端仍能 bootstrap 并服务非队列接口（BullMQ 连接异步重试、队列命令有 5 秒截止），只是生成任务无法入队；`./start.sh` 只警告不中断。
-- **test / production**：硬前置条件。不可达即启动失败；生产编排已内置 `redis` 服务，本机测试档需先 `docker compose up -d redis`（或 `redis-server --daemonize yes`）。
+- **test / production**：硬前置条件。不可达即启动失败；Redis 由 compose 的 `redis` 服务提供，应用容器内走服务名 `redis://redis:6379`。裸机直跑时需先 `redis-server --daemonize yes`。
 
 需要在本机生成图片/视频时，无论哪档都必须先启动 Redis。
 
@@ -227,10 +227,14 @@ production : .env.production.local  > .env.production
 
 ### 启动
 
+容器化部署是当前主路径（见「Docker」章节与 `docker-deployment.md`）；
+`start.sh` 保留用于**裸机直跑**（无 Docker 的开发调试、环境排查），
+生产部署请用 `docker compose -f docker-compose.yml up -d`。
+
 ```bash
-./start.sh                    # 开发
-./start.sh --env test         # 测试（独立库；端口同开发，两档不能同时跑）
-./start.sh --env prod         # 生产（需 .env.production 存在）
+./start.sh                    # 裸机开发（非容器）
+./start.sh --env test         # 裸机测试（非容器）
+./start.sh --env prod         # 裸机生产（不推荐；主路径用 compose）
 
 # 开发与测试**不能**并行（端口相同）：起测试档会自动停掉开发档，反之亦然。
 # 两档的隔离是库/上传目录/日志目录/密钥，不是端口。
@@ -297,53 +301,39 @@ npx ts-node -T scripts/probe-environments.ts
 启动日志会**回显生效的环境名、库路径、上传目录**（第一屏），
 因为「以为在测、实际连着开发库」是这套体系最需要防的乌龙。
 
-## Docker
+## Docker（应用容器化部署）
+
+**所有服务直接用官方镜像（node / postgres / redis），把项目目录挂到容器 `/app`；没有自定义 Dockerfile。**
+源码、依赖（node_modules）、dist 与数据都在宿主机，通过 bind mount 进入容器，镜像只提供运行时。
+**构建也在 Docker 里做**（`--profile build` 一次性服务把产物写回宿主机），宿主机不需装 Node。
+前端本地跑 `vite dev server`（`/api` 走 vite proxy）；生产跑 `vite preview`，只服务静态产物，
+`/api` 与 `/uploads` 由宿主机外层反代分流到 backend（见 `docker-deployment.md` §3.4）。
 
 ### 本地（开发 + 测试）
 
 ```bash
-docker compose up -d --build                      # 开发
-docker compose --profile test up -d --build      # 测试档（默认端口与开发相同，不能同时起）
-
-docker compose logs -f backend
-docker compose down          # 保留数据卷
-docker compose down -v       # 连数据卷一起删（库/上传图/备份/日志全没）
+docker compose -f docker-compose.dev.yml --profile build run --rm backend-build
+docker compose -f docker-compose.dev.yml --profile build run --rm frontend-build
+docker compose -f docker-compose.dev.yml up -d
+# 测试档：docker compose -f docker-compose.dev.yml --profile test up -d
 ```
 
-端口与本地起法一致：开发 / 测试 / 生产均为后端 `4100`、前端 `5100`，
-两档默认不能同时运行；确需并行时覆盖 `BACKEND_TEST_HOST_PORT` / `FRONTEND_TEST_HOST_PORT`。
+开发与测试共用 Redis，靠 0 / 1 号库隔离；SQLite 库与数据落宿主机 `./data/{dev,test}`。
 
-每次 `up` 会先运行一次 `backend-migrate` / `backend-migrate-test`
-（`prisma migrate deploy`），成功退出后后端才启动；全新数据卷也能直接启动。
-这两个一次性任务显示为 `Exited (0)` 属正常，不是崩溃。
-
-两个 profile 用**不同的具名卷**（`huojue-data` / `huojue-test-data`），
-库文件与上传目录都不同。`frontend-test` 的 nginx 反向代理目标通过
-`BACKEND_UPSTREAM=backend-test:4100` 注入 —— 写错不报错，只会让测试前端
-静默代理到开发后端。
-
-### 生产部署
-
-**不要直接用 `docker-compose.yml`** —— 它是本地编排。生产使用
-`docker-compose.production.yml`，默认只把前端绑到 `127.0.0.1:5100`，
-由外层 Caddy / Nginx / LB 终结 TLS。
+### 生产
 
 ```bash
-cp backend/.env.production.example backend/.env.production
-chmod 600 backend/.env.production
-docker compose -f docker-compose.production.yml config --quiet
-docker compose -f docker-compose.production.yml up -d --build
-
-curl -fsS http://127.0.0.1:5100/healthz
-curl -fsS http://127.0.0.1:5100/api/v1/health/ready
+cp backend/.env.production.example backend/.env.production   # 填凭据
+printf 'POSTGRES_PASSWORD=%s\n' '<强密码>' > .env             # compose 插值用
+docker compose -f docker-compose.yml --profile build run --rm backend-build
+docker compose -f docker-compose.yml --profile build run --rm frontend-build
+docker compose -f docker-compose.yml up -d
 ```
 
-编排会先起 `postgres` 并等健康检查通过，再跑 `migrate`，成功后才启动后端；
-后端端口不映射到宿主机，上传图 / 备份 / 日志统一落 `huojue-prod-data` 卷，
-数据库数据落 `huojue-prod-pgdata` 卷。
-`seed` 是显式 profile，不会随普通 `up` 执行。
+生产 PostgreSQL / Redis 由 compose 服务提供（服务名 `postgres` / `redis`），
+数据落宿主机 `./data/{postgres,redis-prod,prod}`。TLS、域名与公网入口由外层反代负责。
 
-完整的部署、TLS 反代示例、备份恢复、升级回滚与排障命令见
+完整的部署、备份恢复、升级回滚与排障命令见
 [`docker-deployment.md`](docker-deployment.md)。
 
 ## 相关文件
@@ -357,10 +347,10 @@ curl -fsS http://127.0.0.1:5100/api/v1/health/ready
 | `backend/.env.development` / `.env.test` / `.env.production.example` | 三档配置 |
 | `frontend/.env.development` / `.env.test` / `.env.production.example` | 三档配置 |
 | `backend/prisma.config.ts` | Prisma CLI 侧读同一份档位 |
-| `start.sh` | `--env` 串起 NODE_ENV 与 Vite mode |
-| `docker-compose.yml` | 本地编排（dev + test profile） |
-| `docker-compose.production.yml` | 生产单机编排（自动建表 / 健康探针 / 持久卷 / TLS 边界） |
-| `docs/docker-deployment.md` | 容器部署、升级、备份恢复与排障操作手册 |
+| `start.sh` | `--env` 串起 NODE_ENV 与 Vite mode；裸机直跑时用 |
+| `docker-compose.dev.yml` | 本地编排（官方 node 镜像挂目录；Redis + backend + frontend + migrate，含 `--profile build` / `test`） |
+| `docker-compose.yml` | 生产编排（底座 + migrate + backend + frontend + seed） |
+| `docs/docker-deployment.md` | 容器部署、备份恢复与排障操作手册 |
 
 ## 排查清单
 
@@ -368,6 +358,6 @@ curl -fsS http://127.0.0.1:5100/api/v1/health/ready
 |---|---|
 | 请求被 CORS 拦 | 启动日志的「CORS origins」行；确认 `CORS_ORIGINS` 没被空串覆盖 |
 | 连错库 | 启动日志「运行环境 NODE_ENV=… · 数据库 …」 |
-| 前端 404（刷新子页） | nginx 的 `try_files` 回退是否生效 |
+| 前端 404（刷新子页） | 外层反代 `location /` 是否回退到 `index.html`；`vite preview` 自带 SPA 回退 |
 | 生产起不来 | 直接看 stderr 的 `[config] 环境变量校验失败` 清单 |
 | 测试数据污染了开发库 | `NODE_ENV` 是否传到了每条 npm 子命令（`prisma.config.ts` 靠它选档位） |

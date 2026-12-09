@@ -1,85 +1,85 @@
-# Docker 部署（本地 / 测试 / 生产）
+# Docker 部署（本地 / 生产）
 
 > 本文是容器部署的操作事实源。环境变量语义仍以
 > [`environments.md`](environments.md) 为准；变量总表在
 > `backend/src/config/env.validation.ts` 的 `ENV_SPECS`。
 >
 > 前置：Docker Engine 24+、Compose v2.20+（需要
-> `service_completed_successfully`），并使用默认启用的 BuildKit。
+> `service_completed_successfully`）。**宿主机不需要安装 Node/npm**。
 
-## 1. 编排文件与边界
+## 1. 边界：官方镜像挂项目目录
+
+形态与 `docker run -v <项目目录>:/app node:26.14.0` 一致：
+**所有服务直接用官方镜像（node / postgres / redis），把整个项目目录挂到 `/app`**。
+没有自定义 Dockerfile —— 代码、依赖（node_modules）、产物（dist）、数据全部在宿主机项目目录，
+镜像只提供运行时。
+
+| 层 | 宿主机 | 容器内挂载点 |
+|---|---|---|
+| 后端项目目录 | `backend/`（源码 + node_modules + dist + 数据） | `/app` |
+| 前端项目目录 | `frontend/`（源码 + node_modules + dist） | `/app` |
+| PostgreSQL 数据 | `./data/postgres` | `/var/lib/postgresql/data` |
+| Redis AOF | `./data/{redis-dev,redis-prod}` | `/data` |
+
+应用端口只绑回环：backend `127.0.0.1:4100`、frontend `127.0.0.1:5100`；
+公网入口由外层反代按路径分流（见 §3.4）。
+
+构建也在 Docker 里做：`--profile build` 一次性服务挂目录跑 `npm ci && npm run build`，
+产物直接落在宿主机项目目录。宿主机只需放代码与数据。
 
 | 文件 | 用途 | 默认入口 |
 |---|---|---|
-| `docker-compose.yml` | 本地开发 / 测试；会对数据卷里的库自动建表 | `4100`（后端）/ `5100`（前端） |
-| `docker-compose.yml --profile test` | 测试档；独立库、目录、卷（默认端口与开发相同，不能同时起） | `4100`（后端）/ `5100`（前端） |
-| `docker-compose.production.yml` | 生产单机编排；TLS 由外层反代终结 | `127.0.0.1:5100` |
+| `docker-compose.yml` | 生产：postgres + redis + migrate + backend + frontend + seed | `127.0.0.1:5100` |
+| `docker-compose.dev.yml` | 本地：redis + backend + frontend + migrate | `4100` / `5100` |
+| `docker-compose.dev.yml --profile test` | 测试档（默认端口同开发，不能同起） | `4100` / `5100` |
+| `*-compose.yml --profile build` | 装依赖 + 构建，一次性 `run --rm` | — |
 
-生产编排固定使用 `NODE_ENV=production`、容器内 `PORT=4100`、
-数据库用编排内置的 `postgres` 服务（`DATABASE_URL` 由 `POSTGRES_*` 变量生成，
-指向 `postgres:5432/huojue_prod`）。后端端口不映射到宿主机，
-所有公网流量必须经过前端 Nginx。
+前端生产用 `vite preview` 提供静态产物；`/api` 与 `/uploads` 由**宿主机外层反代**按路径分流到
+backend（见 §3.4）。本地开发用 `vite dev server`，`/api` 走 vite proxy 到 backend。
 
-契约：
+> Node 版本固定 `node:26.14.0`（与 `.node-version` 一致），不用 `latest` 以免漂移。
 
-- `postgres` 健康检查通过后，`migrate` 才执行 `prisma migrate deploy`，成功退出后 `backend` 才启动。
-- 已有数据卷（此前由 `db push` 建表、没有 `_prisma_migrations`）首次升级前，先执行一次 `npx prisma migrate resolve --applied 20261124061501_baseline` 标记基线；全新卷直接 deploy。
-- 后端就绪探针请求 `/api/v1/health/ready`，会真实查询数据库；空库或库故障不算健康。
-- 前端通过 Docker 内置 DNS 动态解析后端，后端容器重建换 IP 后不需要重启 Nginx。
-- 数据库数据落 `huojue-prod-pgdata` 卷；上传图、备份、日志落 `huojue-prod-data` 卷；容器重建不丢数据。
-- 任务队列使用 `redis` 服务（`redis:7-alpine`，AOF 持久化）。Redis 只保存可重建的 BullMQ 作业；任务、账单与 `nextPollAt` 仍以 PostgreSQL 为准，Redis 丢数据时后端启动对账会补投。
-- 后端以 `node` 非 root 用户运行；所有服务启用 `no-new-privileges` 与日志轮转。
-- 停止时 `docker stop` / `docker compose stop` 给后端 30 秒优雅退出窗口。
+校验编排结构（CI 门禁同名命令）：
+
+```bash
+npm run verify:compose
+```
 
 ## 2. 本地开发与测试
 
 ```bash
-# 开发：首次会自动建表
-docker compose up -d --build
-docker compose ps -a
+# 1. 首次装依赖 + 构建（挂目录，产物落在宿主机 backend/、frontend/）
+docker compose -f docker-compose.dev.yml --profile build run --rm backend-build
+docker compose -f docker-compose.dev.yml --profile build run --rm frontend-build
 
-# 测试档（默认端口与开发相同，需先停开发；并行请覆盖 *_TEST_HOST_PORT）
-docker compose --profile test up -d --build
+# 2. 起容器
+docker compose -f docker-compose.dev.yml up -d
+docker compose -f docker-compose.dev.yml ps -a
 
+# 3. 验收
 curl -fsS http://127.0.0.1:5100/healthz
 curl -fsS http://127.0.0.1:5100/api/v1/health/ready
 ```
 
-`backend-migrate` / `backend-migrate-test` 是一次性任务，成功后会以退出码 0
-停住，这是正常状态，不是容器崩溃。查看原因：
+测试档（默认端口与开发相同，需先停开发；并行请覆盖 `*_TEST_HOST_PORT`）：
 
 ```bash
-docker compose logs backend-migrate
-docker compose --profile test logs backend-migrate-test
+docker compose -f docker-compose.dev.yml --profile build run --rm frontend-build  # 已含 build:test
+docker compose -f docker-compose.dev.yml --profile test up -d
 ```
 
-停止但保留数据：
+`backend-migrate` / `backend-migrate-test` 是一次性任务，成功退出码 0 后停住属正常。
+数据落宿主机 `./data/dev`、`./data/test`（SQLite 库 + 上传 + 备份 + 日志），
+`docker compose down` 不删；开发与测试各自独立，Redis 用 0 / 1 号库隔离。
+
+改了源码后**只需重启**（本地前端跑 vite dev、后端跑 dist；后端改源码需重新 build）：
 
 ```bash
-docker compose down
-docker compose --profile test down
+docker compose -f docker-compose.dev.yml --profile build run --rm backend-build
+docker compose -f docker-compose.dev.yml up -d --force-recreate backend
 ```
 
-`down -v` 会删除 `huojue-data` / `huojue-test-data` 中的数据库、上传图、备份和日志。
-只在确认数据可丢弃时执行。
-
-构建依赖默认走 `https://registry.npmmirror.com`。海外 CI 或私有镜像源可覆盖：
-
-```bash
-NPM_REGISTRY=https://registry.npmjs.org docker compose build
-```
-
-基础镜像默认是 `node:26.14.0-slim` / `nginx:1.27-alpine`，也可指向可信的
-镜像仓库（BuildKit 不会自动使用 Docker daemon 的 `registry-mirrors`）：
-
-```bash
-NODE_IMAGE=registry.example.com/library/node:26.14.0-slim \
-NGINX_IMAGE=registry.example.com/library/nginx:1.27-alpine \
-  docker compose -f docker-compose.production.yml build
-```
-
-若宿主直连 Docker Hub 不稳定，可先拉取基础镜像并导入本机临时仓库，再从
-`127.0.0.1:5000` 构建；构建完成后该 registry 容器即可删除。
+npm registry 默认走 `https://registry.npmmirror.com`，可用 `NPM_REGISTRY` 覆盖。
 
 ## 3. 生产部署
 
@@ -99,202 +99,192 @@ chmod 600 backend/.env.production
 | `CORS_ORIGINS` | 线上 HTTPS 域名白名单，逗号分隔 |
 | `WEB_BASE_URL` | 线上 HTTPS 基址，用于邮件重置链接 |
 | `ASSET_PUBLIC_BASE` | 公网可达的静态资源基址；模型网关需要能访问上传图 |
-| `PAYMENT_PROVIDER` 及通道凭据 | 使用真实通道时必须齐全；缺失时发起支付返回 503，不会降级沙箱 |
-| 邮件 / 短信通道 | 邮件在后台「邮箱配置」页面维护；短信生产使用 `http` 或 `aliyun`，`console` 不会真实投递 |
-| `MODEL_SECRET_KEY` | 渠道凭证加密密钥（base64 32 字节）；留空会退回本地文件密钥，容器重建即丢 |
-| `MODEL_*` | 其余模型层变量（插件目录、超时、并发、代理上限）有默认值；渠道 / 能力绑定不靠环境变量，在后台「渠道工作台」「能力与模型」配置，零配置时能力 `unavailable` |
+| `PAYMENT_PROVIDER` 及通道凭据 | 使用真实通道时必须齐全；缺失时发起支付返回 503 |
+| `MODEL_SECRET_KEY` | 渠道凭证加密密钥（base64 32 字节）；留空用文件密钥 |
 
-`DATABASE_URL`、`UPLOAD_DIR`、`BACKUP_DIR`、`LOG_DIR`、`PORT` 由生产编排统一覆盖，
-不需要在 env 文件中改成宿主机路径。不要把 `backend/.env.production` 提交到 Git。
-
-可用 `BACKEND_ENV_FILE` 指向外部密钥文件（例如挂载到宿主机的受控目录）：
+数据库密码不写进 env 文件，用 shell 或仓库根 `.env` 提供给 compose：
 
 ```bash
-BACKEND_ENV_FILE=/etc/huojue/production.env \
-  docker compose -f docker-compose.production.yml config --quiet
+printf 'POSTGRES_PASSWORD=%s\n' '<强密码>' > .env
+chmod 600 .env
 ```
 
-若使用外部 env 文件，下文所有生产命令都要带同一个 `BACKEND_ENV_FILE`；
-若采用默认的 `backend/.env.production`，可省略。
+`DATABASE_URL` / `REDIS_URL` / `UPLOAD_DIR` 等由 compose 覆盖成容器形态
+（`postgres:5432`、`redis:6379`、`/app/*`），不需要在 env 文件里改成宿主机路径。
 
-镜像默认打本地 `huojue-*` tag；推送到私有 registry 时加命名空间前缀即可：
+### 3.2 在 Docker 里构建
+
+构建服务挂项目目录跑 `npm ci && npm run build`，依赖与产物直接落在宿主机 `backend/`、
+`frontend/`。宿主机不需装 Node：
 
 ```bash
-HUOJUE_IMAGE_PREFIX=registry.example.com/huojue/ \
-HUOJUE_IMAGE_TAG=2026-10-28-1 \
-  docker compose -f docker-compose.production.yml build
+docker compose -f docker-compose.yml --profile build run --rm backend-build
+docker compose -f docker-compose.yml --profile build run --rm frontend-build
+mkdir -p data/prod/uploads data/prod/backups data/prod/logs data/postgres data/redis-prod
 ```
 
-低内存宿主（小于 4 GB）建议串行构建，避免后端与前端同时跑 `npm ci` 触发 OOM：
+后端 `npm run build` 内含 `prisma generate`（Prisma 7 产物在 `backend/src/generated`），
+随整个 backend 目录挂载进运行容器。
+
+### 3.3 启动与验收
 
 ```bash
-HUOJUE_IMAGE_TAG=2026-10-28-1 \
-  docker compose -f docker-compose.production.yml build migrate backend
-HUOJUE_IMAGE_TAG=2026-10-28-1 \
-  docker compose -f docker-compose.production.yml build frontend
+docker compose -f docker-compose.yml up -d
+docker compose -f docker-compose.yml ps -a
+
+# 后端健康检查（直连 backend 映射端口；前端 vite preview 不反代 /api）
+curl -fsS http://127.0.0.1:4100/api/v1/capabilities
+# 前端静态入口
+curl -fsS http://127.0.0.1:5100/
 ```
 
-### 3.2 启动与验收
+预期：`migrate` 退出码 0，`backend` 为 `healthy`。`seed` 是显式 profile：
 
 ```bash
-# 先校验配置能展开
-BACKEND_ENV_FILE=./backend/.env.production \
-  docker compose -f docker-compose.production.yml config --quiet
-
-# 构建并启动
-BACKEND_ENV_FILE=./backend/.env.production \
-  docker compose -f docker-compose.production.yml up -d --build
-
-docker compose -f docker-compose.production.yml ps -a
-curl -fsS http://127.0.0.1:5100/healthz
-curl -fsS http://127.0.0.1:5100/api/v1/health/ready
-curl -fsS http://127.0.0.1:5100/api/v1/capabilities
+docker compose -f docker-compose.yml --profile seed run --rm seed
 ```
 
-预期：`migrate` 退出码为 0，`backend` / `frontend` 为 `healthy`。
-访问 `/workbench` 等前端子路由应直接返回 SPA，而不是 404。
+管理员初始密码只输出一次，请立即保存。
 
-可选初始化数据：
+### 3.4 端口与 TLS
 
-```bash
-BACKEND_ENV_FILE=./backend/.env.production \
-  docker compose -f docker-compose.production.yml --profile seed run --rm seed
-```
+compose 只把端口绑到**回环**，公网入口由外层反代统一提供：
 
-`seed` 是显式 profile，不会随普通 `up` 执行。管理员初始密码只输出一次，请立即保存。
+| 服务 | 宿主机 | 用途 |
+|---|---|---|
+| backend | `127.0.0.1:4100` | `/api`、`/uploads`、`/health` |
+| frontend | `127.0.0.1:5100` | 静态产物（`vite preview`） |
+| postgres | `127.0.0.1:5432` | 仅本机运维（`pg_dump` 等） |
+| redis | `127.0.0.1:6379` | 仅本机运维 |
 
-### 3.3 端口与 TLS
-
-默认只绑定本机回环地址，避免后端或未加密入口直接暴露公网：
+前端 `vite preview` **只提供静态产物，不反代 `/api`**。外层反代（Caddy / Nginx /
+云负载均衡）终结 HTTPS，并按路径分流：
 
 ```text
-127.0.0.1:5100 -> frontend:5100
+/api/*      → 127.0.0.1:4100
+/uploads/*  → 127.0.0.1:4100
+其余        → 127.0.0.1:5100   （前端路由回退到 index.html）
 ```
 
-需要换端口或内网地址时：
+Nginx 片段示例（转发头务必齐全，`client_max_body_size` 与中转上限同步）：
+
+```nginx
+server {
+    listen 443 ssl;
+    server_name 431103.com;
+    client_max_body_size 8m;
+
+    location /api/ {
+        proxy_pass http://127.0.0.1:4100;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Port $server_port;
+        proxy_read_timeout 3600s;      # SSE / 长任务
+    }
+    location /uploads/ {
+        proxy_pass http://127.0.0.1:4100;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+    location / {
+        proxy_pass http://127.0.0.1:5100;
+    }
+}
+```
+
+backend 已设 `RATE_LIMIT_TRUST_PROXY=true`，限流按 `X-Forwarded-For` 里的真实客户端 IP
+计算；少了这些头会把所有请求算成反代机一个 IP。`CORS_ORIGINS` 填对外 HTTPS 域名
+（同源部署时填同一域名即可）。
+
+要改变监听地址或端口，用 `FRONTEND_BIND_ADDR` / `FRONTEND_HOST_PORT` /
+`BACKEND_HOST_PORT` 覆盖：
 
 ```bash
 FRONTEND_BIND_ADDR=0.0.0.0 FRONTEND_HOST_PORT=8080 \
-  docker compose -f docker-compose.production.yml up -d
+  docker compose -f docker-compose.yml up -d
 ```
 
-生产应在前面放 Caddy / Nginx / 云负载均衡做 HTTPS 终结，再反代到
-`127.0.0.1:5100`。外层代理至少转发：
-
-```nginx
-proxy_set_header Host              $host;
-proxy_set_header X-Real-IP         $remote_addr;
-proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
-proxy_set_header X-Forwarded-Proto $scheme;
-proxy_set_header X-Forwarded-Port  $server_port;
-```
-
-后端已设置 `RATE_LIMIT_TRUST_PROXY=true`，限流按真实客户端 IP 计算。
-若把前端直接暴露到公网而不加 TLS，登录凭据与令牌会明文传输；不要这样部署。
+> `vite preview` 自带 SPA 路由回退（未匹配路径返回 `index.html`），但 `/api` 与
+> `/uploads` 必须在**外层反代**先分流，不能指望前端容器转发。
 
 ## 4. 数据、备份与恢复
 
-生产数据卷默认名为 `huojue-prod-data`，可用 `HUOJUE_DATA_VOLUME` 改名。
-Redis 数据卷默认名为 `huojue-redis-data`，可用 `HUOJUE_REDIS_VOLUME` 改名。
-备份必须复制到宿主机或对象存储，**只放在同一个卷里无法抵御卷损坏**。
+业务数据在宿主机 `./data/prod/{uploads,backups,logs}`，底座数据在 `./data/postgres`、
+`./data/redis-prod`。全部是宿主机目录，直接用宿主机工具备份。
 
-推荐优先使用后台「数据备份」功能；冷备份可在短暂停机窗口执行：
-
-```bash
-VOLUME=${HUOJUE_DATA_VOLUME:-huojue-prod-data}
-mkdir -p backups
-
-docker compose -f docker-compose.production.yml stop backend frontend
-docker run --rm \
-  -v "$VOLUME":/data:ro \
-  -v "$PWD/backups":/backup \
-  alpine sh -c 'tar czf /backup/huojue-$(date +%Y%m%d-%H%M%S).tgz -C /data .'
-docker compose -f docker-compose.production.yml start backend frontend
-```
-
-恢复前先保留当前卷的另一份备份，然后停止服务并解包：
+优先用后台「数据备份」功能。冷备份 PG：
 
 ```bash
-docker compose -f docker-compose.production.yml stop backend frontend
-docker run --rm -v "$VOLUME":/data alpine \
-  sh -c 'find /data -mindepth 1 -maxdepth 1 -exec rm -rf {} +'
-docker run --rm \
-  -v "$VOLUME":/data \
-  -v "$PWD/backups":/backup:ro \
-  alpine sh -c 'tar xzf /backup/<备份文件>.tgz -C /data'
-docker compose -f docker-compose.production.yml up -d
+docker compose -f docker-compose.yml exec -T postgres \
+  pg_dump -U huojue huojue_prod > backups/huojue-$(date +%Y%m%d-%H%M%S).sql
 ```
 
-解包后用 `/api/v1/health/ready` 和关键页面验收。数据库文件损坏时不要反复重启，
-先保留现场并从上一次已验证备份恢复。
+恢复前先保留当前库的另一份备份，停服务后导入。备份必须复制到其他路径或对象存储，
+**只放在同盘 `./data/` 无法抵御磁盘损坏**。
 
 ## 5. 升级与回滚
 
-版本号、镜像 tag 与发布记录规范见 [`release.md`](release.md)。
+版本号与发布记录规范见 [`release.md`](release.md)。
 
 ```bash
 # 1. 先备份（见上一节）
-# 2. 拉取固定 tag 的镜像（镜像需已由 CI 推送到 HUOJUE_IMAGE_PREFIX 指向的 registry）
-export HUOJUE_IMAGE_PREFIX=registry.example.com/huojue/
-HUOJUE_IMAGE_TAG=2026-10-28-1 \
-  docker compose -f docker-compose.production.yml pull
+# 2. 拉取新代码，在 Docker 里重新构建
+git pull
+docker compose -f docker-compose.yml --profile build run --rm backend-build
+docker compose -f docker-compose.yml --profile build run --rm frontend-build
 
-# 3. 启动；migrate 会先跑
-HUOJUE_IMAGE_TAG=2026-10-28-1 \
-  docker compose -f docker-compose.production.yml up -d --no-build
+# 3. 重启容器；migrate 会先跑
+docker compose -f docker-compose.yml up -d --force-recreate backend frontend migrate
 
-# 4. 验收健康与核心流程
-curl -fsS http://127.0.0.1:5100/api/v1/health/ready
+# 4. 验收（直连 backend 回环端口；vite preview 不反代 /api）
+curl -fsS http://127.0.0.1:4100/api/v1/health/ready
 ```
 
-回滚镜像只回滚应用代码，**不会回滚已经执行的表结构变更**。结构变更由
-`prisma/migrations` 管理，项目没有自动 down migration；涉及不可逆结构变更时必须先备份，
-并在维护窗口内验证恢复路径。
+回滚代码只回滚应用，**不会回滚已执行的表结构变更**。结构变更由 `prisma/migrations`
+管理，没有自动 down migration；不可逆变更必须先备份并在维护窗口验证恢复路径。
 
 ## 6. 日常运维
 
 ```bash
 # 状态与日志
-docker compose -f docker-compose.production.yml ps -a
-docker compose -f docker-compose.production.yml logs -f --tail=200 backend
-docker compose -f docker-compose.production.yml logs -f --tail=200 frontend
+docker compose -f docker-compose.yml ps -a
+docker compose -f docker-compose.yml logs -f --tail=200 backend
 
 # 单独重跑建表（幂等）
-docker compose -f docker-compose.production.yml run --rm migrate
+docker compose -f docker-compose.yml run --rm migrate
 
-# 重启（保留数据）
-docker compose -f docker-compose.production.yml restart
+# 重启应用（保留数据）
+docker compose -f docker-compose.yml restart backend frontend
 
-# 停止（保留容器与卷）
-docker compose -f docker-compose.production.yml stop
+# 停止（保留容器与数据）
+docker compose -f docker-compose.yml stop
 ```
 
-日志同时落 `LOG_DIR`（卷内）并按 `json-file` 轮转，单文件 10 MB、保留 5 份。
-若接入集中日志，可在部署侧覆盖 logging driver。
+应用层日志同时落宿主机 `LOG_DIR`（`./data/prod/logs`）并按天轮转，
+容器日志由 `json-file` 驱动轮转，单文件 10 MB、保留 5 份。
 
 ## 7. 排障清单
 
 | 症状 | 先查 |
 |---|---|
-| `migrate` 非 0 退出 | `docker compose ... logs migrate`；确认 env 文件存在、DATABASE_URL 未被错误覆盖、卷可写 |
-| `backend` 一直 `starting` 后 unhealthy | `logs backend`；看环境变量校验、数据库路径、端口占用、`/health/ready` |
-| 前端 502 | 后端是否 healthy；Nginx 日志中的 DNS/upstream 错误；`BACKEND_UPSTREAM` 是否与服务名一致 |
-| 子页面刷新 404 | Nginx `try_files` 是否生效，是否误改了模板变量 |
-| 构建卡在 npm | 设置 `NPM_REGISTRY` 为可达镜像源；重试会复用 BuildKit 缓存 |
-| 上传图 403/404 | `ASSET_SIGNING_SECRET`、`ASSET_PUBLIC_BASE`、`/uploads` 代理与卷权限 |
-| 生产支付/邮件不工作 | env 校验通过不等于通道凭据有效；看后台渠道状态与后端日志 |
-
-任何改动前先跑：
-
-```bash
-# 根目录执行；生产档默认用 .env.production.example 做结构校验
-npm run verify:compose
-```
+| `compose config` 报 `POSTGRES_PASSWORD` 未设置 | shell 未导出、根 `.env` 缺失；占位值仅用于 `verify:compose` |
+| backend 起不来 / 找不到 dist | 是否跑过 `--profile build run --rm backend-build`；`./backend/dist` 是否存在 |
+| Prisma client 报错 | build 服务是否跑过 `prisma generate`；`backend/src/generated` 是否随 src 挂载 |
+| 线上 `/api` 502 或 404 | 外层反代是否按 §3.4 把 `/api` 分流到 `127.0.0.1:4100`；backend 是否 healthy；`vite preview` **不反代 `/api`** |
+| 子页面刷新 404 | 外层反代 `location /` 是否回退到 `index.html`；frontend 容器是否 healthy |
+| 上传图 403/404 | `ASSET_SIGNING_SECRET`、`ASSET_PUBLIC_BASE`、`UPLOAD_DIR` 挂载与权限；反代是否分流 `/uploads` |
+| 权限 EACCES | 宿主机 `./data/**` 目录属主是否对容器用户（node，uid 1000）可写 |
 
 ## 8. 已知边界
 
-- 生产 PostgreSQL 由编排内单实例提供；多副本横向扩容时需换成外部托管 PG 并调整 `DATABASE_URL`。
-- 本地卷不具备跨主机高可用能力；生产需依赖云盘快照或外部数据库。
-- 本编排不生成或续期 TLS 证书，证书与域名由外层反代 / LB 管理。
-- 密钥默认通过受控 env 文件注入；更高安全等级应改用 K8s Secret、云密钥管理或 Docker secret 挂载方案。
+- 业务代码与数据靠 bind mount，**路径不能改**：改挂载点须同步 compose、文档与部署脚本。
+- 构建依赖宿主机有源码：`backend-build` / `frontend-build` 把源码挂进容器、产物写回宿主机；部署前必须先跑构建服务。
+- 镜像就是官方 node / postgres / redis 运行时（连依赖都在宿主机 `node_modules`），脱离宿主机项目目录无法独立运行 —— 这是「代码不进镜像」的必然结果。
+- 生产 PostgreSQL 由编排内单实例提供；多副本需换外部托管 PG 并改 `DATABASE_URL`。
+- 编排不生成或续期 TLS 证书，证书与域名由宿主机外层反代管理。
+- 密钥通过受控 env 文件 / shell 注入；更高安全等级应改用云密钥管理。
 - 当前未配置自动镜像漏洞扫描、SBOM 与签名；应纳入 CI/CD 发布流程。

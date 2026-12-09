@@ -107,9 +107,9 @@
 
 主责：环境变量、启动脚本、容器、CI、版本与发布门禁。
 
-- 可改：`start.sh`、`docker-compose*.yml`、Dockerfile、`.github/workflows/**`、`backend/src/config/**`、`.env.*`、`scripts/check-node-version.mjs`、`scripts/verify-compose.mjs`
+- 可改：`start.sh`、`docker-compose*.yml`、`.github/workflows/**`、`backend/src/config/**`、`.env.*`、`scripts/check-node-version.mjs`、`scripts/verify-compose.mjs`
 - 环境变量四处同批：`ENV_SPECS`、`backend/.env.example`、三档 env、`docs/environments.md`
-- 验证：`npm run check:node`、`npm run verify:env-sync`、`npm run verify:compose`；生产镜像按 CI 的 `docker-build` 验证
+- 验证：`npm run check:node`、`npm run verify:env-sync`、`npm run verify:compose`；编排按 CI 的 `docker-build` 校验
 
 ### S4. 安全与合规评审（P1，横向）
 
@@ -223,10 +223,3 @@ oss-cn-guangzhou.aliyuncs.com
 文件目录：/Users/bright/github/aigc-creation/mock-model-gateway
 启动命令：cd mock-model-gateway && node server.js
 调用地址：http://127.0.0.1:3900
-
-redis：
-连接地址：ssh root@8.166.109.24
-本地开发：ssh root@8.166.109.24
-
-postsql:
-连接地址：ssh root@8.166.109.24
