@@ -83,7 +83,28 @@ export function useAdminList<
  *
  * `deps` 变化即重新拉取，语义与 `useEffect` 依赖数组一致，必须传**定长**数组。
  */
-export function useAdminResource<T>(fetcher: () => Promise<T>, deps: readonly unknown[] = []) {
+export interface AdminResourceOptions {
+  /** 只有显式提供 key 才启用跨组件缓存，避免把带参数资源串在一起。 */
+  cacheKey?: string;
+  /** 成功响应的缓存时长；默认 30 秒。 */
+  ttlMs?: number;
+}
+
+type ResourceCacheEntry = { data: unknown; expiresAt: number };
+const resourceCache = new Map<string, ResourceCacheEntry>();
+const resourceInflight = new Map<string, Promise<unknown>>();
+
+/** 写操作完成后可按领域清除缓存；不传 key 则清空所有后台资源缓存。 */
+export function invalidateAdminResourceCache(cacheKey?: string) {
+  if (cacheKey) resourceCache.delete(cacheKey);
+  else resourceCache.clear();
+}
+
+export function useAdminResource<T>(
+  fetcher: () => Promise<T>,
+  deps: readonly unknown[] = [],
+  options: AdminResourceOptions = {},
+) {
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -92,11 +113,32 @@ export function useAdminResource<T>(fetcher: () => Promise<T>, deps: readonly un
   const fetcherRef = useRef(fetcher);
   fetcherRef.current = fetcher;
 
-  const load = useCallback(async (opts?: { silent?: boolean }) => {
+  const cacheKey = options.cacheKey;
+  const ttlMs = options.ttlMs ?? 30_000;
+
+  const load = useCallback(async (opts?: { silent?: boolean; force?: boolean }) => {
     const current = ++seq.current;
     if (!opts?.silent) setLoading(true);
     try {
-      const next = await fetcherRef.current();
+      let next: T;
+      const cached = cacheKey ? resourceCache.get(cacheKey) : undefined;
+      if (cached && !opts?.force && cached.expiresAt > Date.now()) {
+        next = cached.data as T;
+      } else {
+        let request = cacheKey ? resourceInflight.get(cacheKey) : undefined;
+        if (!request) {
+          request = fetcherRef.current();
+          if (cacheKey) resourceInflight.set(cacheKey, request);
+        }
+        try {
+          next = (await request) as T;
+        } finally {
+          if (cacheKey && resourceInflight.get(cacheKey) === request) {
+            resourceInflight.delete(cacheKey);
+          }
+        }
+        if (cacheKey) resourceCache.set(cacheKey, { data: next, expiresAt: Date.now() + ttlMs });
+      }
       if (current !== seq.current) return;
       setData(next);
       setError(null);
@@ -107,7 +149,7 @@ export function useAdminResource<T>(fetcher: () => Promise<T>, deps: readonly un
     } finally {
       if (current === seq.current && !opts?.silent) setLoading(false);
     }
-  }, []);
+  }, [cacheKey, ttlMs]);
 
   useEffect(() => {
     void load();

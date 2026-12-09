@@ -211,8 +211,12 @@ export function useChannelFilters(rows: AdminChannelView[]) {
  * 健康指标与渠道列表是两份数据：列表只关心「有哪些渠道」，
  * 健康按线路全量取（运营要看的是「哪条线在坏」）。
  */
-export function useChannelHealth() {
-  const resource = useAdminResource(() => fetchChannelHealth());
+export function useChannelHealth(enabled = true) {
+  const resource = useAdminResource(
+    () => (enabled ? fetchChannelHealth() : Promise.resolve({ items: [] })),
+    [enabled],
+    { cacheKey: enabled ? 'admin:channel-health' : undefined, ttlMs: 15_000 },
+  );
   const rows = resource.data?.items ?? [];
 
   const byChannel = useMemo(() => {
@@ -232,7 +236,7 @@ export function useChannelHealth() {
   return {
     rows,
     byChannel,
-    loading: resource.loading,
+    loading: enabled && resource.loading,
     error: resource.error,
     reload: resource.reload,
   };

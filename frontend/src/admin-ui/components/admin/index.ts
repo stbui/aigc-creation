@@ -22,6 +22,7 @@ export { cn } from '../../lib/cn';
 export {
   useAdminList,
   useAdminResource,
+  invalidateAdminResourceCache,
   useAdminUrlFilterSync,
   useAdminDetailParam,
 } from '../../hooks/useAdminList';

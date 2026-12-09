@@ -57,7 +57,13 @@ export interface TemplateGalleryProps {
 }
 
 /** 封面图：解码完成后再淡入，避免骨架与图片之间出现闪白 */
-function TemplateCover({ src, alt }: { src: string; alt: string }) {
+const TemplateCover = memo(function TemplateCover({
+  src,
+  alt,
+}: {
+  src: string;
+  alt: string;
+}) {
   const [loaded, setLoaded] = useState(false);
   const ref = useRef<HTMLImageElement>(null);
 
@@ -81,7 +87,7 @@ function TemplateCover({ src, alt }: { src: string; alt: string }) {
       onLoad={() => setLoaded(true)}
     />
   );
-}
+});
 
 function LoadingGrid() {
   return (

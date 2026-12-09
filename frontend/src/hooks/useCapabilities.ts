@@ -8,12 +8,18 @@ export interface UseCapabilitiesResult {
 }
 
 /** 组件入口: 拉取能力清单 (模块级缓存, 多组件并发调用只发一次请求) */
-export function useCapabilities(): UseCapabilitiesResult {
+export function useCapabilities(enabled = true): UseCapabilitiesResult {
   const [data, setData] = useState<CapabilitiesData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!enabled) {
+      setLoading(false);
+      setData(null);
+      setError(null);
+      return;
+    }
     let alive = true;
     loadCapabilities()
       .then((d) => {
@@ -28,7 +34,7 @@ export function useCapabilities(): UseCapabilitiesResult {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [enabled]);
 
   return { data, loading, error };
 }

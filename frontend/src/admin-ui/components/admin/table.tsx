@@ -16,7 +16,7 @@ import {
   useTable,
 } from '@tanstack/react-table';
 import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react';
-import { Fragment, type ReactNode, useMemo } from 'react';
+import { Fragment, memo, type ReactNode, useMemo } from 'react';
 
 import { cn } from '../../lib/cn';
 import { type Density, useDensity } from '../../lib/density';
@@ -153,7 +153,7 @@ const TABLE_FEATURES = tableFeatures({
 
 type AdminTableFeatures = typeof TABLE_FEATURES;
 
-export function AdminDataTable<T>({
+function AdminDataTableImpl<T>({
   rows,
   columns,
   rowKey,
@@ -540,3 +540,10 @@ export function AdminDataTable<T>({
     </div>
   );
 }
+
+/**
+ * 后台页面经常同时维护筛选、抽屉和批量操作状态；这些状态变化不应让
+ * 未变化的表格重新创建 TanStack 实例。调用方若要更新表格，仍会通过
+ * rows / columns / 受控回调的引用变化自然触发重绘。
+ */
+export const AdminDataTable = memo(AdminDataTableImpl) as typeof AdminDataTableImpl;

@@ -107,16 +107,17 @@ export function consumptionImpactText(refs: ProductConsumptionRef[]): string {
   return `影响 ${unique.length} 个能力（${names.join('、')}${unique.length > 3 ? ' 等' : ''}）`;
 }
 
-export function useProductConsumption(): ProductConsumptionState {
+export function useProductConsumption(enabled = true): ProductConsumptionState {
   const { can } = useAdmin();
-  const readable = can('logical_model.read');
-  const capabilities = useCapabilities();
+  const readable = enabled && can('logical_model.read');
+  const capabilities = useCapabilities(enabled);
   const resource = useAdminResource<ConsumptionRow[]>(
     () =>
       readable
         ? adminCapabilityModelsApi.consumption().then((result) => result.items ?? [])
         : Promise.resolve([]),
     [readable],
+    { cacheKey: readable ? 'admin:capability-consumption' : undefined, ttlMs: 30_000 },
   );
 
   const rows = useMemo(
@@ -139,6 +140,6 @@ export function useProductConsumption(): ProductConsumptionState {
     byModelKey,
     loading: readable && (resource.loading || capabilities.loading),
     error: resource.error ?? capabilities.error,
-    available: readable,
+    available: enabled && readable,
   };
 }

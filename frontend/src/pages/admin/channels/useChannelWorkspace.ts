@@ -35,16 +35,17 @@ export function useChannelWorkspace() {
   const toast = useToast();
   const confirm = useConfirm();
   const { can } = useAdmin();
+  /** 视图决定辅助数据是否需要在首屏加载。 */
+  const [view, setView] = useChannelView();
+  /** 选中渠道走后地址栏 `?id=`：从账单 / 调用记录跳过来要能直达 */
+  const [selectedId, setSelectedId] = useAdminDetailParam();
 
   const { rows, loading, error, reload } = useChannelList();
   const { keyword, status, setKeyword, setStatus, visible, clearFilters, hasFilters } =
     useChannelFilters(rows);
-  const health = useChannelHealth();
+  const health = useChannelHealth(view === 'channels');
   /** 商品被哪些能力消费：渠道侧只读，用于“这个商品能不能动”的判断 */
-  const consumption = useProductConsumption();
-
-  /** 视图以地址栏为准：排障链接可直接分享，前进 / 后退也能正确切换。 */
-  const [view, setView] = useChannelView();
+  const consumption = useProductConsumption(view === 'models' || Boolean(selectedId));
 
   const [editing, setEditing] = useState<AdminChannelView | null>(null);
   const [creating, setCreating] = useState(false);
@@ -57,8 +58,6 @@ export function useChannelWorkspace() {
   const { busy: exporting, run: runExporting } = useActionLock();
   const [importFile, setImportFile] = useState<File | null>(null);
   const { busy: importing, run: runImporting } = useActionLock();
-  /** 选中渠道走后地址栏 `?id=`：从账单 / 调用记录跳过来要能直达 */
-  const [selectedId, setSelectedId] = useAdminDetailParam();
   /** 排序弹窗：`null` 关闭；有渠道 id = 排该渠道下的模型，空串 = 排渠道 */
   const [orderFor, setOrderFor] = useState<string | null>(null);
   /** 从「商品台账」点编辑时要打开的商品 id：切回供应商视图后由商品工作台消费并清空 */
