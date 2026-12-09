@@ -25,12 +25,18 @@ const checks = [
   {
     label: '生产编排',
     args: ['-f', 'dockers/docker-compose.yml', 'config', '--quiet'],
-    env: { POSTGRES_PASSWORD: 'verify-only-placeholder' },
+    env: {
+      POSTGRES_PASSWORD: 'verify-only-placeholder',
+      BACKEND_ENV_FILE: '../backend/.env.production.example',
+    },
   },
   {
     label: '生产构建编排',
     args: ['-f', 'dockers/docker-compose.yml', '--profile', 'build', 'config', '--quiet'],
-    env: { POSTGRES_PASSWORD: 'verify-only-placeholder' },
+    env: {
+      POSTGRES_PASSWORD: 'verify-only-placeholder',
+      BACKEND_ENV_FILE: '../backend/.env.production.example',
+    },
   },
 ];
 
