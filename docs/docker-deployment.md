@@ -7,35 +7,30 @@
 > 前置：Docker Engine 24+、Compose v2.20+（需要
 > `service_completed_successfully`）。**宿主机不需要安装 Node/npm**。
 
-## 1. 边界：官方镜像挂项目目录
+## 1. 边界：官方镜像 + 宿主机 bind mount
 
-形态与 `docker run -v <项目目录>:/app node:26.14.0` 一致：
-**所有服务直接用官方镜像（node / postgres / redis），把整个项目目录挂到 `/app`**。
-没有自定义 Dockerfile —— 代码、依赖（node_modules）、产物（dist）、数据全部在宿主机项目目录，
-镜像只提供运行时。
+生产形态使用官方镜像，不构建业务镜像：Node 镜像只负责构建前后端和运行后端，Nginx 镜像只负责提供宿主机上的前端产物并代理 API。
+源码、依赖、构建产物、上传、日志、PostgreSQL 和 Redis 数据均通过宿主机 bind mount 或宿主机目录保存，`docker compose down` 不会删除这些数据。
 
 | 层 | 宿主机 | 容器内挂载点 |
 |---|---|---|
-| 后端项目目录 | `backend/`（源码 + node_modules + dist + 数据） | `/app` |
-| 前端项目目录 | `frontend/`（源码 + node_modules + dist） | `/app` |
+| 后端项目目录 | `backend/`（源码 + node_modules + dist） | `/app`（Node） |
+| 前端构建产物 | `frontend/dist/` | `/usr/share/nginx/html`（Nginx，只读） |
+| Nginx 配置 | `frontend/nginx.conf.template` | `/etc/nginx/templates/default.conf.template`（只读） |
 | PostgreSQL 数据 | `./data/postgres` | `/var/lib/postgresql/data` |
-| Redis AOF | `./data/{redis-dev,redis-prod}` | `/data` |
+| Redis AOF | `./data/redis-prod` | `/data` |
+| 后端业务数据 | `./backend/uploads`、`./backend/backups`、`./backend/logs` | `/app/uploads`、`/app/backups`、`/app/logs` |
 
-应用端口只绑回环：backend `127.0.0.1:4100`、frontend `127.0.0.1:5100`；
-公网入口由外层反代按路径分流（见 §3.4）。
-
-构建也在 Docker 里做：`--profile build` 一次性服务挂目录跑 `npm ci && npm run build`，
-产物直接落在宿主机项目目录。宿主机只需放代码与数据。
+生产公网入口是 frontend Nginx 的宿主机 80 端口，域名为 `431103.com`。Nginx 在容器内按路径代理：`/api` 和 `/uploads` → backend，其余路径提供前端静态文件并回退到 `index.html`。
 
 | 文件 | 用途 | 默认入口 |
 |---|---|---|
-| `docker-compose.yml` | 生产：postgres + redis + migrate + backend + frontend + seed | `127.0.0.1:5100` |
+| `docker-compose.yml` | 生产：postgres + redis + migrate + backend + frontend + seed | `431103.com:80` |
 | `docker-compose.dev.yml` | 本地：redis + backend + frontend + migrate | `4100` / `5100` |
 | `docker-compose.dev.yml --profile test` | 测试档（默认端口同开发，不能同起） | `4100` / `5100` |
-| `*-compose.yml --profile build` | 装依赖 + 构建，一次性 `run --rm` | — |
+| `*-compose.yml --profile build` | 使用 Node 镜像装依赖 + 构建，一次性 `run --rm` | — |
 
-前端生产用 `vite preview` 提供静态产物；`/api` 与 `/uploads` 由**宿主机外层反代**按路径分流到
-backend（见 §3.4）。本地开发用 `vite dev server`，`/api` 走 vite proxy 到 backend。
+生产 frontend 不运行 Vite preview，而是使用 `nginx:1.27-alpine`。前端构建仍由 `node:26.14.0` 完成，构建产物直接写入宿主机 `frontend/dist`。
 
 > Node 版本固定 `node:26.14.0`（与 `.node-version` 一致），不用 `latest` 以免漂移。
 
@@ -132,13 +127,13 @@ mkdir -p data/prod/uploads data/prod/backups data/prod/logs data/postgres data/r
 docker compose -f docker-compose.yml up -d
 docker compose -f docker-compose.yml ps -a
 
-# 后端健康检查（直连 backend 映射端口；前端 vite preview 不反代 /api）
-curl -fsS http://127.0.0.1:4100/api/v1/capabilities
-# 前端静态入口
-curl -fsS http://127.0.0.1:5100/
+# 通过生产 Nginx 验收前端与同域 API
+curl -fsS http://431103.com/healthz
+curl -fsS http://431103.com/
+curl -fsS http://431103.com/api/v1/capabilities
 ```
 
-预期：`migrate` 退出码 0，`backend` 为 `healthy`。`seed` 是显式 profile：
+预期：`migrate` 退出码 0，`backend` 和 `frontend` 均为 `healthy`。`seed` 是显式 profile：
 
 ```bash
 docker compose -f docker-compose.yml --profile seed run --rm seed

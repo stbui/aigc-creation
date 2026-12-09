@@ -1,17 +1,18 @@
 # ─────────────────────────────────────────────────────────────────────────────
-# 生产编排：底座 + 前后端，全部用官方镜像挂项目目录运行
+# 生产编排：Node 构建 + Nginx 前端 + Node 后端 + PostgreSQL + Redis
 #
-# 形态（与 `docker run -v <项目目录>:/app node:26.14.0` 一致）：
-#   · 后端 / 前端直接用官方 node 镜像，把整个 backend/ frontend/ 目录挂到 /app；
-#   · 构建也在这两个镜像里对挂载目录跑 npm 命令，node_modules 落宿主机项目目录；
-#   · 代码、依赖、产物、数据都在宿主机项目目录里 —— 镜像不持有任何业务内容；
-#   · PostgreSQL / Redis 用官方镜像，数据 bind mount 到宿主机 ./data/*。
+# 形态：
+#   · backend-build / frontend-build 使用官方 Node 镜像，把源码目录挂到 /app 构建；
+#   · backend 使用 Node 镜像运行宿主机上的 backend/dist；
+#   · frontend 使用官方 Nginx 镜像提供宿主机上的 frontend/dist，并代理 /api、/uploads；
+#   · PostgreSQL / Redis 数据 bind mount 到宿主机 ./data/*，不使用 Docker volume。
 #
 # 部署顺序（宿主机不需装 Node）：
 #   docker compose -f docker-compose.yml --profile build run --rm backend-build
 #   docker compose -f docker-compose.yml --profile build run --rm frontend-build
 #   POSTGRES_PASSWORD=<强密码> docker compose -f docker-compose.yml up -d
-# 密码也可放仓库根 .env（compose 插值自动读取）。公网 TLS 由宿主机外层反代终结。
+#
+# 根域名：431103.com。HTTP 入口由 frontend Nginx 占用宿主机 80 端口。
 # ─────────────────────────────────────────────────────────────────────────────
 
 name: huojue-prod
@@ -118,7 +119,7 @@ services:
     stop_grace_period: 30s
     command: ["node", "dist/main.js"]
     ports:
-      # 只绑回环：外层反代把 /api 与 /uploads 分流到这里；公网不直连。
+      # 只绑回环：公网由 frontend Nginx 代理 /api 与 /uploads。
       - "127.0.0.1:${BACKEND_HOST_PORT:-4100}:4100"
     depends_on:
       migrate:
@@ -133,21 +134,31 @@ services:
       start_period: 30s
 
   frontend:
-    image: node:26.14.0
-    working_dir: /app
+    image: nginx:1.27-alpine
     restart: unless-stopped
     init: true
     environment:
-      # vite preview 只提供静态产物；/api 与 /uploads 由宿主机外层反代分流到 backend。
-      TZ: ${TZ:-Asia/Shanghai}
+      # 只替换这几个 Compose 变量，保留模板里的 Nginx $host/$scheme 等运行期变量。
+      NGINX_ENVSUBST_FILTER: 'NGINX_PORT|SERVER_NAME|DNS_RESOLVER|BACKEND_UPSTREAM'
+      NGINX_PORT: 80
+      SERVER_NAME: ${SERVER_NAME:-431103.com}
+      DNS_RESOLVER: 127.0.0.11
+      BACKEND_UPSTREAM: backend:4100
     volumes:
-      - ./frontend:/app
+      # 构建产物和配置均来自宿主机，不写入镜像层或 Docker volume。
+      - ./frontend/dist:/usr/share/nginx/html:ro
+      - ./frontend/nginx.conf.template:/etc/nginx/templates/default.conf.template:ro
     ports:
-      - "${FRONTEND_BIND_ADDR:-127.0.0.1}:${FRONTEND_HOST_PORT:-5100}:5100"
-    command: ["npx", "vite", "preview", "--host", "0.0.0.0", "--port", "5100"]
+      - "${FRONTEND_BIND_ADDR:-0.0.0.0}:${FRONTEND_HOST_PORT:-80}:80"
     depends_on:
       backend:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/healthz || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     networks:
       - huojue
 
