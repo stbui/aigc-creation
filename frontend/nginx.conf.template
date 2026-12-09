@@ -48,7 +48,14 @@ server {
     add_header Referrer-Policy        "strict-origin-when-cross-origin" always;
 
     # ── 压缩 ───────────────────────────────────────────────────────────────
+    # ⚠ 只开 gzip 在线上等于没开：外层 Caddy 转发时会带 `Via: 1.1 Caddy`，
+    #   nginx 把带 Via 的请求按「代理请求」处理，而 gzip_proxied 默认 off，
+    #   JS/CSS/JSON 全部原样直出（实测响应有 vary: Accept-Encoding、无 content-encoding）。
+    # gzip_static：构建阶段已生成 .gz（见 Dockerfile），nginx 直发预压缩文件，零运行时 CPU；
+    # 无 .gz 的动态响应（/api JSON）仍走运行时 gzip。
     gzip              on;
+    gzip_static       on;
+    gzip_proxied      any;
     gzip_vary         on;
     gzip_min_length   1024;
     gzip_comp_level   6;
@@ -112,6 +119,36 @@ server {
         add_header X-Frame-Options        "SAMEORIGIN" always;
         add_header Referrer-Policy        "strict-origin-when-cross-origin" always;
         expires 0;
+    }
+
+    # 浏览器/爬虫会默认请求 /favicon.ico；页面图标是 /brand/*，根目录没有 favicon.ico，
+    # 不处理的话会落到 SPA 回退，把 index.html（text/html）当图标返回 —— 线上实测如此。
+    location = /favicon.ico {
+        alias /usr/share/nginx/html/brand/mark-180.png;
+        default_type image/png;
+        access_log off;
+        log_not_found off;
+        expires 30d;
+        add_header Cache-Control "public, max-age=2592000";
+        add_header X-Content-Type-Options "nosniff" always;
+    }
+
+    # nginx 1.27 的 mime.types 没有 .webmanifest，默认按 octet-stream 直出，
+    # PWA 安装会报 manifest MIME 错。types 在 location 内是增量补充。
+    location = /manifest.webmanifest {
+        default_type application/manifest+json;
+        types { }
+        expires 30d;
+        add_header Cache-Control "public, max-age=2592000";
+        add_header X-Content-Type-Options "nosniff" always;
+    }
+
+    # 品牌图（mark/logo/og）内容稳定但无 hash，给 30 天缓存兜底。
+    location /brand/ {
+        expires 30d;
+        add_header Cache-Control "public, max-age=2592000";
+        add_header X-Content-Type-Options "nosniff" always;
+        access_log off;
     }
 
     # ── SPA 回退 ───────────────────────────────────────────────────────────

@@ -80,9 +80,6 @@
 
 业务线负责与实现同目录的 L1.5 / L1.6 单测；测试线负责跨端契约、L2 / L3 / L4 与测试策略。两边不得用同一份断言互相「修绿」。
 
-## 3. 需要补充的支撑线
-
-三条主线只覆盖业务实现。并行开发还需要下面几条支撑线；P0 不先做，前后端会在接口、schema 和锁文件上互相踩。
 
 ### S1. 契约与集成线（P0，先行）
 
@@ -195,7 +192,41 @@ npm --prefix agent test
 
 跨线交接时补充当前状态、依赖和下一步；不把未验证的推断写成结论。
 
-## 8. 常见踩坑
 
-- 能力、插件、provider、后台菜单、壳内路由的数量写进 `CLAUDE.md` 后必须同批更新；脚本会按代码实际数量校验。
-- 没有可用模型线路时，必须失败并退款；不要用占位图、假成功或本地生成补缺。
+## 8. 生产信息
+
+- 生产域名：https://431103.com
+- 服务器：阿里云
+- 华南3（广州）
+- Ubuntu 26.04 64位
+- 2 核（vCPU）4 GiB
+
+- oss.431103.com
+- 存储空间名称
+存储类型：标准存储
+地域：华南3（广州）
+
+外网访问
+oss-cn-guangzhou.aliyuncs.com
+431103.oss-cn-guangzhou.aliyuncs.com
+
+
+环境信息
+
+账号：
+登录账号：admin@admin.com/123456789
+前端站点：http://localhost:5100
+后端接口：http://localhost:4100（/api/v1）
+
+模型
+模型测试：仿真模型（mock-model-gateway）
+文件目录：/Users/bright/github/aigc-creation/mock-model-gateway
+启动命令：cd mock-model-gateway && node server.js
+调用地址：http://127.0.0.1:3900
+
+redis：
+连接地址：ssh root@8.166.109.24
+本地开发：ssh root@8.166.109.24
+
+postsql:
+连接地址：ssh root@8.166.109.24

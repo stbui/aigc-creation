@@ -50,7 +50,15 @@ ARG VITE_ENV_LABEL=""
 ENV VITE_API_BASE=$VITE_API_BASE VITE_ENV_LABEL=$VITE_ENV_LABEL
 
 # tsc --noEmit 是 build 脚本的一部分：类型不过就不出产物（刻意的门禁）
-RUN npx tsc --noEmit && npx vite build --mode production
+# 同时生成 gzip 预压缩文件，交给 Nginx 的 gzip_static 直接发送，避免每个请求重复压缩。
+# \  必须写成 \( \)：Dockerfile 的 RUN 经 /bin/sh -c 执行，双反斜杠会让 find 收到
+# 字面量 `\(`，报 "missing )" 直接让镜像构建失败。
+RUN npx tsc --noEmit \
+ && npx vite build --mode production \
+ && find dist -type f \( \
+      -name '*.css' -o -name '*.html' -o -name '*.js' -o -name '*.json' \
+      -o -name '*.svg' -o -name '*.webmanifest' \
+    \) -exec gzip -9 -k {} +
 
 # ── 阶段 3: 运行时（Nginx）───────────────────────────────────────────────────
 FROM ${NGINX_IMAGE} AS runtime

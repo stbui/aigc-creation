@@ -1,18 +1,10 @@
 # ─────────────────────────────────────────────────────────────────────────────
 # 生产 / 单机 Docker Compose 部署
 #
-# 前置：
-#   1. cp backend/.env.production.example backend/.env.production
-#   2. 填好 JWT_SECRET、CORS_ORIGINS、WEB_BASE_URL、ASSET_SIGNING_SECRET 等
-#   3. chmod 600 backend/.env.production
-#   4. docker compose -f docker-compose.production.yml up -d --build
-#
 # 设计约束：
-#   · backend 不映射宿主端口，只能经 frontend 的 Nginx 访问；
 #   · migrate 先建表，成功后才启动 backend；
 #   · 生产数据库为 PostgreSQL（compose 内置 postgres 服务），SQLite 只用于本地；
 #   · 上传图 / 备份 / 日志统一落 huojue-prod-data 卷；
-#   · 前端默认只绑 127.0.0.1:80，TLS 由外层反代 / LB 终结；
 #   · seed 是显式 profile，不会随普通 up 自动跑。
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -76,7 +68,6 @@ services:
     networks:
       - huojue
 
-  # BullMQ 队列。数据库仍是任务状态与账单事实源；Redis 仅保存可重建的作业。
   redis:
     image: redis:7-alpine
     restart: unless-stopped
@@ -93,7 +84,6 @@ services:
     networks:
       - huojue
 
-  # 一次性建表任务。Prisma CLI 只存在于 tools 目标，不进入生产运行镜像。
   migrate:
     <<: *backend-base
     restart: "no"
@@ -152,7 +142,6 @@ services:
       BACKEND_UPSTREAM: backend:4100
       DNS_RESOLVER: 127.0.0.11
     ports:
-      # 默认仅本机监听，供云 LB / Caddy / 系统 Nginx 做 TLS 终结。
       - "${FRONTEND_BIND_ADDR:-127.0.0.1}:${FRONTEND_HOST_PORT:-80}:5100"
     depends_on:
       backend:
