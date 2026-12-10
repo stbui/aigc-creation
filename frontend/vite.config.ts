@@ -34,10 +34,15 @@ export default defineConfig(({ mode }) => {
   const port = Number(process.env.VITE_PORT || fileEnv.VITE_PORT || 5100);
   const apiProxy = process.env.VITE_API_PROXY || fileEnv.VITE_API_PROXY || 'http://localhost:4100';
   const staticCdnBase = process.env.VITE_STATIC_CDN_BASE || fileEnv.VITE_STATIC_CDN_BASE || '/';
+  // OSS 静态站没有 /api 反代；生产构建缺少本地 .env.production 时仍必须指向正式 API。
+  const apiBase = process.env.VITE_API_BASE || fileEnv.VITE_API_BASE || (isProd ? 'https://api.431103.com' : '');
 
   return {
     // Production bundles are served from the dedicated static-resource CDN.
     base: staticCdnBase.replace(/\/?$/, '/'),
+    define: {
+      'import.meta.env.VITE_API_BASE': JSON.stringify(apiBase),
+    },
     plugins: [react(), tailwindcss()],
     /*
      * `~` 是 `src` 的别名，供 shadcn 组件与后台代码使用（`components.json` 的

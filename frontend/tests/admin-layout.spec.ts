@@ -273,7 +273,6 @@ test.describe('后台布局', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
 
     for (const [path, label] of [
-      ['/admin/settings', '系统设置'],
       ['/admin/marketing-rules', '营销规则'],
     ] as const) {
       await page.goto(`${UI}${path}`);
@@ -305,6 +304,37 @@ test.describe('后台布局', () => {
         expect(Math.abs(m.bar.left - first.left), `${label}: 保存条与面板左边缘不一致`).toBeLessThanOrEqual(1);
         expect(Math.abs(m.bar.width - first.width), `${label}: 保存条与面板宽度不一致`).toBeLessThanOrEqual(1);
       }
+    }
+  });
+
+  test('系统设置为双栏工作台，分类导航与配置卡片不横向溢出', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`${UI}/admin/settings`);
+    await page.waitForSelector('[data-testid="admin-panel"]', { timeout: 15000 });
+    await page.waitForTimeout(400);
+
+    const box = await page.evaluate(() => {
+      const content = document.querySelector('.adm-content');
+      const nav = document.querySelector('nav[aria-label="设置分类"]')?.getBoundingClientRect();
+      const panels = Array.from(document.querySelectorAll('[data-testid="admin-panel"]'))
+        .map((el) => el.getBoundingClientRect())
+        .filter((rect) => rect.width > 0)
+        .map((rect) => ({ left: Math.round(rect.left), width: Math.round(rect.width) }));
+      return {
+        overflow: content ? content.scrollWidth - content.clientWidth : 0,
+        nav,
+        panels,
+      };
+    });
+
+    expect(box.overflow).toBeLessThanOrEqual(1);
+    expect(box.nav?.width ?? 0).toBeGreaterThan(200);
+    expect(box.panels.length).toBeGreaterThanOrEqual(2);
+    const [first] = box.panels;
+    for (const panel of box.panels) {
+      expect(Math.abs(panel.left - first.left)).toBeLessThanOrEqual(1);
+      expect(Math.abs(panel.width - first.width)).toBeLessThanOrEqual(1);
+      expect(panel.left).toBeGreaterThanOrEqual(Math.round(box.nav!.right));
     }
   });
 

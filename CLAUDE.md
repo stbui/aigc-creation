@@ -115,7 +115,7 @@ docs/               需求 / 产品 / 技术 / 测试 / 规划；入口见 docs/
 - 类名合并只走 `admin-ui/lib/cn.ts`；新增自定义工具类 token 后，按需补登 `cn` 的合并表。
 - 后台不做移动端与响应式设计。页面关键节点使用 `data-testid="admin-*"`，表单控件使用 `aria-label`；e2e 按 test id、label 与角色查询，不追 Tailwind 类名。
 - C 端页面只从 `frontend/src/ui` 取件。C 端路由公开可浏览；需要身份的动作唤起登录，`/login` 只作深链接兜底。
-- `/admin/*` 必须注册在 catch-all 之前；`VITE_API_BASE` 默认留空走同源代理。
+- `/admin/*` 必须注册在 catch-all 之前；`VITE_API_BASE` 开发 / 测试留空走同源代理，生产必须显式填 `https://api.431103.com`（OSS/CDN 静态站没有反代 `/api`）。
 
 ### 3.5 第三方登录
 

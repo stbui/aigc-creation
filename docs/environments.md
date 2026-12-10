@@ -29,23 +29,24 @@
 | 上传目录 | `./data/dev/uploads` | `./data/test/uploads` | `./data/prod/uploads`（宿主机，挂到容器 `/app/uploads`） |
 | 备份目录 | `./data/dev/backups` | `./data/test/backups` | `./data/prod/backups` |
 | 日志目录 | `./data/dev/logs` | `./data/test/logs` | `./data/prod/logs` |
-| 后端端口 | 4100（compose 映射） | 4100（同开发） | `127.0.0.1:4100`（绑回环，外层反代分流 `/api`） |
-| 前端端口 | 5100（compose 映射） | 5100（同开发） | `127.0.0.1:5100`（绑回环，外层反代指向静态产物） |
+| 后端端口 | 4100（compose 映射） | 4100（同开发） | `127.0.0.1:4100`（绑回环，服务器 Nginx 以 `api.431103.com` 反代） |
+| 前端端口 | 5100（compose 映射） | 5100（同开发） | 不适用：本地构建后上传 OSS，由 `431103.com` 的 CDN 提供访问 |
 | `HOST` | `0.0.0.0`（容器必须） | `0.0.0.0` | `0.0.0.0`（容器必须） |
 | `JWT_SECRET` | 留空（用内置开发密钥） | 独立测试密钥 | **必填**，缺失则拒绝启动 |
 | 登录会话有效期 | 系统配置 `system.jwtTtl`（默认 `7d`） | 同开发 | 通过后台「系统配置 → 登录会话有效期」设置 |
-| 邮箱验证旁路 | 系统配置 `system.emailVerificationBypass` | 测试档可开启 | 生产强制关闭 | 仅测试环境生效 |
+| 邮箱验证旁路 | 系统配置 `system.emailVerificationBypass`（默认 `false`） | 测试档可开启 | 生产强制关闭，仅测试环境生效 |
 | `CORS_ORIGINS` | 留空走默认本机白名单 | 显式放行 5100 | **必填**线上域名 |
 | 后台管理员预设 | `admin@admin.com / 123456789` | 同开发 | 不设默认密码，必须显式配置或用随机密码 |
 | 界面角标 | 「开发」 | 「测试」 | 不显示 |
-| 前端静态资源 | 本地 `/` | 本地 `/` | `431103.com` OSS 根路径 `/`（`VITE_STATIC_CDN_BASE`） |
-| Docker profile | 默认 | `--profile test` | 见下方「生产部署」 |
+| 前端静态资源 | 本地 `/` | 本地 `/` | 本地 `build:prod` 生成 `frontend/dist`，上传 OSS；用户经 `431103.com` CDN 回源 OSS 访问，根路径 `/`（`VITE_STATIC_CDN_BASE`） |
+| Docker profile | 默认 | `--profile test` | 见下方「生产后端（Docker，自托管）」 |
 
 ## 支付通道（后台多通道配置）
 
 支付通道不再由单一 `PAYMENT_PROVIDER` 切换。当前支持站点内沙箱、支付宝、微信支付、
-PayPal、Stripe、易支付、ZPay。真实渠道在后台「支付配置 → 收款设置」中启用并保存版本化配置；
-环境变量只在数据库**首次没有该渠道配置**时导入为 v1，后续轮换凭据以后台保存的新版本为准。
+PayPal、Stripe、易支付、ZPay。真实渠道凭据只在后台「支付配置 → 收款设置」中启用并保存版本化配置，
+不再从环境变量导入；环境变量只剩 `PAYMENT_SECRET_KEY`（加密密钥）与 `PAYMENT_NOTIFY_BASE`
+（回调基址兜底，未进 `ENV_SPECS`，直接读 `process.env`）。
 
 | 变量 | 开发 | 测试 | 生产 | 说明 |
 |---|---|---|---|---|
@@ -174,7 +175,7 @@ OAuth 配置不再使用环境变量，统一在后台「系统设置 → 第三
 |---|---|---|---|---|
 | `ASSET_SIGNING_SECRET` | 空（`/uploads/*` 公开） | 空 | **必填**（≥ 32 字符） | HMAC-SHA256 签名密钥。生产档：为空只 WARN（提醒素材公开），**长度不足直接拒绝启动** |
 | 接口限流 | 系统配置 `system.rateLimitEnabled` | `true` | **必须 `true`** | 关闭时启动打 WARN。仅本地压测可关 |
-| 信任反向代理 | 系统配置 `system.rateLimitTrustProxy` | `false` | 反代后按需开启 | 是否信任 `X-Forwarded-For` |
+| 信任反向代理 | 系统配置 `system.rateLimitTrustProxy`（默认 `false`） | `false` | **线上必填 `true`**（backend 位于服务器 Nginx / frontend Nginx 之后） | 是否信任 `X-Forwarded-For`；不开则按 IP 限流把全部请求算成反代机一个 IP。compose 里残留的 `RATE_LIMIT_TRUST_PROXY` 环境变量已不被代码读取 |
 | `RATE_LIMIT_AUTH_PER_MIN` | `10` | `200` | `10` | 登录/注册/短信登录配额（请求期读取，冒烟靠它放宽） |
 | `RATE_LIMIT_RESET_TOKEN` | 空 | `test-reset-token` | **留空** | 测试重置入口 `POST /test/rate-limit/reset` 的令牌。非 test 环境该路由**直接 404**，令牌留空则一律拒绝 |
 | 异常告警 Webhook | 系统配置 `system.errorWebhookUrl` | 空 | 按需 | 留空只落本地日志 |
@@ -230,7 +231,7 @@ production : .env.production.local  > .env.production
 
 容器化部署是当前主路径（见「Docker」章节与 `docker-deployment.md`）；
 `start.sh` 保留用于**裸机直跑**（无 Docker 的开发调试、环境排查），
-生产部署请用 `docker compose -f dockers/docker-compose.yml up -d`。
+生产部署见「生产后端（Docker，自托管）」与 `docker-deployment.md` §3（正式模式只起 `postgres redis backend`，不要把占宿主机 80 的 frontend 容器带到 OSS/CDN 形态）。
 
 ```bash
 ./start.sh                    # 裸机开发（非容器）
@@ -254,7 +255,7 @@ npm run seed:test             # 只灌测试库种子
 npm run start:test            # NODE_ENV=test node dist/main.js
 ```
 
-种子按需组合（`seed:all` = 开发账号 + 角色 + 后台管理员 + 商品 + 会员 + 营销 + 消息模板）：
+种子按需组合（`seed:all` = 开发账号 + 角色 + 后台管理员 + 商品 + 会员 + 营销 + 消息模板 + 模板目录）：
 
 ```bash
 npm run seed                  # 开发账号（需 SEED_USER_EMAIL，未设置则什么都不建）
@@ -264,6 +265,7 @@ npm run seed:commerce         # 商品（积分包）
 npm run seed:membership       # 会员套餐
 npm run seed:marketing        # 优惠券 / 活动 / 邀请签到规则
 npm run seed:messages         # 五条站内消息模板（只补缺失，不覆盖已改文案）
+npm run seed:templates        # 模板目录（仅目录为空时导入 30 套，非空整体跳过）
 ```
 
 `db:reset:test` 会逐项校验删除目标路径**必须含 `test` 字样**且**不得越出 `backend/`**，
@@ -306,9 +308,10 @@ npx ts-node -T scripts/probe-environments.ts
 
 **所有服务直接用官方镜像（node / postgres / redis），把项目目录挂到容器 `/app`；没有自定义 Dockerfile。**
 源码、依赖（node_modules）、dist 与数据都在宿主机，通过 bind mount 进入容器，镜像只提供运行时。
-**构建也在 Docker 里做**（`--profile build` 一次性服务把产物写回宿主机），宿主机不需装 Node。
-前端本地跑 `vite dev server`（`/api` 走 vite proxy）；生产跑 `vite preview`，只服务静态产物，
-`/api` 与 `/uploads` 由宿主机外层反代分流到 backend（见 `docker-deployment.md` §3.4）。
+**Docker 构建是自托管备用模式**（`--profile build` 一次性服务把产物写回宿主机），宿主机不需装 Node。
+前端本地开发跑 `vite dev server`（`/api` 走 vite proxy）；正式生产前端不运行 `vite preview`，而是在本地执行
+`build:prod`，将 `frontend/dist` 上传到 OSS，用户访问 `431103.com` 时经过 CDN 回源 OSS。
+API 独立使用 `https://api.431103.com`；Docker frontend Nginx 仅用于自托管备用模式（见 `docker-deployment.md` §3.5）。
 
 ### 本地（开发 + 测试）
 
@@ -321,18 +324,32 @@ docker compose -f dockers/docker-compose.dev.yml up -d
 
 开发与测试共用 Redis，靠 0 / 1 号库隔离；SQLite 库与数据落宿主机 `./data/{dev,test}`。
 
-### 生产
+### 生产后端（Docker，自托管）
 
 ```bash
 cp backend/.env.production.example backend/.env.production   # 填凭据
 printf 'POSTGRES_PASSWORD=%s\n' '<强密码>' > dockers/.env    # compose 插值用（按项目目录解析）
 docker compose -f dockers/docker-compose.yml --profile build run --rm backend-build
-docker compose -f dockers/docker-compose.yml --profile build run --rm frontend-build
-docker compose -f dockers/docker-compose.yml up -d
+# 正式模式只起底座 + backend：frontend 容器默认占宿主机 80，会与服务器 Nginx 抢端口
+docker compose -f dockers/docker-compose.yml up -d postgres redis backend
 ```
 
 生产 PostgreSQL / Redis 由 compose 服务提供（服务名 `postgres` / `redis`），
-数据落宿主机 `./data/{postgres,redis-prod,prod}`。TLS、域名与公网入口由外层反代负责。
+数据落宿主机 `./data/{postgres,redis-prod,prod}`。`migrate` 会先执行数据库迁移，成功后 backend
+才会启动。服务器 Nginx 以 `api.431103.com` 终止 HTTPS，并反代到 Docker backend 的
+`127.0.0.1:4100`；PostgreSQL / Redis 不对公网开放。正式前端不由该 compose 提供；前端发布使用本地构建和 OSS/CDN 链路。
+
+正式前端发布：
+
+```bash
+npm --prefix frontend run build:prod
+OSS_REGION=cn-guangzhou OSS_BUCKET=<前端静态桶> \
+  OSS_ACCESS_KEY_ID=<RAM AccessKey ID> OSS_ACCESS_KEY_SECRET=<RAM Secret> \
+  node scripts/publish-frontend-oss.mjs
+```
+
+发布后按需刷新 CDN 的 HTML / 路由缓存。`frontend/.env.production` 中的
+`VITE_API_BASE` 应为 `https://api.431103.com`，`VITE_STATIC_CDN_BASE` 应为 `/`。
 
 完整的部署、备份恢复、升级回滚与排障命令见
 [`docker-deployment.md`](docker-deployment.md)。
@@ -350,7 +367,7 @@ docker compose -f dockers/docker-compose.yml up -d
 | `backend/prisma.config.ts` | Prisma CLI 侧读同一份档位 |
 | `start.sh` | `--env` 串起 NODE_ENV 与 Vite mode；裸机直跑时用 |
 | `dockers/docker-compose.dev.yml` | 本地编排（官方 node 镜像挂目录；Redis + backend + frontend + migrate，含 `--profile build` / `test`） |
-| `dockers/docker-compose.yml` | 生产编排（底座 + migrate + backend + frontend + seed） |
+| `dockers/docker-compose.yml` | 生产编排（底座 + migrate + backend + frontend 备用 + seed）；正式前端走 OSS/CDN，不由该编排提供 |
 | `docs/docker-deployment.md` | 容器部署、备份恢复与排障操作手册 |
 
 ## 排查清单
@@ -359,6 +376,6 @@ docker compose -f dockers/docker-compose.yml up -d
 |---|---|
 | 请求被 CORS 拦 | 启动日志的「CORS origins」行；确认 `CORS_ORIGINS` 没被空串覆盖 |
 | 连错库 | 启动日志「运行环境 NODE_ENV=… · 数据库 …」 |
-| 前端 404（刷新子页） | 外层反代 `location /` 是否回退到 `index.html`；`vite preview` 自带 SPA 回退 |
+| 前端 404（刷新子页） | 正式 OSS/CDN 模式检查 CDN 错误回源是否返回 `index.html`；自托管 Docker 模式检查 frontend Nginx 的 SPA 回退 |
 | 生产起不来 | 直接看 stderr 的 `[config] 环境变量校验失败` 清单 |
 | 测试数据污染了开发库 | `NODE_ENV` 是否传到了每条 npm 子命令（`prisma.config.ts` 靠它选档位） |

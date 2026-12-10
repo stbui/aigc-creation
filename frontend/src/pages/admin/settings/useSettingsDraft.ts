@@ -2,12 +2,7 @@ import { useMemo, useState } from 'react';
 import { adminSettingsApi } from './api';
 import { useAdminResource, useToast, useUnsavedGuard } from './hooks';
 import type { AdminSettingValue, SettingChange } from './types';
-import {
-  UPLOAD_LIMITS_CHANGED_EVENT,
-  displayValue,
-  effectForSetting,
-  isSettingSectionKey,
-} from './utils';
+import { UPLOAD_LIMITS_CHANGED_EVENT, displayValue, effectForSetting } from './utils';
 
 /**
  * 系统设置的取数、草稿与保存。
@@ -30,11 +25,11 @@ export function useSettingsDraft() {
     reload,
   } = useAdminResource(() => adminSettingsApi.read());
 
-  // 只取本页平铺的运行配置与品牌分区；OAuth、支付、退款、邮箱、短信、保留期各有独立工作台。
-  const visibleGroups = useMemo(
-    () => settings?.groups.filter((group) => isSettingSectionKey(group.key)) ?? [],
-    [settings],
-  );
+  /**
+   * 接口仍按后端分组返回全部设置；本页只渲染 `SETTINGS_SECTIONS` 声明的分区。
+   * 归类逻辑放在 `utils.settingGroupsFor`，页面按分区与检索词组合视图。
+   */
+  const groups = useMemo(() => settings?.groups ?? [], [settings]);
 
   const changedKeys = useMemo(
     () => [...new Set([...Object.keys(draft), ...clears])],
@@ -142,10 +137,10 @@ export function useSettingsDraft() {
 
   return {
     settings,
+    groups,
     loading,
     error,
     reload,
-    visibleGroups,
     draft,
     clears,
     changedKeys,

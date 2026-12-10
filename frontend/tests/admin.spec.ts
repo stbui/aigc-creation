@@ -202,21 +202,48 @@ test.describe('后台管理端', () => {
     await expect(page.getByTestId('admin-drawer')).toHaveCount(0);
   });
 
-  test('系统设置单页平铺四个分区，不再分页签', async ({ page }) => {
+  test('系统设置以分类工作台呈现全部分区，不再分页签', async ({ page }) => {
     await page.goto(`${UI}/admin/settings`);
     await expect(page.getByRole('heading', { name: '系统设置' })).toBeVisible({ timeout: 15000 });
     await expect(page).toHaveURL(/\/admin\/settings$/);
     await expect(page.getByRole('tab')).toHaveCount(0);
 
     const panels = page.getByTestId('admin-panel');
-    await expect(panels).toHaveCount(4);
-    for (const title of ['冻结积分退回', '图片上传限制', '自动备份周期', '安全策略']) {
+    await expect(panels).toHaveCount(6);
+    for (const title of [
+      '产品品牌',
+      '系统运行',
+      '图片上传限制',
+      '模型运行',
+      '冻结积分退回',
+      '自动备份周期',
+    ]) {
       await expect(panels.filter({ has: page.getByRole('heading', { name: title }) })).toBeVisible();
     }
 
-    // 可编辑控件与只读说明同页可见，不需要切换页签。
+    // 左侧分类导航与可编辑控件同页可见，不需要切换页签。
+    await expect(page.getByRole('navigation', { name: '设置分类' })).toBeVisible();
     await expect(page.getByLabel('单文件大小上限（MB）')).toBeVisible();
     await expect(page.getByRole('switch', { name: '冻结积分自动退回' })).toBeVisible();
+  });
+
+  test('系统设置检索跨分区过滤，分类导航可定位分区', async ({ page }) => {
+    await page.goto(`${UI}/admin/settings`);
+    await expect(page.getByRole('heading', { name: '系统设置' })).toBeVisible({ timeout: 15000 });
+
+    await page.getByRole('searchbox', { name: '搜索设置项' }).fill('超时');
+    await expect(page.getByText(/检索「超时」命中 \d+ 项/)).toBeVisible();
+    await expect(page.getByLabel('上游请求超时（毫秒）')).toBeVisible();
+    await expect(page.getByLabel('产品品牌')).toHaveCount(0);
+
+    await page.getByRole('button', { name: '清空搜索' }).click();
+    await page.getByRole('navigation', { name: '设置分类' }).getByRole('button', { name: /备份策略/ }).click();
+    await expect(page).toHaveURL(/section=backup/);
+    await expect(page.getByRole('button', { name: /备份策略/ })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+    await expect(page.getByLabel('自动备份周期（天）')).toBeVisible();
   });
 
   test('系统设置改动后给待保存提示，撤销可回到已保存态', async ({ page }) => {

@@ -14,11 +14,13 @@
 #
 # 部署顺序（宿主机不需装 Node）：
 #   docker compose -f dockers/docker-compose.yml --profile build run --rm backend-build
-#   docker compose -f dockers/docker-compose.yml --profile build run --rm frontend-build
-#   POSTGRES_PASSWORD=<强密码> docker compose -f dockers/docker-compose.yml up -d
+#   POSTGRES_PASSWORD=<强密码> docker compose -f dockers/docker-compose.yml up -d postgres redis backend
 #   docker compose -f dockers/docker-compose.yml --profile seed run --rm seed
 #
-# 根域名：431103.com。HTTP 入口由 frontend Nginx 占用宿主机 80 端口。
+# 正式形态：前端静态产物由本地 build:prod + scripts/publish-frontend-oss.mjs 上传 OSS，
+# 经 431103.com 的 CDN 回源；api.431103.com 由服务器 Nginx 反代 backend 的 127.0.0.1:4100。
+# frontend-build / frontend 服务仅供「Docker frontend 自托管备用模式」（见 docs/docker-deployment.md §3.5）：
+# 该模式 frontend Nginx 占宿主机 80，不能与服务器 Nginx 同机同时启用。
 # ─────────────────────────────────────────────────────────────────────────────
 
 name: huojue-prod

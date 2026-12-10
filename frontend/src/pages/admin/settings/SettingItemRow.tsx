@@ -353,20 +353,26 @@ export function SettingItemRow({
   };
 
   return (
-    <div className="flex items-start gap-5 border-b border-border-row py-4 first:pt-0 last:border-b-0 last:pb-0">
-      <div className="min-w-0 flex-1">
+    <div
+      data-setting-key={item.key}
+      data-dirty={draft || clearing ? 'true' : undefined}
+      className="grid gap-3 px-5 py-4 transition-colors md:grid-cols-[minmax(0,1fr)_280px] md:gap-6 data-[dirty=true]:bg-warn-soft/30"
+    >
+      <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[13px] font-semibold text-foreground">{item.label}</span>
           {item.readOnly && <ToneBadge tone="neutral">只读</ToneBadge>}
+          {(draft || clearing) && (
+            <ToneBadge tone="warn">{clearing ? '待恢复默认' : '未保存'}</ToneBadge>
+          )}
           {item.overridden && !clearing && (
             <ToneBadge tone="brand">
               <span title="已覆盖代码默认值">已自定义</span>
             </ToneBadge>
           )}
-          {clearing && <ToneBadge tone="warn">待恢复默认</ToneBadge>}
         </div>
         <SettingDescription text={item.description} />
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-muted-foreground">
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-muted-foreground">
           <span>
             默认值：
             <span className="font-medium text-foreground/75">
@@ -392,11 +398,11 @@ export function SettingItemRow({
         </div>
       </div>
 
-      {/* 控件列固定 240：不同分组的输入框右边缘落在同一条竖线上 */}
-      <div className="flex w-[240px] shrink-0 flex-col items-end gap-1.5">
+      {/* 控件列在桌面固定 280，右边缘对齐；窄屏落到说明下方整行 */}
+      <div className="flex min-w-0 flex-col items-stretch gap-1.5 md:items-end">
         <div className="flex w-full justify-end">{renderControl({ item, value, editable, onChange: changeControl })}</div>
         {showActions && (
-          <div className="flex items-center gap-1">
+          <div className="flex items-center justify-end gap-1">
             {(draft || clearing) && (
               <ActionButton variant="ghost" size="xs" onClick={onRevert} disabled={!editable}>
                 撤销
@@ -409,6 +415,7 @@ export function SettingItemRow({
             )}
           </div>
         )}
-      </div>    </div>
+      </div>
+    </div>
   );
 }

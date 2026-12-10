@@ -22,11 +22,22 @@
 | 后端业务数据 | `./backend/uploads`、`./backend/backups`、`./backend/logs` | `/app/uploads`、`/app/backups`、`/app/logs` |
 | 就绪探针 | `dockers/healthcheck.js` | `/opt/huojue/healthcheck.js`（只读） |
 
-Docker 生产模式仍支持由 frontend Nginx 提供站点并按路径代理；当前正式 OSS 模式下，公网前端入口改为 `431103.com` 的 OSS 静态网站，API 独立使用 `api.431103.com`。两种模式不要同时作为同一个域名的 DNS 目标。
+当前正式前端部署链路是：本地构建 `frontend/dist`，上传到 OSS，用户访问 `431103.com` 时先经过 CDN，再由 CDN 回源 OSS。API 独立使用 `api.431103.com`。Docker frontend Nginx 仅作为自托管备用模式，两种模式不要同时作为同一个域名的 DNS 目标。
+
+正式后端部署在服务器上：`api.431103.com` 的 DNS 指向服务器公网 IP，服务器 Nginx 负责 HTTPS 终止和反向代理，
+再转发到 Docker 暴露在回环地址上的 backend；PostgreSQL 和 Redis 运行在 Docker 内部网络，不能直接暴露公网：
+
+```text
+客户端
+  ├── https://431103.com       → CDN → 前端 OSS
+  └── https://api.431103.com  → 服务器 Nginx → 127.0.0.1:4100 → Docker backend
+                                                       ├→ PostgreSQL（Docker 内网）
+                                                       └→ Redis（Docker 内网）
+```
 
 | 文件 | 用途 | 默认入口 |
 |---|---|---|
-| `dockers/docker-compose.yml` | 生产：postgres + redis + migrate + backend + frontend + seed | `431103.com:80` |
+| `dockers/docker-compose.yml` | 生产编排：postgres + redis + migrate + backend + seed；frontend 仅自托管备用模式 | 正式 `127.0.0.1:4100`（服务器 Nginx 反代）；备用模式 frontend 占宿主机 `:80` |
 | `dockers/docker-compose.dev.yml` | 本地：redis + backend + frontend + migrate | `4100` / `5100` |
 | `dockers/docker-compose.dev.yml --profile test` | 测试档（默认端口同开发，不能同起） | `4100` / `5100` |
 | `dockers/*-compose.yml --profile build` | 使用 Node 镜像装依赖 + 构建，一次性 `run --rm` | — |
@@ -36,20 +47,20 @@ Docker 生产模式仍支持由 frontend Nginx 提供站点并按路径代理；
 
 > Docker 相关文件统一收在 `dockers/`。compose 以**编排文件所在目录**（`dockers/`）为项目目录解析相对路径，所以文件内挂载仓库根目录时写 `../backend`、`../frontend`、`../data`；执行命令时从仓库根加 `-f dockers/...`。`.env`（`POSTGRES_PASSWORD` 插值用）也按 compose 项目目录解析，实际指 `dockers/.env`，见 §3.1。
 
-生产 frontend 不运行 Vite preview，而是使用 `nginx:1.27-alpine`。前端构建仍由 `node:26.14.0` 完成。当前 OSS 部署形态中，`431103.com` 直接提供完整 `frontend/dist` 静态文件，构建使用根路径 `/`；API 使用 `https://api.431103.com`。用户上传和生成图片仍由后台 OSS 存储配置的 `publicBaseUrl` 提供。
+自托管 Docker 模式的 frontend 不运行 Vite preview，而是使用 `nginx:1.27-alpine`。当前正式 OSS 模式由部署者在本地完成生产构建并上传 `frontend/dist`；`431103.com` 绑定 CDN，CDN 回源到前端专用 OSS Bucket，构建使用根路径 `/`；API 使用 `https://api.431103.com`。用户上传和生成图片仍由后台 OSS 存储配置的 `publicBaseUrl` 提供。
 
 ### 1.1 OSS 静态资源发布（431103.com）
 
-生产前端由 OSS 静态网站托管直接提供，后端独立运行在现有 Docker 服务中。域名边界如下：
+生产前端由 CDN 回源 OSS 静态网站提供，后端独立运行在现有 Docker 服务中。域名边界如下：
 
 ```text
-https://431103.com       页面、JS、CSS、字体和前端静态资源（OSS）
+https://431103.com       页面、JS、CSS、字体和前端静态资源（CDN → OSS）
 https://api.431103.com  NestJS API、登录、任务、上传接口
 ```
 
-前端专用 OSS Bucket 的自定义域名绑定为 `431103.com`，Bucket 根目录应与 `frontend/dist` 内容一一对应。不要与用户上传 / 模型生成素材共用发布目录。OSS 静态网站托管必须将默认首页设为 `index.html`，并将错误文档设为 `index.html`，以支持 React Router 的页面路由；`/assets/*` 和 `/static/*` 的真实文件必须存在，否则应返回真实 404，不要把缺失的 JS/CSS 伪装成 HTML。
+前端专用 OSS Bucket 不与用户上传 / 模型生成素材共用。Bucket 根目录应与 `frontend/dist` 内容一一对应；CDN 的回源地址指向该 Bucket，回源 Host、HTTPS、缓存规则和自定义错误页由 CDN 配置。将 CDN 默认首页设为 `index.html`，并将前端路由的错误回源规则配置为返回 `index.html`，以支持 React Router；`/assets/*` 和 `/static/*` 的真实文件必须存在，否则应返回真实 404，不要把缺失的 JS/CSS 伪装成 HTML。
 
-仓库提供 `.github/workflows/deploy-frontend-oss.yml`，主分支前端相关改动或手动触发时执行：安装依赖、生产构建、上传 `frontend/dist`。生产构建将 API 地址编译为 `https://api.431103.com`，静态资源使用当前站点的 `/` 路径。发布脚本会为 HTML 设置 `no-cache`，为带 hash 的 `assets/*` 设置一年 immutable 缓存，其他静态文件设置一天缓存。
+本地发布是正式操作路径：安装依赖、生产构建、上传 `frontend/dist`。生产构建将 API 地址编译为 `https://api.431103.com`，静态资源使用当前站点的 `/` 路径。发布脚本会为 HTML 设置 `no-cache`，为带 hash 的 `assets/*` 设置一年 immutable 缓存，其他静态文件设置一天缓存。仓库提供 `.github/workflows/deploy-frontend-oss.yml` 作为可选自动化发布方式，不改变“构建产物上传到 OSS、域名经 CDN 回源 OSS”的运行链路。
 
 GitHub 仓库需要配置 production Environment：
 
@@ -59,7 +70,7 @@ GitHub 仓库需要配置 production Environment：
 | Secret | `OSS_ACCESS_KEY_SECRET` | 对应 Secret |
 | Variable | `OSS_BUCKET` | 绑定 `431103.com` 的前端专用 Bucket 名称 |
 
-阿里云侧需要完成：Bucket 与 `431103.com` 的自定义域名绑定、OSS 静态网站托管、HTTPS 证书、`api.431103.com` 到后端的 DNS/反向代理、API CORS（允许 `https://431103.com` 和 `https://www.431103.com`），以及 RAM 最小权限。不要把 AccessKey 或业务 OSS 凭据写进 `VITE_*` 变量。
+阿里云侧需要完成：前端 Bucket、`431103.com` 的 CDN 加速域名与 OSS 回源、HTTPS 证书、React Router 的错误回源规则、`api.431103.com` 到后端的 DNS/反向代理、API CORS（允许 `https://431103.com` 和 `https://www.431103.com`），以及 RAM 最小权限。不要把 AccessKey 或业务 OSS 凭据写进 `VITE_*` 变量。
 
 手动发布前先构建，再执行：
 
@@ -70,7 +81,7 @@ OSS_ACCESS_KEY_ID=<RAM AccessKey ID> OSS_ACCESS_KEY_SECRET=<RAM Secret> \
 node scripts/publish-frontend-oss.mjs
 ```
 
-发布顺序是先上传 hash 资源、再覆盖 `index.html`；不要在生产前端 Bucket 上使用 `--prune`，除非确认该 Bucket 只承载当前 `dist` 镜像且没有其他版本对象。回滚时恢复上一版 `index.html` 即可，旧 hash 资源应保留。
+发布顺序是先上传 hash 资源、再覆盖 `index.html`，然后按需刷新 CDN 的 HTML / 路由缓存；不要在生产前端 Bucket 上使用 `--prune`，除非确认该 Bucket 只承载当前 `dist` 镜像且没有其他版本对象。回滚时恢复上一版 `index.html` 并刷新对应 CDN 缓存即可，旧 hash 资源应保留。
 
 > Node 版本固定 `node:26.14.0`（与 `.node-version` 一致），不用 `latest` 以免漂移。
 
@@ -91,9 +102,9 @@ docker compose -f dockers/docker-compose.dev.yml --profile build run --rm fronte
 docker compose -f dockers/docker-compose.dev.yml up -d
 docker compose -f dockers/docker-compose.dev.yml ps -a
 
-# 3. 验收
-curl -fsS http://127.0.0.1:5100/healthz
+# 3. 验收（dev 前端是 vite dev server，不提供 /healthz；就绪走 /api 代理到 backend）
 curl -fsS http://127.0.0.1:5100/api/v1/health/ready
+curl -fsS http://127.0.0.1:4100/api/v1/health/ready
 ```
 
 测试档（默认端口与开发相同，需先停开发；并行请覆盖 `*_TEST_HOST_PORT`）：
@@ -132,10 +143,10 @@ chmod 600 backend/.env.production
 | `JWT_SECRET` | 强随机，不能为空；否则后端拒绝启动 |
 | `ASSET_SIGNING_SECRET` | ≥ 32 字符；为空会让 `/uploads` 退化为公开 |
 | `CORS_ORIGINS` | 线上 HTTPS 域名白名单，逗号分隔 |
-| 站点公网地址 | 系统配置 `system.webBase`，用于邮件重置和 OAuth 链接 |
-| 素材公网地址 | 后台存储配置 `publicBaseUrl`；模型网关访问上传/生成素材，不要填写前端静态文件 CDN |
-| `PAYMENT_PROVIDER` 及通道凭据 | 使用真实通道时必须齐全；缺失时发起支付返回 503 |
+| `PAYMENT_SECRET_KEY` | base64 的 32 字节密钥；支付通道凭据在后台「支付配置 → 收款设置」按通道配置（缺凭据发起支付返回 503） |
 | `MODEL_SECRET_KEY` | 渠道凭证加密密钥（base64 32 字节）；留空用文件密钥 |
+
+其余运行期配置走系统设置（后台「系统设置」页，落库即生效）：站点公网地址 `system.webBase`（邮件重置与 OAuth 链接）、限流开关与 `system.rateLimitTrustProxy`、异常告警 `system.errorWebhookUrl` 等。素材公网地址用后台存储配置 `publicBaseUrl`（模型网关访问上传 / 生成素材，不要填前端静态文件 CDN）。
 
 数据库密码不写进 env 文件，用 shell 或 compose 项目目录（`dockers/`）下的 `.env` 提供给 compose：
 
@@ -147,37 +158,46 @@ chmod 600 dockers/.env
 > compose 的 env 插值 `.env` 按**项目目录**（编排文件所在 `dockers/`）查找，不是仓库根。
 > 旧部署把 `.env` 放在仓库根的，需要挪到 `dockers/.env`；否则 `POSTGRES_PASSWORD` 未设置、编排拒绝启动。
 > `.gitignore` 已同时兜底仓库根与 `dockers/` 两层的 `.env`。
+> backend 的 env 文件路径本身可用 `BACKEND_ENV_FILE` 覆盖（默认 `../backend/.env.production`，
+> 见 compose 的 `env_file`）；`verify:compose` 就指向 `.env.production.example` 做结构校验。
 
 `DATABASE_URL` / `REDIS_URL` / `UPLOAD_DIR` 等由 compose 覆盖成容器形态
 （`postgres:5432`、`redis:6379`、`/app/*`），不需要在 env 文件里改成宿主机路径。
 
-### 3.2 在 Docker 里构建
+### 3.2 构建后端
 
-构建服务挂项目目录跑 `npm ci && npm run build`，依赖与产物直接落在宿主机 `backend/`、
-`frontend/`。宿主机不需装 Node：
+后端构建服务挂项目目录，在 Docker 内执行 `npm ci && npm run build`，依赖与产物直接落在宿主机
+`backend/`。宿主机不需装 Node。正式前端的本地构建与 OSS 发布是独立流程，不在这里执行：
 
 ```bash
 docker compose -f dockers/docker-compose.yml --profile build run --rm backend-build
-docker compose -f dockers/docker-compose.yml --profile build run --rm frontend-build
 mkdir -p data/prod/uploads data/prod/backups data/prod/logs data/postgres data/redis-prod
 ```
 
 后端 `npm run build` 内含 `prisma generate`（Prisma 7 产物在 `backend/src/generated`），
 随整个 backend 目录挂载进运行容器。
 
-### 3.3 启动与验收
+### 3.3 数据库迁移、启动与验收
+
+首次部署或包含 Prisma migration 的发布，先备份数据库，再启动编排。`migrate` 是一次性服务，
+执行 `prisma migrate deploy`；只有迁移成功退出后，backend 才会启动。PostgreSQL 和 Redis
+必须先健康，不能跳过迁移直接启动 backend：
 
 ```bash
-docker compose -f dockers/docker-compose.yml up -d
+# 先确认代码已构建，且 data/prod、data/postgres、data/redis-prod 已准备好
+# 正式模式（前端走 OSS/CDN）：只起底座与 backend；服务器 Nginx 占宿主机 80，
+# 不带服务名的 up -d 会连带启动 frontend 容器抢 80 端口
+docker compose -f dockers/docker-compose.yml up -d postgres redis backend
+# 自托管备用模式才起 frontend（见 §3.5）
 docker compose -f dockers/docker-compose.yml ps -a
 
-# 通过生产 Nginx 验收前端与同域 API
-curl -fsS http://431103.com/healthz
-curl -fsS http://431103.com/
-curl -fsS http://431103.com/api/v1/capabilities
+# 后端就绪探针和 API 只读冒烟
+curl -fsS http://127.0.0.1:4100/api/v1/health/ready
+curl -fsS https://api.431103.com/api/v1/capabilities
 ```
 
-预期：`migrate` 退出码 0，`backend` 和 `frontend` 均为 `healthy`。首次生产部署必须执行 `seed` profile；它会创建角色和后台管理员，并在日志中只输出一次生产管理员密码。重复执行安全幂等：
+预期：`postgres`、`redis`、`backend` 为 `healthy`，`migrate` 退出码为 0。首次生产部署必须执行
+`seed` profile；它会创建角色和后台管理员，并在日志中只输出一次生产管理员密码。重复执行安全幂等：
 
 ```bash
 docker compose -f dockers/docker-compose.yml --profile seed run --rm seed
@@ -185,36 +205,83 @@ docker compose -f dockers/docker-compose.yml --profile seed run --rm seed
 
 管理员初始密码只输出一次，请立即保存。
 
-### 3.4 端口与 TLS
+### 3.4 服务器 Nginx 与 API 域名
 
-compose 只把端口绑到**回环**，公网入口由外层反代统一提供：
+服务器 Nginx 只代理 API 域名。Docker Compose 将 backend 绑定到服务器回环地址
+`127.0.0.1:4100`，PostgreSQL `5432` 和 Redis `6379` 也只绑定回环；公网防火墙只放行
+`80/443`，不放行 `4100/5432/6379`。正式模式下宿主机 `80/443` 归服务器 Nginx，
+**不要启动 compose 的 frontend 容器**（它默认占 `0.0.0.0:80`，会与服务器 Nginx 抢端口）；
+需要该容器时见 §3.5 备用模式。
+
+DNS 和证书准备完成后，Nginx 配置可按以下方式部署（证书路径按服务器实际位置调整）：
+
+```nginx
+server {
+    listen 80;
+    server_name api.431103.com;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    server_name api.431103.com;
+
+    ssl_certificate     /etc/letsencrypt/live/api.431103.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/api.431103.com/privkey.pem;
+    client_max_body_size 25m;
+
+    location / {
+        proxy_pass http://127.0.0.1:4100;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Port $server_port;
+        proxy_read_timeout 300s;
+        proxy_send_timeout 300s;
+    }
+}
+```
+
+`proxy_pass` 不追加 `/api`，因为 backend 自身已经使用全局前缀 `/api/v1`；客户端请求
+`https://api.431103.com/api/v1/...` 应原样转发到 backend。配置完成后执行 `nginx -t`
+并 reload，再从公网验收：
+
+```bash
+curl -fsS https://api.431103.com/api/v1/health/ready
+curl -fsS https://api.431103.com/api/v1/capabilities
+```
+
+### 3.5 Docker frontend 自托管备用模式
+
+Docker 前端模式中，frontend 容器使用 Nginx 提供静态文件并代理 `/api`、`/uploads`，默认直接占用宿主机 80；backend、PostgreSQL、Redis 只绑定回环。若生产公网入口由外层反代提供，则把外层反代指向 frontend 的宿主机端口，不要再把 `/api`、`/uploads` 分流到 backend 端口，否则会绕过 frontend Nginx 的转发头和静态资源配置。
 
 | 服务 | 宿主机 | 用途 |
 |---|---|---|
 | backend | `127.0.0.1:4100` | `/api`、`/uploads`、`/health` |
-| frontend | `127.0.0.1:5100` | 静态产物（`vite preview`） |
+| frontend | `0.0.0.0:80`（可用 `FRONTEND_BIND_ADDR` / `FRONTEND_HOST_PORT` 覆盖） | 静态产物、`/api` 与 `/uploads` 反代 |
 | postgres | `127.0.0.1:5432` | 仅本机运维（`pg_dump` 等） |
 | redis | `127.0.0.1:6379` | 仅本机运维 |
 
-前端 `vite preview` **只提供静态产物，不反代 `/api`**。外层反代（Caddy / Nginx /
-云负载均衡）终结 HTTPS，并按路径分流：
+前端容器内的 Nginx 已按路径分流。需要 HTTPS 时，由外层反代（Caddy / Nginx /
+云负载均衡）终结 TLS，并将整个站点转发到 frontend：
 
 ```text
-/api/*      → 127.0.0.1:4100
-/uploads/*  → 127.0.0.1:4100
-其余        → 127.0.0.1:5100   （前端路由回退到 index.html）
+全部请求     → 127.0.0.1:80    （frontend Nginx 再按 /api、/uploads 分流）
 ```
 
-Nginx 片段示例（转发头务必齐全，`client_max_body_size` 与中转上限同步）：
+外层反代片段示例（只转发到 frontend；转发头务必齐全）：
 
 ```nginx
 server {
     listen 443 ssl;
     server_name 431103.com;
-    client_max_body_size 8m;
+    client_max_body_size 25m;
 
-    location /api/ {
-        proxy_pass http://127.0.0.1:4100;
+    location / {
+        proxy_pass http://127.0.0.1:80;
+        proxy_http_version 1.1;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
@@ -222,22 +289,13 @@ server {
         proxy_set_header X-Forwarded-Port $server_port;
         proxy_read_timeout 3600s;      # SSE / 长任务
     }
-    location /uploads/ {
-        proxy_pass http://127.0.0.1:4100;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
-    location / {
-        proxy_pass http://127.0.0.1:5100;
-    }
 }
 ```
 
-backend 已设 `RATE_LIMIT_TRUST_PROXY=true`，限流按 `X-Forwarded-For` 里的真实客户端 IP
-计算；少了这些头会把所有请求算成反代机一个 IP。`CORS_ORIGINS` 填对外 HTTPS 域名
-（同源部署时填同一域名即可）。
+限流是否信任转发 IP 只读后台系统设置 `system.rateLimitTrustProxy`：compose 里虽然仍写了
+`RATE_LIMIT_TRUST_PROXY` 环境变量，但代码已不再读取它，必须去后台打开，否则按 IP 限流会把
+所有请求算成反代机一个 IP；同时外层反代要像上面那样带全 `X-Forwarded-For` 等转发头。
+`CORS_ORIGINS` 填对外 HTTPS 域名（同源部署时填同一域名即可）。
 
 要改变监听地址或端口，用 `FRONTEND_BIND_ADDR` / `FRONTEND_HOST_PORT` /
 `BACKEND_HOST_PORT` 覆盖：
@@ -247,8 +305,8 @@ FRONTEND_BIND_ADDR=0.0.0.0 FRONTEND_HOST_PORT=8080 \
   docker compose -f dockers/docker-compose.yml up -d
 ```
 
-> `vite preview` 自带 SPA 路由回退（未匹配路径返回 `index.html`），但 `/api` 与
-> `/uploads` 必须在**外层反代**先分流，不能指望前端容器转发。
+> Docker 生产前端不是 `vite preview`，而是 `nginx:1.27-alpine`。frontend Nginx 自带 SPA
+> 回退和 `/api`、`/uploads` 代理；外层反代只负责 TLS 和把请求转给 frontend。
 
 ## 4. 数据、备份与恢复
 
@@ -259,7 +317,7 @@ FRONTEND_BIND_ADDR=0.0.0.0 FRONTEND_HOST_PORT=8080 \
 
 ```bash
 docker compose -f dockers/docker-compose.yml exec -T postgres \
-  pg_dump -U huojue huojue_prod > backups/huojue-$(date +%Y%m%d-%H%M%S).sql
+  pg_dump -U huojue huojue_prod > data/prod/backups/huojue-$(date +%Y%m%d-%H%M%S).sql
 ```
 
 恢复前先保留当前库的另一份备份，停服务后导入。备份必须复制到其他路径或对象存储，
@@ -271,16 +329,16 @@ docker compose -f dockers/docker-compose.yml exec -T postgres \
 
 ```bash
 # 1. 先备份（见上一节）
-# 2. 拉取新代码，在 Docker 里重新构建
+# 2. 拉取新代码，先备份数据库，再在 Docker 里重新构建后端
 git pull
 docker compose -f dockers/docker-compose.yml --profile build run --rm backend-build
-docker compose -f dockers/docker-compose.yml --profile build run --rm frontend-build
 
-# 3. 重启容器；migrate 会先跑
-docker compose -f dockers/docker-compose.yml up -d --force-recreate backend frontend migrate
+# 3. 重启后端；migrate 会先跑，迁移失败时 backend 不会启动
+docker compose -f dockers/docker-compose.yml up -d --force-recreate backend migrate
 
-# 4. 验收（直连 backend 回环端口；vite preview 不反代 /api）
+# 4. 验收后端
 curl -fsS http://127.0.0.1:4100/api/v1/health/ready
+curl -fsS https://api.431103.com/api/v1/capabilities
 ```
 
 回滚代码只回滚应用，**不会回滚已执行的表结构变更**。结构变更由 `prisma/migrations`
@@ -310,12 +368,12 @@ docker compose -f dockers/docker-compose.yml stop
 
 | 症状 | 先查 |
 |---|---|
-| `compose config` 报 `POSTGRES_PASSWORD` 未设置 | shell 未导出、根 `.env` 缺失；占位值仅用于 `verify:compose` |
+| `compose config` 报 `POSTGRES_PASSWORD` 未设置 | 未导出变量或 `dockers/.env` 缺失；占位值仅用于 `verify:compose` |
 | backend 起不来 / 找不到 dist | 是否跑过 `--profile build run --rm backend-build`；`./backend/dist` 是否存在 |
 | Prisma client 报错 | build 服务是否跑过 `prisma generate`；`backend/src/generated` 是否随 src 挂载 |
-| 线上 `/api` 502 或 404 | 外层反代是否按 §3.4 把 `/api` 分流到 `127.0.0.1:4100`；backend 是否 healthy；`vite preview` **不反代 `/api`** |
+| 线上 `/api` 502 或 404 | Docker 模式检查外层反代是否指向 frontend、frontend 是否 healthy、backend 是否 healthy；OSS 模式检查 `api.431103.com` 反代与 CORS |
 | 子页面刷新 404 | 外层反代 `location /` 是否回退到 `index.html`；frontend 容器是否 healthy |
-| 上传图 403/404 | `ASSET_SIGNING_SECRET`、`ASSET_PUBLIC_BASE`、`UPLOAD_DIR` 挂载与权限；反代是否分流 `/uploads` |
+| 上传图 403/404 | `ASSET_SIGNING_SECRET`、后台存储配置 `publicBaseUrl`、`UPLOAD_DIR` 挂载与权限；反代是否分流 `/uploads` |
 | 权限 EACCES | 宿主机 `./data/**` 目录属主是否对容器用户（node，uid 1000）可写 |
 
 ## 8. 已知边界

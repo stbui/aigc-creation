@@ -1,62 +1,83 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { SearchX } from 'lucide-react';
 
 import {
   ActionButton,
   AdminPage,
-  AdminTabs,
   EmptyState,
   ListError,
   PageSkeleton,
   RefreshButton,
   SaveBar,
   SkeletonPanel,
-  SkeletonTabs,
   StaleError,
-  TabsContent,
   ToneBadge,
 } from './components';
-import { SETTING_SECTIONS, SETTINGS_TABS } from './constants';
+import { SETTINGS_SECTIONS } from './constants';
 import { useAdmin } from './hooks';
 import { SettingsSaveDialog } from './SettingsSaveDialog';
 import { SettingsSection } from './SettingsSection';
+import { SettingsSidebar } from './SettingsSidebar';
+import type { SettingSectionKey } from './types';
 import { useSettingsDraft } from './useSettingsDraft';
+import { sectionStatsFor, settingGroupsFor, totalStats } from './utils';
 
 /**
- * 系统设置：按职责切换页签。
+ * 系统设置：左侧分类导航 + 右侧分区卡片的工作台布局。
  *
- * 运行时分区（产品品牌、模型运行、冻结积分退回、图片上传限制、自动备份周期）分别放进页签，避免设置项较多时首屏堆叠过长。草稿仍由同一个模型持有，切换页签不会丢失未保存修改。
+ * - 顶部检索跨分区过滤配置项，避免在长页里逐段找；
+ * - 左栏显示每个分区的待保存 / 已自定义数量，点击滚动定位；
+ * - 右栏按分区渲染卡片，草稿跨分区共用，底部统一保存；
+ * - `?section=` 记录当前定位分区，刷新后仍停在原处。
  *
- * 旧页签深链（`/admin/settings/generate` 等）在后台路由里重定向到本页，见 `layout.tsx`。
- *
- * 页面只做守卫与板块组合：取数、草稿、变更摘要与保存全部落在 `useSettingsDraft`；
- * 生效时机不在页面右侧单列，改由保存确认逐项给出（`utils.effectForSetting`）。
+ * 取数、草稿与保存仍在 `useSettingsDraft`；生效时机只在保存确认里逐项给出。
  */
 export function AdminSettingsPage() {
   const { can } = useAdmin();
   const editable = can('setting.write');
   const model = useSettingsDraft();
-  const { settings, loading, error, reload } = model;
+  const { settings, groups, loading, error, reload, changedKeys } = model;
+  const [query, setQuery] = useState('');
   const [searchParams, setSearchParams] = useSearchParams();
-  const rawTab = searchParams.get('tab');
-  const activeTab = SETTINGS_TABS.some((tab) => tab.value === rawTab)
-    ? (rawTab as (typeof SETTINGS_TABS)[number]['value'])
-    : 'brand';
+  const sectionRefs = useRef(new Map<SettingSectionKey, HTMLElement>());
 
-  const changeTab = (next: string) => {
-    if (!SETTINGS_TABS.some((tab) => tab.value === next)) return;
+  const sectionStats = useMemo(
+    () => sectionStatsFor(groups, changedKeys),
+    [changedKeys, groups],
+  );
+  const totals = useMemo(() => totalStats(sectionStats), [sectionStats]);
+  const views = useMemo(() => settingGroupsFor(groups, query), [groups, query]);
+
+  const rawSection = searchParams.get('section');
+  const activeKey = SETTINGS_SECTIONS.some((section) => section.key === rawSection)
+    ? (rawSection as SettingSectionKey)
+    : (views[0]?.section.key ?? 'brand');
+
+  // 深链或刷新后停在 `?section=` 指定的分区，而不是回到页首。
+  useEffect(() => {
+    if (!settings || !rawSection || query.trim()) return;
+    sectionRefs.current
+      .get(rawSection as SettingSectionKey)
+      ?.scrollIntoView({ block: 'start' });
+  }, [query, rawSection, settings]);
+
+  const navigate = (key: SettingSectionKey) => {
     setSearchParams(
       (current) => {
         const params = new URLSearchParams(current);
-        if (next === 'brand') params.delete('tab');
-        else params.set('tab', next);
+        if (key === 'brand') params.delete('section');
+        else params.set('section', key);
         return params;
       },
       { replace: true },
     );
+    sectionRefs.current.get(key)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
+  const searchActive = query.trim().length > 0;
   const description = editable
-    ? '产品品牌、冻结积分退回、图片上传限制与自动备份。修改统一保存，生效时机在确认时逐项说明。'
+    ? '按分类管理品牌、系统运行、上传、模型、积分退回与备份策略。修改先进入草稿，一次保存生效。'
     : '当前账号无 setting.write 权限，仅可查看。';
 
   if (loading && !settings) {
@@ -65,9 +86,12 @@ export function AdminSettingsPage() {
         title="系统设置"
         description={description}
         body={
-          <div className="flex flex-col gap-4">
-            <SkeletonTabs count={SETTINGS_TABS.length} />
-            <SkeletonPanel rows={6} narrow className="mb-0" />
+          <div className="grid gap-4 lg:grid-cols-[248px_minmax(0,1fr)]">
+            <SkeletonPanel rows={6} className="mb-0" />
+            <div className="flex flex-col gap-4">
+              <SkeletonPanel rows={5} className="mb-0" />
+              <SkeletonPanel rows={7} className="mb-0" />
+            </div>
           </div>
         }
       />
@@ -86,7 +110,9 @@ export function AdminSettingsPage() {
           {editable ? (
             model.dirtyCount > 0 ? (
               <ToneBadge tone="warn">{model.dirtyCount} 项待保存</ToneBadge>
-            ) : null
+            ) : (
+              <ToneBadge tone="success">已保存</ToneBadge>
+            )
           ) : (
             <ToneBadge tone="neutral">只读</ToneBadge>
           )}
@@ -95,26 +121,65 @@ export function AdminSettingsPage() {
     >
       {error && <StaleError error={error} onRetry={() => void reload()} />}
 
-      <AdminTabs
-        value={activeTab}
-        onValueChange={changeTab}
-        items={SETTINGS_TABS}
-        ariaLabel="系统设置分区"
-      >
-        {SETTING_SECTIONS.map((section) => (
-          <TabsContent key={section.key} value={section.key} className="m-0">
-            <SettingsSection
-              section={section}
-              group={model.visibleGroups.find((group) => group.key === section.key)}
-              model={model}
-              editable={editable}
+      <div className="grid items-start gap-4 lg:grid-cols-[248px_minmax(0,1fr)]">
+        <SettingsSidebar
+          sections={SETTINGS_SECTIONS}
+          stats={sectionStats}
+          query={query}
+          onQueryChange={setQuery}
+          activeKey={activeKey}
+          onNavigate={(section) => navigate(section.key)}
+          editable={editable}
+          totalDirty={totals.dirty}
+          totalOverridden={totals.overridden}
+        />
+
+        <div className="flex min-w-0 flex-col gap-4">
+          {searchActive && (
+            <p className="text-[12.5px] text-muted-foreground" role="status">
+              检索「{query.trim()}」命中 {views.reduce((sum, view) => sum + view.items.length, 0)}{' '}
+              项，分布在 {views.length} 个分区。
+            </p>
+          )}
+
+          {views.length === 0 ? (
+            <EmptyState
+              title="没有匹配的设置项"
+              description="换个关键词，或清空搜索查看全部配置。设置项支持按中文标题、说明与英文键名检索。"
+              action={
+                <ActionButton variant="secondary" onClick={() => setQuery('')}>
+                  清空搜索
+                </ActionButton>
+              }
             />
-          </TabsContent>
-        ))}
-      </AdminTabs>
+          ) : (
+            views.map(({ section, items }) => (
+              <SettingsSection
+                key={section.key}
+                section={section}
+                items={items}
+                stats={sectionStats[section.key]}
+                model={model}
+                editable={editable}
+                sectionRef={(element) => {
+                  if (element) sectionRefs.current.set(section.key, element);
+                  else sectionRefs.current.delete(section.key);
+                }}
+              />
+            ))
+          )}
+
+          {searchActive && views.length > 0 && (
+            <p className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
+              <SearchX className="size-3.5" aria-hidden />
+              检索状态下只会看到命中的配置项；清空搜索可恢复完整分区。
+            </p>
+          )}
+        </div>
+      </div>
 
       {editable && model.dirtyCount > 0 && (
-        <SaveBar narrow>
+        <SaveBar className="mt-4">
           <span className="min-w-0 flex-1 text-xs text-muted-foreground">
             共 {model.dirtyCount} 项变更待保存
             {model.clears.size > 0 ? `，其中 ${model.clears.size} 项恢复默认` : ''}

@@ -13,11 +13,11 @@ const UI = process.env.ADMIN_UI ?? 'http://localhost:5100';
 export async function ensureAdminLogin(page: Page): Promise<void> {
   await page.goto(`${UI}/admin`);
   await page.waitForSelector(
-    '[data-testid="admin-sider"], input[type="email"], input#email',
+    '[data-testid="admin-sider"], input[placeholder="请输入邮箱"]',
     { timeout: 15000 },
   );
 
-  const email = page.locator('input[type="email"], input#email').first();
+  const email = page.getByRole('textbox', { name: '邮箱' });
   if (!(await email.isVisible().catch(() => false))) return;
 
   await email.fill(ADMIN_EMAIL);

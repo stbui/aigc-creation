@@ -17,9 +17,9 @@ test.describe('后台登录入口', () => {
     await page.goto(`${UI}/admin`);
 
     await expect(page).toHaveURL(/\/login\?redirect=%2Fadmin$/);
-    await page.locator('input[placeholder="账号（邮箱）"]').fill(ADMIN_EMAIL);
-    await page.locator('input[type="password"]').fill(ADMIN_PASSWORD);
-    await page.locator('input[type="password"]').press('Enter');
+    await page.getByRole('textbox', { name: '邮箱' }).fill(ADMIN_EMAIL);
+    await page.getByLabel('密码').fill(ADMIN_PASSWORD);
+    await page.getByLabel('密码').press('Enter');
 
     await page.waitForURL(`${UI}/admin`, { timeout: 15000 });
     await expect(page.getByRole('heading', { name: '平台概览' })).toBeVisible({

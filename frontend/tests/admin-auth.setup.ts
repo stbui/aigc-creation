@@ -17,8 +17,8 @@ setup('登录后台并保存会话', async ({ page }) => {
   setup.skip(!HAS_ADMIN_CREDENTIALS, '未提供后台管理员凭据');
 
   await page.goto(`${UI}/login`);
-  await page.locator('input[placeholder="账号（邮箱）"]').first().fill(ADMIN_EMAIL);
-  const password = page.locator('input[type="password"]').first();
+  await page.getByRole('textbox', { name: '邮箱' }).fill(ADMIN_EMAIL);
+  const password = page.getByLabel('密码');
   await password.fill(ADMIN_PASSWORD);
   await password.press('Enter');
   await page.waitForURL((url) => !url.pathname.includes('/login'), { timeout: 15000 });

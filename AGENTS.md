@@ -155,6 +155,16 @@
 
 ## 6. 常用命令与闸口
 
+### 前端部署流程
+
+当用户说“部署前端”时，按以下顺序执行完整发布流程，不停留在只构建产物：
+
+1. 执行 `npm --prefix frontend run build:prod`，确认生产构建成功并生成 `frontend/dist`。
+2. 使用 `scripts/publish-frontend-oss.mjs` 将 `frontend/dist` 上传到绑定 `431103.com` 的前端专用 OSS Bucket；凭据只从环境变量或本地未入库的 env 文件读取`。
+3. 刷新 `431103.com` 的 CDN 首页、HTML 与 React Router 错误回源缓存，然后验证首页、关键路由刷新、静态资源响应和 API 连通性。
+
+每一步都以命令成功和对应证据为完成条件；缺少 OSS 凭据、目标 Bucket、CDN 刷新权限或线上验证失败时，停止后续发布并报告阻塞原因。发布完成后交付构建结果、目标 Bucket、CDN 刷新结果、线上验证结果和未执行项。
+
 ```bash
 npm ci                 # 根工具链
 npm run setup          # 四个包依赖 + Prisma Client
@@ -194,3 +204,8 @@ npm --prefix agent test
 
 
 ## 8. 生产信息
+
+- 域名：前端站点 `https://431103.com`（OSS 静态产物经 CDN 回源）、后端 API `https://api.431103.com`（服务器 Nginx 反代到 Docker backend）；前端不再使用旧静态域名 `img.431103.com`。
+- 服务器：阿里云华南3（广州），Ubuntu；部署与编排见 `docs/docker-deployment.md`，三环境档位与生产门禁见 `docs/environments.md`。
+- 凭据：本地账号与密码规则见 `CLAUDE.md` §1；生产 `JWT_SECRET`、`ASSET_SIGNING_SECRET`、`PAYMENT_SECRET_KEY`、`MODEL_SECRET_KEY`、`ADMIN_PASSWORD` 一律显式配置，不入库、不写进本文档。
+- 前端发布：本地 `npm --prefix frontend run build:prod` → `scripts/publish-frontend-oss.mjs` 上传 OSS → 刷新 CDN 缓存；详见 `docs/docker-deployment.md` §1.1。

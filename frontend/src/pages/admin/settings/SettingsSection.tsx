@@ -1,44 +1,78 @@
-import { EmptyState, Panel, ToneBadge } from './components';
+import { ArrowUpRight, CircleDot } from 'lucide-react';
+import { Link } from 'react-router-dom';
+
+import { EmptyState, ToneBadge } from './components';
 import { SettingItemRow } from './SettingItemRow';
-import type { AdminSettingGroup, SettingItem, SettingSectionMeta } from './types';
+import type { SectionStats, SettingItem, SettingsSectionMeta } from './types';
 import type { SettingsDraft } from './useSettingsDraft';
 
 /**
- * 一个配置分区：整行平铺的配置项清单。
+ * 一个配置分区卡片。
  *
- * 页面不再有右侧栏，生效时机只在保存确认里逐项给出（`utils.effectForSetting`），
- * 不在这里重复一遍。角标的「N 项待保存」按本分区 key 前缀统计，
- * 真正的保存仍是全页统一提交（跨分区改动一次确认）。
+ * 卡片头部给出分区结论、自定义项数量与待保存数量；正文是配置行清单。
+ * 分区不再占用页签，多个分区在右栏纵向排列，检索时只渲染命中的分区。
  */
 export function SettingsSection({
   section,
-  group,
+  items,
+  stats,
   model,
   editable,
+  sectionRef,
 }: {
-  section: SettingSectionMeta;
-  group: AdminSettingGroup | undefined;
+  section: SettingsSectionMeta;
+  items: SettingItem[];
+  stats: SectionStats;
   model: SettingsDraft;
   editable: boolean;
+  sectionRef?: (element: HTMLElement | null) => void;
 }) {
-  const items = group?.items ?? [];
-  const dirty = model.changedKeys.filter((key) => key.startsWith(`${section.key}.`)).length;
+  const Icon = section.icon;
   const readOnly = items.length > 0 && items.every((item) => item.readOnly);
 
   return (
-    <Panel
-      narrow
-      title={section.title}
-      note={section.note}
-      extra={<ToneBadge tone={dirty > 0 ? 'warn' : readOnly ? 'neutral' : 'success'}>
-        {dirty > 0 ? `${dirty} 项待保存` : readOnly ? '只读' : '已保存'}
-      </ToneBadge>}
+    <section
+      ref={sectionRef}
+      data-testid="admin-panel"
+      id={`settings-section-${section.key}`}
+      aria-labelledby={`settings-section-${section.key}-title`}
+      className="panel scroll-mt-4 overflow-hidden"
     >
+      <div className="flex flex-wrap items-start gap-3 border-b border-border-row px-5 py-4">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-[8px] bg-surface-muted text-ink-soft">
+          <Icon className="size-4" aria-hidden />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2
+              id={`settings-section-${section.key}-title`}
+              className="text-[14px] font-semibold text-foreground"
+            >
+              {section.title}
+            </h2>
+            <span className="text-[12px] text-muted-foreground tabular-nums">
+              {items.length} 项
+            </span>
+            {stats.dirty > 0 && <ToneBadge tone="warn">{stats.dirty} 项待保存</ToneBadge>}
+            {stats.dirty === 0 && readOnly && <ToneBadge tone="neutral">只读</ToneBadge>}
+            {stats.overridden > 0 && (
+              <ToneBadge tone="neutral">
+                <CircleDot className="mr-1 inline size-3" aria-hidden />
+                {stats.overridden} 项已自定义
+              </ToneBadge>
+            )}
+          </div>
+          <p className="mt-1 text-[12.5px] leading-5 text-muted-foreground">{section.note}</p>
+        </div>
+      </div>
+
       {items.length === 0 ? (
-        <EmptyState title="该分区暂无配置项" />
+        <div className="p-5">
+          <EmptyState title="该分区暂无匹配配置项" />
+        </div>
       ) : (
-        <div className="flex flex-col">
-          {items.map((item: SettingItem) => (
+        <div className="divide-y divide-border-row">
+          {items.map((item) => (
             <SettingItemRow
               key={item.key}
               item={item}
@@ -53,6 +87,19 @@ export function SettingsSection({
           ))}
         </div>
       )}
-    </Panel>
+
+      {section.key === 'system' && (
+        <div className="flex flex-wrap items-center gap-2 border-t border-border-row bg-surface-soft px-5 py-3 text-[12px] text-muted-foreground">
+          <span>邮件、第三方登录、支付与退款等专项配置已拆到独立工作台。</span>
+          <Link
+            to="/admin/email"
+            className="inline-flex items-center gap-0.5 font-medium text-foreground hover:underline"
+          >
+            前往邮箱配置
+            <ArrowUpRight className="size-3" aria-hidden />
+          </Link>
+        </div>
+      )}
+    </section>
   );
 }
