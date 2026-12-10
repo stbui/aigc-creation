@@ -190,8 +190,11 @@ export function AssetGrid({
                     >
                       {assetLabel(a)}
                     </CardTitle>
-                    <CardDescription className="truncate text-[12px] leading-4 tabular-nums">
-                      {fmtBytes(a.sizeBytes)}
+                    <CardDescription
+                      className="truncate text-[12px] leading-4 tabular-nums"
+                      title={`文件大小：${fmtBytes(a.sizeBytes)}`}
+                    >
+                      文件大小：{fmtBytes(a.sizeBytes)}
                     </CardDescription>
                     {a.generation && (
                       <CardDescription

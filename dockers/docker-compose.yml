@@ -16,6 +16,7 @@
 #   docker compose -f dockers/docker-compose.yml --profile build run --rm backend-build
 #   docker compose -f dockers/docker-compose.yml --profile build run --rm frontend-build
 #   POSTGRES_PASSWORD=<强密码> docker compose -f dockers/docker-compose.yml up -d
+#   docker compose -f dockers/docker-compose.yml --profile seed run --rm seed
 #
 # 根域名：431103.com。HTTP 入口由 frontend Nginx 占用宿主机 80 端口。
 # ─────────────────────────────────────────────────────────────────────────────
@@ -176,7 +177,7 @@ services:
     <<: *backend-base
     profiles: ["seed"]
     restart: "no"
-    command: ["npm", "run", "seed:all"]
+    command: ["sh", "-c", "npm run seed:roles && npm run seed:admin && npm run seed:commerce && npm run seed:membership && npm run seed:marketing && npm run seed:messages && npm run seed:templates"]
     depends_on:
       migrate:
         condition: service_completed_successfully

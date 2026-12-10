@@ -441,12 +441,11 @@ if [ "$RUN_BACKEND" -eq 1 ] && [ "$SKIP_DB" -eq 0 ]; then
     && NODE_ENV="$NODE_ENV" npm run --silent seed:membership \
     && NODE_ENV="$NODE_ENV" npm run --silent seed:marketing \
     && NODE_ENV="$NODE_ENV" npm run --silent seed:templates )
-  # development / test 使用固定后台预设账号，启动时自动补齐角色与管理员；
-  # production 不自动创建账号，仍由部署者显式执行 seed:admin 并保存随机密码。
-  if [ "$APP_ENV" != production ]; then
-    ( cd "$BACKEND_DIR" && NODE_ENV="$NODE_ENV" npm run --silent seed:roles \
-      && NODE_ENV="$NODE_ENV" npm run --silent seed:admin )
-  fi
+  # 所有环境都初始化角色与后台管理员。development / test 使用固定预设；
+  # production 首次运行时输出一次性随机密码，已有管理员则幂等跳过。
+  # 这样生产部署不会出现“数据库已就绪但没有后台账号”的半完成状态。
+  ( cd "$BACKEND_DIR" && NODE_ENV="$NODE_ENV" npm run --silent seed:roles \
+    && NODE_ENV="$NODE_ENV" npm run --silent seed:admin )
   # seed 已改成环境驱动：未设 SEED_USER_EMAIL 时什么都不建，不再有内置演示凭据。
   c_ok "数据库就绪（$APP_ENV 库）"
   c_info '预置 C 端账号：SEED_USER_EMAIL=you@example.com ./start.sh（密码随机并打印一次，或加 SEED_USER_PASSWORD 指定）'

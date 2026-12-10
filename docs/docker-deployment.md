@@ -143,7 +143,7 @@ curl -fsS http://431103.com/
 curl -fsS http://431103.com/api/v1/capabilities
 ```
 
-预期：`migrate` 退出码 0，`backend` 和 `frontend` 均为 `healthy`。`seed` 是显式 profile：
+预期：`migrate` 退出码 0，`backend` 和 `frontend` 均为 `healthy`。首次生产部署必须执行 `seed` profile；它会创建角色和后台管理员，并在日志中只输出一次生产管理员密码。重复执行安全幂等：
 
 ```bash
 docker compose -f dockers/docker-compose.yml --profile seed run --rm seed
