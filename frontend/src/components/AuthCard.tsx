@@ -6,11 +6,9 @@ import { X } from 'lucide-react';
 import { authApi, type OAuthProviderInfo } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { useUploadLimits } from '../context/UploadLimitsContext';
-import { QrLoginPanel } from './QrLoginPanel';
 import { EmailCodeField, SmsCodeField } from './AuthCodeFields';
 import { AuthFormFields } from './AuthFormFields';
 import { AuthOauthBlock } from './AuthOauthBlock';
-import { AuthShowcase } from './AuthShowcase';
 import type { SmsPurpose } from '../types/api';
 import type { AuthForm } from './authFormTypes';
 
@@ -22,32 +20,19 @@ import type { AuthForm } from './authFormTypes';
  *   - `LoginModal`: 顶栏「登录/注册」唤起 (主路径, 与线上实拍同构)
  *   - `/login` 独立页: 深链接 / 分享 / 兜底跳转 (保留, 不删路由)
  *
- * 诚实差异 (本地无对应能力, 已如实标注, 不做假实现):
- *   - 扫码登录: 无微信扫码通道 → tab 置灰 + 悬浮说明
- *   - 左栏礼盒插画与底图: 线上实拍用位图, 本地不引第三方图片资源,
- *     改用内联 SVG + CSS 渐变 (同 ToolEmptyIllustration 纪律)
- *   - 第三方登录钮 (线上实拍 .auth-google-button): 无第三方通道 → 该位置留空
- *   - 注册: 线上实拍无独立注册入口 (走短信/扫码), 本项目账号体系需要注册 → 保留文字链接
+ * 认证入口只保留账号登录。注册仍通过账号表单进入，不额外展示营销或快捷登录入口。
  *
- * 2026-10-21 (B2) 变更:
- *   - 「短信登录」tab 启用 —— 后端已接短信通道 (console/http 适配器)
- *   - 登录态增加「忘记密码」
- *   - 注册增加可选手机号 + 短信验证码, 以及协议勾选
+ * 注册仍可绑定手机号并校验验证码，但短信登录入口不在此卡片展示。
  */
 
 /**
- * tab 顺序与线上实拍一致 (扫码 / 短信 / 账号)。
- *
- * 2026-10-21 (B8): 扫码 tab 启用 —— 走自有二维码通道 (`/auth/qr/*`),
- * 不依赖微信开放平台: 桌面建码 → 手机 (已登录) 扫码确认 → 桌面轮询换 JWT。
+ * 登录方式保持单一，避免在认证弹框中展示不使用的入口。
  */
 const TABS = [
-  { key: 'qr', label: '扫码登录', enabled: true, reason: '' },
-  { key: 'sms', label: '短信登录', enabled: true, reason: '' },
   { key: 'account', label: '账号登录', enabled: true, reason: '' },
 ] as const;
 
-type Mode = 'login' | 'register' | 'sms' | 'qr';
+type Mode = 'login' | 'register' | 'sms';
 
 /** 验证码倒计时秒数。与后端 1 分钟/条的限流口径一致 (B5) */
 const SMS_COUNTDOWN = 60;
@@ -57,8 +42,6 @@ export interface AuthCardProps {
   onSuccess: () => void;
   /** 关闭/取消回调 */
   onCancel?: () => void;
-  /** 弹框使用纯 CSS 品牌展示，不渲染装饰插画 */
-  showShowcaseArt?: boolean;
   /** 跳转到找回密码前关闭弹框；独立登录页不应触发返回上一页 */
   closeOnNavigate?: boolean;
   /** 独立登录页展示额外的表单标题，弹框保持紧凑布局 */
@@ -68,7 +51,6 @@ export interface AuthCardProps {
 export function AuthCard({
   onSuccess,
   onCancel,
-  showShowcaseArt = true,
   closeOnNavigate = false,
   showPageHeading = false,
 }: AuthCardProps) {
@@ -261,7 +243,7 @@ export function AuthCard({
     });
   };
 
-  const activeTab = mode === 'qr' ? 'qr' : mode === 'sms' ? 'sms' : 'account';
+  const activeTab = 'account';
 
   /** 短信验证码输入框 + 获取按钮。登录与注册验证手机号共用同一段 UI */
   const codeField = (purpose: SmsPurpose) => (
@@ -284,12 +266,8 @@ export function AuthCard({
   );
 
   return (
-    // 840x478 双栏卡: 线上实拍 .auth-card-split (radius 32 / grid 420 420 / shadow 0 20px 60px)
+    // 认证卡只保留必要的表单，不承载营销展示内容。
     <section className="login-split">
-      {/* ── 左栏: 礼宾面板 (线上实拍 .auth-showcase) ── */}
-      <AuthShowcase showArt={showShowcaseArt} />
-
-      {/* ── 右栏: 表单面板 (线上实拍 .auth-form-panel, padding 32px 40px) ── */}
       <div className="login-form-panel">
         {/* 弹窗宿主里由遮罩点击关闭; 独立页里没有遮罩可关 → 关闭 = 回上一页 */}
         {onCancel && (
@@ -328,18 +306,14 @@ export function AuthCard({
                   const nextIndex = (index + direction + TABS.length) % TABS.length;
                   const nextTab = TABS[nextIndex];
                   if (!nextTab.enabled) return;
-                  if (nextTab.key === 'sms') switchMode('sms');
-                  else if (nextTab.key === 'qr') switchMode('qr');
-                  else setMode('login');
+                  if (nextTab.key === 'account') setMode('login');
                   window.setTimeout(() => tabRefs.current[nextIndex]?.focus(), 0);
                 }}
                 className={`login-tab${activeTab === t.key ? ' is-active' : ''}${t.enabled ? '' : ' is-disabled'}`}
                 onClick={() => {
                   if (!t.enabled) return;
                   // 「账号登录」tab 与注册态共用同一张表单；点它 = 回到登录
-                  if (t.key === 'sms') switchMode('sms');
-                  else if (t.key === 'qr') switchMode('qr');
-                  else setMode('login');
+                  if (t.key === 'account') setMode('login');
                 }}
               >
                 {t.label}
@@ -353,18 +327,6 @@ export function AuthCard({
             aria-labelledby={`login-tab-${activeTab}`}
             tabIndex={-1}
           >
-          {/* 扫码登录: 表单整块换成二维码面板 —— 两者没有共享字段, 同屏出现只会分心 */}
-          {mode === 'qr' && (
-            <QrLoginPanel
-              onSuccess={(tk, em, role) => {
-                login(tk, em, role);
-                message.success('登录成功');
-                onSuccess();
-              }}
-            />
-          )}
-
-          {mode !== 'qr' && (
           <Form {...form}>
             <form
               onSubmit={form.handleSubmit(onFinish)}
@@ -382,7 +344,6 @@ export function AuthCard({
               />
             </form>
           </Form>
-          )}
           </div>
 
           {mode === 'login' && (

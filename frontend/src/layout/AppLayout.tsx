@@ -4,7 +4,6 @@ import type { CapabilityDef, CapabilityGroup } from '../types/api';
 import { useMobileNav } from './hooks';
 import { AppHeader } from './AppHeader';
 import { AppSidebar } from './AppSidebar';
-import { GuestPromoDialog } from './GuestPromoDialog';
 
 interface Props {
   groups: CapabilityGroup[];
@@ -27,7 +26,6 @@ export function AppLayout({ groups, items, children }: Props) {
       <a className="skip-to-content" href="#main-content">
         跳到主要内容
       </a>
-      <GuestPromoDialog />
       <AppHeader
         groups={groups}
         items={items}

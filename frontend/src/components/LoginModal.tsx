@@ -45,14 +45,13 @@ export function LoginModal({ open, onClose, authEpoch }: Props) {
       >
         <DialogTitle className="sr-only">登录 / 注册</DialogTitle>
         <DialogDescription className="sr-only">
-          登录或注册货觉AI账号，支持账号、短信与扫码登录。
+          登录或注册货觉AI账号。
         </DialogDescription>
         {/* key 绑定身份版本: 每次登录成功都重建卡片, 清空内部表单态 */}
         <AuthCard
           key={authEpoch}
           onSuccess={closeWithFocusRestore}
           onCancel={closeWithFocusRestore}
-          showShowcaseArt={false}
           closeOnNavigate
         />
       </DialogContent>

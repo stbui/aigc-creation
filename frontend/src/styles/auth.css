@@ -41,18 +41,17 @@
 }
 
 .login-split {
-  display: grid;
-  grid-template-columns: 420px 420px;
-  width: 840px;
+  display: block;
+  width: min(100%, 440px);
   /*
    * 高度改为「最小 478px」而非固定值 (2026-10-21, B2):
    * 注册态多了「手机号 + 验证码 + 协议勾选」三行, 固定高度会把提交按钮挤出卡片。
    * 登录/短信态仍恰好是 478px, 与线上实拍实拍一致。
    */
-  min-height: 478px;
+  min-height: 0;
   height: auto;
   background: var(--card-bg);
-  border-radius: 32px;
+  border-radius: var(--radius-card);
   box-shadow: var(--shadow-auth-card);
   overflow: hidden;
   position: relative;
@@ -149,6 +148,7 @@
   justify-content: center;
   padding: 32px 40px;
   background: var(--card-bg);
+  min-height: 478px;
 }
 
 .login-close {
@@ -448,22 +448,22 @@
   }
 }
 
+.login-form-panel {
+  min-height: 0;
+}
+
 /* ── 登录弹框：无图片的纯 CSS 分屏版 ────────────────────────────────────
    弹框与独立 /login 共用 AuthCard，但展示区不渲染 LoginGiftArt。这里用
    渐变、网格与圆形光晕保留品牌识别度，避免图片在弹框中抢表单注意力。 */
 .login-modal .login-split {
-  width: 920px;
-  min-height: 540px;
-  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
-  border-radius: var(--radius-hero);
+  width: min(100%, 440px);
+  min-height: 0;
+  border-radius: var(--radius-card);
   box-shadow: var(--shadow-3);
 }
 
 .login-modal .login-showcase {
-  align-items: stretch;
-  justify-content: flex-end;
-  padding: 40px;
-  background: var(--login-surface-brand-1);
+  display: none;
 }
 
 .login-modal .login-showcase-bg {
@@ -565,7 +565,8 @@
 
 .login-modal .login-form-panel {
   align-items: center;
-  padding: 40px 56px;
+  min-height: 478px;
+  padding: 32px 40px;
 }
 
 .login-modal .login-close {
@@ -582,11 +583,15 @@
   .login-modal .login-split {
     width: 100%;
     max-width: 480px;
-    grid-template-columns: minmax(0, 1fr);
   }
 
   .login-modal .login-showcase {
     display: none;
+  }
+
+  .login-modal .login-form-panel {
+    min-height: 0;
+    padding: 32px 24px;
   }
 }
 
