@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import QRCode from 'qrcode';
 
 import { myMarketingApi } from './api';
 import { PersonalPage, StateSkeleton } from './components';
@@ -161,11 +160,11 @@ export function InvitationsPage() {
       return;
     }
     let alive = true;
-    QRCode.toDataURL(inviteUrl, {
+    import('qrcode').then(({ default: QRCode }) => QRCode.toDataURL(inviteUrl, {
       width: 320,
       margin: 1,
       color: qrColors(),
-    })
+    }))
       .then((url) => {
         if (alive) setQrUrl(url);
       })
@@ -201,6 +200,7 @@ export function InvitationsPage() {
     if (!data || !inviteUrl) return;
     setPosterBusy(true);
     try {
+      const { default: QRCode } = await import('qrcode');
       const qr = await QRCode.toDataURL(inviteUrl, {
         width: 520,
         margin: 1,

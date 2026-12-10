@@ -16,7 +16,7 @@
 @theme inline {
   /* 字体沿用全站栈：Tailwind 默认 Inter，中文会掉到系统字体且字重不一致 */
   --font-sans:
-    'Noto Sans SC', Inter, 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;
+    'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;
 
   /*
    * 圆角阶梯对齐全站五档（tokens.css 的 `--radius-tag/control/card/panel/hero`）。

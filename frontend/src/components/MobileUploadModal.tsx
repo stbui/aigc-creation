@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshCw, X } from 'lucide-react';
-import QRCode from 'qrcode';
 import { mobileUploadApi } from '../lib/api';
 import { qrColors } from '../lib/colorPalette';
 import { useProject } from '../hooks/useProject';
@@ -148,6 +147,7 @@ export function MobileUploadModal({ open, projectId, onReceived, onCancel }: Mob
 
       // 二维码内容 = 手机端页面地址 (带 sessionId 与 token)
       const url = buildMobilePageUrl(s.sessionId, s.token);
+      const { default: QRCode } = await import('qrcode');
       const dataUrl = await QRCode.toDataURL(url, {
         width: 240,
         margin: 1,

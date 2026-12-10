@@ -194,34 +194,3 @@ npm --prefix agent test
 
 
 ## 8. 生产信息
-
-- 生产域名：https://431103.com
-- 服务器：阿里云
-- 华南3（广州）
-- Ubuntu 26.04 64位
-- 2 核（vCPU）4 GiB
-
-- oss.431103.com
-- 存储空间名称
-存储类型：标准存储
-地域：华南3（广州）
-
-外网访问
-oss-cn-guangzhou.aliyuncs.com
-431103.oss-cn-guangzhou.aliyuncs.com
-
-
-环境信息
-
-账号：
-登录账号：admin@admin.com/123456789
-前端站点：http://localhost:5100
-后端接口：http://localhost:4100（/api/v1）
-
-模型
-模型测试：仿真模型（mock-model-gateway）
-文件目录：/Users/bright/github/aigc-creation/mock-model-gateway
-启动命令：cd mock-model-gateway && node server.js
-调用地址：http://127.0.0.1:3900
-
-静态资源：img.431103.com

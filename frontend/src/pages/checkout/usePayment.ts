@@ -18,7 +18,6 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import QRCode from 'qrcode';
 
 import {
   PAYMENT_POLL_INTERVAL_MS,
@@ -479,6 +478,7 @@ export function useCheckoutPayment({
         return;
       }
       if (intent.mode === 'qrcode' && intent.codeUrl) {
+        const { default: QRCode } = await import('qrcode');
         const dataUrl = await QRCode.toDataURL(intent.codeUrl, { width: 220, margin: 1 });
         setOnlineIntent(intent);
         // 以渠道返回的订单过期时间为轮询截止，而不是固定的 5 分钟

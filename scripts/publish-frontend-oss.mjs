@@ -3,8 +3,8 @@
  * 前端 OSS 发布脚本
  *
  * 用途：把 `frontend/dist` 构建产物镜像到阿里云 OSS，目录结构保持一致。
- * 生产 `.env.production` 的 `VITE_STATIC_CDN_BASE=https://img.431103.com/`
- * 要求 CDN 与 dist 目录结构一一对应，本脚本就是这条链路的"上传"环节。
+ * 生产站点 `431103.com` 直接绑定该前端 Bucket，Vite 使用根路径 `/` 加载资源。
+ * 本脚本就是 OSS 静态网站的"上传"环节。
  *
  * 配置（全部走环境变量，凭据不入库）：
  *   OSS_ACCESS_KEY_ID     必填。建议使用仅授权目标 bucket 读写 + referer 白名单的子账号 RAM AccessKey
@@ -20,6 +20,9 @@
  *   node scripts/publish-frontend-oss.mjs --dry-run       # 只统计，不上传
  *   node scripts/publish-frontend-oss.mjs --prune         # 上传后删除远端多余对象（bucket 根即 dist 镜像时用）
  *   node scripts/publish-frontend-oss.mjs --dist <path>   # 指定产物目录，默认 frontend/dist
+ *   node scripts/publish-frontend-oss.mjs --env-file <f>  # 从 KEY=VALUE 文件读取凭据（如 .env.publish-oss.local，不入库）
+ *
+ * env 文件格式：每行 KEY=VALUE，# 开头为注释，忽略空行；值不加引号。
  *
  * 缓存策略（与 Vite 产物形态配套）：
  *   · *.html                                  → no-cache（入口必须回源校验，避免发版后白屏）
@@ -27,7 +30,7 @@
  *   · 其余（brand / static / landing / mp4 等，文件名不带哈希）→ max-age=86400
  */
 import { createReadStream } from 'node:fs';
-import { readdir, stat } from 'node:fs/promises';
+import { readdir, readFile, stat } from 'node:fs/promises';
 import { argv, env, exit } from 'node:process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -39,17 +42,43 @@ const repoRoot = path.resolve(scriptDir, '..');
 const args = new Set(argv.slice(2));
 const dryRun = args.has('--dry-run');
 const prune = args.has('--prune');
-const distArgIdx = argv.indexOf('--dist');
-const distDir = path.resolve(
-  repoRoot,
-  distArgIdx >= 0 && argv[distArgIdx + 1] ? argv[distArgIdx + 1] : path.join('frontend', 'dist'),
-);
-
-const CONCURRENCY = 8;
+function argValue(name) {
+  const idx = argv.indexOf(name);
+  return idx >= 0 && argv[idx + 1] ? argv[idx + 1] : undefined;
+}
+const distDir = path.resolve(repoRoot, argValue('--dist') || path.join('frontend', 'dist'));
 
 function fail(message) {
   console.error(`✗ ${message}`);
   exit(1);
+}
+
+/*
+ * --env-file：本地凭据文件（KEY=VALUE 每行一条）。只在本进程内生效，
+ * 不写回 process.env 之外的任何地方；文件本身不入库（.gitignore 已覆盖 *.local）。
+ * 优先级：已导出的环境变量 > env 文件，避免 CI 里被本地文件意外覆盖。
+ */
+const envFile = argValue('--env-file');
+if (envFile) {
+  const filePath = path.resolve(repoRoot, envFile);
+  let content;
+  try {
+    content = await readFile(filePath, 'utf8');
+  } catch {
+    fail(`无法读取 env 文件: ${filePath}`);
+  }
+  for (const line of content.split('\n')) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const eq = trimmed.indexOf('=');
+    if (eq <= 0) continue;
+    const key = trimmed.slice(0, eq).trim();
+    const value = trimmed
+      .slice(eq + 1)
+      .trim()
+      .replace(/^["']|["']$/g, '');
+    if (!(key in env)) env[key] = value;
+  }
 }
 
 const required = ['OSS_ACCESS_KEY_ID', 'OSS_ACCESS_KEY_SECRET', 'OSS_REGION', 'OSS_BUCKET'];
@@ -71,6 +100,8 @@ const client = new OSS({
 });
 
 /** 递归收集 dist 下所有文件，返回 { key, file, size } */
+const CONCURRENCY = 8;
+
 async function collectFiles(dir) {
   const out = [];
   async function walk(current) {

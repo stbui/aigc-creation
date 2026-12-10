@@ -22,7 +22,7 @@
 | 后端业务数据 | `./backend/uploads`、`./backend/backups`、`./backend/logs` | `/app/uploads`、`/app/backups`、`/app/logs` |
 | 就绪探针 | `dockers/healthcheck.js` | `/opt/huojue/healthcheck.js`（只读） |
 
-生产公网入口是 frontend Nginx 的宿主机 80 端口，域名为 `431103.com`。Nginx 在容器内按路径代理：`/api` 和 `/uploads` → backend，其余路径提供前端静态文件并回退到 `index.html`。
+Docker 生产模式仍支持由 frontend Nginx 提供站点并按路径代理；当前正式 OSS 模式下，公网前端入口改为 `431103.com` 的 OSS 静态网站，API 独立使用 `api.431103.com`。两种模式不要同时作为同一个域名的 DNS 目标。
 
 | 文件 | 用途 | 默认入口 |
 |---|---|---|
@@ -36,7 +36,41 @@
 
 > Docker 相关文件统一收在 `dockers/`。compose 以**编排文件所在目录**（`dockers/`）为项目目录解析相对路径，所以文件内挂载仓库根目录时写 `../backend`、`../frontend`、`../data`；执行命令时从仓库根加 `-f dockers/...`。`.env`（`POSTGRES_PASSWORD` 插值用）也按 compose 项目目录解析，实际指 `dockers/.env`，见 §3.1。
 
-生产 frontend 不运行 Vite preview，而是使用 `nginx:1.27-alpine`。前端构建仍由 `node:26.14.0` 完成；生产 `.env.production` 中的 `VITE_STATIC_CDN_BASE=https://img.431103.com/` 会让 Vite 生成的 JS/CSS/字体等构建资源从 CDN 加载，CDN 的目录结构需与 `frontend/dist` 保持一致。用户上传和生成图片仍由后台 OSS 存储配置的 `publicBaseUrl` 提供，不使用该 CDN 配置。
+生产 frontend 不运行 Vite preview，而是使用 `nginx:1.27-alpine`。前端构建仍由 `node:26.14.0` 完成。当前 OSS 部署形态中，`431103.com` 直接提供完整 `frontend/dist` 静态文件，构建使用根路径 `/`；API 使用 `https://api.431103.com`。用户上传和生成图片仍由后台 OSS 存储配置的 `publicBaseUrl` 提供。
+
+### 1.1 OSS 静态资源发布（431103.com）
+
+生产前端由 OSS 静态网站托管直接提供，后端独立运行在现有 Docker 服务中。域名边界如下：
+
+```text
+https://431103.com       页面、JS、CSS、字体和前端静态资源（OSS）
+https://api.431103.com  NestJS API、登录、任务、上传接口
+```
+
+前端专用 OSS Bucket 的自定义域名绑定为 `431103.com`，Bucket 根目录应与 `frontend/dist` 内容一一对应。不要与用户上传 / 模型生成素材共用发布目录。OSS 静态网站托管必须将默认首页设为 `index.html`，并将错误文档设为 `index.html`，以支持 React Router 的页面路由；`/assets/*` 和 `/static/*` 的真实文件必须存在，否则应返回真实 404，不要把缺失的 JS/CSS 伪装成 HTML。
+
+仓库提供 `.github/workflows/deploy-frontend-oss.yml`，主分支前端相关改动或手动触发时执行：安装依赖、生产构建、上传 `frontend/dist`。生产构建将 API 地址编译为 `https://api.431103.com`，静态资源使用当前站点的 `/` 路径。发布脚本会为 HTML 设置 `no-cache`，为带 hash 的 `assets/*` 设置一年 immutable 缓存，其他静态文件设置一天缓存。
+
+GitHub 仓库需要配置 production Environment：
+
+| 类型 | 名称 | 值 |
+|---|---|---|
+| Secret | `OSS_ACCESS_KEY_ID` | 仅授权目标 Bucket 的 RAM AccessKey ID |
+| Secret | `OSS_ACCESS_KEY_SECRET` | 对应 Secret |
+| Variable | `OSS_BUCKET` | 绑定 `431103.com` 的前端专用 Bucket 名称 |
+
+阿里云侧需要完成：Bucket 与 `431103.com` 的自定义域名绑定、OSS 静态网站托管、HTTPS 证书、`api.431103.com` 到后端的 DNS/反向代理、API CORS（允许 `https://431103.com` 和 `https://www.431103.com`），以及 RAM 最小权限。不要把 AccessKey 或业务 OSS 凭据写进 `VITE_*` 变量。
+
+手动发布前先构建，再执行：
+
+```bash
+npm --prefix frontend run build:prod
+OSS_REGION=cn-guangzhou OSS_BUCKET=<绑定 431103.com 的前端静态桶> \
+OSS_ACCESS_KEY_ID=<RAM AccessKey ID> OSS_ACCESS_KEY_SECRET=<RAM Secret> \
+node scripts/publish-frontend-oss.mjs
+```
+
+发布顺序是先上传 hash 资源、再覆盖 `index.html`；不要在生产前端 Bucket 上使用 `--prune`，除非确认该 Bucket 只承载当前 `dist` 镜像且没有其他版本对象。回滚时恢复上一版 `index.html` 即可，旧 hash 资源应保留。
 
 > Node 版本固定 `node:26.14.0`（与 `.node-version` 一致），不用 `latest` 以免漂移。
 

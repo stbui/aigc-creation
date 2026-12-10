@@ -1,0 +1,63 @@
+name: Deploy frontend to OSS
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'frontend/**'
+      - 'scripts/publish-frontend-oss.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'frontend/package-lock.json'
+      - '.github/workflows/deploy-frontend-oss.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: frontend-oss-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  CI: 'true'
+  NPM_CONFIG_REGISTRY: https://registry.npmjs.org
+  VITE_API_BASE: https://api.431103.com
+  VITE_STATIC_CDN_BASE: /
+  VITE_ENV_LABEL: ''
+  OSS_REGION: cn-guangzhou
+  OSS_BUCKET: ${{ vars.OSS_BUCKET }}
+
+jobs:
+  publish:
+    name: Build and publish frontend
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            frontend/package-lock.json
+
+      - name: Install root tooling
+        run: npm ci
+
+      - name: Install frontend dependencies
+        run: npm --prefix frontend ci
+
+      - name: Build production assets
+        run: npm --prefix frontend run build:prod
+
+      - name: Publish dist to OSS
+        env:
+          OSS_ACCESS_KEY_ID: ${{ secrets.OSS_ACCESS_KEY_ID }}
+          OSS_ACCESS_KEY_SECRET: ${{ secrets.OSS_ACCESS_KEY_SECRET }}
+        run: node scripts/publish-frontend-oss.mjs

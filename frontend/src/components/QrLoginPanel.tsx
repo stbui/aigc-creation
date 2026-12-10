@@ -1,6 +1,5 @@
 import '../styles/auth.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import QRCode from 'qrcode';
 import { RotateCw } from 'lucide-react';
 import { authApi } from '../lib/api';
 import { qrColors } from '../lib/colorPalette';
@@ -57,6 +56,7 @@ export function QrLoginPanel({ onSuccess }: QrLoginPanelProps) {
       const res = await authApi.qrCreate();
       // 手机扫码后打开确认页; 票据在 URL 上, 服务端只存它的哈希
       const link = `${window.location.origin}/qr-login?ticket=${encodeURIComponent(res.ticket)}`;
+      const { default: QRCode } = await import('qrcode');
       const dataUrl = await QRCode.toDataURL(link, {
         width: 220,
         margin: 1,
