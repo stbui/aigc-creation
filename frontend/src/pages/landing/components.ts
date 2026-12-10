@@ -40,3 +40,5 @@ export {
   TabsTrigger,
   TextAction,
 } from '../../ui';
+
+export { ProtectedLink } from './ProtectedLink';

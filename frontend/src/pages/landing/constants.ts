@@ -27,7 +27,7 @@ export interface BizCard {
 export const BIZ_CARDS: BizCard[] = [
   {
     title: '商品主图',
-    desc: '一键生成白底、场景、卖点等主图套图',
+    desc: '从一张商品图开始，尝试白底、场景、卖点等主图方向',
     img: `${A}/biz/商品套图.png`,
     icon: 'm_spzt',
     to: '/product-kit',
@@ -35,15 +35,15 @@ export const BIZ_CARDS: BizCard[] = [
   },
   {
     title: '商品详情',
-    desc: '一键生成卖点、参数、细节等详情长图',
+    desc: '把卖点、参数和细节整理成可继续编辑的详情长图',
     img: `${A}/biz/商品详情.png`,
     icon: 'm_spxq',
     to: '/product-detail',
     capability: 'detail_image',
   },
   {
-    title: '爆款复刻',
-    desc: '一键复刻多张同款风格商品图',
+    title: '风格参考',
+    desc: '参考喜欢的画面风格，尝试做出自己的商品图',
     img: `${A}/biz/爆款复刻.png`,
     icon: 'm_bkfk',
     to: '/viral-clone',
@@ -116,13 +116,13 @@ export const HERO_SHOTS = [
 
 /** 使用流程三步: 固定文案, 不随接口变化 —— 这是产品口径, 不是商品数据 */
 export const FLOW_STEPS = [
-  { icon: Upload, title: '上传商品图', desc: '拖入或选择本地图片，作为整套视觉的起点' },
+  { icon: Upload, title: '上传商品图', desc: '拖入或选择本地图片，作为个人创作的起点' },
   {
     icon: SlidersHorizontal,
     title: '选择能力与风格',
     desc: '白底、场景、卖点、详情，按需勾选组合',
   },
-  { icon: Download, title: '下载成品', desc: '生成即入库，可在作品库继续复用与二创' },
+  { icon: Download, title: '保存并继续调整', desc: '作品可保存到作品库，之后继续复用与修改' },
 ];
 
 /**
@@ -185,7 +185,7 @@ export const CASE_GROUPS: CaseGroup[] = [
   {
     key: 'bkfk',
     capability: 'hot_remake',
-    label: '爆款复刻',
+    label: '风格参考',
     files: buildFiles('bkfk', 8, 'png', undefined, 0),
   },
   {

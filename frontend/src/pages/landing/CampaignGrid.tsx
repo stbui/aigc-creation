@@ -1,8 +1,7 @@
-import { Link } from 'react-router-dom';
 
 import type { PromoCampaign } from '../../types/api';
 import { capabilityName, formatCampaignEnd, toolPath } from './utils';
-import { Badge, Button, Card, CardContent } from './components';
+import { Badge, Button, Card, CardContent, ProtectedLink } from './components';
 
 interface LandingCampaignGridProps {
   campaigns: PromoCampaign[];
@@ -50,7 +49,7 @@ export function LandingCampaignGrid({ campaigns }: LandingCampaignGridProps) {
                 asChild
                 className="mt-4 w-full rounded-md text-sm font-semibold hover:bg-brand-hover"
               >
-                <Link to={`/checkout/${encodeURIComponent(campaign.product!.sku)}`}>立即抢购</Link>
+                <ProtectedLink to={`/checkout/${encodeURIComponent(campaign.product!.sku)}`}>查看活动</ProtectedLink>
               </Button>
             </CardContent>
           </Card>
@@ -80,7 +79,7 @@ export function LandingCampaignGrid({ campaigns }: LandingCampaignGridProps) {
                 asChild
                 className="mt-4 w-full rounded-md text-sm font-semibold hover:bg-brand-hover"
               >
-                <Link to={freeTarget}>去使用</Link>
+                <ProtectedLink to={freeTarget}>去试试</ProtectedLink>
               </Button>
             </CardContent>
           </Card>

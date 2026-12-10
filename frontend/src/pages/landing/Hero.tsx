@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Play } from 'lucide-react';
 
 import { HERO_SHOTS } from './constants';
-import { Button } from './components';
+import { Button, ProtectedLink } from './components';
 
 interface LandingHeroProps {
   /** 首屏文案里的能力数：运行时可见能力数 */
@@ -22,14 +22,14 @@ export function LandingHero({ totalCapabilities, primaryTo }: LandingHeroProps) 
     <section className="landing-hero">
       <div className="landing-shell landing-hero-grid">
         <div className="landing-hero-copy">
-          <span className="landing-hero-eyebrow">HuoJue AI · {totalCapabilities} 项能力</span>
+          <span className="landing-hero-eyebrow">个人视觉工作台 · {totalCapabilities} 项能力</span>
           <h1>
             让商品图
             <em>长成一套视觉</em>
           </h1>
           <p className="landing-hero-lede">
-            上传一张商品图，快速延展主图、场景图、卖点图与详情长图。
-            从灵感到上架素材，全部在同一个工作台完成。
+            一个人，也能完成商品主图、场景图、卖点图与详情长图。
+            从灵感到成稿，在同一个工作台里逐步完成。
           </p>
           <div className="landing-hero-actions">
             <Button
@@ -37,10 +37,10 @@ export function LandingHero({ totalCapabilities, primaryTo }: LandingHeroProps) 
               size="lg"
               className="landing-primary-button"
             >
-              <Link to={primaryTo}>
-                免费开始
+              <ProtectedLink to={primaryTo}>
+                开始创作
                 <ArrowRight size={16} aria-hidden />
-              </Link>
+              </ProtectedLink>
             </Button>
             <Button
               asChild
@@ -55,7 +55,7 @@ export function LandingHero({ totalCapabilities, primaryTo }: LandingHeroProps) 
             </Button>
           </div>
           <ul className="landing-hero-proof">
-            {['真实模型产出', '失败原额退还', '生成即入库'].map((proof) => <li key={proof}>{proof}</li>)}
+            {['个人创作示例', '按规则处理失败任务', '作品可保存复用'].map((proof) => <li key={proof}>{proof}</li>)}
           </ul>
         </div>
 

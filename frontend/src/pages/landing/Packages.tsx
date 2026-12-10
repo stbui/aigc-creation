@@ -1,10 +1,9 @@
-import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 
 import type { MembershipPlan, Product, PromoCampaign } from '../../types/api';
 import type { LandingPackageTab } from './constants';
 import type { LandingCatalogState } from './hooks';
-import { TextAction, Tabs, TabsContent, TabsList, TabsTrigger } from './components';
+import { TextAction, Tabs, TabsContent, TabsList, TabsTrigger, ProtectedLink } from './components';
 import { LandingHeading, LandingKicker, LandingLede, LandingSection } from './Section';
 import { LandingAddonGrid } from './AddonGrid';
 import { LandingCampaignGrid } from './CampaignGrid';
@@ -44,14 +43,14 @@ export function LandingPackages({
       <div className="flex flex-wrap items-end justify-between gap-6 max-[900px]:flex-col max-[900px]:items-start max-[900px]:gap-4">
         <div>
           <LandingKicker>套餐与积分</LandingKicker>
-          <LandingHeading>按需订阅，或随时加油</LandingHeading>
-          <LandingLede>订阅套餐每月发放积分；积分包一次购买，有效期以卡片标注为准。</LandingLede>
+          <LandingHeading>按自己的节奏创作</LandingHeading>
+          <LandingLede>可以选择订阅套餐或积分包，具体积分和有效期以卡片说明为准。</LandingLede>
         </div>
         <TextAction asChild className="font-semibold whitespace-nowrap">
-          <Link to="/packages">
-            进入积分商城
+          <ProtectedLink to="/packages">
+            查看完整套餐
             <ArrowRight size={14} aria-hidden />
-          </Link>
+          </ProtectedLink>
         </TextAction>
       </div>
 

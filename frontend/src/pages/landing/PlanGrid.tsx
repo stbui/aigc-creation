@@ -1,11 +1,10 @@
-import { Link } from 'react-router-dom';
 import { Check } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import type { MembershipPlan } from '../../types/api';
 import type { LandingCatalogState } from './hooks';
 import { PLAN_VISUALS, formatNumber } from './utils';
-import { Badge, Button, Card, CardContent } from './components';
+import { Badge, Button, Card, CardContent, ProtectedLink } from './components';
 
 interface LandingPlanGridProps {
   plans: MembershipPlan[];
@@ -95,9 +94,9 @@ export function LandingPlanGrid({ plans, state }: LandingPlanGridProps) {
                 asChild
                 className="mt-auto h-10 w-full rounded-md text-sm font-semibold hover:bg-brand-hover"
               >
-                <Link to={`/checkout/membership?planId=${encodeURIComponent(plan.id)}`}>
+                <ProtectedLink to={`/checkout/membership?planId=${encodeURIComponent(plan.id)}`}>
                   立即订阅
-                </Link>
+                </ProtectedLink>
               </Button>
             </CardContent>
           </Card>

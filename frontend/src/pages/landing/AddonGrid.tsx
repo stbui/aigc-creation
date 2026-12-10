@@ -1,10 +1,9 @@
-import { Link } from 'react-router-dom';
 
 import type { Product } from '../../types/api';
 import { formatNumber } from './utils';
 import { A, ADDON_ICONS } from './constants';
 import type { LandingCatalogState } from './hooks';
-import { Button, Card, CardContent } from './components';
+import { Button, Card, CardContent, ProtectedLink } from './components';
 import { LandingCatalogEmpty } from './PlanGrid';
 
 interface LandingAddonGridProps {
@@ -74,7 +73,7 @@ export function LandingAddonGrid({ addons, state }: LandingAddonGridProps) {
               asChild
               className="mt-4 w-full rounded-md text-sm font-semibold hover:bg-brand-hover"
             >
-              <Link to="/packages">{addon.isFree ? '免费领取' : '立即购买'}</Link>
+              <ProtectedLink to="/packages">{addon.isFree ? '查看领取' : '查看积分包'}</ProtectedLink>
             </Button>
           </CardContent>
         </Card>

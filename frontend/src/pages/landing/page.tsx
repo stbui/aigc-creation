@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
+import { useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 import { BIZ_CARDS, CASE_GROUPS, TOOL_ENTRIES, type LandingPackageTab } from './constants';
-import { useCapabilities, useDocumentMeta, useLandingCatalog } from './hooks';
+import { useAuth, useCapabilities, useDocumentMeta, useLandingCatalog } from './hooks';
 import { isCapabilityVisible } from './utils';
 import { LandingHeader } from './Header';
 import { LandingCases } from './Cases';
@@ -14,6 +16,7 @@ import { LandingPackages } from './Packages';
 import { LandingScenes } from './Scenes';
 import { LandingTools } from './Tools';
 import './style.css';
+import { consumePendingLandingTarget } from './ProtectedLink';
 
 /**
  * 营销首页。
@@ -24,7 +27,7 @@ import './style.css';
  *
  * 与线上实拍的关系: 版面不再是逐像素复刻, 但商业内容 (套餐价目 / 案例图 / 客户 logo)
  * 仍来自 `frontend/public/landing/` 自托管资源; 价目、能力清单、活动一律读后端接口,
- * 页面不写死任何价格或能力数量。品牌标识保留本项目自有 (货觉AI)。
+ * 页面不写死任何价格或能力数量。品牌标识保留本项目自有名称（货觉）。
  *
  * 板块拆分见 `docs/design/standards/frontend-module-conventions.md`：`LandingHero` / `LandingScenes` /
  * `LandingTools` / `LandingFlow` / `LandingCases` / `LandingPackages`（三个页签分别
@@ -33,13 +36,23 @@ import './style.css';
  * 可见能力过滤与页签状态仍留在本文件。
  */
 export function LandingPage() {
+  const navigate = useNavigate();
+  const { token } = useAuth();
   useDocumentMeta(
-    '货觉AI · 电商视觉创作平台',
-    '上传商品图，生成能上架的图。商品主图、详情页、营销视觉，一站生成。',
+    '个人视觉创作工具',
+    '从一张商品图开始，逐步完成主图、详情页与营销视觉创作。',
   );
   const { data: capabilityData } = useCapabilities();
   const [pkgTab, setPkgTab] = useState<LandingPackageTab>('sub');
   const { campaigns, addons, addonsState, plans, plansState } = useLandingCatalog();
+
+  // 登录弹窗成功后，继续执行点击首页入口时保存的目标；目标由模块状态保存，
+  // 不依赖下拉菜单或移动抽屉中的链接实例继续存活。
+  useEffect(() => {
+    if (!token) return;
+    const target = consumePendingLandingTarget();
+    if (target) navigate(target);
+  }, [navigate, token]);
 
   /**
    * 首页入口同样跟随能力运行时状态。
@@ -83,7 +96,7 @@ export function LandingPage() {
 
       <div className="landing-marquee" aria-hidden="true">
         <div className="landing-marquee-track">
-          {['商品主图', '详情长图', '爆款复刻', '局部重绘', '一键抠图', '产品精修', '智能扩图', '商品换色'].map((item) => (
+          {['商品主图', '详情长图', '风格参考', '局部重绘', '一键抠图', '产品精修', '智能扩图', '商品换色'].map((item) => (
             <span key={item}>{item}</span>
           ))}
         </div>

@@ -27,6 +27,7 @@ import {
   SheetContent,
   SheetHeader,
   SheetTitle,
+  ProtectedLink,
 } from './components';
 
 const MOBILE_ITEM =
@@ -99,7 +100,7 @@ export function LandingHeader() {
                       asChild
                       className="group h-9 gap-2.5 rounded-[9px] px-3 text-[13px] font-semibold text-muted-foreground"
                     >
-                      <Link to={toolPath(item.id)} title={item.summary}>
+                      <ProtectedLink to={toolPath(item.id)} title={item.summary}>
                         {NAV_ICONS[item.id] && (
                           <img
                             src={NAV_ICONS[item.id]}
@@ -110,7 +111,7 @@ export function LandingHeader() {
                           />
                         )}
                         {item.name}
-                      </Link>
+                      </ProtectedLink>
                     </DropdownMenuItem>
                   ))}
               </DropdownMenuGroup>
@@ -118,16 +119,16 @@ export function LandingHeader() {
           </DropdownMenu>
         ))}
         <Button asChild variant="ghost" className="landing-nav-link">
-          <Link to="/workbench">工作台</Link>
+          <ProtectedLink to="/workbench">工作台</ProtectedLink>
         </Button>
       </nav>
 
       <div className="landing-header-actions flex items-center gap-3 max-[900px]:hidden">
         <Button asChild variant="ghost" className="landing-nav-link">
-          <Link to="/works">我的作品</Link>
+          <ProtectedLink to="/works">我的作品</ProtectedLink>
         </Button>
         <Button asChild variant="ghost" className="landing-nav-link">
-          <Link to="/stats">数据中心</Link>
+          <ProtectedLink to="/stats">数据中心</ProtectedLink>
         </Button>
         <Button asChild variant="ghost" className="landing-header-action">
           <Link to={token ? '/workbench' : '/login'}>{token ? '进入工作台' : '登录/注册'}</Link>
@@ -262,14 +263,14 @@ function MobileLink({
 }) {
   return (
     <Button asChild variant="ghost" className={MOBILE_ITEM} onClick={onNavigate}>
-      <Link to={to}>
+      <ProtectedLink to={to}>
         {icon && (
           <span className="grid size-[18px] shrink-0 place-items-center [&_img]:size-[18px] [&_img]:object-contain [&_svg]:size-[18px]">
             {icon}
           </span>
         )}
         <span className="min-w-0 truncate text-left">{children}</span>
-      </Link>
+      </ProtectedLink>
     </Button>
   );
 }
