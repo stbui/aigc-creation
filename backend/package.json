@@ -55,7 +55,9 @@
     "verify:task-runtime": "ts-node -T scripts/verify-task-runtime.ts",
     "verify:proxy-runtime": "ts-node -T scripts/verify-proxy-runtime.ts",
     "reconcile:preconnection": "ts-node -T scripts/reconcile-preconnection-network-failures.ts",
-    "backfill:thumbs": "ts-node -T scripts/backfill-thumbnails.ts"
+    "backfill:thumbs": "ts-node -T scripts/backfill-thumbnails.ts",
+    "migrate:assets-to-oss": "ts-node -T scripts/migrate-local-assets-to-oss.ts",
+    "cleanup:missing-local-assets": "ts-node -T scripts/cleanup-missing-local-assets.ts"
   },
   "dependencies": {
     "@jimp/plugin-print": "1.6.1",
@@ -78,6 +80,7 @@
     "ioredis": "6.1.0",
     "jimp": "1.6.1",
     "jsonwebtoken": "9.0.3",
+    "minio": "8.0.7",
     "nodemailer": "7.0.11",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2"

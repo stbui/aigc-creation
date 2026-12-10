@@ -204,7 +204,7 @@ npx biome format --write <files>
 8. **`ConfigModule` 必须是 `AppModule.imports` 第一项**。原因不是 DI —— `isGlobal` 在模块图解析阶段注册，顺序不会让谁注入 `undefined`；真正的前提是**导入期**：本模块被 require 时才会把 env 文件读进 `process.env`，所以任何在**类定义期**直读 `process.env` 的代码必须在它之后被 import。顺序错了不报错，只静默拿兜底值（表现为上传落到默认 `uploads/`）。需要读配置的装配写进 `MulterModule.registerAsync` 工厂，别放回装饰器参数——见 `docs/backend-nestjs-conventions.md`。
 9. **新增环境变量同步四处**：`ENV_SPECS`、`backend/.env.example`、三档 env；影响库路径时再加 `scripts/db-url.js`。随后运行环境探针。
 10. **嵌套依赖 pin 不可被“正常重装”覆盖**。关键是 `multer` 下的 `type-is@1.6.18` / `media-typer@0.3.0`；错误版本会让 multipart 静默不解析，接口收到 0 个文件。另有 `webpack` 的 `mime-types@2.1.35` 与 `@nestjs/config` 的 `dotenv@18.0.3`。依赖安装遇 5 分钟 broker 超时属已知环境限制。
-11. **云存储 SDK 当前不是依赖**。默认使用 local；S3 / MinIO 的连接参数和凭据只在后台存储配置页维护，切云端前需按需安装 `minio`。
+11. **云存储 SDK 使用后端正式依赖**。默认使用 local；阿里 OSS 等 S3 兼容存储统一使用 `minio` 客户端，连接参数和凭据只在后台存储配置页维护。切换云端前先在后台保存配置、执行连通性测试，再设为默认后端。
 12. **普通账号与后台管理员是两套**。`seed` 普通账号永远没有 admin 角色；production 必须显式生成后台密码，重复 seed 不重置已有密码。
 13. **OAuth 不再从环境变量读取**。`OAUTH_*` 仅属旧配置口径；新增或修改 provider 必须通过后台 `/admin/oauth` 写入加密系统设置，运行时由 `OAuthRegistryService` 动态读取，保存后无需重启。
 

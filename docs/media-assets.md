@@ -58,13 +58,16 @@ generated/task/<taskId>/output-<n>.<ext>          # 生成产出（确定性，�
 
 `local` 零配置；`s3` 在后台 `/admin/storage` 配置。字段由后端 `config.fields` 驱动，密钥留空表示沿用旧值。
 
-**第 1 步 · 装 SDK**。启用 S3 时，在部署环境安装其客户端 SDK：
+**第 1 步 · 确认 SDK**。后端已内置 S3 兼容客户端依赖 `minio`，无需在生产机临时安装或使用 `--no-save` 安装：
 
 ```bash
-npm --prefix backend install --no-save minio     # S3 SDK
+npm --prefix backend ci                         # 安装锁定版本的后端依赖
 ```
 
-`--no-save` 保证不改依赖清单；生产请把对应命令写进镜像构建步骤，否则容器重建后 SDK 又没了。
+阿里云 OSS 选择厂商「阿里云 OSS（S3 兼容）」即可。Region 填控制台区域（例如
+`cn-hangzhou` 或 `oss-cn-hangzhou`），服务地址留空会自动推导为
+`oss-cn-hangzhou.aliyuncs.com`；Bucket 填 OSS 存储桶名称，AccessKey / SecretKey
+使用具备目标 Bucket 读写权限的 RAM 用户凭据。保存后先执行「连通性测试」，成功后再点「设为默认」。
 
 **第 2 步 · 页面填写配置**。对象存储的连接参数和凭据唯一来源是数据库中的后台页面配置：
 
@@ -100,6 +103,19 @@ npm --prefix backend install --no-save minio     # S3 SDK
 2. 卡片从「未启用」变为已配置，显示脱敏凭据、地址、路径前缀与公开域名；容量分布可核对各后端的实际归属。
 3. 卡片「连通性测试」对已保存配置做只读探测 + 写探针读回，再删除探针对象，证明 put / get 权限可用。失败消息会带上 Bucket / Region / Endpoint 与失败步骤（写入 / 读回 / 删除）。状态轮询与健康检查**只做只读探测**，不会高频写云。
 4. 需要切默认后端时点「设为默认」。切换只影响新上传，历史素材仍按各自的 `storageBackend` 读取。
+
+### 3.2 本地素材迁移到 OSS
+
+先在后台保存并测试 OSS 配置，再执行迁移脚本。脚本默认只预览，不上传、不改库：
+
+```bash
+npm --prefix backend run migrate:assets-to-oss
+npm --prefix backend run migrate:assets-to-oss -- --apply
+```
+
+可用 `--limit=100` 分批迁移，或用 `--id=<assetId>` 只迁移一条。每条素材都会先从
+本地读取、上传 OSS、校验对象存在，再原子条件更新 `Asset.storageBackend` 与
+`sourceUrl`；失败记录会跳过且保留本地文件，已迁移的本地文件也不会自动删除，便于回滚和复核。
 
 权限：「编辑配置」「访问地址」「设为默认」需 `setting.write`，「连通性测试」（含草稿测试）需 `channel.test`，查看状态需 `setting.read`。预览链接只用于页面即时预览、不入库，S3 签名按 `urlExpiresSeconds`（默认 1 小时）。
 
