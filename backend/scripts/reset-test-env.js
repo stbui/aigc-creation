@@ -72,35 +72,29 @@ function main() {
   }
 
   const vars = readTestEnvVars();
-  const testDbUrl = (vars.DATABASE_URL || 'file:./test.db').trim();
-  if (!testDbUrl.startsWith('file:')) {
+  const testDbUrl = (vars.DATABASE_URL || '').trim();
+  if (!/^postgres(?:ql)?:\/\//i.test(testDbUrl)) {
     throw new Error(
-      `DATABASE_URL 不是 SQLite 文件（当前 ${testDbUrl}）：本脚本通过删库文件重置测试库，` +
-        `PostgreSQL 测试库请改用 dropdb/createdb 或 prisma migrate reset`,
+      '测试环境 DATABASE_URL 必须是 PostgreSQL 连接串',
     );
   }
-  const dbFile = path.resolve(BACKEND_ROOT, testDbUrl.replace(/^file:/, ''));
   const uploadsDir = path.resolve(BACKEND_ROOT, vars.UPLOAD_DIR || 'uploads-test');
   const backupsDir = path.resolve(BACKEND_ROOT, vars.BACKUP_DIR || 'backups-test');
   const logDir = path.resolve(BACKEND_ROOT, vars.LOG_DIR || 'logs/test');
 
   console.log(`[env]  目标环境: ${TARGET_ENV}`);
-  console.log(`[env]  库文件   : ${dbFile}`);
+  console.log(`[env]  数据库   : ${testDbUrl.replace(/:\/\/([^:]+):([^@]+)@/, '://$1:<REDACTED>@')}`);
   console.log(`[env]  上传目录 : ${uploadsDir}`);
   console.log(`[env]  备份目录 : ${backupsDir}`);
   console.log(`[env]  日志目录 : ${logDir}`);
   console.log('');
 
-  rmIfExists(dbFile, '数据库');
-  rmIfExists(`${dbFile}-journal`, '数据库 journal');
-  rmIfExists(`${dbFile}-wal`, '数据库 WAL');
-  rmIfExists(`${dbFile}-shm`, '数据库 SHM');
   rmIfExists(uploadsDir, '上传目录');
   rmIfExists(backupsDir, '备份目录');
   rmIfExists(logDir, '日志目录');
 
-  console.log('\n[rebuild] 应用迁移…');
-  execFileSync('npm', ['run', '--silent', 'db:migrate:deploy'], {
+  console.log('\n[rebuild] 重置 PostgreSQL 测试库并应用迁移…');
+  execFileSync('npx', ['prisma', 'migrate', 'reset', '--force', '--skip-seed'], {
     cwd: BACKEND_ROOT,
     stdio: 'inherit',
     env: { ...process.env, NODE_ENV: TARGET_ENV },
@@ -113,10 +107,7 @@ function main() {
     env: { ...process.env, NODE_ENV: TARGET_ENV },
   });
 
-  // 不能调 resolveDbUrl()：它按 process.env.NODE_ENV 选档，而本脚本没设
-  // NODE_ENV=test，会回落成 file:./dev.db —— 日志印着开发库、实际重置的是测试库。
-  const dbLabel = (vars.DATABASE_URL || 'file:./test.db').trim();
-  console.log(`\n[done] 测试环境已重置。启动: npm run start:test  （库=${dbLabel}）`);
+  console.log(`\n[done] 测试环境已重置。启动: npm run start:test`);
 }
 
 try {

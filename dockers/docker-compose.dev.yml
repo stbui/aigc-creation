@@ -70,6 +70,26 @@ services:
     networks:
       - huojue
 
+  postgres:
+    image: postgres:17-alpine
+    container_name: huojue-postgres-dev
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-huojue}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?设置 POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-huojue_dev}
+    ports:
+      - "${POSTGRES_HOST_PORT:-5432}:5432"
+    volumes:
+      - ../data/postgres-dev:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - huojue
+
   # ── 开发档 ─────────────────────────────────────────────────────────────────
   backend-migrate:
     <<: *backend-base
@@ -77,7 +97,7 @@ services:
     restart: "no"
     environment:
       NODE_ENV: development
-      DATABASE_URL: file:./data/dev.db
+      DATABASE_URL: postgresql://${POSTGRES_USER:-huojue}:${POSTGRES_PASSWORD:?设置 POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-huojue_dev}?schema=public
     command: ["npx", "prisma", "migrate", "deploy"]
 
   backend:
@@ -89,7 +109,7 @@ services:
       NODE_ENV: development
       HOST: 0.0.0.0
       PORT: 4100
-      DATABASE_URL: file:./data/dev.db
+      DATABASE_URL: postgresql://${POSTGRES_USER:-huojue}:${POSTGRES_PASSWORD:?设置 POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-huojue_dev}?schema=public
       REDIS_URL: redis://redis:6379/0
       UPLOAD_DIR: /app/data/uploads
       BACKUP_DIR: /app/data/backups
@@ -144,7 +164,7 @@ services:
     restart: "no"
     environment:
       NODE_ENV: test
-      DATABASE_URL: file:./data/test.db
+      DATABASE_URL: postgresql://${POSTGRES_USER:-huojue}:${POSTGRES_PASSWORD:?设置 POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-huojue_test}?schema=public
     command: ["npx", "prisma", "migrate", "deploy"]
 
   backend-test:
@@ -157,7 +177,7 @@ services:
       NODE_ENV: test
       HOST: 0.0.0.0
       PORT: 4100
-      DATABASE_URL: file:./data/test.db
+      DATABASE_URL: postgresql://${POSTGRES_USER:-huojue}:${POSTGRES_PASSWORD:?设置 POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-huojue_test}?schema=public
       REDIS_URL: redis://redis:6379/1
       UPLOAD_DIR: /app/data/uploads
       BACKUP_DIR: /app/data/backups

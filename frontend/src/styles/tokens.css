@@ -472,4 +472,49 @@
   --sitemap-accent-2: #1f7a8c;
   --sitemap-accent-3: #bf4a1e;
   --sitemap-accent-4: #287d66;
+
+  /* ═════════ 3.10 首页奇境（fw-*） ═════════ */
+  /* 营销首页「西游画卷」单屏首屏（pages/landing/style.css 的 .xiyou-* ）专用调色板
+     (2026-12-11 首页改版新增)。命名 fw = fantasy world，只由 landing 页消费。
+     四类表面各取一主值：墨夜底（页面与深面板）、石青（青玉面板）、宣纸（任务简报卷轴）、
+     朱砂（进入关卡的实体按钮）；描边统一鎏金。半透明一律在页面里用
+     `color-mix(in srgb, var(--fw-*) N%, transparent)` 派生，不再落 rgba 字面。
+     对比度（按最浅纸底 --fw-paper / 最深 --fw-night 复核，全部 12px+ 文字）：
+     纸面深字 --fw-ink-strong/ --fw-ink-body / --fw-cinnabar-text ≥ 6.0:1；
+     深夜暖字 --fw-cream / --fw-cream-dim / --fw-muted ≥ 7.6:1，均达 AA。 */
+  --fw-night: #061916; /* 墨夜·页面最深底色 */
+  --fw-deep: #071b17; /* 深青·首屏画布底 */
+  --fw-ink: #11261f; /* 石青·深色面板底 */
+  --fw-jade: #205a47; /* 翠玉·进度条起点 / 悬浮底 */
+  --fw-jade-light: #78a88a; /* 浅翠·点缀描边 */
+  --fw-gold: #d8b56b; /* 鎏金·主描边与徽记 */
+  --fw-gold-bright: #f4dc9b; /* 亮金·在线点 / 选中描边 / 标题高光 */
+  --fw-gold-deep: #b58945; /* 古铜·宣纸外框描边 */
+  --fw-cinnabar: #b04631; /* 朱砂·实体按钮渐变亮端 */
+  --fw-cinnabar-deep: #71261e; /* 深朱·实体按钮渐变暗端 */
+  --fw-cinnabar-text: #8d3324; /* 朱砂红字·纸面强调（章节 / 奇遇号） */
+  --fw-paper-hi: #fffade; /* 宣纸亮端（简报卷轴渐变起点） */
+  --fw-paper-lo: #e0cb97; /* 宣纸暗端（简报卷轴渐变终点） */
+  --fw-cream: #f8ebc8; /* 暖米·深色上的主文字 */
+  --fw-cream-dim: #e1d2aa; /* 次暖米·深色上的次级文字 */
+  --fw-muted: #cabf9f; /* 弱暖米·深色上的标签小字 */
+  --fw-ink-strong: #2d2518; /* 浓墨·宣纸上的大标题 */
+  --fw-ink-body: #5a4a32; /* 褐墨·宣纸上的正文与副字（收并原 43351f/44341f/635239/6c5837/786447） */
+
+  /* 立绘（HeroFigure.tsx）与奇境收尾的专用色。和上面同一套比对口径：
+     立绘色只做平涂与描边，不承载文字，故只要求与画面分离清楚，不参与文字对比度计算。 */
+  --fw-robe-hi: #5fa79b; /* 浅翠·外袍受光面 */
+  --fw-robe: #2f7f73; /* 翠青·外袍主色 */
+  --fw-robe-lo: #1c5a52; /* 深翠·外袍背光面与下摆 */
+  --fw-robe-line: #123f39; /* 墨翠·外袍描边 */
+  --fw-sash-hi: #f0d79a; /* 亮缎金·腰带受光面 / 飘带高光 */
+  --fw-sash: #d9b465; /* 缎金·腰带飘带 */
+  --fw-sash-lo: #9a7434; /* 古金·腰带描边 / 飘带阴影 */
+  --fw-skin-hi: #fdf3e3; /* 面色受光 */
+  --fw-skin: #f4dcc4; /* 面色 */
+  --fw-skin-line: #a9774f; /* 面部描边 */
+  --fw-hair: #17242b; /* 发色 */
+  --fw-hair-line: #0c1419; /* 发丝描边 / 眉目 */
+  --fw-blade: #cdd8d2; /* 剑身 */
+  --fw-blade-hi: #ffffff; /* 剑脊高光 */
 }

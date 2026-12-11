@@ -20,7 +20,6 @@ https://mp.weixin.qq.com/s/oH1ce7uivmn3pZQyLy9LAw
 
 todo：
 
-
 - agent
 - 无限画布 open-ai-canvas
 
@@ -81,3 +80,10 @@ FRP 服务端已重新安装并恢复。
 - 服务器远端端口 6768
 
 服务器端 FRP 已正常运行，重新启动本地 frpc 后即可建立映射。
+
+
+
+主机：127.0.0.1
+端口：5432
+用户名：postgres
+密码：123456

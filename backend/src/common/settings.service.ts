@@ -69,6 +69,17 @@ export class SettingsService implements OnModuleInit {
   }
 
   /**
+   * 站点公网地址（邮件、OAuth、支付回跳链接的基址），已去掉末尾斜杠。
+   *
+   * 这是唯一的读取入口：此前 auth / oauth / 通知 / 支付各自复制了一份
+   * `runtime('system.webBase', ...).replace(/\/+$/, '')`，末尾斜杠处理还不一致。
+   */
+  static webBase(): string {
+    const raw = SettingsService.runtime<string>('system.webBase', '');
+    return (raw || 'http://localhost:5100').replace(/\/+$/, '');
+  }
+
+  /**
    * 读取单个设置的有效值。
    *
    * 未知键抛 404 —— 调用方传错键名时应当立刻暴露，而不是静默拿到 undefined

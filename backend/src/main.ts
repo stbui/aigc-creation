@@ -38,6 +38,17 @@ async function bootstrap(): Promise<void> {
   const apiPrefix = config.get<string>('app.prefix') ?? 'api/v1';
 
   /*
+   * 请求上下文必须最先注册: 它开 AsyncLocalStorage, 后续任何中间件、
+   * 守卫、业务代码里的 currentRequestId() 都依赖这个上下文。
+   * 注册在静态资源之前, /uploads 的 403 响应同样带 X-Request-Id。
+   *
+   * 必须排在 body 解析器之前: express.json 解析失败（413 超限 / 400 非法
+   * JSON）会直接走错误处理，若此时上下文尚未建立，异常响应里的 requestId
+   * 为 null，这类错误就无法和前端、日志对上号。
+   */
+  app.use(requestContextMiddleware);
+
+  /*
    * 请求体解析。默认行为与 Nest 内置一致 (json + urlencoded, 各 100KB,
    * `req.rawBody` 为原始字节); 唯一例外是**中转路径完全不解析** ——
    * 由 `readProxyBody` 按 `MODEL_PROXY_*` 的上限自行读取原始流。
@@ -64,24 +75,6 @@ async function bootstrap(): Promise<void> {
       urlencodedParser(req, res, next);
     });
   });
-
-  /*
-   * 请求上下文必须最先注册: 它开 AsyncLocalStorage, 后续任何中间件、
-   * 守卫、业务代码里的 currentRequestId() 都依赖这个上下文。
-   * 注册在静态资源之前, /uploads 的 403 响应同样带 X-Request-Id。
-   */
-  app.use(requestContextMiddleware);
-
-  /*
-   * 是否信任反向代理的 X-Forwarded-For。
-   * 默认 false: 直接暴露的实例若信任该头, 任何人伪造一个 IP 就能绕开
-   * 全部按 IP 的限流 (登录爆破、短信刷量)。只有确实部署在 Nginx/LB 之后
-   * 才打开 RATE_LIMIT_TRUST_PROXY=1, 且必须保证只有代理能连到本端口。
-   */
-  if (SettingsService.runtime('system.rateLimitTrustProxy', false)) {
-    app.set('trust proxy', 1);
-    logger.warn('已信任 X-Forwarded-For（RATE_LIMIT_TRUST_PROXY=1）：仅当本服务位于可信代理之后时才可开启', 'Bootstrap');
-  }
 
   // 上传目录必须在 useStaticAssets 之前就位, 否则首次上传会 404。
   // 取自配置层 UPLOAD_DIR (三环境各写各的目录) —— 在此之前 mkdir 是不行的,
@@ -176,6 +169,22 @@ async function bootstrap(): Promise<void> {
   const host = config.get<string>('app.host') ?? '127.0.0.1';
 
   await app.listen(port, host);
+
+  /*
+   * 是否信任反向代理的 X-Forwarded-For。
+   * 默认 false: 直接暴露的实例若信任该头, 任何人伪造一个 IP 就能绕开
+   * 全部按 IP 的限流 (登录爆破、短信刷量)。只有确实部署在 Nginx/LB 之后
+   * 才在后台「系统设置 → 信任反向代理」开启, 且必须保证只有代理能连到本端口。
+   *
+   * 必须在 listen() 之后读取: 该值来自数据库, 静态快照由 SettingsService
+   * onModuleInit 填充, 而 onModuleInit 直到 listen() 内部才执行。在 listen()
+   * 之前读到的是默认值 false, 后台开关永远不生效。修改后需重启进程。
+   */
+  if (SettingsService.runtime('system.rateLimitTrustProxy', false)) {
+    app.set('trust proxy', 1);
+    logger.warn('已信任 X-Forwarded-For（系统设置 system.rateLimitTrustProxy）：仅当本服务位于可信代理之后时才可开启', 'Bootstrap');
+  }
+
   const nodeEnv = config.get<string>('app.env') ?? 'development';
   logger.log(
     `backend listening on http://${host}:${port} (prefix ${config.get('app.prefix')})`,

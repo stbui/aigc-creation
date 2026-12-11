@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { CACHE_MANAGER, type Cache } from '@nestjs/cache-manager';
 import { ConfigService } from '@nestjs/config';
 import { Prisma } from '../generated/prisma/client';
-import { isSqliteUrl, PrismaService } from '../prisma/prisma.service';
+import { PrismaService } from '../prisma/prisma.service';
 import type { AppConfigValues } from '../config/env.validation';
 import { AppError } from '../common/app.exception';
 import { getCapability } from '../capabilities/capability.registry';
@@ -42,11 +42,6 @@ export class AdminOverviewService {
     private readonly config: ConfigService<AppConfigValues, true>,
     @Inject(CACHE_MANAGER) private readonly cache: Cache,
   ) {}
-
-  /** 当前连接是否为 SQLite（`file:` 协议）；raw SQL 的方言分支据此取值 */
-  private isSqlite(): boolean {
-    return isSqliteUrl(this.config.get<string>('db.url'));
-  }
 
   async overview(days: number) {
     const key = AdminOverviewService.cacheKey(days);
@@ -396,9 +391,7 @@ export class AdminOverviewService {
    * 而不是别名 —— PostgreSQL 的 GROUP BY 不接受输出别名（SQLite 接受）。
    */
   private dailyTaskTrend(since: Date) {
-    const day = this.isSqlite()
-      ? Prisma.sql`strftime('%Y-%m-%d', "createdAt", '+8 hours')`
-      : Prisma.sql`to_char(date_trunc('day', "createdAt" AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Shanghai'), 'YYYY-MM-DD')`;
+    const day = Prisma.sql`to_char(date_trunc('day', "createdAt" AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Shanghai'), 'YYYY-MM-DD')`;
     return this.prisma.$queryRaw<TaskTrendRow[]>`
       SELECT ${day} AS day,
              COUNT(*) AS total,
@@ -417,9 +410,7 @@ export class AdminOverviewService {
    * 保持一致（paid / partial_refunded / refunded）。日期截断同样按方言分支。
    */
   private dailyRevenueTrend(since: Date) {
-    const day = this.isSqlite()
-      ? Prisma.sql`strftime('%Y-%m-%d', "paidAt", '+8 hours')`
-      : Prisma.sql`to_char(date_trunc('day', "paidAt" AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Shanghai'), 'YYYY-MM-DD')`;
+    const day = Prisma.sql`to_char(date_trunc('day', "paidAt" AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Shanghai'), 'YYYY-MM-DD')`;
     return this.prisma.$queryRaw<RevenueTrendRow[]>`
       SELECT ${day} AS day,
              COUNT(*) AS orders,

@@ -32,7 +32,7 @@ const CRITICAL = new Set([
   'content-type', 'content-disposition', 'cookie', 'accepts', 'fresh', 'negotiator', 'qs',
   'bytes', 'on-finished', 'http-errors', 'unpipe', 'iconv-lite', 'multer', 'busboy',
   'append-field', 'finalhandler', 'router', 'send', 'serve-static', 'statuses', 'vary',
-  '@prisma/client', '@prisma/adapter-better-sqlite3', 'better-sqlite3',
+  '@prisma/client',
   '@prisma/adapter-pg', 'pg', 'pg-protocol', 'pg-types',
   '@prisma/driver-adapter-utils', '@prisma/get-platform',
   'jimp', '@jimp/core', 'bcryptjs', 'class-validator', 'class-transformer',

@@ -9,6 +9,7 @@ interface ProtectedLinkProps {
   className?: string;
   title?: string;
   'aria-label'?: string;
+  onClick?: () => void;
 }
 
 let pendingLandingTarget: string | null = null;
@@ -25,7 +26,7 @@ export function consumePendingLandingTarget(): string | null {
 }
 
 /** 首页进入其他页面前统一要求登录，登录成功后继续进入原目标。 */
-export function ProtectedLink({ to, children, className, title, 'aria-label': ariaLabel }: ProtectedLinkProps) {
+export function ProtectedLink({ to, children, className, title, 'aria-label': ariaLabel, onClick }: ProtectedLinkProps) {
   const { token, openLogin } = useAuth();
 
   return (
@@ -35,6 +36,7 @@ export function ProtectedLink({ to, children, className, title, 'aria-label': ar
       title={title}
       aria-label={ariaLabel}
       onClick={(event) => {
+        onClick?.();
         if (token) return;
         event.preventDefault();
         setPendingLandingTarget(to);

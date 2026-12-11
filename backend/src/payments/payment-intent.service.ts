@@ -463,10 +463,6 @@ export class PaymentIntentService {
     }
   }
 
-  private webBase(): string {
-    return (SettingsService.runtime('system.webBase', 'http://localhost:5100') || 'http://localhost:5100').replace(/\/$/, '');
-  }
-
   /**
    * 渠道收银台完成后的返回地址。
    *
@@ -483,11 +479,11 @@ export class PaymentIntentService {
       paymentReturn: '1',
     });
     const sku = order.items?.[0]?.skuSnapshot;
-    if (sku) return `${this.webBase()}/checkout/${encodeURIComponent(sku)}?${query.toString()}`;
+    if (sku) return `${SettingsService.webBase()}/checkout/${encodeURIComponent(sku)}?${query.toString()}`;
     if (order.membershipPlanId) {
-      return `${this.webBase()}/checkout/membership?${query.toString()}`;
+      return `${SettingsService.webBase()}/checkout/membership?${query.toString()}`;
     }
-    return `${this.webBase()}/orders?${query.toString()}`;
+    return `${SettingsService.webBase()}/orders?${query.toString()}`;
   }
 }
 

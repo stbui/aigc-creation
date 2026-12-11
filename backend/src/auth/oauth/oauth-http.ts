@@ -5,16 +5,23 @@
  * 这里只补两件事：超时与 form-urlencoded 解析，均不引入新包。
  */
 
+import { outboundRequest } from '../../model/infra/outbound';
+
 const DEFAULT_TIMEOUT_MS = 15_000;
 
 async function fetchWithTimeout(url: string, init: RequestInit = {}, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<Response> {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
-  try {
-    return await fetch(url, { ...init, signal: ctrl.signal });
-  } finally {
-    clearTimeout(timer);
-  }
+  const headers: Record<string, string> = {};
+  new Headers(init.headers).forEach((value, key) => {
+    headers[key] = value;
+  });
+  const result = await outboundRequest(url, {
+    method: init.method ?? 'GET',
+    headers,
+    body: typeof init.body === 'string' ? init.body : undefined,
+    timeoutMs,
+    maxBodyBytes: 512 * 1024,
+  });
+  return new Response(result.body, { status: result.status, headers: result.headers as Record<string, string> });
 }
 
 /** 把对象序列化为 application/x-www-form-urlencoded 请求体 */

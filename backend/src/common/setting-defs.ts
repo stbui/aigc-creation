@@ -1026,6 +1026,24 @@ export function validateSettingValue(def: SettingDef, raw: unknown): SettingValu
   }
 
   const s = String(raw ?? '').trim();
+  if (def.key === 'system.webBase') {
+    let url: URL;
+    try {
+      url = new URL(s);
+    } catch {
+      throw new AppError(40001, `${def.label}必须是有效的网站地址`, 400);
+    }
+    const isLocalDev = url.protocol === 'http:' && (url.hostname === 'localhost' || url.hostname === '127.0.0.1');
+    if (url.protocol !== 'https:' && !isLocalDev) {
+      throw new AppError(40001, `${def.label}必须使用 HTTPS`, 400);
+    }
+    if (url.username || url.password || url.hash || /[\\\u0000-\u001f\u007f]/.test(s)) {
+      throw new AppError(40001, `${def.label}格式不安全`, 400);
+    }
+    if (url.pathname !== '/' || url.search) {
+      throw new AppError(40001, `${def.label}只能填写站点 origin`, 400);
+    }
+  }
   if (def.options && def.options.length > 0 && !def.options.includes(s)) {
     throw new AppError(40001, `${def.label} 只能是 ${def.options.join(' / ')}`, 400);
   }

@@ -129,3 +129,18 @@
 - **无 HSTS**：TLS 由外层反向代理负责，应用与 Nginx 模板未下发 `Strict-Transport-Security`。
 - **无自动化安全扫描**：没有 SAST / DAST / 依赖漏洞扫描门禁；`verify:deps:critical` 只校验已知依赖偏差，不等同于漏洞审计。
 - **refresh token 未实现**：演示期 TTL 7 天，生产缩短 TTL 后需要配套刷新机制。
+
+## 12. OAuth 生产部署验证清单
+
+上线或修改 OAuth/OIDC 配置后，按以下顺序验证；任一步失败都不要继续放量：
+
+- [ ] `system.webBase` 为正式 HTTPS origin，不含路径、query、fragment、用户名或密码；生产不使用 localhost 回退。
+- [ ] 每个启用 provider 的 `redirectUri` 与 `system.webBase`、实际 API 域名和第三方控制台登记值完全一致；回调地址使用 HTTPS。
+- [ ] OAuth 配置通过后台 `setting.write` 保存；`clientSecret` 只显示 `clientSecretConfigured`，不出现在列表、日志、导出或错误响应中。
+- [ ] `/api/v1/auth/oauth/providers` 只返回预期启用 provider；未配置或禁用 provider 不应出现在登录页。
+- [ ] 从正式前端发起一次登录，确认授权、回调、短时 ticket、`/auth/oauth/complete` 全链路成功；浏览器地址栏不得出现 access token 或 client secret。
+- [ ] 反向代理仅转发 HTTPS 站点到后端，覆盖 `X-Forwarded-For`，后端监听不直接暴露公网；OAuth callback 与 complete 均通过正式域名访问。
+- [ ] 使用受控 provider 或测试环境验证 token/userinfo 请求；将 token endpoint、userinfo endpoint 改为 `127.0.0.1`、RFC1918、`169.254.169.254` 和重定向到私网地址时，后端必须拒绝且不泄露响应正文。
+- [ ] 模拟 provider 返回 `error_description`、HTTP 500 和包含内部 URL 的响应，前端只看到固定 OAuth 失败文案，日志通过 request ID 关联且不含凭证。
+- [ ] 部署后检查安全响应头、CORS 来源、TLS 证书和 HSTS；确认没有把 `Authorization`、query 中 token 或 OAuth 回调参数写入访问日志。
+- [ ] 验证命令至少包括：`npm --prefix backend test`、生产构建/启动探针、`GET /api/v1/health/ready`、provider 列表接口和一次真实登录回调；所有未执行项记录原因。

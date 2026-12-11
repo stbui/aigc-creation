@@ -1,0 +1,13 @@
+import { chromium } from "playwright";
+const browser = await chromium.launch({ channel: "chrome" });
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+const errs = [];
+page.on("pageerror", e => errs.push(String(e)));
+page.on("console", m => { if (m.type() === "error") errs.push(m.text()); });
+const resp = await page.goto("http://localhost:5100/", { waitUntil: "networkidle" });
+await page.waitForTimeout(1500);
+const body = await page.evaluate(() => ({ cls: document.body.className, main: document.querySelector('main')?.className, html: document.body.innerHTML.slice(0, 600), url: location.href }));
+console.log('status', resp.status());
+console.log(JSON.stringify(body, null, 2));
+console.log('errors', errs.slice(0,5));
+await browser.close();

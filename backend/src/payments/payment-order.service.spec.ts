@@ -21,6 +21,7 @@ import { PaymentOrderService } from './payment-order.service';
 import { PaymentOrderLifecycleService } from './payment-order-lifecycle.service';
 import { PaymentQueryService } from './payment-query.service';
 import { PaymentSettlementService } from './payment-settlement.service';
+import { SettingsService } from '../common/settings.service';
 
 const ORDER_ID = 'order_1';
 const CONFIG_ID = 'cfg_1';
@@ -35,7 +36,6 @@ const envConfig = {
       'payment.notifyBase': 'PAYMENT_NOTIFY_BASE',
       'app.host': 'HOST',
       'app.port': 'PORT',
-      'app.webBase': 'WEB_BASE_URL',
     };
     const raw = process.env[envName[key] ?? ''];
     return raw === undefined || raw === '' ? fallback : raw;
@@ -622,8 +622,11 @@ describe('PaymentOrderService.applyPaymentResult', () => {
 });
 
 describe('PaymentOrderService.createIntent', () => {
-  const previousWebBase = process.env.WEB_BASE_URL;
   const previousNotifyBase = process.env.PAYMENT_NOTIFY_BASE;
+  // 站点基址在生产走 SettingsService 的库快照；用例直接写进静态快照，再按原值还原。
+  const runtimeValues = (SettingsService as unknown as { runtimeValues: Map<string, unknown> })
+    .runtimeValues;
+  const previousRuntimeWebBase = runtimeValues.get('system.webBase');
 
   beforeEach(() => {
     adapterMock.validateConfig.mockReset().mockReturnValue([]);
@@ -638,13 +641,13 @@ describe('PaymentOrderService.createIntent', () => {
       orderNo: 'HJ20261102120000ABC',
       rawPayload: '',
     });
-    process.env.WEB_BASE_URL = 'https://app.example.com';
+    runtimeValues.set('system.webBase', 'https://app.example.com');
     process.env.PAYMENT_NOTIFY_BASE = 'https://api.example.com';
   });
 
   afterEach(() => {
-    if (previousWebBase === undefined) delete process.env.WEB_BASE_URL;
-    else process.env.WEB_BASE_URL = previousWebBase;
+    if (previousRuntimeWebBase === undefined) runtimeValues.delete('system.webBase');
+    else runtimeValues.set('system.webBase', previousRuntimeWebBase);
     if (previousNotifyBase === undefined) delete process.env.PAYMENT_NOTIFY_BASE;
     else process.env.PAYMENT_NOTIFY_BASE = previousNotifyBase;
   });

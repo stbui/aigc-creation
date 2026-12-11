@@ -3,7 +3,6 @@ import { ConfigService } from '@nestjs/config';
 import type { AppConfigValues } from '../config/env.validation';
 import {
   createPrismaClient,
-  DEV_DATABASE_URL,
   PrismaService,
   PrismaLifecycle,
 } from './prisma.service';
@@ -20,9 +19,7 @@ import {
  * 改成全局后, 只有 AppModule 显式 import 它（作为全局注册点）; 业务模块
  * 无需再写 imports —— 写了也不报错，但属于冗余样板。
  *
- * 双方言: 注入令牌是 PrismaService（值即 PG PrismaClient 类), 实例由工厂按
- * `db.url` 协议构造（`file:` → SQLite client, 其余 → PG client)。选择逻辑与
- * 脚本 / 集成测试共用 `createPrismaClient`, 不在这里重写。
+ * 注入令牌是 PostgreSQL PrismaClient，实例由工厂按统一连接串构造。
  */
 @Global()
 @Module({
@@ -31,7 +28,7 @@ import {
       provide: PrismaService,
       inject: [ConfigService],
       useFactory: (config: ConfigService<AppConfigValues, true>) =>
-        createPrismaClient(config.get<string>('db.url') ?? DEV_DATABASE_URL),
+        createPrismaClient(config.get<string>('db.url') ?? ''),
     },
     PrismaLifecycle,
   ],

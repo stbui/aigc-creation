@@ -11,7 +11,7 @@
  * 所以这里复用与 Nest 侧同一份档位逻辑（src/config/env-files 的编译产物
  * 或 src/config/env-files.ts，取决于调用方是 .js 还是 .ts）：
  *   1. 按 NODE_ENV 选 .env.{env} 系列文件并补进 process.env
- *   2. 取 DATABASE_URL，兜底 'file:./dev.db'（与迁移前逐字一致）
+ *   2. 取 DATABASE_URL，并拒绝缺失或非 PostgreSQL 连接串
  *
  * 调用方写法：
  *   const { PrismaClient } = require('./prisma-client');
@@ -77,21 +77,14 @@ function loadEnvOnce() {
   }
 }
 
-/** 本环境生效的数据库 URL。兜底与迁移前硬编码值逐字一致 */
+/** 本环境生效的 PostgreSQL URL。 */
 function resolveDbUrl() {
   loadEnvOnce();
-  return (process.env.DATABASE_URL || '').trim() || 'file:./dev.db';
-}
-
-/** 脚本可直接使用的绝对库路径（日志/错误信息里比相对路径清楚） */
-function resolveDbPath() {
-  const url = resolveDbUrl();
-  if (!url.startsWith('file:')) {
-    throw new Error(
-      `DATABASE_URL 不是 SQLite 文件（当前 ${url}）：该操作直接操作库文件，只能在 file: 协议下使用`,
-    );
+  const url = (process.env.DATABASE_URL || '').trim();
+  if (!/^postgres(?:ql)?:\/\//i.test(url)) {
+    throw new Error('DATABASE_URL 必须是 PostgreSQL 连接串（postgresql:// 或 postgres://）');
   }
-  return path.resolve(BACKEND_ROOT, url.replace(/^file:/, ''));
+  return url;
 }
 
-module.exports = { loadEnvOnce, resolveDbUrl, resolveDbPath, resolveEnvFiles, BACKEND_ROOT };
+module.exports = { loadEnvOnce, resolveDbUrl, resolveEnvFiles, BACKEND_ROOT };

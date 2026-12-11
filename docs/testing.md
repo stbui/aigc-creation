@@ -202,6 +202,7 @@ npm run test:coverage   # v8 覆盖率，产物在 backend/coverage（已 gitign
 | 域 | 脚本 | 覆盖要点 |
 | --- | --- | --- |
 | 身份安全 | `smoke-auth.js` | 注册昵称必填、忘记密码防枚举、重置一次性、改密后旧 token 失效 |
+| OAuth / OIDC HTTP 集成 | `src/auth/oauth/oauth.integration.spec.ts` | 真实 Nest HTTP 路由、授权失败脱敏、provider 取消错误脱敏、短时 ticket 回调与 complete 换会话 |
 | 扫码登录 | `smoke-qr-login.js` | 扫码≠授权、一次性兑换 `consumed`、过期、未登录 401、登录记录 `reason=qr` |
 | 账户与合规 | `smoke-account.js` | `/me` 只认令牌、资料更正白名单、导出、注销后订单保留 |
 | | `smoke-notifications.js` | 消息用户隔离、支付成功产生消息；邮件/短信通道状态只读 |
@@ -335,7 +336,7 @@ L1.5 / L1.6 不按功能域铺矩阵：前端覆盖清单见 3.2，后端纯逻�
 | 真实厂商连通性 | 各家 API key；`POST /admin/channels/:id/models/test` 实跑一次才算证据 |
 | `admin-model-suite.spec.ts` 的「生成 → 账单核对」段 | 后台存在一条启用且有价格的 image 线路（`cd mock-model-gateway && npm start` 指到 `http://127.0.0.1:3900`）；无线路时该段跳过，其余断言照常执行 |
 | 真实支付宝 / 微信回调与退款 | 商户号与可公网访问的回调地址 |
-| 第三方登录（OAuth2 / OIDC） | 真实 provider 的 `clientId` / `clientSecret` 与可公网访问的回调地址；离线只能验「未配置时 `/auth/oauth/providers` 返回空、登录页不渲染按钮」 |
+| 第三方登录（OAuth2 / OIDC） | 真实 provider 的 `clientId` / `clientSecret` 与可公网访问的回调地址；离线集成测试覆盖 HTTP 路由、错误脱敏与 ticket 交换；生产仍须执行真实 provider 回调冒烟 |
 | `product-parameters` / `product-capabilities` / `state-contract` 等 C 端提交类用例 | 能力目录里该能力**有一条 `available=true` 的线路**。`resolveModelKey()` 在没有可用线路时抛错，提交在 `/generate` 之前就中止 —— 页面上按钮可点，但请求发不出去，用例表现为「提交后等不到结果」 |
 
 ### 5.3.1 「提交后等不到结果」怎么定性

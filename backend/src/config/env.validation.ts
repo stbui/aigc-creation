@@ -82,10 +82,8 @@ export const ENV_SPECS = [
     oneOf: ['development', 'production', 'test'],
   },
 
-  // ── 数据库（双方言：dev/test 用 SQLite 文件，production 用 PostgreSQL）────
-  // `file:` 前缀 = SQLite（本地单文件）；其余（postgresql://…）= PostgreSQL。
-  // 默认值与 PrismaService / prisma.config.ts 里的开发兜底逐字一致。
-  { key: 'db.url', env: 'DATABASE_URL', type: 'string', def: 'file:./dev.db' },
+  // ── 数据库（三个环境统一使用 PostgreSQL）──────────────────────────────
+  { key: 'db.url', env: 'DATABASE_URL', type: 'string', def: '' },
 
   // ── 任务队列（BullMQ）──────────────────────────────────────────────
   // 任务调度已交给官方 @nestjs/bullmq；Redis 是队列的唯一运行期依赖。
@@ -427,11 +425,10 @@ export function validateEnv(env: NodeJS.ProcessEnv = process.env): AppConfigTree
     problems.push('JWT_SECRET 未设置：生产环境禁止使用内置开发默认密钥，请显式配置一个强随机值');
   }
 
-  // 生产环境连 SQLite 本地文件 = 单机且不可共享，与容器部署的多副本 / 持久卷不符；
-  // 同时防止有人把开发默认 `file:./dev.db` 原样带到线上。这条做成启动失败。
-  if (tree.app.env === 'production' && tree.db.url.trim().toLowerCase().startsWith('file:')) {
+  const databaseUrl = tree.db.url.trim().toLowerCase();
+  if (!databaseUrl.startsWith('postgresql://') && !databaseUrl.startsWith('postgres://')) {
     problems.push(
-      'DATABASE_URL 指向 SQLite 文件：生产环境必须使用 PostgreSQL（如 postgresql://user:pass@host:5432/huojue_prod）',
+      'DATABASE_URL 必须使用 PostgreSQL 连接串（postgresql:// 或 postgres://）',
     );
   }
   // 生产环境连开发库 = 直接污染演示数据。这条同样做成启动失败：

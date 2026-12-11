@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 import { ConfigService } from '@nestjs/config';
 import { Prisma } from '../generated/prisma/client';
 import type { AppConfigValues } from '../config/env.validation';
-import { PrismaService, isSqliteUrl } from '../prisma/prisma.service';
+import { PrismaService } from '../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
 import { RouteHealthService } from '../model/routing/route-health.service';
 
@@ -37,9 +37,9 @@ export class SystemPerformanceService {
     @Inject(CACHE_MANAGER) private readonly cache: Cache,
   ) {}
 
-  /** 当前 PrismaService 连接的方言；raw SQL 的方言分支统一从这里取值 */
+  /** 当前 PrismaService 固定使用 PostgreSQL。 */
   private isPostgresDialect(): boolean {
-    return !isSqliteUrl(this.config.get<string>('db.url'));
+    return true;
   }
 
   async snapshot() {
@@ -125,14 +125,14 @@ export class SystemPerformanceService {
    * 任何一项取不到都给 null（前端显示「—」），不猜、不写 0。
    */
   private async database(): Promise<DatabaseResult> {
-    const url = this.config.get<string>('db.url') ?? 'file:./dev.db';
+    const url = this.config.get<string>('db.url') ?? '';
     const postgres = this.isPostgresDialect();
     const base: DatabaseResult = {
       ok: false,
-      engine: postgres ? 'PostgreSQL' : 'SQLite',
+      engine: 'PostgreSQL',
       version: null,
       location: dbLocation(url),
-      sizeBytes: postgres ? null : dbFileBytes(url),
+      sizeBytes: null,
       tables: null,
       migrations: null,
       latencyMs: 0,
@@ -157,14 +157,12 @@ export class SystemPerformanceService {
   /** 服务端版本：SQLite 读 `sqlite_version()`，PG 读 `current_setting('server_version')` */
   private async dbVersion(postgres: boolean): Promise<string | null> {
     try {
-      const rows = postgres
-        ? await this.prisma.$queryRaw<Array<{ v: string | null }>>`
-            SELECT current_setting('server_version') AS v
-          `
-        : await this.prisma.$queryRaw<Array<{ v: string | null }>>`SELECT sqlite_version() AS v`;
+      const rows = await this.prisma.$queryRaw<Array<{ v: string | null }>>`
+        SELECT current_setting('server_version') AS v
+      `;
       const value = rows[0]?.v;
       if (!value) return null;
-      return `${postgres ? 'PostgreSQL' : 'SQLite'} ${value}`;
+      return `PostgreSQL ${value}`;
     } catch {
       return null;
     }
@@ -173,15 +171,10 @@ export class SystemPerformanceService {
   /** 业务表数量；两档都排除内部表与 Prisma 的迁移记录表，口径一致才敢摆在一起比 */
   private async dbTables(postgres: boolean): Promise<number | null> {
     try {
-      const rows = postgres
-        ? await this.prisma.$queryRaw<Array<{ n: number | bigint }>>`
-            SELECT COUNT(*) AS n FROM pg_tables
-            WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'
-          `
-        : await this.prisma.$queryRaw<Array<{ n: number | bigint }>>`
-            SELECT COUNT(*) AS n FROM sqlite_master
-            WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name <> '_prisma_migrations'
-          `;
+      const rows = await this.prisma.$queryRaw<Array<{ n: number | bigint }>>`
+        SELECT COUNT(*) AS n FROM pg_tables
+        WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'
+      `;
       const value = rows[0]?.n;
       return value === null || value === undefined ? null : Number(value);
     } catch {

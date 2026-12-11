@@ -230,6 +230,7 @@ beforeAll(async () => {
 
   const { AppModule } = await import('../app.module');
   const { PrismaService } = await import('../prisma/prisma.service');
+  const { SettingsService } = await import('../common/settings.service');
   const { MembershipService } = await import('../membership/membership.service');
   const { OrderService } = await import('../orders/order.service');
   const { PaymentGateway } = await import('../payments/payment-gateway');
@@ -313,6 +314,21 @@ beforeAll(async () => {
       permissions: JSON.stringify(ROLE_PERMISSIONS.admin),
     },
   });
+
+  /*
+   * 注册与支付回跳都读系统设置：注册在测试环境要求 `emailVerificationBypass`，
+   * 否则每次注册都要走邮件验证码（临时库里没有任何收件通道，只会 400）；
+   * 支付回跳链接的基址来自 `system.webBase`。临时库由 mkdtemp 新建，
+   * 这里要自己落这两行，否则测试自身前置不全，跟业务实现无关。
+   * 写入后必须 invalidate 让 SettingsService 重新加载静态快照。
+   */
+  await prisma.systemSetting.createMany({
+    data: [
+      { key: 'system.emailVerificationBypass', value: 'true' },
+      { key: 'system.webBase', value: 'http://app.example.com' },
+    ],
+  });
+  await app.get(SettingsService).invalidate();
 
   userToken = await register(`it-user-${run}@test.local`);
   const adminLogin = await api('post', '/api/v1/auth/login').send({
@@ -405,7 +421,15 @@ beforeAll(async () => {
 
 afterAll(async () => {
   vi.unstubAllGlobals();
-  await app?.close().catch(() => undefined);
+  /*
+   * 收尾不能无限等：AppModule 里的 BullMQ 连接在 Redis 不可达时，close() 会因为没有
+   * 可断开的连接一直挂住，把 47 个已通过的用例整体报成失败。本地与 CI 的 L1.6 都不
+   * 保证有 Redis，这里给收尾一个截止，超时就放弃等待、直接清临时库。
+   */
+  await Promise.race([
+    app?.close().catch(() => undefined),
+    new Promise<void>((resolve) => setTimeout(resolve, 5_000).unref()),
+  ]);
   rmSync(DB_DIR, { recursive: true, force: true });
 });
 

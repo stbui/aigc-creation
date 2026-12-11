@@ -32,25 +32,9 @@
 
 ## 2. 产品文档（Product）
 
-回答「页面与功能长什么样、怎么交互」。
+回答「页面与功能长什么样、怎么交互」与品牌命名边界。
 
-### 2.1 后台与商业域
-
-| 文档 | 内容 |
-| --- | --- |
-| [`admin-suite-design.md`](admin-suite-design.md) | 后台总体设计：全域地图、RBAC、信息架构 |
-| [`admin-console-design.md`](admin-console-design.md) | 后台运营域功能设计 |
-| [`admin-detailed-design.md`](admin-detailed-design.md) | 后台详细设计：页面结构、组件、数据流、接口、边界 |
-
-### 2.2 C 端页面资产
-
-页面规格已按端归入 [`docs/design/web/`](design/web/)，本表只留页面资产来源记录。
-
-| 文档 | 对应页面 |
-| --- | --- |
-| [`shoppable-carousel-template-sources.md`](shoppable-carousel-template-sources.md) | AI 带货图文模板资产（分类 / 三拍文案 / 缩略图）的来源与抓取记录 |
-
-### 2.3 品牌规范
+### 2.1 品牌规范
 
 | 文档 | 内容 |
 | --- | --- |
@@ -58,44 +42,26 @@
 
 ## 3. 前端设计（`docs/design/`）
 
-回答「页面长什么样、前端怎么落地」。按端分三个目录：`admin/` 后台前端、`web/` C 端页面、`standards/` 跨端规范。
+回答「页面长什么样、前端怎么落地」。按用途分两类：`web/` C 端页面、`standards/` 跨端规范。
 
-### 3.1 后台前端
-
-| 文档 | 内容 |
-| --- | --- |
-| [`admin/admin-ui-design.md`](design/admin/admin-ui-design.md) | 后台前端设计语言：双层视觉边界、令牌、布局、组件、状态与交付检查 |
-| [`admin/payment-ui-design.md`](design/admin/payment-ui-design.md) | 支付域页面与前端设计：`/admin/payments` 三标签页、C 端结算支付方式、状态派生、列表查询与导出 |
-
-### 3.2 C 端页面
+### 3.1 C 端页面
 
 | 文档 | 对应页面 |
 | --- | --- |
 | [`web/landing-design.md`](design/web/landing-design.md) | `/` 营销首页：首屏、场景与工具入口、使用流程、套餐、案例、底部行动区 |
-| [`web/workbench-design.md`](design/web/workbench-design.md) | `/workbench`、应用外壳、侧栏与响应式 |
-| [`web/topnav-design.md`](design/web/topnav-design.md) | 全站顶部导航与移动端抽屉 |
 | [`web/login-design.md`](design/web/login-design.md) | `/login`、登录弹窗、扫码登录入口 |
 | [`web/library-design.md`](design/web/library-design.md) | `/library`（别名 `/asset-library`） |
-| [`web/packages-design.md`](design/web/packages-design.md) | `/packages` 积分商城：线上实拍 线上实拍 `/vip` 的套餐与积分策略基准 + 本站现状对照（档位与积分包已对齐，充值赠送 / 子账号 / 滚存为待立项功能） |
-| [`web/shoppable-carousel-design.md`](design/web/shoppable-carousel-design.md) | `/shoppable-carousel` AI 带货图文：线上实拍实拍拆解、模板三拍口径、一次生成 6–10 张的拆分与计费、页面结构 |
-| [`web/template-design.md`](design/web/template-design.md) | `/template` 写真模板：页面结构、模板提示词、生成规则与图片资产来源 |
-| [`web/wardrobe-design.md`](design/web/wardrobe-design.md) | 衣帽间 AI 模特试衣：市场、技术选型、产品定义与 MVP 拆分（规划中，策划草案） |
+| [`web/packages-design.md`](design/web/packages-design.md) | `/packages` 积分商城：`/vip` 的套餐与积分策略基准 + 本站现状对照（档位与积分包已对齐，充值赠送 / 子账号 / 滚存为待立项功能） |
 
-### 3.3 跨端规范
+### 3.2 跨端规范
 
 | 文档 | 内容 |
 | --- | --- |
 | [`standards/frontend-module-conventions.md`](design/standards/frontend-module-conventions.md) | 前端多文件功能目录的分层、入口文件、导入方向与新增文件落位 |
-| [`standards/frontend-component-language.md`](design/standards/frontend-component-language.md) | 前端组件语言：跨 C 端 / 后台的组件角色、Props 契约、状态、组合方式与评审规则 |
 | [`standards/design-tokens.md`](design/standards/design-tokens.md) | 设计令牌标准：基础 / 通用 / 组件三层、命名、引用规则、新增流程与审计命令 |
-| [`standards/typography.md`](design/standards/typography.md) | 字体、前台 UI 层主题（语义桥接已移除）、圆角阴影与组件微规格 |
 | [`standards/responsive-layout.md`](design/standards/responsive-layout.md) | 布局与响应式规范：断点四档刻度、页面容器与内边距、页头三级体系、网格降列、工具页骨架、移动端规则与迁移纪律 |
 | [`standards/copywriting.md`](design/standards/copywriting.md) | 用户可见文案规范：任务边界、写作基准、禁止项、分场景写法、语言规范、执行与自检 |
-| [`standards/feedback-states.md`](design/standards/feedback-states.md) | 状态与反馈规范：加载 / 空 / 失败 / 进行中 / 成功 / 结果不明的判定顺序、组件取用与文案 |
-| [`standards/button-and-dialog.md`](design/standards/button-and-dialog.md) | 按钮与弹窗交互规范：删除 / 批量删除的按钮文字与红色实底、确认弹窗统一结构、标准文案、主次与焦点规则、现状整改清单 |
 | [`standards/component-interactions.md`](design/standards/component-interactions.md) | 通用组件交互规范：表单字段与校验、搜索 / 筛选 / 分页、上传提示与行为、复制 / 加载 / 悬停反馈、浮层选型速查、脏表单守卫、下拉与选择器 |
-| [`standards/code-style.md`](design/standards/code-style.md) | 代码风格与静态检查：Biome 工具链、规则基线、CI 门禁、格式化策略与收紧流程 |
-| [`standards/accessibility.md`](design/standards/accessibility.md) | 可访问性规范：键盘与焦点、语义结构、表单、图像与媒体、动态反馈、对比度、验证清单与已知缺口 |
 
 ## 4. 技术文档（Technical）
 
@@ -116,7 +82,6 @@
 | [`security.md`](security.md) | 安全与权限规范：鉴权链、令牌与密钥、SSRF、上传、支付回调、注入、限流、日志脱敏与检查清单 |
 | [`database.md`](database.md) | 数据库规范：Prisma 配置与生成器、命名、主键与时间、关系级联、索引、类型精度、Prisma Client 用法、Prisma Migrate、种子与备份 |
 | [`prompt-engineering.md`](prompt-engineering.md) | 生成提示词规范：buildPrompt / outputPlan、事实闭集、参数槽位、文本工具、协议边界、测试与已知缺口 |
-| [`observability.md`](observability.md) | 可观测性规范：日志、请求追踪、调用记录、指标、健康检查、告警、定时任务与排障路径 |
 | [`release.md`](release.md) | 发布与版本规范：版本号、发布单元、发布记录、兼容性、回滚、热修与 CI/CD 缺口 |
 | [`analytics-events.md`](analytics-events.md) | 数据分析事件规范：事件目录、属性、指标口径、归因、采集门槛与已知缺口 |
 | [`media-assets.md`](media-assets.md) | 媒体资产规范：上传格式与上限、存储 key、缩略图、签名访问、AIGC 标识、视频与删除保留 |
@@ -140,9 +105,6 @@
 | [`agent-integration-design.md`](agent-integration-design.md) | AI 智能体集成方案 v2：双入口、API、SSE、数据模型、安全边界 | 规划中，未实施 |
 | [`open-ai-canvas-full-replication-plan.md`](open-ai-canvas-full-replication-plan.md) | 画布与电商 Agent 完整复刻方案（唯一设计事实源）：范围锁定（不含短剧/3D、画布全量）、上游实测规模与排除边界、13 内建 + 5 退役迁移节点口径、7 张画布表 + 8 张上游电商表（落 9 个 Prisma 模型）、16 个画布接口 + `423xx` 与电商接口 + `424xx`、operations / 租约 / 实时 / 快照 / 分享协议、里程碑与验收 | 规划中，未实施 |
 | [`open-ai-canvas-replication-tasks.md`](open-ai-canvas-replication-tasks.md) | 复刻开发任务清单：X/M/E/A 四车道逐条任务（编号、逐文件落点、依赖、验收、风险、人日）、排除清单与边界拆分、依赖总图、验收矩阵与排期 | 规划中，未实施 |
-| [`payment-refactor-design.md`](payment-refactor-design.md) | 支付域重构设计：多渠道配置版本化与加密托管、查单/关单、回调收件箱与 15s worker、T+1 对账自动补发、决策与开放差距 | 主体已实施，见 §13 |
-| [`admin-workflow-design.md`](admin-workflow-design.md) | 后台角色化工作流：运营/财务/管理员三种首屏、统一待办、上下文直达、保存视图与命令面板、工单转交、批量动作与分期验收 | P0 已实施（对账保存视图未落地）；P1 / P2 规划中 |
-| [`mailbox-design.md`](mailbox-design.md) | 邮箱模块 `/mailbox` 设计：入口、数据、接口与实施边界 | 规划中，未实施 |
 
 ## 7. 文档命名与放置规范
 
@@ -166,7 +128,7 @@
 | --- | --- | --- |
 | 需求文档 | `docs/<域>-prd.md` | 写目标、范围、不做什么；实现后补状态 |
 | 产品文档（域设计） | `docs/<域>-design.md` | 域前缀取子系统名；页面级规格不放这里 |
-| 前端设计 | 页面规格 `docs/design/<端>/<页面>-design.md`；跨端规范 `docs/design/standards/<领域>.md` | 端只有 `admin`（后台）与 `web`（C 端）；页面名取主路由（`library-design.md` 对应 `/library`），别名只写在正文；规格写现值与状态，不写与外部站点的对比 |
+| 前端设计 | 页面规格 `docs/design/<端>/<页面>-design.md`；跨端规范 `docs/design/standards/<领域>.md` | 端只有 `web`（C 端）；页面名取主路由（`library-design.md` 对应 `/library`），别名只写在正文；规格写现值与状态，不写与外部站点的对比 |
 | 技术文档 | `docs/<领域>.md`，跨域事实源可直接用领域名 | 与代码同批更新，不做事后补写 |
 | 测试文档 | 统一进 `docs/testing.md` | 只写真实存在、可执行的脚本与用例 |
 | 规划文档 | 与对应类型同位置 | 正文首行标「规划中」，实现前不得写成现状 |

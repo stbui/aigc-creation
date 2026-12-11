@@ -25,7 +25,7 @@
  *   令牌无效时退回按 IP —— 无效令牌的请求本来就过不了鉴权，但让它无限撞击
  *   鉴权逻辑同样不划算。
  * · `scope: 'ip'`：`request.ip`。是否信任 `X-Forwarded-For` 由 Express 的
- *   `trust proxy` 决定，见 main.ts 的 RATE_LIMIT_TRUST_PROXY —— 默认**不信任**。
+ *   `trust proxy` 决定，见 main.ts 的 `system.rateLimitTrustProxy` —— 默认**不信任**。
  *   不设防时任何人都能用伪造的 XFF 头绕开所有限流。
  */
 import { CanActivate, ExecutionContext, Injectable, SetMetadata } from '@nestjs/common';
@@ -80,25 +80,18 @@ interface Bucket {
 @Injectable()
 export class RateLimitGuard implements CanActivate {
   private readonly buckets = new Map<string, Bucket>();
-  private readonly enabled: boolean;
+  /** 关闭态告警只打一次，避免每个请求刷日志 */
+  private warnedDisabled = false;
 
   constructor(
     private readonly reflector: Reflector,
     private readonly config: ConfigService<AppConfigValues, true>,
     private readonly logger: AppFileLogger,
     private readonly jwt: JwtService,
-  ) {
-    this.enabled = SettingsService.runtime('system.rateLimitEnabled', true) ?? true;
-    if (!this.enabled) {
-      this.logger.warn(
-        'RATE_LIMIT_ENABLED=false：全站限流已关闭（仅限本地压测，生产禁用）',
-        'RateLimitGuard',
-      );
-    }
-  }
+  ) {}
 
   canActivate(context: ExecutionContext): boolean {
-    if (!this.enabled) return true;
+    if (!this.enabledNow()) return true;
 
     const options = this.reflector.getAllAndOverride<RateLimitOptions | undefined>(RATE_LIMIT_KEY, [
       context.getHandler(),
@@ -164,6 +157,25 @@ export class RateLimitGuard implements CanActivate {
     // Express 会根据 trust proxy 决定 req.ip 是否取自 X-Forwarded-For。
     // 未开启 trust proxy 时这是 TCP 对端地址，客户端改不了。
     return req.ip || req.socket?.remoteAddress || 'unknown';
+  }
+
+  /**
+   * 限流开关在每个请求上重新读取。
+   *
+   * 不能在构造函数里读一次并缓存：守卫由 Nest 在 `SettingsService.onModuleInit`
+   * 之前实例化，此时静态快照还是空的，读到的永远是默认值——后台关闭/开启限流
+   * 会表现为「改了没反应」。请求期读取让后台开关在缓存过期（3s）后生效。
+   */
+  private enabledNow(): boolean {
+    const enabled = SettingsService.runtime('system.rateLimitEnabled', true) ?? true;
+    if (!enabled && !this.warnedDisabled) {
+      this.warnedDisabled = true;
+      this.logger.warn(
+        'system.rateLimitEnabled=false：全站限流已关闭（仅限本地压测，生产禁用）',
+        'RateLimitGuard',
+      );
+    }
+    return enabled;
   }
 
   private userIdOf(req: Request): string {

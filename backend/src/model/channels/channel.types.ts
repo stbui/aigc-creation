@@ -16,7 +16,6 @@ export const PRICE_CURRENCY_USD = 'USD';
 export const PRICE_CURRENCY_CNY = 'CNY';
 
 export const USER_GROUP_BADGE_STYLES = ['none', 'vip', 'svip'] as const;
-export const DEFAULT_USER_GROUP_CODE = 'default';
 
 export const CHANNEL_MODEL_TAG_COLORS = ['purple', 'blue', 'green', 'gold', 'orange', 'pink'] as const;
 

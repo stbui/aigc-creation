@@ -304,7 +304,7 @@ export class AuthService {
         ip: ctx.ip,
       });
 
-      const resetUrl = `${this.webBase()}/reset-password?token=${encodeURIComponent(raw)}`;
+      const resetUrl = `${SettingsService.webBase()}/reset-password?token=${encodeURIComponent(raw)}`;
       const result = await this.email.sendPasswordReset({
         to: user.email,
         name: user.name,
@@ -584,14 +584,6 @@ export class AuthService {
     } catch (err) {
       this.logger.warn(`登录审计写入失败: ${(err as Error).message}`);
     }
-  }
-
-  /** 重置链接的前端基址。未配置时按开发端口兜底 */
-  private webBase(): string {
-    return (SettingsService.runtime('system.webBase', 'http://localhost:5100') || 'http://localhost:5100').replace(
-      /\/+$/,
-      '',
-    );
   }
 
   private toPublic(user: {

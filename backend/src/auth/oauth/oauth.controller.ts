@@ -9,6 +9,7 @@ import { RateLimit, type RateLimitOptions } from '../../common/rate-limit.guard'
 import { JwtAuthGuard } from '../../common/jwt-auth.guard';
 import { CurrentUser, type AuthUser } from '../../common/current-user.decorator';
 import { SettingsService } from '../../common/settings.service';
+import { currentRequestId } from '../../common/request-context';
 
 const RL_OAUTH_AUTHORIZE: RateLimitOptions = {
   name: 'auth-oauth-authorize',
@@ -60,7 +61,7 @@ export class OAuthController {
       const url = await this.oauth.authorizeUrl(provider, query.returnTo);
       return res.redirect(302, url);
     } catch (err) {
-      return this.redirectError(res, (err as Error).message);
+      return this.redirectError(res);
     }
   }
 
@@ -91,14 +92,14 @@ export class OAuthController {
     @Res() res: Response,
   ) {
     if (error) {
-      return this.redirectError(res, errorDescription || `第三方登录已取消 (${error})`);
+      return this.redirectError(res);
     }
     try {
       const result = await this.oauth.handleCallback(provider, code, state);
       if (!('ticket' in result)) {
         return res.redirect(
           302,
-          `${this.webBase()}/account?oauthLinked=${encodeURIComponent(result.provider)}`,
+          `${SettingsService.webBase()}/account?oauthLinked=${encodeURIComponent(result.provider)}`,
         );
       }
       const params = new URLSearchParams({
@@ -106,9 +107,9 @@ export class OAuthController {
         provider: result.provider,
         ...(result.returnTo ? { returnTo: result.returnTo } : {}),
       });
-      return res.redirect(302, `${this.webBase()}/auth/oauth/callback?${params.toString()}`);
+      return res.redirect(302, `${SettingsService.webBase()}/auth/oauth/callback?${params.toString()}`);
     } catch (err) {
-      return this.redirectError(res, (err as Error).message);
+      return this.redirectError(res);
     }
   }
 
@@ -118,14 +119,10 @@ export class OAuthController {
     return this.oauth.complete(dto.ticket, contextOf(req));
   }
 
-  private redirectError(res: Response, message: string) {
-    return res.redirect(302, `${this.webBase()}/auth/oauth/callback?error=${encodeURIComponent(message)}`);
-  }
-
-  private webBase(): string {
-    return (SettingsService.runtime('system.webBase', 'http://localhost:5100') || 'http://localhost:5100').replace(
-      /\/+$/,
-      '',
-    );
+  private redirectError(res: Response) {
+    const requestId = currentRequestId();
+    const params = new URLSearchParams({ error: 'oauth_failed' });
+    if (requestId) params.set('requestId', requestId);
+    return res.redirect(302, `${SettingsService.webBase()}/auth/oauth/callback?${params.toString()}`);
   }
 }

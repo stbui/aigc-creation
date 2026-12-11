@@ -24,6 +24,7 @@
 | 账单状态机 | `backend/src/model/billing/billing.service.ts` 的 `BILLING_STATUSES` |
 | 工单状态机 | `backend/src/tickets/tickets.service.ts` 的 `TRANSITIONS` |
 | 启动期环境变量 | `backend/src/config/env.validation.ts` 的 `ENV_SPECS` |
+| 系统设置键 / 默认值 / 是否公开 | `backend/src/common/setting-defs.ts` 的 `SETTING_DEFS`；读取统一走 `SettingsService.runtime()` |
 | OAuth / OIDC 服务商配置 | 加密系统设置 `oauth.providers`；后台接口 `backend/src/admin/oauth-admin.controller.ts` 与运行时注册表 `backend/src/auth/oauth/oauth.registry.ts`，不再读取 `OAUTH_*` 环境变量 |
 | 三环境档位 / 库与目录 | `backend/src/config/env-files.ts`、`backend/scripts/db-url.js`、`docs/environments.md` |
 | 数据库表结构 | `backend/prisma/schema.prisma`（PostgreSQL 主源）；SQLite 派生件 `schema.sqlite.prisma` 由 `npm run prisma:sync-sqlite` 生成，不手改 |
@@ -62,14 +63,14 @@ backend/src/
 backend/plugins/    内置协议插件清单；后台上传包另存 plugins-installed
 mock-model-gateway/ 零依赖仿真模型网关与协议链路测试
 frontend/src/
-  admin-ui/         后台 shadcn 原子件、radar 组件层、外壳、providers
+  admin-ui/         后台 shadcn 原子件（ui）与组合件（admin）、外壳（shell）、providers
   ui/               C 端组件取用层
   pages/admin/      后台页面
   pages/<域>/       C 端功能目录：index/page/components/api/hooks/utils/constants
   components/ layout/ lib/ context/ hooks/ styles/
 extension/          Chrome MV3 图片采集扩展
 docs/               需求 / 产品 / 技术 / 测试 / 规划；入口见 docs/README.md
-  design/           前端设计：admin/ 后台、web/ C 端页面、standards/ 跨端规范
+  design/           前端设计：web/ C 端页面、standards/ 跨端规范
 ```
 
 运行期产物 `backend/uploads`、`backend/logs`、`backend/backups` 不入库。`backend/src/channels/` 是短信 / 邮件通知出口，不是模型渠道。
@@ -218,19 +219,15 @@ npx biome format --write <files>
 
 ## 9. 文档指针
 
-- Agent 协作入口：根 `AGENTS.md`（分工、交接与完成定义）、`docs/agent-execution.md`（编码 agent 边界）、`docs/testing.md`（闸口矩阵）、`docs/README.md`（索引）。
+- Agent 协作与闸口：根 `AGENTS.md`（分工、交接、证据与完成定义）、`docs/agent-execution.md`（指令映射、禁令、自主边界、失败模式）、`docs/testing.md`（分层、闸口 §3–§4、覆盖矩阵与已知缺口）、`docs/README.md`（文档索引）。
 - 需求与产品边界：`docs/prd.md`、`docs/admin-prd.md`。
 - 环境、数据库、Docker 与部署：`docs/environments.md`、`docs/docker-deployment.md`。
 - 模型、选路、失败语义与计费：`docs/model-architecture.md`。
 - 接口、统一响应与错误码：`docs/api-contract.md`、`docs/error-copy.md`。
 - 商品、订单、支付、退款、积分与会员：`docs/payment-detailed-design.md`（支付域契约）+ 本文 §1 单一事实源表。
-- 测试闸口、覆盖矩阵与已知缺口：`docs/testing.md`。
-- Agent 指令映射、禁令、自主边界与失败模式：`docs/agent-execution.md`。
-- 闸口命令与覆盖矩阵：`docs/testing.md` §3–§4；证据标准与完成定义：`AGENTS.md` §7。
 - 后端 NestJS 结构、DTO、异常、鉴权与事务：`docs/backend-nestjs-conventions.md`。
 - 前端模块分层：`docs/design/standards/frontend-module-conventions.md`。
 - 用户可见文案：`docs/design/standards/copywriting.md`。
-- 删除 / 批量删除按钮与确认弹窗的统一交互：`docs/design/standards/button-and-dialog.md`。
 - 表单、列表筛选分页、上传、复制 / 加载反馈、浮层选型与脏表单守卫：`docs/design/standards/component-interactions.md`。
 - 设计令牌与响应式：`docs/design/standards/design-tokens.md`、`docs/design/standards/responsive-layout.md`。
 - 安全与发布：`docs/security.md`、`docs/release.md`。

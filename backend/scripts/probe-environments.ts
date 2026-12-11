@@ -19,7 +19,6 @@ import {
   parseEnvText,
   loadEnvFiles,
   normalizeEnv,
-  sqliteUrlToPath,
   resolveUploadsDir,
 } from '../src/config/env-files';
 import { validateEnv, startupWarnings, ENV_SPECS } from '../src/config/env.validation';
@@ -168,9 +167,9 @@ section('三档 env 文件实际内容（读取仓库真实文件）');
   check('.env.production.example 存在且 NODE_ENV=production', prodSample.NODE_ENV === 'production');
   check('真实 .env.production 不入库（应不存在）', !fs.existsSync(path.join(backendRoot, '.env.production')));
 
-  check('开发库= dev.db', dev.DATABASE_URL === 'file:./dev.db', dev.DATABASE_URL);
-  check('测试库 = test.db', test.DATABASE_URL === 'file:./test.db', test.DATABASE_URL);
-  check('生产库≠ dev.db', prodSample.DATABASE_URL !== 'file:./dev.db', prodSample.DATABASE_URL);
+  check('开发库使用 PostgreSQL', /^postgres(?:ql)?:\/\//i.test(dev.DATABASE_URL || ''), dev.DATABASE_URL);
+  check('测试库使用 PostgreSQL', /^postgres(?:ql)?:\/\//i.test(test.DATABASE_URL || ''), test.DATABASE_URL);
+  check('生产库使用 PostgreSQL', /^postgres(?:ql)?:\/\//i.test(prodSample.DATABASE_URL || ''), prodSample.DATABASE_URL);
 
   check('开发上传目录 uploads', dev.UPLOAD_DIR === 'uploads');
   check('测试上传目录 uploads-test', test.UPLOAD_DIR === 'uploads-test');
@@ -187,8 +186,6 @@ section('三档 env 文件实际内容（读取仓库真实文件）');
   check('生产 CORS_ORIGINS 非空（留空会只放行本机端口）', (prodSample.CORS_ORIGINS || '').trim() !== '');
   check('生产 JWT_SECRET 留空待填（样例不含真凭据）', (prodSample.JWT_SECRET || '').trim() === '');
 
-  // 路径解析
-  check('sqliteUrlToPath 解析 file:./test.db', sqliteUrlToPath('file:./test.db', '/base') === '/base/test.db');
   check('resolveUploadsDir 回落 uploads', resolveUploadsDir({}, '/base') === '/base/uploads');
   check('resolveUploadsDir 尊重 UPLOAD_DIR', resolveUploadsDir({ UPLOAD_DIR: 'uploads-test' }, '/base') === '/base/uploads-test');
 }
@@ -210,7 +207,7 @@ section('production 启动门禁');
   }
   check('合规的生产配置能通过校验', threw === null, threw?.message);
 
-  // SQLite 文件不得进入生产
+  // 非 PostgreSQL 连接串不得进入任何环境
   threw = null;
   try {
     validateEnv({ ...base, DATABASE_URL: 'file:./data/prod.db' });
@@ -218,8 +215,8 @@ section('production 启动门禁');
     threw = e;
   }
   check(
-    '生产库为 SQLite 文件 → 启动失败',
-    threw !== null && threw.problems?.some((p: string) => /SQLite/.test(p)),
+    '生产库为非 PostgreSQL → 启动失败',
+    threw !== null && threw.problems?.some((p: string) => /PostgreSQL/.test(p)),
     threw?.message,
   );
 
@@ -296,9 +293,8 @@ section('脚本侧与 Nest 侧档位一致');
     check(`${env}:两侧档位顺序一致`, a === b, `Nest=${a} script=${b}`);
   }
   check(
-    '未注入 DATABASE_URL 时脚回落 dev.db（与迁移前逐字一致）',
-    scriptSide.resolveDbUrl() === 'file:./dev.db',
-    scriptSide.resolveDbUrl(),
+    '未注入 DATABASE_URL 时脚本拒绝启动',
+    (() => { try { scriptSide.resolveDbUrl(); return false; } catch { return true; } })(),
   );
 }
 

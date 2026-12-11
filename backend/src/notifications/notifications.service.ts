@@ -413,11 +413,7 @@ export class NotificationsService {
     try {
       return new URL(value).toString();
     } catch {
-      const base = (SettingsService.runtime('system.webBase', 'http://localhost:5100') || 'http://localhost:5100').replace(
-        /\/+$/,
-        '',
-      );
-      return `${base}${value.startsWith('/') ? value : `/${value}`}`;
+      return `${SettingsService.webBase()}${value.startsWith('/') ? value : `/${value}`}`;
     }
   }
 }

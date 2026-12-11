@@ -16,8 +16,8 @@
  *   production : .env.production.local  > .env.production    （**不回落 .env**）
  *
  * ⚠ test / production 刻意**不回落** `.env` 与 `.env.local`：
- * 开发库的 `DATABASE_URL=file:./dev.db` 写在共享 `.env` 里，一旦
- * test 继承它，测试就会往开发库里写脏数据；production 继承等于把开发配置带上线。
+ * 三个环境都必须显式配置各自的 PostgreSQL `DATABASE_URL`，避免测试或生产
+ * 继承开发配置并连接错误的数据库。
  * 宁可「文件缺失 → 用代码默认值」，也不要「安静地连错库」。
  *
  * 零依赖：本项目依赖纪律是精确锁定 + 手工直装，不为一个 env 解析引入 dotenv
@@ -154,15 +154,3 @@ export function resolveUploadsDir(
   return require('path').resolve(cwd, raw) as string;
 }
 
-/**
- * SQLite 连接串 → 绝对文件路径。
- *
- * `DATABASE_URL=file:./dev.db` 里的路径相对 **进程 cwd**（Prisma 语义）。
- * 备份、环境探针等在 Node 层直接操作文件时必须解析成绝对路径, 否则换个
- * 工作目录就会「写 A 读 B」。传非 file: 串（PostgreSQL）会原样当成路径 ——
- * 调用方应先判断方言, 或接受这不是 SQLite 分支。
- */
-export function sqliteUrlToPath(url: string, cwd: string): string {
-  const raw = url.startsWith('file:') ? url.slice('file:'.length) : url;
-  return require('path').resolve(cwd, raw) as string;
-}

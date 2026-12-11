@@ -14,10 +14,10 @@
 ## 2. 先读
 
 1. `docs/design/standards/frontend-module-conventions.md`：多文件功能目录、8 个入口、导入方向、CSS 归属
-2. `docs/design/standards/frontend-component-language.md`：组件角色、Props、状态、跨端一致性与禁止模式
-3. `docs/design/standards/design-tokens.md`：令牌三层结构、命名与引用
-4. `docs/design/standards/feedback-states.md`：五态判定、加载 / 空 / 失败 / 成功 / 确认
-5. `docs/design/standards/accessibility.md`：键盘、焦点、表单、图像、动态反馈、对比度
+2. `docs/design/standards/design-tokens.md`：令牌三层结构、命名与引用
+3. `docs/design/standards/responsive-layout.md`：断点、页面容器、页头与移动端规则
+4. `docs/design/standards/component-interactions.md`：表单、列表筛选分页、上传、反馈与浮层选型
+5. `docs/design/standards/copywriting.md`：用户可见文案、动作命名与禁止项
 6. `docs/testing.md`：L1.5 与 L4 的用例边界
 
 ## 3. 目录与分层
