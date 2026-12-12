@@ -150,4 +150,51 @@ describe('TaskRequestService 线路参数投影', () => {
     expect(built.request.imageParameters?.size).toBe('1024x1360');
     expect(built.request.aspectRatio).toBe('1024x1360');
   });
+
+  it('轮询只投影素材身份与角色，不读取素材字节', async () => {
+    const routeSpec = {
+      version: 1,
+      capability: 'image',
+      operations: ['image_to_image'],
+      inputs: { image: { min: 1, max: 1 }, mask: {} },
+      options: {},
+      imageParameters: [],
+    };
+    const catalog = {
+      findChannelModel: vi.fn().mockResolvedValue({
+        id: 'channel-model-1',
+        capabilitySpec: routeSpec,
+      }),
+    };
+    const media = {
+      inputReferences: vi.fn(),
+      inputReferenceStubs: vi.fn().mockReturnValue({
+        images: [{ id: 'asset-source', order: 0 }],
+        mask: { id: 'asset-mask', kind: 'mask', role: 'mask' },
+      }),
+    };
+    const service = new TaskRequestService(
+      {} as never,
+      catalog as never,
+      media as never,
+    );
+
+    const built = await service.build(
+      {
+        taskId: 'task-1',
+        ownerId: 'user-1',
+        capability: 'local_redraw',
+        params: { prompt: '去掉水印', maskAssetId: 'asset-mask' },
+        inputAssetIds: ['asset-source'],
+        channelModelId: 'channel-model-1',
+        providerModelKey: 'gpt-image-2',
+      },
+      { forPoll: true },
+    );
+
+    expect(media.inputReferenceStubs).toHaveBeenCalledWith(['asset-source'], 'asset-mask');
+    expect(media.inputReferences).not.toHaveBeenCalled();
+    expect(built.request.images?.map((item) => item.role)).toEqual([undefined, 'mask']);
+    expect(built.request.images?.every((item) => item.dataUrl === undefined)).toBe(true);
+  });
 });

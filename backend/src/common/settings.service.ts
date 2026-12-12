@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { CACHE_MANAGER, type Cache } from '@nestjs/cache-manager';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecretCipher } from '../model/infra/secret-cipher';
@@ -26,6 +26,14 @@ import { deploymentUploadMaxBytes } from './image-formats';
  * 与 `credit-price.service.ts` 一样走 `CacheModule` 的 `CACHE_MANAGER`。
  */
 const CACHE_TTL_MS = 3000;
+/**
+ * 运行时快照刷新周期，与缓存 TTL 同源。
+ *
+ * `runtime()` 是同步读取，只有 `refresh()` 会更新静态快照；此前刷新完全依赖
+ * 请求路径访问 `get()` / `snapshot()`，没有流量时后台开关（限流、槽位等待、
+ * 缩略图预热等）不会按承诺的 3 秒生效。定时刷新把「调用方顺带触发」改成固定节拍。
+ */
+const RUNTIME_REFRESH_MS = CACHE_TTL_MS;
 /** 整份设置的缓存键；值同时含原始值与修改人，读一次库覆盖全部键 */
 const SETTINGS_CACHE_KEY = 'settings:snapshot';
 
@@ -37,10 +45,14 @@ interface SettingsSnapshot {
 }
 
 @Injectable()
-export class SettingsService implements OnModuleInit {
+export class SettingsService implements OnModuleInit, OnModuleDestroy {
   /** 最近一次数据库快照，供启动期已装配的模型组件同步读取热配置。 */
   private static runtimeValues = new Map<string, SettingValue>();
   private readonly logger = new Logger(SettingsService.name);
+  /** 运行时快照的周期刷新定时器；未启动或已停止时为 null */
+  private runtimeTimer: ReturnType<typeof setInterval> | null = null;
+  /** 上一轮刷新未结束时跳过本轮，避免慢库上排起长队 */
+  private refreshing = false;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -50,6 +62,36 @@ export class SettingsService implements OnModuleInit {
 
   async onModuleInit(): Promise<void> {
     await this.refresh();
+    this.startRuntimeRefresh();
+  }
+
+  onModuleDestroy(): void {
+    if (this.runtimeTimer) clearInterval(this.runtimeTimer);
+    this.runtimeTimer = null;
+  }
+
+  /**
+   * 启动周期刷新，让 `runtime()` 不再依赖「有没有请求顺带刷新」。
+   *
+   * 定时器 `unref()`：脚本、测试与优雅停机不会被它挂住。
+   */
+  private startRuntimeRefresh(): void {
+    if (this.runtimeTimer) return;
+    this.runtimeTimer = setInterval(() => void this.refreshRuntime(), RUNTIME_REFRESH_MS);
+    this.runtimeTimer.unref();
+  }
+
+  /** 刷新失败只告警：继续用上一份快照，不能在定时器里抛出未处理异常 */
+  private async refreshRuntime(): Promise<void> {
+    if (this.refreshing) return;
+    this.refreshing = true;
+    try {
+      await this.refresh();
+    } catch (error) {
+      this.logger.warn(`运行时设置刷新失败，继续使用上一份快照: ${(error as Error).message}`);
+    } finally {
+      this.refreshing = false;
+    }
   }
 
   /** 后台改设置后立即失效缓存。不调也能等 TTL，但改设置应即时生效 */

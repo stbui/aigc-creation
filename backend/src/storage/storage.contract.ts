@@ -47,7 +47,18 @@ export interface StorageProvider {
   url(key: string): Promise<string>;
   put(key: string, data: Buffer, contentType: string): Promise<StorageObject>;
   get(key: string): Promise<Buffer>;
+  /**
+   * 尽力删除：失败被吞掉，适合「删不掉也不影响正确性」的场景。
+   * 需要知道失败（例如先删库、后删文件）时用 `deleteStrict`。
+   */
   delete(key: string): Promise<void>;
+  /**
+   * 严格删除：对象不存在视为成功（幂等），网络 / 鉴权等真实失败必须抛出。
+   *
+   * 删除失败不能只记日志 —— 行记录已经不可见，对象却还在，只能靠重试队列
+   * 收口（见 `ObjectDeletionRetry`）。
+   */
+  deleteStrict(key: string): Promise<void>;
   exists(key: string): Promise<boolean>;
   /**
    * 连通性探测 (B-62); 返回是否可用与诊断信息。
@@ -55,7 +66,9 @@ export interface StorageProvider {
    * `verifyWrite` 只由运营主动点「连通性测试」时传入：状态轮询与健康检查
    * 每几秒就跑一次，绝不能每次都在云上写对象（按请求计费、删除失败还会留垃圾）。
    */
-  probe(opts?: { verifyWrite?: boolean }): Promise<{ ok: boolean; message: string; latencyMs?: number }>;
+  probe(opts?: {
+    verifyWrite?: boolean;
+  }): Promise<{ ok: boolean; message: string; latencyMs?: number }>;
   /** 凭据状态 (B-63): 只报是否配置与脱敏值, 永不返回明文 */
   credentialStatus(): { configured: boolean; masked?: string; endpoint?: string };
 }

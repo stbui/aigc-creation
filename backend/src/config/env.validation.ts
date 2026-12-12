@@ -87,6 +87,29 @@ export const ENV_SPECS = [
 
   // ── 数据库（三个环境统一使用 PostgreSQL）──────────────────────────────
   { key: 'db.url', env: 'DATABASE_URL', type: 'string', def: '' },
+  /**
+   * pg 连接池。默认值与 `prisma/create-prisma-client.ts` 的常量逐字一致：
+   * 上限按**实例**累加，扩容前先确认 PG 的 max_connections 留有余量。
+   */
+  { key: 'db.poolMax', env: 'DB_POOL_MAX', type: 'number', def: 20, min: 1, max: 500 },
+  /** 池耗尽时的取连接等待上限（毫秒）；超时快速失败，而不是请求无限挂起 */
+  {
+    key: 'db.poolConnectionTimeoutMs',
+    env: 'DB_POOL_CONNECTION_TIMEOUT_MS',
+    type: 'number',
+    def: 10000,
+    min: 100,
+    max: 600000,
+  },
+  /** 单条语句超时（毫秒）；0 = 不限制（pg 默认），仅排障/防跑飞时调小 */
+  {
+    key: 'db.statementTimeoutMs',
+    env: 'DB_STATEMENT_TIMEOUT_MS',
+    type: 'number',
+    def: 0,
+    min: 0,
+    max: 3600000,
+  },
 
   // ── 任务队列（BullMQ）──────────────────────────────────────────────
   // 任务调度已交给官方 @nestjs/bullmq；Redis 是队列的唯一运行期依赖。
@@ -181,7 +204,12 @@ export const ENV_SPECS = [
  */
 export interface AppConfigTree {
   app: { port: number; host: string; prefix: string; env: string };
-  db: { url: string };
+  db: {
+    url: string;
+    poolMax: number;
+    poolConnectionTimeoutMs: number;
+    statementTimeoutMs: number;
+  };
   redis: { url: string };
   path: { uploads: string; backups: string };
   cors: { origins: string[]; allowPrivateLan: boolean };

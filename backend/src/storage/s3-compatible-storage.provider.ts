@@ -113,8 +113,24 @@ export class S3CompatibleStorageProvider implements StorageProvider {
   }
 
   async delete(key: string): Promise<void> {
+    await this.deleteStrict(key).catch(() => undefined);
+  }
+
+  /**
+   * 严格删除：对象本来就不存在视为成功，网络 / 鉴权 / 限流等真实失败抛出。
+   *
+   * 只有「不存在」可以吞：重试队列的成功判据必须区分「已经删掉」和
+   * 「这次没删掉」，否则永久的 4xx 会被反复重试到天荒地老。
+   */
+  async deleteStrict(key: string): Promise<void> {
     assertSafeKey(key);
-    await this.client.removeObject(this.bucket, key).catch(() => undefined);
+    try {
+      await this.client.removeObject(this.bucket, key);
+    } catch (error) {
+      const code = String((error as { code?: string }).code ?? '');
+      if (code === 'NoSuchKey' || code === 'NotFound' || code === '404') return;
+      throw error;
+    }
   }
 
   async exists(key: string): Promise<boolean> {

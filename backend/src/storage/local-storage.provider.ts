@@ -41,7 +41,19 @@ export class LocalStorageProvider implements StorageProvider {
   }
 
   async delete(key: string): Promise<void> {
-    await fs.unlink(this.abs(key)).catch(() => undefined);
+    await this.deleteStrict(key).catch(() => undefined);
+  }
+
+  /**
+   * 严格删除：文件不存在视为已删除（并发删除 / 重复重试都会走到这里），
+   * 其余 IO 错误必须抛给调用方，由重试队列接手。
+   */
+  async deleteStrict(key: string): Promise<void> {
+    try {
+      await fs.unlink(this.abs(key));
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    }
   }
 
   async exists(key: string): Promise<boolean> {

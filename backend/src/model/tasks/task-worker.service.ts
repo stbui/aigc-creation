@@ -1009,16 +1009,19 @@ export class TaskWorkerService implements OnApplicationBootstrap {
     let request: GenerationRequest;
     try {
       channel = await this.channels.prepare(attempt.channelModelId);
-      const built = await this.requests.build({
-        taskId: task.id,
-        ownerId: task.ownerId,
-        capability: task.capability,
-        params,
-        inputAssetIds: inputIds,
-        channelModelId: attempt.channelModelId,
-        providerModelKey: channel.providerModelKey,
-        requiresPublicMediaUrls: channel.adapter.metadata.requiresPublicMediaUrls,
-      });
+      const built = await this.requests.build(
+        {
+          taskId: task.id,
+          ownerId: task.ownerId,
+          capability: task.capability,
+          params,
+          inputAssetIds: inputIds,
+          channelModelId: attempt.channelModelId,
+          providerModelKey: channel.providerModelKey,
+          requiresPublicMediaUrls: channel.adapter.metadata.requiresPublicMediaUrls,
+        },
+        { forPoll: true },
+      );
       request = built.request;
     } catch (error) {
       // 已受理任务不能切线：结果可能已经产出
@@ -1051,6 +1054,9 @@ export class TaskWorkerService implements OnApplicationBootstrap {
     }
     const outcome = result.outcome;
 
+    // 轮询序号记在 attempt 行上：每轮回查只写这一次，不再扫全任务历史日志。
+    const pollCount = await this.attempts.bumpPollCount(attempt.id);
+
     await this.executor.logCall({
       userId: task.ownerId,
       taskId: task.id,
@@ -1063,9 +1069,7 @@ export class TaskWorkerService implements OnApplicationBootstrap {
       method: result.spec.method,
       path: result.spec.path,
       outcome,
-      pollCount:
-        (await this.prisma.apiCallLog.count({ where: { taskId: task.id, requestKind: 'poll' } })) +
-        1,
+      pollCount,
       requestBody: result.requestBody,
       responseBody: result.responseBody,
       upstreamUrl: result.upstreamUrl,

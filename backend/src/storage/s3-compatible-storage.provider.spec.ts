@@ -132,6 +132,20 @@ describe('S3CompatibleStorageProvider', () => {
     await expect(p.put('../etc/passwd', data, 'image/png')).rejects.toThrow('非法存储 key');
   });
 
+  it('严格删除把「对象不存在」当成功，真实错误抛出；best-effort 包装吞掉失败', async () => {
+    const client = s3Client();
+    const p = new S3CompatibleStorageProvider(TENCENT_CFG, client);
+
+    client.removeObject.mockRejectedValueOnce(
+      Object.assign(new Error('missing'), { code: 'NoSuchKey' }),
+    );
+    await expect(p.deleteStrict('original/a.png')).resolves.toBeUndefined();
+
+    client.removeObject.mockRejectedValueOnce(new Error('network down'));
+    await expect(p.deleteStrict('original/a.png')).rejects.toThrow('network down');
+    await expect(p.delete('original/a.png')).resolves.toBeUndefined();
+  });
+
   it('配置公开域名后 url 直读，不签发预签名', async () => {
     const client = s3Client();
     const p = new S3CompatibleStorageProvider({ ...TENCENT_CFG, publicBaseUrl: 'https://cdn.example.com' }, client);

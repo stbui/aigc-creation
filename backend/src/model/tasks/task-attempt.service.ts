@@ -171,9 +171,26 @@ export class TaskAttemptService {
         status: 'succeeded',
         dispatchState: 'accepted',
         completedAt: new Date(),
-        ...(String(providerRequestId ?? '').trim() !== '' ? { providerRequestId: String(providerRequestId).trim() } : {}),
+        ...(String(providerRequestId ?? '').trim() !== ''
+          ? { providerRequestId: String(providerRequestId).trim() }
+          : {}),
       },
     });
+  }
+
+  /**
+   * 轮询序号 +1 并返回新值；每次回查只写这一行，不再 count 历史日志。
+   *
+   * 用 `increment` 而不是读改写：同一任务可能被两个执行者同时回查，
+   * 数据库内的原子自增保证序号不重复。
+   */
+  async bumpPollCount(attemptId: string): Promise<number> {
+    const updated = await this.prisma.routeAttempt.update({
+      where: { id: attemptId },
+      data: { pollCount: { increment: 1 } },
+      select: { pollCount: true },
+    });
+    return updated.pollCount;
   }
 
   /**

@@ -264,3 +264,19 @@ describe('TaskMediaService 产物落盘', () => {
     expect(provider.delete).not.toHaveBeenCalled();
   });
 });
+
+describe('TaskMediaService 轮询素材占位', () => {
+  it('只保留顺序与遮罩角色，不查库也不读字节', () => {
+    const { service, prisma, storage } = setup();
+
+    const stubs = service.inputReferenceStubs(['asset-a', 'asset-b'], 'asset-mask');
+
+    expect(stubs.images).toEqual([
+      { id: 'asset-a', order: 0 },
+      { id: 'asset-b', order: 1 },
+    ]);
+    expect(stubs.mask).toMatchObject({ id: 'asset-mask', kind: 'mask', role: 'mask' });
+    expect(prisma.asset.findMany).not.toHaveBeenCalled();
+    expect(storage.get).not.toHaveBeenCalled();
+  });
+});

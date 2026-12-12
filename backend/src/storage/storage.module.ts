@@ -1,5 +1,6 @@
 import { Global, Module } from '@nestjs/common';
 import { StorageService } from './storage.service';
+import { StorageCleanupService } from './storage-cleanup.service';
 
 /**
  * 存储模块。
@@ -10,7 +11,7 @@ import { StorageService } from './storage.service';
  */
 @Global()
 @Module({
-  providers: [StorageService],
-  exports: [StorageService],
+  providers: [StorageService, StorageCleanupService],
+  exports: [StorageService, StorageCleanupService],
 })
 export class StorageModule {}

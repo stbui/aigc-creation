@@ -108,6 +108,24 @@ export class TaskMediaService {
   }
 
   /**
+   * 轮询阶段的素材占位：只保留身份与角色。
+   *
+   * 异步协议的 `buildPoll` / `parsePoll` 只按 `role` / `kind` 选路径（例如
+   * 有无非遮罩图决定 edits 还是 generations），不读 URL 或字节。轮询每几秒一次，
+   * 若照提交路径重新查素材、读对象存储并 base64，成本会随轮询次数线性放大。
+   */
+  inputReferenceStubs(
+    inputAssetIds: string[],
+    maskAssetId: string,
+  ): { images: MediaReference[]; mask: MediaReference | null } {
+    const images = inputAssetIds.map((id, index) => ({ id, order: index }));
+    const mask = maskAssetId
+      ? { id: maskAssetId, kind: 'mask', role: 'mask', name: `mask-${maskAssetId}.png` }
+      : null;
+    return { images, mask };
+  }
+
+  /**
    * 遮罩素材 → 协议层素材。
    *
    * 协议层没有「遮罩」这个通用概念（参考实现里只有特定协议通过

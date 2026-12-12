@@ -34,6 +34,9 @@ function setup() {
     retention: {
       runScheduled: vi.fn().mockResolvedValue({ skipped: true, results: [] } as never),
     },
+    storageCleanup: {
+      drain: vi.fn().mockResolvedValue({ picked: 0, removed: 0, failed: 0 }),
+    },
   };
   const service = new SchedulerService(
     deps.backup as never,
@@ -46,6 +49,7 @@ function setup() {
     deps.generate as never,
     deps.payments as never,
     deps.retention as never,
+    deps.storageCleanup as never,
   );
   return { service, deps };
 }

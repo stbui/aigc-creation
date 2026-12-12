@@ -41,7 +41,6 @@ function setup() {
       findMany: vi.fn().mockResolvedValue([]),
       findUnique: vi.fn().mockResolvedValue({ concurrencyLimit: 0 }),
     },
-    apiCallLog: { count: vi.fn().mockResolvedValue(0) },
   };
   const attempts = {
     create: vi.fn(),
@@ -50,6 +49,7 @@ function setup() {
     begin: vi.fn(),
     markAccepted: vi.fn(),
     markFailed: vi.fn(),
+    bumpPollCount: vi.fn().mockResolvedValue(1),
   };
   const channels = { prepare: vi.fn() };
   const slots = { acquire: vi.fn() };

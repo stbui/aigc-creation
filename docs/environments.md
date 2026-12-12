@@ -41,6 +41,20 @@
 | 前端静态资源 | 本地 `/` | 本地 `/` | 本地 `build:prod` 生成 `frontend/dist`，上传 OSS；用户经 `431103.com` CDN 回源 OSS 访问，根路径 `/`（`VITE_STATIC_CDN_BASE`） |
 | Docker profile | 默认 | `--profile test` | 见下方「生产后端（Docker，自托管）」 |
 
+## 数据库连接池（`DB_POOL_*`）
+
+| 变量 | 默认 | 含义 |
+|---|---|---|
+| `DB_POOL_MAX` | `20` | 单实例 pg 连接池上限 |
+| `DB_POOL_CONNECTION_TIMEOUT_MS` | `10000` | 池耗尽时取连接的最长等待，超时快速失败 |
+| `DB_STATEMENT_TIMEOUT_MS` | `0` | 单条语句超时；`0` = 不限制（pg 默认） |
+
+三个档位共用同一套默认值，通常不必显式配置。注意上限是**按实例**计算的：
+「`DB_POOL_MAX` × backend 副本数 + 迁移/脚本连接」必须小于 PostgreSQL 的
+`max_connections`，否则扩容后表现为部分实例取连接超时，而不是启动报错。
+默认值的事实源是 `backend/src/prisma/create-prisma-client.ts` 的常量，
+`ENV_SPECS` 与四份 env 文件必须与它逐字一致。
+
 ## 支付通道（后台多通道配置）
 
 支付通道不再由单一 `PAYMENT_PROVIDER` 切换。当前支持站点内沙箱、支付宝、微信支付、

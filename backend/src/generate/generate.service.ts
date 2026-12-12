@@ -25,6 +25,7 @@ import { retryBlockOf, TaskLifecycleService } from '../model/tasks/task-lifecycl
 import { TaskWorkerService } from '../model/tasks/task-worker.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { StorageBackend } from '../storage/storage.contract';
+import { StorageCleanupService } from '../storage/storage-cleanup.service';
 import { StorageService } from '../storage/storage.service';
 import type { CreateGenerationInput } from './dto/create-generation.dto';
 
@@ -86,6 +87,7 @@ export class GenerateService {
     private readonly admission: TaskAdmissionService,
     private readonly lifecycle: TaskLifecycleService,
     private readonly worker: TaskWorkerService,
+    private readonly storageCleanup: StorageCleanupService,
   ) {}
 
   /** 建任务：准入 → 计价 → 预留 → 排队，随后由 worker 异步执行 */
@@ -392,32 +394,65 @@ export class GenerateService {
     const removedAsset = outputs.length > 0;
 
     /*
-     * 文件按**写入时的后端**删除，失败不阻塞（库已删，留文件无害）。
-     * 必须走 StorageService 而不是拼本地路径：素材可能落在 oss/minio，
+     * 文件按**写入时的后端**严格删除。
+     *
+     * 库已删，文件删不掉时必须留下可重试的痕迹（`ObjectDeletionRetry`）：
+     * 只记一行日志等于让对象存储慢慢堆孤儿文件，既占钱也无从核对。
+     * 必须走 StorageService 而不是拼本地路径 —— 素材可能落在 oss/minio，
      * 那里没有 /uploads/ 前缀，按本地路径推导只会静默漏删。
+     *
+     * 并发上限 8：批量删除几十个任务时逐个删太慢，全量并发又会瞬时打满
+     * 对象存储连接。
      */
-    await Promise.all(
-      outputs.map(async (out) => {
-        if (out.storageKey) {
-          const backend = (out.storageBackend as StorageBackend) ?? 'local';
-          await this.storage
-            .get(backend)
-            ?.delete(out.storageKey)
-            .catch(() => undefined);
-          return;
-        }
-        if (!out.sourceUrl?.startsWith('/uploads/')) return;
-        const parts = out.sourceUrl
-          .replace(/^\/uploads\//, '')
-          .split('/')
-          .filter(Boolean);
-        if (parts.length === 2 && !parts.some((p) => p.includes('..'))) {
-          await unlink(join(resolveUploadsDir(), parts[0], parts[1])).catch(() => undefined);
-        }
-      }),
-    );
+    for (let i = 0; i < outputs.length; i += 8) {
+      await Promise.all(outputs.slice(i, i + 8).map((out) => this.removeAssetObject(out)));
+    }
 
     return { id, removedAsset };
+  }
+
+  /** 删除一个产出素材的存储对象；失败入重试队列，不回滚已提交的数据库删除。 */
+  private async removeAssetObject(out: {
+    storageKey: string | null;
+    storageBackend: string;
+    sourceUrl: string | null;
+  }): Promise<void> {
+    if (out.storageKey) {
+      const backend = (out.storageBackend as StorageBackend) ?? 'local';
+      const provider = this.storage.get(backend);
+      if (!provider) {
+        await this.storageCleanup.enqueue(backend, out.storageKey, new Error('存储后端未启用'));
+        return;
+      }
+      try {
+        await provider.deleteStrict(out.storageKey);
+      } catch (error) {
+        this.logger.warn(
+          `任务产出删除失败，已入重试队列 key=${out.storageKey}: ${(error as Error).message}`,
+        );
+        await this.storageCleanup.enqueue(backend, out.storageKey, error);
+      }
+      return;
+    }
+
+    // 旧数据没有 storageKey，只能按 /uploads/<a>/<b> 推导本地路径
+    if (!out.sourceUrl?.startsWith('/uploads/')) return;
+    const parts = out.sourceUrl
+      .replace(/^\/uploads\//, '')
+      .split('/')
+      .filter(Boolean);
+    if (parts.length !== 2 || parts.some((p) => p.includes('..'))) return;
+    const key = `${parts[0]}/${parts[1]}`;
+    try {
+      await unlink(join(resolveUploadsDir(), parts[0], parts[1]));
+    } catch (error) {
+      // 并发删除时文件可能已被另一个请求删掉：ENOENT 不是失败
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return;
+      this.logger.warn(
+        `任务产出删除失败，已入重试队列 key=${key}: ${(error as Error).message}`,
+      );
+      await this.storageCleanup.enqueue('local', key, error);
+    }
   }
 
   /**

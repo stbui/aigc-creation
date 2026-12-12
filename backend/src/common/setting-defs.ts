@@ -86,6 +86,7 @@ const SCHEDULER_DEFS: SettingDef[] = [
   ['membership', '会员到期与月度积分', 30, 30],
   ['campaign-expire', '活动到期收尾', 10, 5],
   ['task-recover', '中断任务补偿', 5, 5],
+  ['storage-cleanup', '存储孤儿文件重试', 10, 5],
   ['cleanup', '数据保留期清理', 1440, 1440],
 ].flatMap(([name, label, defaultMinutes, min]) => [
   { key: `scheduler.${name}.enabled`, label: `${label}：启用自动执行`, description: '关闭后不再自动执行，仍可使用定时任务页的“立即执行”。', type: 'boolean', default: true, group: 'scheduler' },

@@ -62,3 +62,17 @@ describe('TaskAttemptService.markAccepted', () => {
     await expect(service.markAccepted('attempt-1', 'upstream-job-1')).resolves.toBe(true);
   });
 });
+
+describe('TaskAttemptService.bumpPollCount', () => {
+  it('用数据库原子自增写序号，返回自增后的值', async () => {
+    const update = vi.fn().mockResolvedValue({ pollCount: 3 });
+    const service = new TaskAttemptService({ routeAttempt: { update } } as never);
+
+    await expect(service.bumpPollCount('attempt-1')).resolves.toBe(3);
+    expect(update).toHaveBeenCalledWith({
+      where: { id: 'attempt-1' },
+      data: { pollCount: { increment: 1 } },
+      select: { pollCount: true },
+    });
+  });
+});

@@ -10,8 +10,9 @@ import { MembershipService } from '../membership/membership.service';
 import { GenerateService } from '../generate/generate.service';
 import { PaymentOrderService } from '../payments/payment-order.service';
 import { AdminRetentionService } from './retention.service';
+import { StorageCleanupService } from '../storage/storage-cleanup.service';
 
-/** 调度检查间隔: 10 分钟 */
+/** 调度检查间隔: 1 分钟（各任务再按自己的周期判定是否到期） */
 const TICK_MS = 60 * 1000;
 /** 首轮延迟: 等所有模块完成初始化, 避免与数据库首次连接竞争 */
 const FIRST_TICK_DELAY_MS = 5_000;
@@ -43,6 +44,7 @@ const TASK_LABELS: Record<string, string> = {
   cleanup: '数据保留期清理',
   'campaign-expire': '活动到期收尾',
   'task-recover': '中断任务、会员与邀请奖励补发',
+  'storage-cleanup': '存储孤儿文件重试',
 };
 
 interface TaskState {
@@ -85,6 +87,7 @@ export class SchedulerService {
     private readonly generate: GenerateService,
     private readonly payments: PaymentOrderService,
     private readonly retention: AdminRetentionService,
+    private readonly storageCleanup: StorageCleanupService,
   ) {}
 
   /**
@@ -131,6 +134,7 @@ export class SchedulerService {
       await this.runTask('membership', () => this.maybeRunMembership());
       await this.runTask('task-recover', () => this.maybeRecoverInterrupted());
       // 清理放最后：删除可能很慢，不能拖住订单关闭与中断恢复
+      await this.runTask('storage-cleanup', () => this.maybeRetryObjectDeletion());
       await this.runTask('cleanup', () => this.maybeCleanup());
     } finally {
       this.running = false;
@@ -263,6 +267,9 @@ export class SchedulerService {
         case 'task-recover':
           await this.runTask(name, () => this.maybeRecoverInterrupted(true));
           break;
+        case 'storage-cleanup':
+          await this.runTask(name, () => this.maybeRetryObjectDeletion(true));
+          break;
         default:
           throw new Error(`不支持的任务: ${name}`);
       }
@@ -352,6 +359,32 @@ export class SchedulerService {
   private async maybeRunMembership(): Promise<boolean> {
     if (!(await this.enabled('membership')) || !this.shouldRun('membership', await this.interval('membership', 30 * 60_000))) return false;
     await this.membership.runSchedulerTasks();
+    return true;
+  }
+
+  // ── 存储孤儿文件重试 ───────────────────────────────────────────────
+
+  /**
+   * 重试「数据库记录已删、对象没删掉」的存储对象。
+   *
+   * 请求路径里删除失败只入队（见 `StorageCleanupService`），真正的删除交给这里；
+   * 退避时间由队列行自身维护，定时任务只负责把到期行往前推。
+   * 节流 10 分钟：孤儿文件不影响用户，晚删几分钟没有代价。
+   *
+   * @param force 手动触发时跳过节流
+   */
+  private async maybeRetryObjectDeletion(force = false): Promise<boolean> {
+    if (
+      !force &&
+      (!(await this.enabled('storage-cleanup')) ||
+        !this.shouldRun('storage-cleanup', await this.interval('storage-cleanup', 10 * 60_000)))
+    ) {
+      return false;
+    }
+    const result = await this.storageCleanup.drain(50);
+    if (result.removed > 0) {
+      this.logger.log(`存储孤儿文件重试: 删除 ${result.removed} 个`);
+    }
     return true;
   }
 

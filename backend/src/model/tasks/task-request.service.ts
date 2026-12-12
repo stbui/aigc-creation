@@ -47,6 +47,18 @@ export interface BuiltTaskRequest {
   mask: MediaReference | null;
 }
 
+export interface TaskRequestBuildOptions {
+  /**
+   * 轮询阶段构建。
+   *
+   * 异步协议的 `buildPoll` / `parsePoll` 只读 `model`、`operation` 与素材的
+   * `role` / `kind`（例如按有无非遮罩图选择 edits / generations 路径），
+   * 不消费 URL 或字节。开启后素材只保留身份，跳过素材查询、对象存储读取与
+   * base64 编码 —— 轮询按「一次提交」的成本重做媒体解析是当前最大的无谓 IO。
+   */
+  forPoll?: boolean;
+}
+
 @Injectable()
 export class TaskRequestService {
   constructor(
@@ -61,7 +73,10 @@ export class TaskRequestService {
    * 失败时抛出可读原因：参数不合法说明准入阶段漏了校验（属于 bug），
    * 素材缺失说明用户中途删了素材（按生成失败处理）。
    */
-  async build(context: TaskExecutionContext): Promise<BuiltTaskRequest> {
+  async build(
+    context: TaskExecutionContext,
+    buildOptions: TaskRequestBuildOptions = {},
+  ): Promise<BuiltTaskRequest> {
     const def = getCapability(context.capability);
     if (!def) throw new Error(`能力不存在：${context.capability}`);
     const channelModel = await this.catalog.findChannelModel(context.channelModelId);
@@ -85,10 +100,21 @@ export class TaskRequestService {
       throw new Error('当前线路不支持遮罩重绘');
     }
 
-    const images = await this.media.inputReferences(context.inputAssetIds, {
-      requiresPublicMediaUrls: context.requiresPublicMediaUrls,
-    });
-    const mask = await this.buildMask(context, images[0]);
+    let images: MediaReference[];
+    let mask: MediaReference | null;
+    if (buildOptions.forPoll) {
+      const stubs = this.media.inputReferenceStubs(
+        context.inputAssetIds,
+        this.maskAssetId(context.params),
+      );
+      images = stubs.images;
+      mask = stubs.mask;
+    } else {
+      images = await this.media.inputReferences(context.inputAssetIds, {
+        requiresPublicMediaUrls: context.requiresPublicMediaUrls,
+      });
+      mask = await this.buildMask(context, images[0]);
+    }
     // 遮罩与输入图一起进 `images`：协议清单按 `media.role === 'mask'` 过滤
     // （见 plugins/a6api 的 edits 分支），单独放 `inputs` 会被编辑端点漏掉
     const allImages = mask ? [...images, mask] : images;
@@ -120,7 +146,7 @@ export class TaskRequestService {
         intentOptions: options,
       },
     };
-    return { request, channelModel, intent, mask: mask ?? null };
+    return { request, channelModel, intent, mask };
   }
 
   /** 遮罩素材 id（局部重绘沿用 `modelGuideAssetId`，通用入口是 `maskAssetId`） */

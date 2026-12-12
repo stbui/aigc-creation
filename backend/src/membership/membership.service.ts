@@ -17,6 +17,16 @@ import type { Prisma } from '../generated/prisma/client';
 const EXPIRE_BATCH = 500;
 
 /**
+ * 月度积分发放的并发度。
+ *
+ * 每条记录一个独立事务，锁的是各自的 `User` 行：不同用户之间没有锁顺序
+ * 冲突，串行执行只是把本可并行的等待拼成一条长队。单用户事务含 5-8 次
+ * 往返，200 条串行就是一串几分钟的 RTT；月初到期高峰尤其明显。
+ * 4 并发把墙钟时间压到约 1/4，同时远低于连接池上限（`DB_POOL_MAX`，默认 20）。
+ */
+const CREDIT_GRANT_CONCURRENCY = 4;
+
+/**
  * 会员体系 (落地页订阅卡兑现)。
  *
  * **核心原则: 无会员的用户完全不受影响。**
@@ -862,8 +872,10 @@ export class MembershipService {
 
     let creditsGranted = 0;
     let creditsIssued = 0;
-    for (const m of due) {
-      if (!m.nextCreditAt) continue;
+
+    /** 单个用户的发分：锁自己的 User 行 + 独立事务，与其他用户互不阻塞。 */
+    const grantMonthlyFor = async (m: (typeof due)[number]): Promise<void> => {
+      if (!m.nextCreditAt) return;
       try {
         const outcome = await this.prisma.$transaction(async (tx) => {
           // 先锁用户，再重读会员：等待锁期间续费/退款可能已推进到期时间或
@@ -1061,7 +1073,21 @@ export class MembershipService {
       } catch (e) {
         this.logger.warn(`会员月度积分发放失败 user=${m.userId}: ${(e as Error).message}`);
       }
-    }
+    };
+
+    // 串行 200 条 = 200 个「锁 + 事务 + 通知」往返首尾相接；每个事务锁的是
+    // 自己的 User 行，不存在锁顺序冲突，按固定并发跑只压缩墙钟时间。
+    let nextIndex = 0;
+    await Promise.all(
+      Array.from({ length: Math.min(CREDIT_GRANT_CONCURRENCY, due.length) }, async () => {
+        while (nextIndex < due.length) {
+          // 先取号再 await：取号必须同步完成，否则两个 worker 会拿到同一条。
+          const index = nextIndex;
+          nextIndex += 1;
+          await grantMonthlyFor(due[index]);
+        }
+      }),
+    );
 
     if (membershipProjectionChanged) {
       await this.invalidateUserGroupCatalog();

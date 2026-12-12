@@ -758,6 +758,30 @@ model CleanupLog {
   @@index([createdAt])
 }
 
+/// 存储对象删除失败的重试队列。
+///
+/// 删除顺序是「先删库、再删文件」：行记录一旦不可见就必须真的删掉对象，
+/// 否则对象存储里只会慢慢堆积无从核对的孤儿文件。真实的网络 / 鉴权失败
+/// 必须留下可重试的痕迹，而不是记一行日志就丢掉。
+model ObjectDeletionRetry {
+  id             String   @id @default(cuid())
+  /// 'local' | 's3'
+  storageBackend String   @default("local")
+  /// 相对存储 key（不含域名）
+  storageKey     String
+  /// 已失败次数；成功后整行删除
+  attempts       Int      @default(0)
+  /// 下次重试时间；失败按指数退避推进
+  nextAttemptAt  DateTime @default(now())
+  lastError      String   @default("")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  /// 同一对象重复入队只保留一行，避免扫描失败时堆出成百上千条重复记录
+  @@unique([storageBackend, storageKey])
+  @@index([nextAttemptAt])
+}
+
 model Project {
   id        String    @id @default(cuid())
   ownerId   String
@@ -983,6 +1007,10 @@ model GenerationTask {
   /// 后台任务监控高频组合: 状态 + 时间窗 / 用户 + 时间线
   @@index([status, createdAt])
   @@index([ownerId, createdAt])
+  /// 并发额度判定：按用户数 `running` 任务（`hasCapacity` 每轮领取都要算）
+  @@index([ownerId, status])
+  /// 渠道并发额度判定：按渠道数 `running` 任务
+  @@index([channelId, status])
   // 孤儿任务回收按 (status, heartbeatAt) 扫描
   @@index([status, heartbeatAt])
   /// worker 领取与轮询回查: `status='queued'` 按 createdAt、`status='running'`
@@ -1834,6 +1862,14 @@ model RouteAttempt {
 
   startedAt   DateTime  @default(now())
   completedAt DateTime?
+
+  /// 本次尝试已完成的轮询次数（每次 GET 回查 +1）。
+  ///
+  /// 轮询序号记在尝试行上，而不是每次写日志时 count 历史日志：
+  /// 一个长任务会回查几十次，计数查询随轮询次数线性增长，整体变成 O(n²)，
+  /// 且每次都要扫该任务的历史日志。序号从本次尝试开始计，切换线路后归零 ——
+  /// 「第 N 次轮询」描述的是这条线路上的第几次回查。
+  pollCount Int @default(0)
 
   @@unique([taskId, routeRun, attemptNumber])
   @@index([taskId])

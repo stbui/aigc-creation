@@ -13,17 +13,24 @@
  *
  */
 
+import type { LookupAddress } from 'node:dns';
+import { lookup as dnsLookup } from 'node:dns/promises';
 import * as http from 'node:http';
 import * as https from 'node:https';
 import * as net from 'node:net';
 import * as tls from 'node:tls';
-import { lookup as dnsLookup } from 'node:dns/promises';
 
 /** 出站错误：`code` 供上层映射业务错误码，`reason` 供日志与调用记录 */
 export class OutboundError extends Error {
   constructor(
     message: string,
-    readonly code: 'invalid_url' | 'blocked_host' | 'dns_failed' | 'proxy_invalid' | 'timeout' | 'network',
+    readonly code:
+      | 'invalid_url'
+      | 'blocked_host'
+      | 'dns_failed'
+      | 'proxy_invalid'
+      | 'timeout'
+      | 'network',
   ) {
     super(message);
     this.name = 'OutboundError';
@@ -41,6 +48,27 @@ export const MAX_HEADER_BYTES = 16 * 1024;
 const MAX_PROXY_URL_BYTES = 512;
 const MAX_CUSTOM_RELAY_URL_BYTES = 4096;
 const DEFAULT_USER_AGENT = 'huojue/1.0';
+
+/**
+ * 直连连接池 —— 所有上游调用共用，按 `host:port` 分池。
+ *
+ * 一个异步生成任务是 1 次 POST 加数十次 GET 轮询；不复用时每次调用都要重做
+ * DNS + TCP + TLS 握手，轮询越频繁占比越高。连接只在**新建**时走
+ * `guardedLookup`，复用中的连接本身已绑定在通过 SSRF 校验的地址上。
+ *
+ * `maxSockets` 与 worker 默认并发（64）同量级；空闲连接按服务端声明的
+ * `Keep-Alive: timeout` 提前关闭（Node 内置 `agentKeepAliveTimeoutBuffer`），
+ * 避免复用已被对端 FIN 的连接。
+ */
+const KEEPALIVE_AGENT_OPTIONS = {
+  keepAlive: true,
+  keepAliveMsecs: 15_000,
+  maxSockets: 64,
+  maxFreeSockets: 16,
+} as const;
+
+const keepAliveHttpAgent = new http.Agent({ ...KEEPALIVE_AGENT_OPTIONS });
+const keepAliveHttpsAgent = new https.Agent({ ...KEEPALIVE_AGENT_OPTIONS });
 
 /** 自定义渠道额外拒绝的保留用途网段（对齐参考实现 blockedCustomRelayPrefixes） */
 const BLOCKED_CUSTOM_RELAY_V4: Array<[string, number]> = [
@@ -65,7 +93,10 @@ interface OutboundPolicy {
   allowedPrivateUpstreamHosts: string[];
 }
 
-const outboundPolicy: OutboundPolicy = { allowPrivateUpstreams: false, allowedPrivateUpstreamHosts: [] };
+const outboundPolicy: OutboundPolicy = {
+  allowPrivateUpstreams: false,
+  allowedPrivateUpstreamHosts: [],
+};
 
 /** 启动期注入策略；重复调用以最后一次为准（测试用） */
 export function configureOutboundPolicy(policy: Partial<OutboundPolicy>): void {
@@ -83,7 +114,73 @@ export function allowedPrivateUpstreamHost(host: string): boolean {
 }
 
 function normalizeHost(host: string): string {
-  return String(host ?? '').trim().toLowerCase().replace(/\.$/, '');
+  return String(host ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/\.$/, '');
+}
+
+/**
+ * DNS 解析结果短缓存。
+ *
+ * 一个任务从派发到出结果要回查上游几十次，而每次请求（以及每次重定向复验）
+ * 都会重新解析同一个域名。缓存 30 秒能把「每次请求一次 DNS」降到「每 30 秒
+ * 一次」，同时保留对 DNS 变更的响应速度。
+ *
+ * **只缓存解析结果，不缓存放行判定**：私网 / 保留网段的校验每次仍对地址逐个
+ * 执行，策略变更、DNS 被投毒都不会因为缓存而绕过。失败结果不入缓存 ——
+ * 一次 DNS 抖动不该被放大成 30 秒的持续失败。
+ */
+const DNS_CACHE_TTL_MS = 30_000;
+/** 条目上限：域名数量按渠道数增长，不设上限会让 Map 随运行时间无限膨胀 */
+const DNS_CACHE_MAX_ENTRIES = 256;
+
+interface DnsCacheEntry {
+  expiresAt: number;
+  addresses: LookupAddress[];
+}
+
+const dnsCache = new Map<string, DnsCacheEntry>();
+/** 同一域名的并发解析合并成一次，避免缓存未命中时同时发几十个查询 */
+const dnsInflight = new Map<string, Promise<LookupAddress[]>>();
+
+/** 清空解析缓存（测试与排障用） */
+export function clearOutboundDnsCache(): void {
+  dnsCache.clear();
+  dnsInflight.clear();
+}
+
+function rememberAddresses(host: string, addresses: LookupAddress[]): LookupAddress[] {
+  if (dnsCache.size >= DNS_CACHE_MAX_ENTRIES) {
+    // Map 保持插入顺序：先清过期项，仍超限就淘汰最旧的一条
+    const now = Date.now();
+    for (const [key, entry] of dnsCache) {
+      if (entry.expiresAt <= now) dnsCache.delete(key);
+    }
+    while (dnsCache.size >= DNS_CACHE_MAX_ENTRIES) {
+      const oldest = dnsCache.keys().next().value;
+      if (oldest === undefined) break;
+      dnsCache.delete(oldest);
+    }
+  }
+  dnsCache.set(host, { expiresAt: Date.now() + DNS_CACHE_TTL_MS, addresses });
+  return addresses;
+}
+
+/** 解析域名（带 30 秒缓存与并发合并）；不校验地址合法性，由调用方负责 */
+function lookupAddresses(host: string): Promise<LookupAddress[]> {
+  const cached = dnsCache.get(host);
+  if (cached) {
+    if (cached.expiresAt > Date.now()) return Promise.resolve(cached.addresses);
+    dnsCache.delete(host);
+  }
+  const pending = dnsInflight.get(host);
+  if (pending) return pending;
+  const job = dnsLookup(host, { all: true, verbatim: true })
+    .then((addresses) => rememberAddresses(host, addresses))
+    .finally(() => dnsInflight.delete(host));
+  dnsInflight.set(host, job);
+  return job;
 }
 
 /** 校验系统渠道 / 模型上游地址 */
@@ -158,7 +255,10 @@ export function validateProxyUrl(rawUrl: string): URL | null {
 }
 
 /** 解析域名并按策略校验；返回全部地址（任一非法即整体拒绝） */
-export async function resolveOutboundHost(hostname: string, strictRelay: boolean): Promise<string[]> {
+export async function resolveOutboundHost(
+  hostname: string,
+  strictRelay: boolean,
+): Promise<string[]> {
   const host = normalizeHost(hostname);
   if (!host) throw new OutboundError('外部服务域名无效', 'invalid_url');
   // 自定义渠道不允许仅凭全局逃生开关放行私网，必须显式点名主机
@@ -170,12 +270,15 @@ export async function resolveOutboundHost(hostname: string, strictRelay: boolean
   }
   let addresses: Array<{ address: string; family: number }>;
   try {
-    addresses = await dnsLookup(host, { all: true, verbatim: true });
+    addresses = await lookupAddresses(host);
   } catch {
     throw new OutboundError('外部服务域名解析失败，请检查渠道域名和后端 DNS 配置', 'dns_failed');
   }
   if (!addresses || addresses.length === 0) {
-    throw new OutboundError('外部服务域名没有可用地址，请检查渠道域名和后端 DNS 配置', 'dns_failed');
+    throw new OutboundError(
+      '外部服务域名没有可用地址，请检查渠道域名和后端 DNS 配置',
+      'dns_failed',
+    );
   }
   if (!allowPrivate) {
     for (const item of addresses) {
@@ -282,7 +385,10 @@ function ipv6ToBigInt(address: string): bigint {
 
 function ipv4ToInt(address: string): number {
   const parts = address.split('.').map((item) => Number(item));
-  if (parts.length !== 4 || parts.some((item) => !Number.isInteger(item) || item < 0 || item > 255)) {
+  if (
+    parts.length !== 4 ||
+    parts.some((item) => !Number.isInteger(item) || item < 0 || item > 255)
+  ) {
     throw new Error(`无效 IPv4：${address}`);
   }
   return ((parts[0] << 24) | (parts[1] << 16) | (parts[2] << 8) | parts[3]) >>> 0;
@@ -357,7 +463,11 @@ function blockedOutboundHeader(lowerName: string): boolean {
     'forwarded',
     'x-goog-api-key',
   ];
-  return blocked.includes(lowerName) || lowerName.startsWith('x-canvas-') || lowerName.startsWith('x-forwarded-');
+  return (
+    blocked.includes(lowerName) ||
+    lowerName.startsWith('x-canvas-') ||
+    lowerName.startsWith('x-forwarded-')
+  );
 }
 
 /** 自定义请求头 → JSON（写入渠道 `headersJson` 前先规范化） */
@@ -375,7 +485,10 @@ export function parseOutboundHeaders(raw: string): OutboundHeader[] {
   }
   if (!Array.isArray(parsed)) throw new OutboundError('渠道自定义请求头配置损坏', 'invalid_url');
   return normalizeOutboundHeaders(
-    parsed.map((item: any) => ({ name: String(item?.name ?? ''), value: String(item?.value ?? '') })),
+    parsed.map((item: any) => ({
+      name: String(item?.name ?? ''),
+      value: String(item?.value ?? ''),
+    })),
   );
 }
 
@@ -412,7 +525,10 @@ export async function outboundRequest(
   options: OutboundRequestOptions & { stream: true },
 ): Promise<http.IncomingMessage>;
 /** 发起一次出站请求；自动处理重定向并按跳复验 */
-export async function outboundRequest(rawUrl: string, options?: OutboundRequestOptions): Promise<OutboundResponse>;
+export async function outboundRequest(
+  rawUrl: string,
+  options?: OutboundRequestOptions,
+): Promise<OutboundResponse>;
 export async function outboundRequest(
   rawUrl: string,
   options: OutboundRequestOptions = {},
@@ -464,17 +580,15 @@ async function sendOnce(
   if (proxy && ['socks5:', 'socks5h:'].includes(proxy.protocol)) {
     const socket = await openSocksTunnel(target, proxy);
     requestOptions.createConnection = () =>
-      isHttps
-        ? tls.connect({ socket, servername: target.hostname })
-        : socket;
+      isHttps ? tls.connect({ socket, servername: target.hostname }) : socket;
   } else if (proxy) {
     const tunnel = await openHttpTunnel(target, proxy);
     requestOptions.createConnection = () =>
-      isHttps
-        ? tls.connect({ socket: tunnel, servername: target.hostname })
-        : tunnel;
+      isHttps ? tls.connect({ socket: tunnel, servername: target.hostname }) : tunnel;
   } else {
     requestOptions.lookup = guardedLookup(target.hostname, Boolean(options.strictRelay));
+    // 代理路径每次都要新建隧道，不参与复用；只有直连共享连接池
+    requestOptions.agent = isHttps ? keepAliveHttpsAgent : keepAliveHttpAgent;
   }
 
   const requestFn = isHttps ? https.request : http.request;
@@ -488,7 +602,11 @@ async function sendOnce(
       request.destroy(new OutboundError('外部服务请求超时', 'timeout'));
     });
     request.on('error', (error) => {
-      reject(error instanceof OutboundError ? error : new OutboundError(`外部服务请求失败：${error.message}`, 'network'));
+      reject(
+        error instanceof OutboundError
+          ? error
+          : new OutboundError(`外部服务请求失败：${error.message}`, 'network'),
+      );
     });
     if (options.body !== undefined && options.body !== null) request.write(options.body);
     request.end();
@@ -496,19 +614,31 @@ async function sendOnce(
 }
 
 /** DNS 钩子：解析结果非法时拒绝连接（SSRF 的最后一道闸） */
-function guardedLookup(hostname: string, strictRelay: boolean) {
-  return (host: string, lookupOptions: any, callback: (...args: any[]) => void) => {
+function guardedLookup(requestedHost: string, strictRelay: boolean) {
+  // 与 resolveOutboundHost 保持同一套放行规则：校验阶段放行的私网上游，
+  // 建连阶段不能再拒一次，否则 allowPrivateUpstreams 只对错误文案生效，
+  // 本地联调（回环地址假上游）永远连不上。
+  const host = normalizeHost(requestedHost);
+  const allowPrivate = strictRelay
+    ? allowedPrivateUpstreamHost(host)
+    : outboundPolicy.allowPrivateUpstreams || allowedPrivateUpstreamHost(host);
+  return (lookupHost: string, lookupOptions: any, callback: (...args: any[]) => void) => {
     const family = typeof lookupOptions === 'number' ? lookupOptions : lookupOptions?.family;
-    dnsLookup(host || hostname, { all: true, verbatim: true })
+    lookupAddresses(lookupHost || requestedHost)
       .then((addresses) => {
-        const allowed = addresses.filter((item) => !ipIsForbidden(item.address, strictRelay));
+        const allowed = allowPrivate
+          ? addresses
+          : addresses.filter((item) => !ipIsForbidden(item.address, strictRelay));
         const filtered = family ? allowed.filter((item) => item.family === family) : allowed;
         if (filtered.length === 0) {
           callback(new OutboundError('不允许访问本机、内网或链路本地地址', 'blocked_host'));
           return;
         }
         if (lookupOptions?.all) {
-          callback(null, filtered.map((item) => ({ address: item.address, family: item.family })));
+          callback(
+            null,
+            filtered.map((item) => ({ address: item.address, family: item.family })),
+          );
           return;
         }
         callback(null, filtered[0].address, filtered[0].family);
@@ -544,7 +674,9 @@ function openHttpTunnel(target: URL, proxy: URL): Promise<net.Socket> {
       }
       resolve(socket);
     });
-    request.on('error', (error) => reject(new OutboundError(`代理连接失败：${error.message}`, 'network')));
+    request.on('error', (error) =>
+      reject(new OutboundError(`代理连接失败：${error.message}`, 'network')),
+    );
     request.end();
   });
 }
@@ -566,7 +698,9 @@ function openSocksTunnel(target: URL, proxy: URL): Promise<net.Socket> {
     socket.on('connect', () => {
       socket.write(Buffer.from(username ? [0x05, 0x02, 0x00, 0x02] : [0x05, 0x01, 0x00]));
     });
-    socket.on('error', (error) => reject(new OutboundError(`SOCKS 代理连接失败：${error.message}`, 'network')));
+    socket.on('error', (error) =>
+      reject(new OutboundError(`SOCKS 代理连接失败：${error.message}`, 'network')),
+    );
     socket.on('data', (chunk) => {
       buffer = Buffer.concat([buffer, Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)]);
       if (stage === 'greeting') {
@@ -615,7 +749,11 @@ function openSocksTunnel(target: URL, proxy: URL): Promise<net.Socket> {
 function buildSocksConnect(hostname: string, port: number): Buffer {
   const portBuffer = Buffer.from([(port >> 8) & 0xff, port & 0xff]);
   if (net.isIP(hostname) === 4) {
-    return Buffer.concat([Buffer.from([0x05, 0x01, 0x00, 0x01]), Buffer.from(hostname.split('.').map(Number)), portBuffer]);
+    return Buffer.concat([
+      Buffer.from([0x05, 0x01, 0x00, 0x01]),
+      Buffer.from(hostname.split('.').map(Number)),
+      portBuffer,
+    ]);
   }
   if (net.isIP(hostname) === 6) {
     const segments = expandIpv6(hostname);
@@ -636,7 +774,10 @@ function expandIpv6(address: string): Buffer {
   return buffer;
 }
 
-async function readBody(response: http.IncomingMessage, maxBodyBytes?: number): Promise<OutboundResponse> {
+async function readBody(
+  response: http.IncomingMessage,
+  maxBodyBytes?: number,
+): Promise<OutboundResponse> {
   const chunks: Buffer[] = [];
   let total = 0;
   return new Promise<OutboundResponse>((resolve, reject) => {
@@ -650,10 +791,19 @@ async function readBody(response: http.IncomingMessage, maxBodyBytes?: number): 
     });
     response.on('end', () => {
       const body = Buffer.concat(chunks);
-      resolve({ status: response.statusCode ?? 0, headers: response.headers, body, text: body.toString('utf8') });
+      resolve({
+        status: response.statusCode ?? 0,
+        headers: response.headers,
+        body,
+        text: body.toString('utf8'),
+      });
     });
     response.on('error', (error) => {
-      reject(error instanceof OutboundError ? error : new OutboundError(`读取上游响应失败：${error.message}`, 'network'));
+      reject(
+        error instanceof OutboundError
+          ? error
+          : new OutboundError(`读取上游响应失败：${error.message}`, 'network'),
+      );
     });
   });
 }

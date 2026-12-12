@@ -1,11 +1,7 @@
 import { Global, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { AppConfigValues } from '../config/env.validation';
-import {
-  createPrismaClient,
-  PrismaService,
-  PrismaLifecycle,
-} from './prisma.service';
+import { createPrismaClient, PrismaLifecycle, PrismaService } from './prisma.service';
 
 /**
  * 数据库模块 —— 全局可见。
@@ -28,7 +24,11 @@ import {
       provide: PrismaService,
       inject: [ConfigService],
       useFactory: (config: ConfigService<AppConfigValues, true>) =>
-        createPrismaClient(config.get<string>('db.url') ?? ''),
+        createPrismaClient(config.get<string>('db.url') ?? '', {
+          max: config.get<number>('db.poolMax'),
+          connectionTimeoutMillis: config.get<number>('db.poolConnectionTimeoutMs'),
+          statementTimeoutMs: config.get<number>('db.statementTimeoutMs'),
+        }),
     },
     PrismaLifecycle,
   ],

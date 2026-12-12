@@ -9,11 +9,18 @@
  * 会一并清理所有尺寸变体。渲染逻辑与缓存路径见 `thumb-render.ts` ——
  * 写入侧（上传 / 产出落库）用同一套函数**预热**，让浏览时全部命中磁盘。
  */
+
+import type { NextFunction, Request, Response } from 'express';
 import { promises as fsp } from 'fs';
 import { join, resolve } from 'path';
-import type { NextFunction, Request, Response } from 'express';
 import { assertSafeKey } from '../storage/storage.utils';
-import { renderThumbsFromBuffer, saveThumbCache, thumbCacheFile, type ThumbSpec } from './thumb-render';
+import {
+  renderThumbsFromBuffer,
+  saveThumbCache,
+  type ThumbSpec,
+  thumbCacheFile,
+} from './thumb-render';
+import { renderThumbsOffThread } from './thumb-worker-pool';
 
 const MIN_SIZE = 32;
 const MAX_SIZE = 1280;
@@ -23,10 +30,9 @@ const CACHE_CONTROL = 'public, max-age=604800';
 /**
  * 同时解码的原图上限。
  *
- * Jimp 解码是**同步**的纯 JS 计算：一张 9MP 照片约 1.0–1.3s，期间主线程被占满。
- * 故这里限制的是**内存峰值**（单张 4MP PNG 约 16MB 位图，40MP 上限时可达 160MB），
- * 不是吞吐 —— 串行解码时并发调高只会让内存叠加、总耗时不变（实测 2 并发比 1 并发
- * 更慢）。真正的吞吐优化在写入侧预热：见 `thumb-render.ts` 的 `warmThumbnails`。
+ * 解码已挪到 worker 线程（见 `thumb-worker-pool.ts`），这里的上限约束的是
+ * **内存峰值**而不是主线程占用：单张 4MP PNG 约 16MB 位图，40MP 上限时可达
+ * 160MB。真正的吞吐优化在写入侧预热：见 `thumb-render.ts` 的 `warmThumbnails`。
  */
 const MAX_CONCURRENT = 2;
 
@@ -72,11 +78,7 @@ export function createAssetThumbnailMiddleware(
     else active -= 1;
   };
 
-  return function assetThumbnailMiddleware(
-    req: Request,
-    res: Response,
-    next: NextFunction,
-  ): void {
+  return function assetThumbnailMiddleware(req: Request, res: Response, next: NextFunction): void {
     if (req.method !== 'GET') return next();
     if (typeof req.query.w !== 'string') return next();
 
@@ -144,10 +146,14 @@ export function createAssetThumbnailMiddleware(
     async function generate(): Promise<Buffer | null> {
       try {
         const source = await fsp.readFile(join(root, key));
-        const [rendered] = await renderThumbsFromBuffer(source, [spec]);
-        if (!rendered) return null;
-        await saveThumbCache(cacheFile, rendered.body);
-        return rendered.body;
+        // 优先 worker（不占主线程）；worker 在单测/入口缺失时返回 null，退回进程内
+        const rendered =
+          (await renderThumbsOffThread(source, [spec])) ??
+          (await renderThumbsFromBuffer(source, [spec]));
+        const [first] = rendered;
+        if (!first) return null;
+        await saveThumbCache(cacheFile, first.body);
+        return first.body;
       } catch {
         return null;
       }
