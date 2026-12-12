@@ -373,7 +373,7 @@ export class PaymentExceptionService {
     allowPendingRetry = false,
   ): Promise<{ case: PaymentExceptionView; outcome: AutoRefundOutcome }> {
     const prepared = await this.prisma.$transaction(async (tx) => {
-      // SQLite 下先用 no-op UPDATE 锁异常单行，再重读校验，防止并发回调重复抢占。
+      // 先用 no-op UPDATE 锁异常单行，再重读校验，防止并发回调重复抢占。
       await tx.$executeRaw`
         UPDATE "PaymentExceptionCase" SET "updatedAt" = "updatedAt" WHERE id = ${exception.id}`;
       const current = await tx.paymentExceptionCase.findUnique({ where: { id: exception.id } });

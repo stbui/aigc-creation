@@ -240,8 +240,8 @@ export class AdminSettingsService {
 
     /*
      * 数组事务一次提交：逐 key `await` 会让设置页保存产生 N 次串行往返，
-     * 且中途失败时事务会长时间占着 SQLite 的唯一写者。
-     * 变更摘要按输入顺序先算好，再交给 Prisma 批量执行。
+     * 且中途失败时事务持有时间被拉长。变更摘要按输入顺序先算好，
+     * 再交给 Prisma 批量执行。
      */
     const writes = normalized.map(({ key, def, value, storedValue }) => {
       const prev = beforeByKey.get(key);

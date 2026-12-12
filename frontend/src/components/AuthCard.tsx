@@ -1,15 +1,15 @@
 import '../styles/auth.css';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Form, useApp, useForm, useWatch } from '../ui';
-import { Link, useNavigate } from 'react-router-dom';
 import { X } from 'lucide-react';
-import { authApi, type OAuthProviderInfo } from '../lib/api';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useUploadLimits } from '../context/UploadLimitsContext';
+import { authApi, type OAuthProviderInfo } from '../lib/api';
+import type { SmsPurpose } from '../types/api';
+import { Form, useApp, useForm, useWatch } from '../ui';
 import { EmailCodeField, SmsCodeField } from './AuthCodeFields';
 import { AuthFormFields } from './AuthFormFields';
 import { AuthOauthBlock } from './AuthOauthBlock';
-import type { SmsPurpose } from '../types/api';
 import type { AuthForm } from './authFormTypes';
 
 /**
@@ -20,17 +20,20 @@ import type { AuthForm } from './authFormTypes';
  *   - `LoginModal`: 顶栏「登录/注册」唤起 (主路径, 与线上实拍同构)
  *   - `/login` 独立页: 深链接 / 分享 / 兜底跳转 (保留, 不删路由)
  *
- * 认证入口只保留账号登录。注册仍通过账号表单进入，不额外展示营销或快捷登录入口。
+ * 认证入口只保留账号体系：登录与注册共用同一张表单，用顶部两个页签切换，
+ * 不额外展示营销内容或短信 / 扫码入口。
  *
- * 注册仍可绑定手机号并校验验证码，但短信登录入口不在此卡片展示。
+ * 注册仍可绑定手机号并校验验证码。
  */
 
 /**
- * 登录方式保持单一，避免在认证弹框中展示不使用的入口。
+ * 两个页签与 `mode` 一一对应。此前只有一个「账号登录」页签、注册藏在底部文字链里,
+ * 页签既没有切换对象也没有信息量; 改成登录 / 注册两档后, 键盘左右键切换才成立。
  */
 const TABS = [
-  { key: 'account', label: '账号登录', enabled: true, reason: '' },
-] as const;
+  { key: 'login' as const, label: '登录' },
+  { key: 'register' as const, label: '注册' },
+];
 
 type Mode = 'login' | 'register' | 'sms';
 
@@ -199,12 +202,7 @@ export function AuthCard({
 
       if (mode === 'login') {
         const res = await authApi.login({ email: values.email, password: values.password });
-        login(
-          res.accessToken,
-          values.email,
-          res.user?.role,
-          res.user?.mustChangePassword,
-        );
+        login(res.accessToken, values.email, res.user?.role, res.user?.mustChangePassword);
         message.success('登录成功');
         onSuccess();
         return;
@@ -243,7 +241,13 @@ export function AuthCard({
     });
   };
 
-  const activeTab = 'account';
+  const activeTab = mode === 'register' ? 'register' : 'login';
+
+  /** 切页签 = 切 `mode`; 清空两套验证码倒计时并重置表单, 避免注册态残留登录态输入 */
+  const selectTab = (key: (typeof TABS)[number]['key']) => {
+    if (key === mode) return;
+    switchMode(key);
+  };
 
   /** 短信验证码输入框 + 获取按钮。登录与注册验证手机号共用同一段 UI */
   const codeField = (purpose: SmsPurpose) => (
@@ -279,23 +283,19 @@ export function AuthCard({
         <div className="login-panel-inner">
           {showPageHeading && (
             <div className="login-panel-heading">
-              <p className="login-panel-kicker">欢迎回来</p>
-              <h2>登录你的{brand.name}账号</h2>
-              <p className="login-panel-subtitle">继续创作，让每个想法都被看见。</p>
+              <h2>{mode === 'register' ? `创建${brand.name}账号` : `登录${brand.name}账号`}</h2>
             </div>
           )}
-          <div className="login-tabs" role="tablist" aria-label="登录方式">
+          <div className="login-tabs" role="tablist" aria-label="登录或注册">
             {TABS.map((t, index) => (
               <button
                 key={t.key}
                 type="button"
                 role="tab"
                 id={`login-tab-${t.key}`}
-                aria-controls={`login-panel-${t.key}`}
-                aria-selected={t.enabled && activeTab === t.key}
+                aria-controls="login-panel"
+                aria-selected={activeTab === t.key}
                 tabIndex={activeTab === t.key ? 0 : -1}
-                disabled={!t.enabled}
-                title={t.reason || undefined}
                 ref={(element) => {
                   tabRefs.current[index] = element;
                 }}
@@ -304,17 +304,11 @@ export function AuthCard({
                   event.preventDefault();
                   const direction = event.key === 'ArrowRight' ? 1 : -1;
                   const nextIndex = (index + direction + TABS.length) % TABS.length;
-                  const nextTab = TABS[nextIndex];
-                  if (!nextTab.enabled) return;
-                  if (nextTab.key === 'account') setMode('login');
+                  selectTab(TABS[nextIndex].key);
                   window.setTimeout(() => tabRefs.current[nextIndex]?.focus(), 0);
                 }}
-                className={`login-tab${activeTab === t.key ? ' is-active' : ''}${t.enabled ? '' : ' is-disabled'}`}
-                onClick={() => {
-                  if (!t.enabled) return;
-                  // 「账号登录」tab 与注册态共用同一张表单；点它 = 回到登录
-                  if (t.key === 'account') setMode('login');
-                }}
+                className={`login-tab${activeTab === t.key ? ' is-active' : ''}`}
+                onClick={() => selectTab(t.key)}
               >
                 {t.label}
               </button>
@@ -322,28 +316,28 @@ export function AuthCard({
           </div>
 
           <div
-            id={`login-panel-${activeTab}`}
+            id="login-panel"
             role="tabpanel"
             aria-labelledby={`login-tab-${activeTab}`}
             tabIndex={-1}
           >
-          <Form {...form}>
-            <form
-              onSubmit={form.handleSubmit(onFinish)}
-              aria-label="账号表单"
-              className="login-form"
-              noValidate
-            >
-              <AuthFormFields
-                mode={mode}
-                emailRef={emailRef}
-                emailCodeField={emailCodeField}
-                codeField={codeField}
-                needPhoneCode={needPhoneCode}
-                submitting={submitting}
-              />
-            </form>
-          </Form>
+            <Form {...form}>
+              <form
+                onSubmit={form.handleSubmit(onFinish)}
+                aria-label="账号表单"
+                className="login-form"
+                noValidate
+              >
+                <AuthFormFields
+                  mode={mode}
+                  emailRef={emailRef}
+                  emailCodeField={emailCodeField}
+                  codeField={codeField}
+                  needPhoneCode={needPhoneCode}
+                  submitting={submitting}
+                />
+              </form>
+            </Form>
           </div>
 
           {mode === 'login' && (
@@ -369,29 +363,6 @@ export function AuthCard({
 
           {/* 通用 OAuth 登录：只有后端 /auth/oauth/providers 返回已启用项才渲染 */}
           <AuthOauthBlock providers={oauthProviders} />
-
-          {/* 注册入口: 线上实拍无 (走短信/扫码), 本项目邮箱注册体系需要 → 保留文字链接 */}
-          <div className="login-switch">
-            {mode === 'register' ? (
-              <span>
-                已有账号？
-                <button type="button" className="login-switch-action" onClick={() => switchMode('login')}>
-                  去登录
-                </button>
-              </span>
-            ) : (
-              <span>
-                还没有账号？
-                <button
-                  type="button"
-                  className="login-switch-action"
-                  onClick={() => switchMode('register')}
-                >
-                  立即注册
-                </button>
-              </span>
-            )}
-          </div>
         </div>
       </div>
     </section>

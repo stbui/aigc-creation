@@ -8,7 +8,7 @@ import { AccountService } from './account.service';
  * 5 个 count 合并为一条 $queryRaw 后，最容易出的回归是：
  *   · COUNT(*) 的 bigint 未转 number → JSON.stringify 抛错
  *   · 返回形状 counts/unread 漂移 → 前端契约破坏
- *   · "Order" 保留字未加引号 → SQLite 语法错误
+ *   · "Order" 保留字未加引号 → SQL 语法错误
  * 这里用 mock 固定 $queryRaw 返回值，锁定映射与形状。
  */
 describe('AccountService.profile 聚合计数', () => {

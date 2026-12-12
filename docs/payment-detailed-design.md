@@ -6,7 +6,7 @@
 
 ## 1. 数据模型（Prisma）
 
-> SQLite；不新增 enum，状态继续 `String` + service 白名单。新增字段一律可空或有默认值，可直接随一次 Prisma 迁移升级（当时为 `db push`，现已改为 `prisma migrate deploy`，见 [`payment-refactor-design.md`](payment-refactor-design.md) §7.1）。
+> PostgreSQL；不新增 enum，状态继续 `String` + service 白名单。新增字段一律可空或有默认值，可直接随一次 Prisma 迁移升级（当时为 `db push`，现已改为 `prisma migrate deploy`，见 [`payment-refactor-design.md`](payment-refactor-design.md) §7.1）。
 
 ### 1.1 新增 `PaymentProviderConfig`
 
@@ -323,6 +323,8 @@ backend/src/
 │   ├── payment-order.service.ts             # intent/query/close/applyResult
 │   ├── payment-admin-order.service.ts       # 后台列表/详情/导出
 │   ├── payment-notification.service.ts      # 收件箱写入、处理、重试
+│   ├── payment-notification-locator.ts      # 历史配置反查 + 逐个验签定位
+│   ├── payment-notification-exception.service.ts # 回调差异落对账
 │   ├── payment-worker.service.ts            # 15s worker
 │   ├── payment-reconciliation.service.ts    # 账单比对、二次查单、补发
 │   ├── payments.service.ts                  # C 端门面（归属校验、0 元单）
@@ -361,7 +363,9 @@ backend/src/
 | `payments/payment-config.service.ts` | `PaymentConfigService` | 版本化保存、加密、摘要、字段元数据、身份字段保护、env 首启引导、按订单解析配置 | 0/1 |
 | `payments/payment-order.service.ts` | `PaymentOrderService` | 创建/复用支付尝试、固定配置版本、查单、关单、`applyPaymentResult()`、状态派生 | 2 |
 | `payments/payment-admin-order.service.ts` | `PaymentAdminOrderService` | 后台分页/详情/CSV/查单/关单；把 `Order` 投影成支付页行 | 2 |
-| `payments/payment-notification.service.ts` | `PaymentNotificationService` | 验签后落收件箱、唯一事件、同步处理一次、失败交给 worker | 2 |
+| `payments/payment-notification.service.ts` | `PaymentNotificationService` | 收件箱状态机：验签后落库、唯一事件、同步处理一次、失败交给 worker | 2 |
+| `payments/payment-notification-locator.ts` | `PaymentNotificationLocator`、`CanonicalNotificationInput` | 验签前的安全定位：按订单反查历史 `Payment` 配置、逐个验签、交易号消歧；不碰收件箱与订单状态 | 2 |
+| `payments/payment-notification-exception.service.ts` | `PaymentNotificationExceptionService` | 回调差异落对账运行与补偿单；已取消订单转自动退款；失败向上游抛出 | 2 |
 | `payments/payment-worker.service.ts` | `PaymentWorkerService` | 15s 循环：收件箱、过期关单、pending 查单、每日对账 | 2/3 |
 | `payments/payment-reconciliation.service.ts` | `PaymentReconciliationService` | 运行锁、账单导入、比对、二次查单、补发、重跑 | 3 |
 | `payments/payments.service.ts` | `PaymentsService` | C 端门面：所有权校验、0 元单、按可用渠道选择、响应映射 | 2 |
@@ -1025,7 +1029,7 @@ model PaymentProviderConfig {
 3. 下单失败更新为 `failed`；取消/关单更新为 `closed`；
 4. 手工核销、0 元单、历史兼容等没有待定行的场景，允许 `markPaid()` 新建一行。
 
-`payTransactionId` 继续保持 `@unique`。SQLite 的唯一索引允许多个 `NULL`，因此多笔 pending 不冲突。
+`payTransactionId` 继续保持 `@unique`。PostgreSQL 的唯一索引允许多个 `NULL`，因此多笔 pending 不冲突。
 
 ### 6.4 `PaymentNotification`（新增，最终字段）
 
@@ -1171,11 +1175,11 @@ model PaymentReconciliationItem {
 
 ### 6.8 升级顺序与旧数据兼容
 
-本仓库以 Prisma Migrate 管理 SQLite（2026-11-24 起；此前为 `db push`）。上线按以下顺序，任一步失败都停在原地，不继续：
+本仓库以 Prisma Migrate 管理 PostgreSQL（2026-11-24 起统一；此前开发/测试为 SQLite `db push`）。上线按以下顺序，任一步失败都停在原地，不继续：
 
 ```bash
 # 1. 备份（生产必须先做；开发库也建议）
-cp backend/dev.db "backend/backups/dev-$(date +%Y%m%d-%H%M%S).db"
+pg_dump "$DATABASE_URL" -F c -f "backend/backups/dev-$(date +%Y%m%d-%H%M%S).dump"
 
 # 2. 停后端，避免旧进程继续写旧字段
 # 3. 校验 schema 可解析并生成 client
@@ -1186,8 +1190,8 @@ npm run db:migrate:dev        # 开发库：生成并应用新迁移
 npm run db:migrate:deploy     # 测试 / 生产：只应用已有迁移
 
 # 5. 核对新增表与关键索引
-sqlite3 dev.db ".schema PaymentProviderConfig"
-sqlite3 dev.db "PRAGMA index_list('PaymentReconciliationRun');"
+psql "$DATABASE_URL" -c '\d "PaymentProviderConfig"'
+psql "$DATABASE_URL" -c "select indexname, indexdef from pg_indexes where tablename = 'PaymentReconciliationRun';"
 
 # 6. 回填历史支付单（一次性脚本，幂等）
 npm run backfill:payment-orders

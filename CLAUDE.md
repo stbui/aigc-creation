@@ -27,7 +27,7 @@
 | 系统设置键 / 默认值 / 是否公开 | `backend/src/common/setting-defs.ts` 的 `SETTING_DEFS`；读取统一走 `SettingsService.runtime()` |
 | OAuth / OIDC 服务商配置 | 加密系统设置 `oauth.providers`；后台接口 `backend/src/admin/oauth-admin.controller.ts` 与运行时注册表 `backend/src/auth/oauth/oauth.registry.ts`，不再读取 `OAUTH_*` 环境变量 |
 | 三环境档位 / 库与目录 | `backend/src/config/env-files.ts`、`backend/scripts/db-url.js`、`docs/environments.md` |
-| 数据库表结构 | `backend/prisma/schema.prisma`（PostgreSQL 主源）；SQLite 派生件 `schema.sqlite.prisma` 由 `npm run prisma:sync-sqlite` 生成，不手改 |
+| 数据库表结构 | `backend/prisma/schema.prisma`（三环境统一 PostgreSQL，唯一主源，不手改派生物） |
 | 跨请求缓存 / 默认 TTL | `backend/src/cache/cache.module.ts` 的 `CacheModule`；业务侧注入 `CACHE_MANAGER` |
 | 后台菜单与分组 | `frontend/src/components/admin/adminNav.ts` 的 `ADMIN_MENU` |
 | 设计令牌 | `frontend/src/styles/tokens.css` 的 `:root`；`admin.css` 的 `@theme` 只登记后台内容层令牌 |
@@ -175,7 +175,7 @@ npx biome format --write <files>
 
 - 根目录 `npm test` 依次覆盖 backend / frontend / agent / gateway；冒烟与 verify 脚本的前置条件见 `docs/testing.md`。
 - 种子、冒烟和测试脚本连接当前 `NODE_ENV` 对应的库。操作测试库前显式设置 `NODE_ENV=test`，否则可能写开发库。
-- 后端单测位于 `backend/src/**/*.spec.ts`，使用 Vitest node 环境。需要 SQLite 的 HTTP 集成测试使用临时库，不碰 `dev.db` / `test.db`，也不依赖已启动服务。
+- 后端单测位于 `backend/src/**/*.spec.ts`，使用 Vitest node 环境。需要真实库的 HTTP 集成测试使用同一 PostgreSQL 实例内的随机隔离 schema（`src/prisma/integration-db.ts`），跑完 DROP SCHEMA，不碰 `huojue_dev` / `huojue_test`，也不依赖已启动服务。
 - 真实渠道、Docker 与部署级验证不能由单测替代；命令见 `docs/testing.md`、`docs/docker-deployment.md`。
 
 ## 6. 约定
@@ -195,12 +195,12 @@ npx biome format --write <files>
 
 ## 7. 环境踩坑
 
-1. **Node 版本以 `.node-version` 为准**。CI 直接读取该文件。升级时同步 Docker 镜像、各包 `engines` 与锁文件。开发 / 测试用 SQLite（`@prisma/adapter-better-sqlite3` + `src/generated/prisma-sqlite`），production 用 PostgreSQL（`@prisma/adapter-pg` + `src/generated/prisma`），按 `DATABASE_URL` 的 `file:` 协议选择（`src/prisma/create-prisma-client.ts`）。`@nestjs/config` 是纯 ESM 而项目为 CommonJS，依赖 Node 的 `require(esm)`。
+1. **Node 版本以 `.node-version` 为准**。CI 直接读取该文件。升级时同步 Docker 镜像、各包 `engines` 与锁文件。三环境统一 PostgreSQL：Prisma Client 只经 `@prisma/adapter-pg` + `src/generated/prisma` 构造（`src/prisma/create-prisma-client.ts`），`DATABASE_URL` 必须是 `postgresql://` 连接串，不接受 `file:` 协议。`@nestjs/config` 是纯 ESM 而项目为 CommonJS，依赖 Node 的 `require(esm)`。
 2. **不要用 `nest start`**。安全守卫会拒绝清空 `dist`；使用 `npm run build` + `node dist/main.js`。
 3. **端口固定后端 4100、前端 5100**。开发 / 测试 / 生产同端口；开发 / 测试启动时若占用则先停占用进程，不回退端口。
 4. **CORS 默认只放行 `http://localhost:5100`**。`localhost` 与 `127.0.0.1` 是不同来源；排障先看启动日志的 `CORS origins:`。`CORS_ORIGINS` 给定时覆盖默认规则，`CORS_ALLOW_PRIVATE_LAN=1` 供手机调试。
 5. **`/uploads` 必须同时出现在前端代理中**。漏掉时 Vite 会返回 SPA 的 `index.html`：HTTP 200、`Content-Type: text/html`，图片静默破图。生产 Nginx 同样代理 `/api` 与 `/uploads`。
-6. **`test` / `production` 不回落 `.env` 与 `.env.local`**。避免继承 `DATABASE_URL=file:./dev.db` 造成无报错的数据污染。`env-files.ts` 与 `scripts/db-url.js` 的档位规则必须逐字一致。
+6. **`test` / `production` 不回落 `.env` 与 `.env.local`**。避免继承别档位的 `DATABASE_URL` 造成无报错的数据污染。`env-files.ts` 与 `scripts/db-url.js` 的档位规则必须逐字一致。
 7. **空串不等于未设置**。例如 `CORS_ORIGINS=""` 会跳过覆盖并静默失效；不要批量导出空值。
 8. **`ConfigModule` 必须是 `AppModule.imports` 第一项**。原因不是 DI —— `isGlobal` 在模块图解析阶段注册，顺序不会让谁注入 `undefined`；真正的前提是**导入期**：本模块被 require 时才会把 env 文件读进 `process.env`，所以任何在**类定义期**直读 `process.env` 的代码必须在它之后被 import。顺序错了不报错，只静默拿兜底值（表现为上传落到默认 `uploads/`）。需要读配置的装配写进 `MulterModule.registerAsync` 工厂，别放回装饰器参数——见 `docs/backend-nestjs-conventions.md`。
 9. **新增环境变量同步四处**：`ENV_SPECS`、`backend/.env.example`、三档 env；影响库路径时再加 `scripts/db-url.js`。随后运行环境探针。

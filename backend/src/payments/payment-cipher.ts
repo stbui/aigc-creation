@@ -4,6 +4,12 @@ import type { AppConfigValues } from '../config/env.validation';
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import {
+  CIPHER_KEY_BYTES,
+  CIPHER_NONCE_BYTES,
+  CIPHER_PREFIX,
+  CIPHER_TAG_BYTES,
+} from '../common/crypto';
 
 /**
  * 支付配置加密（AES-256-GCM）。
@@ -19,10 +25,9 @@ import { dirname, join, resolve } from 'node:path';
  * 格式：`enc:v1:<base64url(nonce || ciphertext || tag)>`，与 SecretCipher 保持一致，
  * 便于人工排查时用同一套工具解密。
  */
-const CIPHER_PREFIX = 'enc:v1:';
-const NONCE_BYTES = 12;
-const TAG_BYTES = 16;
-const KEY_BYTES = 32;
+const NONCE_BYTES = CIPHER_NONCE_BYTES;
+const TAG_BYTES = CIPHER_TAG_BYTES;
+const KEY_BYTES = CIPHER_KEY_BYTES;
 
 @Injectable()
 export class PaymentCipher {

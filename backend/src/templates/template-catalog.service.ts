@@ -251,7 +251,7 @@ export class TemplateCatalogService {
   }
 
   async updateGroup(id: string, dto: TemplateGroupInput) {
-    const existing = await this.requireGroup(id);
+    await this.requireGroup(id);
     const data: Record<string, unknown> = {};
     for (const key of ['slug', 'name', 'sortOrder', 'enabled'] as const) {
       if (dto[key] !== undefined) data[key] = dto[key];

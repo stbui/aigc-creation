@@ -1,4 +1,4 @@
-import { IsObject, IsOptional, MaxLength } from 'class-validator';
+import { IsObject, IsOptional } from 'class-validator';
 
 /**
  * 保存对象存储配置的请求体。

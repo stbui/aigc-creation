@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { shanghaiDateKey } from '../common/datetime';
 import type { VisiblePaymentMethod } from './adapters/types';
 
 /**
@@ -43,11 +44,7 @@ export function normalizeName(name: string | null | undefined): string | null {
   return value ? value.slice(0, 80) : null;
 }
 
-export function shanghaiDateKey(date: Date): string {
-  const shifted = new Date(date.getTime() + 8 * 3600 * 1000);
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${shifted.getUTCFullYear()}-${p(shifted.getUTCMonth() + 1)}-${p(shifted.getUTCDate())}`;
-}
+export { shanghaiDateKey };
 
 export function digestOfConfig(
   providerId: string,

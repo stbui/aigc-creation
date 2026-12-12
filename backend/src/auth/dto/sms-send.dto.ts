@@ -1,7 +1,5 @@
 import { IsIn, IsString, Matches } from 'class-validator';
-
-/** 手机号（含可选 +86 前缀，允许空格与短横线），与 RegisterDto 同一规则 */
-const PHONE_PATTERN = /^(\+?86[\s-]?)?1[3-9]\d{9}$/;
+import { PHONE_PATTERN } from '../phone';
 
 export class SmsSendDto {
   @IsString()

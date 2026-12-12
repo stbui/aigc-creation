@@ -1,10 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { CACHE_MANAGER, type Cache } from '@nestjs/cache-manager';
-import { statSync } from 'node:fs';
-import { arch, cpus, hostname, loadavg, release as osRelease, type, totalmem } from 'node:os';
-import { resolve } from 'node:path';
+import { arch, cpus, hostname, loadavg, release as osRelease, totalmem } from 'node:os';
 import { ConfigService } from '@nestjs/config';
-import { Prisma } from '../generated/prisma/client';
 import type { AppConfigValues } from '../config/env.validation';
 import { PrismaService } from '../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
@@ -36,11 +33,6 @@ export class SystemPerformanceService {
     private readonly config: ConfigService<AppConfigValues, true>,
     @Inject(CACHE_MANAGER) private readonly cache: Cache,
   ) {}
-
-  /** 当前 PrismaService 固定使用 PostgreSQL。 */
-  private isPostgresDialect(): boolean {
-    return true;
-  }
 
   async snapshot() {
     const started = Date.now();
@@ -120,13 +112,11 @@ export class SystemPerformanceService {
    * 数据库本身的元信息，不是「通不通」。
    *
    * 一次 `SELECT 1` 只够判断可用性，排障时真正要看的是连的哪个库、什么版本、
-   * 多大、有多少张表、迁移落到哪一版。这些按方言各查各的：SQLite 能 stat 文件、
-   * 能读 `sqlite_master`；PG 是网络服务，位置只能从连接串取 host/db，体积留 null。
+   * 多大、有多少张表、迁移落到哪一版。位置只能从连接串取 host/db，体积留 null。
    * 任何一项取不到都给 null（前端显示「—」），不猜、不写 0。
    */
   private async database(): Promise<DatabaseResult> {
     const url = this.config.get<string>('db.url') ?? '';
-    const postgres = this.isPostgresDialect();
     const base: DatabaseResult = {
       ok: false,
       engine: 'PostgreSQL',
@@ -147,15 +137,15 @@ export class SystemPerformanceService {
     const latencyMs = Date.now() - start;
 
     const [version, tables, migrations] = await Promise.all([
-      this.dbVersion(postgres),
-      this.dbTables(postgres),
+      this.dbVersion(),
+      this.dbTables(),
       this.dbMigrations(),
     ]);
     return { ...base, ok: true, latencyMs, version, tables, migrations };
   }
 
-  /** 服务端版本：SQLite 读 `sqlite_version()`，PG 读 `current_setting('server_version')` */
-  private async dbVersion(postgres: boolean): Promise<string | null> {
+  /** 服务端版本：PG 读 `current_setting('server_version')` */
+  private async dbVersion(): Promise<string | null> {
     try {
       const rows = await this.prisma.$queryRaw<Array<{ v: string | null }>>`
         SELECT current_setting('server_version') AS v
@@ -168,8 +158,8 @@ export class SystemPerformanceService {
     }
   }
 
-  /** 业务表数量；两档都排除内部表与 Prisma 的迁移记录表，口径一致才敢摆在一起比 */
-  private async dbTables(postgres: boolean): Promise<number | null> {
+  /** 业务表数量；排除 Prisma 的迁移记录表 */
+  private async dbTables(): Promise<number | null> {
     try {
       const rows = await this.prisma.$queryRaw<Array<{ n: number | bigint }>>`
         SELECT COUNT(*) AS n FROM pg_tables
@@ -337,18 +327,13 @@ export class SystemPerformanceService {
    * 任务耗时 P95（最近邻，不插值）。
    *
    * 只取排序后的那一行，而不是把 24 小时内的任务全部读进 Node 再排序。
-   * 耗时是 `updatedAt - createdAt`，毫秒换算按方言分支：
-   *   · PG：interval 减法 + EXTRACT(EPOCH FROM interval)
-   *   · SQLite：julianday 差值 × 一天的毫秒数
-   * 两侧都按毫秒数值排序，取数语义一致。
+   * 耗时是 `updatedAt - createdAt`，按 PG 的 interval 减法 +
+   * EXTRACT(EPOCH FROM interval) 换算成毫秒后排序取数。
    */
   private async taskDurationP95(since: Date, count: number): Promise<number | null> {
     if (count <= 0) return null;
-    const selectMs = this.isPostgresDialect()
-      ? Prisma.sql`EXTRACT(EPOCH FROM ("updatedAt" - "createdAt")) * 1000.0`
-      : Prisma.sql`(julianday("updatedAt") - julianday("createdAt")) * 86400000.0`;
     const rows = await this.prisma.$queryRaw<Array<{ ms: number | bigint | null }>>`
-      SELECT ${selectMs} AS ms
+      SELECT EXTRACT(EPOCH FROM ("updatedAt" - "createdAt")) * 1000.0 AS ms
       FROM "GenerationTask"
       WHERE "status" = 'succeeded' AND "createdAt" >= ${toDbDateTime(since)}
       ORDER BY ms ASC
@@ -361,7 +346,6 @@ export class SystemPerformanceService {
   /** 调用耗时 P95；终态样本与 ApiCallLog 的状态口径一致 */
   private async callDurationP95(since: Date, count: number): Promise<number | null> {
     if (count <= 0) return null;
-    // GREATEST 是 PG 函数，SQLite 对应的是多参数标量 max()；CASE WHEN 两边通用。
     const rows = await this.prisma.$queryRaw<Array<{ ms: number | bigint | null }>>`
       SELECT (CASE WHEN "durationMs" > 0 THEN "durationMs" ELSE 0 END) AS ms
       FROM "ApiCallLog"
@@ -413,7 +397,7 @@ interface DatabaseResult {
   ok: boolean;
   engine: string;
   version: string | null;
-  /** 脱敏后的库位置：SQLite 是库文件绝对路径，PG 是 host[:port]/database，不含凭据 */
+  /** 脱敏后的库位置：host[:port]/database，不含凭据 */
   location: string | null;
   /** 库体积；PG 无法从连接串推出，保持 null */
   sizeBytes: number | null;
@@ -486,30 +470,11 @@ function totalMemory(): number | null {
 }
 
 /**
- * 数据库文件大小。
- *
- * SQLite 是本地单文件，可以直接 stat；PostgreSQL 是网络服务，size 不能从
- * 连接串推出，返回 null 表示「不适用」——前端已把 null 显示为非本地文件库，
- * 不要在这里猜一个路径去 stat（那会拿到一个不存在的本地文件、显示 0）。
- */
-function dbFileBytes(url: string): number | null {
-  if (!url.startsWith('file:')) return null;
-  try {
-    return statSync(resolve(process.cwd(), url.replace(/^file:/, ''))).size;
-  } catch {
-    return null;
-  }
-}
-
-/**
  * 库位置。只输出「连的是哪个库」这一件事，绝不带用户名和密码：
- * SQLite 展开成绝对路径；PG 只保留 host[:port]/database；解析失败返回 null。
+ * 只保留 host[:port]/database；解析失败返回 null。
  */
 function dbLocation(url: string): string | null {
   if (!url) return null;
-  if (url.startsWith('file:')) {
-    return resolve(process.cwd(), url.slice('file:'.length));
-  }
   try {
     const parsed = new URL(url);
     const database = parsed.pathname.replace(/^\//, '');
@@ -522,8 +487,8 @@ function dbLocation(url: string): string | null {
 }
 
 /**
- * 迁移时间列的类型两档不同：SQLite 存毫秒整数，PG 返回 timestamp。
- * 统一成 ISO 字符串交给前端格式化，取不到就 null，不让一列脏值把整个快照带崩。
+ * 迁移时间列：PG 返回 timestamp，统一成 ISO 字符串交给前端格式化，
+ * 取不到就 null，不让一列脏值把整个快照带崩。
  */
 function toIsoFromDb(value: unknown): string | null {
   if (value === null || value === undefined) return null;
@@ -543,8 +508,8 @@ function nearestRankOffset(count: number): number {
 
 /**
  * 原生 SQL 的 UTC 时间字面量：`YYYY-MM-DDTHH:mm:ss.SSS+00:00`。
- * SQLite 按此格式存 DateTime 字符串；PostgreSQL 的 timestamp 列也能解析
- * 带 +00:00 的 ISO 字面量。保持纯字符串参数，避免依赖各驱动的 Date 编码差异。
+ * PostgreSQL 的 timestamp 列可解析带 +00:00 的 ISO 字面量；保持纯字符串参数，
+ * 避免依赖驱动的 Date 编码差异。
  */
 function toDbDateTime(date: Date): string {
   return `${date.toISOString().slice(0, 23)}+00:00`;

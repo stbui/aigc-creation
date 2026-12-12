@@ -1,6 +1,7 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { AppError } from "../common/app.exception";
+import { truncate } from "../common/text";
 import { decodeCsvBuffer, parseCsv, toCsv } from "../common/csv";
 import { readFirstCsvFromZip } from "../common/archive/zip-reader";
 import { PaymentConfigService } from "./payment-config.service";
@@ -1113,10 +1114,6 @@ function toItemView(row: {
     detail: row.detail,
     createdAt: row.createdAt.toISOString(),
   };
-}
-
-function truncate(value: string, max: number): string {
-  return value.length > max ? value.slice(0, max) : value;
 }
 
 export { formatShanghai };

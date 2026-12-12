@@ -20,14 +20,13 @@ const FIRST_TICK_DELAY_MS = 5_000;
 const ALLOWED_FREQUENCIES = [1, 7, 30] as const;
 
 const SETTING_BACKUP_FREQUENCY = 'backup.frequencyDays';
-const SETTING_BACKUP_KEEP = 'backup.keepCount';
 
 /**
  * 备份与清理调度器。
  *
  * 触发由 `@nestjs/schedule` 负责（`@Timeout` 首轮 + `@Interval` 周期检查），
  * 任务本身仍按「轮询 + 到期判定」执行，而不是为每个任务各挂一个 cron：
- *   1. 本项目部署形态是本地单机 (backend + SQLite 文件), 没有常驻进程保证;
+ *   1. 本项目部署形态是单实例后端 (backend + PostgreSQL), 没有常驻进程保证;
  *   2. 固定时刻的 cron 在进程休眠/重启后会错过当次执行, 补跑逻辑反而更复杂;
  *   3. 轮询式实现的行为可预测, 且便于测试时手动触发。
  *

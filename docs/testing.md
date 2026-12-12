@@ -17,20 +17,20 @@
 
 ## 2. 环境与数据隔离
 
-- 测试一律连测试档：`NODE_ENV=test` → `backend/test.db`、`uploads-test/`、`backups-test/`、`logs/test/`。
+- 测试一律连测试档：`NODE_ENV=test` → PostgreSQL 测试库 `huojue_test`、`uploads-test/`、`backups-test/`、`logs/test/`。
 - 端口与开发档相同（后端 4100 / 前端 5100），两档不能同时跑：起测试档会停掉开发档。
-- 冒烟与 seed 脚本按当前 `NODE_ENV` 选库（`backend/scripts/db-url.js`），默认是开发库。跑测试必须显式 `NODE_ENV=test`，否则会写脏 `dev.db`。
+- 冒烟与 seed 脚本按当前 `NODE_ENV` 选库（`backend/scripts/db-url.js`），默认是开发库。跑测试必须显式 `NODE_ENV=test`，否则会写脏 `huojue_dev`。
 - 重建测试环境：`NODE_ENV=test npm run db:reset:test`（删库 + 重建 + 重灌种子，带安全门禁）。
 - 启动测试后端：`./start.sh --env test`（端口固定 4100，占用即停）；手工启动用 `NODE_ENV=test node dist/main.js`，不要用 `nest start`。
-- 任务队列使用 BullMQ，启动后端与跑 `verify-task-runtime` 前必须有可用 Redis。测试档用 `backend/.env.test` 的 `redis://127.0.0.1:6379/1`（**1 号库**，与开发档的 0 号库分开，理由同 `test.db` ≠ `dev.db`：共用一个库会让测试补投吃到开发环境的作业）；容器编排内为 `redis://redis:6379/1`。Redis 只保存可重建的作业，数据库仍是任务与账单事实源。
+- 任务队列使用 BullMQ，启动后端与跑 `verify-task-runtime` 前必须有可用 Redis。测试档用 `backend/.env.test` 的 `redis://127.0.0.1:6379/1`（**1 号库**，与开发档的 0 号库分开，理由同 `huojue_test` ≠ `huojue_dev`：共用一个库会让测试补投吃到开发环境的作业）；容器编排内为 `redis://redis:6379/1`。Redis 只保存可重建的作业，数据库仍是任务与账单事实源。
 - 脚本基址：多数支持 `API_BASE`；`smoke-marketing.js` 用 `MARKETING_API_BASE`（含 `/api/v1`）；L2 的 `.js` 验证脚本用 `VERIFY_BASE`。
-- SQLite 单写者：脚本直连库时后端同时写库会撞 `database is locked`（P2039），脚本内已做退避重试。
+- 行锁竞争：脚本直连库时后端同时写库可能撞 PostgreSQL 行锁等待超时 / 死锁检测，脚本内已做退避重试。
 
-开跑前确认库路径，避免「以为在测、实际连着开发库」：
+开跑前确认目标库，避免「以为在测、实际连着开发库」：
 
 ```bash
 cd backend
-node -e "console.log(require('./scripts/db-url').resolveDbPath())"
+node -e "console.log(require('./scripts/db-url').resolveDbUrl())"
 ```
 
 ## 3. 自动化闸口
@@ -116,7 +116,7 @@ npm run test:coverage   # v8 覆盖率，产物在 frontend/coverage（已 gitig
 
 ### 3.2.1 后端单元 / service（L1.6）
 
-配置在 `backend/vitest.config.mts`，用例与实现同目录：`backend/src/**/*.spec.ts`，node 环境。纯逻辑 / mock service 用例不启动 Nest、不连数据库；HTTP 集成用例（`payments.integration.spec.ts`）用临时 SQLite + `@nestjs/testing` + `supertest` 启动一次真实 Nest，跑完删除临时库。`tsconfig.spec.json` 只给 spec 做类型检查，不参与 `nest build`（spec 不会进 dist）。需要真实渠道/已启动服务的断言仍归 `scripts/verify-*` / `smoke-*`，两者不互相替代。
+配置在 `backend/vitest.config.mts`，用例与实现同目录：`backend/src/**/*.spec.ts`，node 环境。纯逻辑 / mock service 用例不启动 Nest、不连数据库；HTTP 集成用例（`payments.integration.spec.ts`）用同一 PostgreSQL 实例内的随机隔离 schema（`src/prisma/integration-db.ts`）+ `@nestjs/testing` + `supertest` 启动一次真实 Nest，跑完 DROP SCHEMA。`tsconfig.spec.json` 只给 spec 做类型检查，不参与 `nest build`（spec 不会进 dist）。需要真实渠道/已启动服务的断言仍归 `scripts/verify-*` / `smoke-*`，两者不互相替代。
 
 ```bash
 cd backend
@@ -144,7 +144,7 @@ npm run test:coverage   # v8 覆盖率，产物在 backend/coverage（已 gitign
 | `payments/adapters/zpay.adapter.spec.ts` | ZPay ASCII 排序 MD5 签名、multipart `/mapi.php` 下单与 `clientip` 必填、`cid` 可选进签名、UA 到 `device` 的映射、`payurl`/`qrcode`/`img` 三种降级、GET 回调验签 + 短超时主动查单复核、篡改与商户/类型/状态/金额格式不符拒绝、查单未确认 / 金额不一致 / 渠道订单号不一致拒绝、查单状态映射、退款明确拒绝/网络异常语义、ACK 文本、关单明确 unsupported |
 | `payments/adapters/alipay.adapter.spec.ts` | 支付宝移动端 UA、手机网站支付、当面付动态二维码与 App Scheme、桌面回退电脑网站支付；退款验签业务拒绝为 `definitive`，HTTP 异常为 `unknown` |
 | `payments/adapters/paypal.adapter.spec.ts` | PayPal 下单/查单/回调；退款 `FAILED`/`CANCELLED`/`DENIED` 为 `definitive`，网络异常为 `unknown` |
-| `payments/payments.integration.spec.ts` | 临时 SQLite + 真实 Nest HTTP：C 端设置/登录、intent、GET/POST 公开回调、幂等、并发回调只入账一次、金额不符、关单、全额退款、并发退款最多一笔、0 元单、库存并发不超卖、周期限购、订单上限、权限/DTO、CSV 导出 |
+| `payments/payments.integration.spec.ts` | PostgreSQL 隔离 schema + 真实 Nest HTTP：C 端设置/登录、intent、GET/POST 公开回调、幂等、并发回调只入账一次、金额不符、关单、全额退款、并发退款最多一笔、0 元单、库存并发不超卖、周期限购、订单上限、权限/DTO、CSV 导出 |
 | `common/csv.spec.ts` | UTF-8 / GB18030 解码、BOM、引号内逗号与换行、公式注入防护 |
 | `assets/assets-upload.spec.ts` | 真实 Nest HTTP 起 `AssetsModule`：模块级 `MulterModule.registerAsync` 的 storage 是否真进到拦截器（回落 memoryStorage 会静默让 `filename` 变 undefined）、落盘目录取自 `UPLOAD_DIR`、文件名按 UUID 重命名不沿用客户端原始名、一次只收一张（依据是 multer `single()` 的 maxCount，不是 `limits.files`） |
 | `common/all-exceptions.filter.spec.ts` | 全局过滤器的信封转换：multer 413 → `41301` 且改写为中文文案（不透出 `File too large`）、非 413 的 HttpException 文案原样透出、`AppError` 保留自身码与文案、未知异常固定 `50001` 不外泄细节且落盘一次；另有**真实 multer 链路**两条 —— 直接实例化官方 `FileInterceptor` 喂真 multipart 流，断言超限返回 41301 中文信封、未超限的正常上传不被映射误伤 |
@@ -157,7 +157,7 @@ npm run test:coverage   # v8 覆盖率，产物在 backend/coverage（已 gitign
 | `prompts/prompts.service.spec.ts` | 提示词库：标签解析与归一（去重 / 截断 / 最多 8 条）、配图解析（丢弃空 `ref`、保留 `assetId` / `name`）、配图按 `ref` 去重并限 9 张、列表 `enabled=false` 不丢、关键词同时匹配标题 / 正文 / 标签、正文必填而标题可空、创建补齐默认值、更新不存在返回 404 且不写库、空上传返回 400、multer 落盘后按 path 读文件上传、删除 / 更新后只回收 `prompts/` 前缀且仍被引用的对象不删、写库失败不删对象、回收查询失败不影响删除结果 |
 | `capabilities/capabilities.service.spec.ts` | C 端按钮价与实扣同源：`creditCost` 必须叠加当前用户分组倍率并**向上取整**（零头不向下截断成低于实扣的价）、不足 1 积分显示 1 而不是被读成「免费」的 0、后台售价优先于定义 `creditCost`、命中限时免费恒为 0、匿名身份按默认分组出价、分组配置损坏如实抛错（不回落默认分组冒充 1.0 倍率） |
 
-新增 service / 纯函数逻辑时优先补 L1.6；mock 成本过高或需要事务/真实 SQLite 的并发路径，再落到 L2/L3。
+新增 service / 纯函数逻辑时优先补 L1.6；mock 成本过高或需要事务/真实库的并发路径，再落到 L2/L3。
 
 ### 3.3 架构与纯逻辑断言（L2）
 
@@ -344,7 +344,7 @@ C 端提交类用例挂住时，先分清是**环境缺线路**还是**代码回
 `GET /api/v1/models` 里的目录项，看有没有 `available: true` 的模型。全为 `false`
 （或该能力一条模型都没有）时，提交在模型解析阶段就中止，与页面代码无关。
 
-`dev.db` 默认不带任何 image 线路（能力绑定为空或只有 smoke 残留），
+开发库默认不带任何 image 线路（能力绑定为空或只有 smoke 残留），
 因此上述用例在裸开发库上必然红。判据是**与基线对比**：在同一套后端与同一份库上，
 先跑重建前的基线前端，再跑当前前端，两边的失败集合必须逐条相同；多出来的才是回归。
 
@@ -382,7 +382,7 @@ P6 的判据由 `verify-proxy-runtime.ts` 钉住（`npm run verify:proxy-runtime
 
 - **已覆盖**：三条转发的迁移与安全语义（`GET /models` 不计费并剥离客户端密钥、`POST` 的 `reserved → settled`、SSE 透传、500 退款、524 `uncertain` 不退款、渠道与用户并发槽 `429`、自定义中转 401/403/上游错误透传与 JSON/SSE 双路径脱敏、分组可见性 `40301` 且不建账单、系统中转限流 `42901`）；`validateCustomRelayUrl` / `resolveOutboundHost` 的 SSRF 判定（回环、私网、链路本地、云 metadata、保留网段、IPv6、`localhost`、HTTP 仅可信主机）；插件包解析拒绝分支与安装 / 卸载的 `40001` / `40909` / `40400` 分支；`BillingSweeperService` 的两条迁移（TTL 由参数注入，不改生产常量）与「不碰任务账单」；财务口径与 `BillingOrder` 聚合逐项相等；钱包恒等式。
 - **仍未覆盖**：① **后台插件的 HTTP 端点**（脚本直接调 `PluginAdminService`，控制器层的权限点 / 上传字段由 `admin-model-suite.spec.ts` 的插件页用例兜底）；② **财务页面的 HTTP 接口**（脚本调 `FinanceAnalyticsService.summary()`，与页面同样的聚合函数，但少了 DTO 与权限链）；③ **服务商目录**（系统配置 `system.modelProviderCatalogUrl` 远端 JSON 的拉取与容错）无断言；④ **真实厂商差异**——SSE 分块边界、`Retry-After`、超长响应截断、各家错误体形状只由本机 mock 模拟，接真实线路时须再跑一次；⑤ 冷却、并发槽与目录版本是**进程内存**，多实例下每台各自判定，无法在单进程断言。
-- 该脚本会改开发/测试库：`NODE_ENV=test` 时连 `test.db`，否则连 `dev.db`。它只清理自己建的夹具（用户 / 渠道 / 渠道模型 / 分组 / 套餐 / 账单 / 调用记录），插件装在 `mkdtemp` 临时目录并在结束时删除。
+- 该脚本会改开发/测试库：`NODE_ENV=test` 时连 `huojue_test`，否则连 `huojue_dev`。它只清理自己建的夹具（用户 / 渠道 / 渠道模型 / 分组 / 套餐 / 账单 / 调用记录），插件装在 `mkdtemp` 临时目录并在结束时删除。
 
 ### 5.7 C 端图片上传：两条未自动化覆盖的路径
 
@@ -399,7 +399,7 @@ P6 的判据由 `verify-proxy-runtime.ts` 钉住（`npm run verify:proxy-runtime
 ## 6. 测试数据与清理
 
 - 冒烟脚本自建账号 / 商品 / 订单，并在 `finally` 或结尾清理；失败中断时可能留残留，需手工按外键顺序清理。
-- 清理顺序（SQLite 无级联）：`GenerationTask → Asset → Project → Refund → Invoice → Payment → OrderItem → Membership → Order → ApiCallLog → CreditReservationItem → BillingOrder → CreditLedgerEntry → CreditLot → CreditAccount → MembershipUsage → CheckinRecord → InviteRelation → Notification → Ticket → OAuthIdentity → AccountToken → LoginSession → LoginLog(置空 userId) → User → Product → MembershipPlan`。脚本侧可直接用 `scripts/credit-fixture.js` 的 `clearCredits()` 完成账单 / 预留明细 / 流水 / 批次 / 账户五张表的清理。
+- 清理顺序（手工保证外键顺序）：`GenerationTask → Asset → Project → Refund → Invoice → Payment → OrderItem → Membership → Order → ApiCallLog → CreditReservationItem → BillingOrder → CreditLedgerEntry → CreditLot → CreditAccount → MembershipUsage → CheckinRecord → InviteRelation → Notification → Ticket → OAuthIdentity → AccountToken → LoginSession → LoginLog(置空 userId) → User → Product → MembershipPlan`。脚本侧可直接用 `scripts/credit-fixture.js` 的 `clearCredits()` 完成账单 / 预留明细 / 流水 / 批次 / 账户五张表的清理。
 - 不得删除非本次测试产生的数据；发现历史残留时先确认归属。
 - 测试档账号与开发档账号是两套数据，不要跨库复用凭据。
 

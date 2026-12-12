@@ -551,7 +551,7 @@ export class BillingAdminService {
    *
    * 与列表共用 `apiLogWhere`：筛什么就导出什么，避免出现「列表 32 行、导出
    * 400 行」的口径漂移。上限与其它后台导出一致，不提供「导全库」——调用记录
-   * 是增长最快的表，全量导出会把 SQLite 拖到无法响应。
+   * 是增长最快的表，全量导出会把库拖到无法响应。
    *
    * 请求 / 响应体刻意不进导出：体积大且含用户内容，核对状态与错误码用不上。
    */
@@ -852,7 +852,7 @@ function apiLogWhere(
   return where;
 }
 
-/** 批量取名：空 id 直接跳过查询（`in: []` 在 SQLite 上会退化成全表扫描的风险没必要冒） */
+/** 批量取名：空 id 直接跳过查询（`in: []` 的全表扫描风险没必要冒） */
 async function nameLookup(
   ids: string[],
   load: (ids: string[]) => Promise<Array<{ id: string; name?: string; email?: string }>>,

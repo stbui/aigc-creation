@@ -8,9 +8,9 @@ import { PageQueryDto } from './page-query.dto';
  * `design:paramtypes` 做实例化与白名单剥离, 用 `import type` 会让
  * Query 类退化成 Function, 查询参数完全绕过校验。
  *
- * status 用白名单而非自由字符串: SQLite 无 enum, 库里的 status 是
- * 裸 String, 不校验就等于开放注入 —— 传错值得到空列表, 传对才有用,
- * 与其让用户猜, 不如直接报「取值非法」。
+ * status 用白名单而非自由字符串: 库里的 status 是裸 String, 不校验就等于
+ * 开放注入 —— 传错值得到空列表, 传对才有用, 与其让用户猜, 不如直接报
+ * 「取值非法」。
  */
 export class TaskListQueryDto extends PageQueryDto {
   @IsOptional()

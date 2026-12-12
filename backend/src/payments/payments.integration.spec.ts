@@ -1,31 +1,28 @@
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import bcrypt from 'bcryptjs';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import {
+  createIsolatedPgSchema,
+  setupIsolatedSchema,
+  teardownIsolatedSchema,
+} from '../prisma/integration-db';
 import { epayCallbackSign } from './adapters/epay.adapter';
 
 /*
  * 支付 HTTP 集成测试（L1.6+）。
  *
  * 与 smoke 的区别：
- *   · 自建临时 SQLite，不碰 dev.db / test.db；
+ *   · 同一 PostgreSQL 实例里的随机隔离 schema，不碰 dev / test 档位库；
  *   · 同进程起真实 Nest app（superagent 打真实 HTTP 栈），不依赖已启动的服务；
  *   · 每次 `npm test` 都跑，不需要人工记得起后端。
  *
- * 需要补的仍是“真实渠道”与“多实例并发”，这里只覆盖单体 + SQLite 的契约。
+ * 需要补的仍是“真实渠道”与“多实例并发”，这里只覆盖单体契约。
  */
-const BACKEND_ROOT = process.cwd();
-const DB_DIR = mkdtempSync(join(tmpdir(), 'huojue-pay-it-'));
-const DB_PATH = join(DB_DIR, 'payments.db');
-const DB_URL = `file:${DB_PATH}`;
-
 process.env.NODE_ENV = 'test';
-process.env.DATABASE_URL = DB_URL;
+const iso = createIsolatedPgSchema('pay-it');
+process.env.DATABASE_URL = iso.url;
 process.env.PAYMENT_WORKER_ENABLED = 'false';
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-only-secret-do-not-reuse-in-prod';
 process.env.PAYMENT_NOTIFY_BASE = 'http://127.0.0.1:4100';
@@ -209,24 +206,9 @@ async function paidMembershipOrder(
 
 beforeAll(async () => {
   run = `${Date.now()}`;
-  // 用 Prisma CLI 把 SQLite schema 推到临时库；显式指定方言 schema,
-  // 连接串由 prisma.config.ts 从 DATABASE_URL（上面已置为 file:临时路径）读取。
-  // 临时库由 mkdtemp 新建、保证为空, 不加 --force-reset / --accept-data-loss
-  // （既是多余的危险动作, 也会触发 Prisma 对 AI 代理的破坏性操作拦截）。
-  execFileSync(
-    join(BACKEND_ROOT, 'node_modules', '.bin', 'prisma'),
-    [
-      'db',
-      'push',
-      '--schema',
-      join(BACKEND_ROOT, 'prisma', 'schema.sqlite.prisma'),
-    ],
-    {
-      cwd: BACKEND_ROOT,
-      env: { ...process.env, NODE_ENV: 'test', DATABASE_URL: DB_URL },
-      stdio: 'pipe',
-    },
-  );
+  // 把当前 Prisma schema 推到随机隔离 schema；连接串由 prisma.config.ts
+  // 从 DATABASE_URL（上面已置为带 ?schema= 的隔离 URL）读取。
+  setupIsolatedSchema(iso);
 
   const { AppModule } = await import('../app.module');
   const { PrismaService } = await import('../prisma/prisma.service');
@@ -322,11 +304,15 @@ beforeAll(async () => {
    * 这里要自己落这两行，否则测试自身前置不全，跟业务实现无关。
    * 写入后必须 invalidate 让 SettingsService 重新加载静态快照。
    */
-  await prisma.systemSetting.createMany({
-    data: [
-      { key: 'system.emailVerificationBypass', value: 'true' },
-      { key: 'system.webBase', value: 'http://app.example.com' },
-    ],
+  await prisma.systemSetting.upsert({
+    where: { key: 'system.emailVerificationBypass' },
+    update: { value: 'true' },
+    create: { key: 'system.emailVerificationBypass', value: 'true' },
+  });
+  await prisma.systemSetting.upsert({
+    where: { key: 'system.webBase' },
+    update: { value: 'http://app.example.com' },
+    create: { key: 'system.webBase', value: 'http://app.example.com' },
   });
   await app.get(SettingsService).invalidate();
 
@@ -430,7 +416,7 @@ afterAll(async () => {
     app?.close().catch(() => undefined),
     new Promise<void>((resolve) => setTimeout(resolve, 5_000).unref()),
   ]);
-  rmSync(DB_DIR, { recursive: true, force: true });
+  teardownIsolatedSchema(iso);
 });
 
 describe('支付 HTTP 集成', () => {

@@ -17,6 +17,8 @@ import {
  * - 加载中保留 shimmer 底、加载完成淡入，撤掉占位时不闪白；
  * - 加载失败先按 `assetId` 重新取一次签名地址（页面停留超过签名有效期时
  *   渲染期抓到的地址已 403），刷新不到才落到可点击重试的失败态；
+ * - 云端素材的 `signedUrl` / `sourceUrl` 都是写入时的预签名链接，重取也还是
+ *   同一条过期地址；云端卡片改走 `/assets/:id/url` 按 `storageKey` 重签；
  * - 状态按 **URL** 记而不是布尔值 —— 刷新列表会换签名地址，布尔值不会自己复位。
  *
  * 画布按产出自然宽高比展示（`ratio`，与素材库的流水网格一致）；
@@ -25,6 +27,8 @@ import {
 export function WorkImage({
   src,
   assetId,
+  /** 云端存储（s3 等）的地址是预签名链接，必须走重签接口；本地 /uploads 走素材详情 */
+  cloud,
   alt,
   ratio,
   priority,
@@ -33,6 +37,7 @@ export function WorkImage({
   src: string;
   /** 产出素材 id：签名失效时据此换一次新地址 */
   assetId?: string;
+  cloud?: boolean;
   alt: string;
   /** CSS aspect-ratio 值（如 `1024 / 1536`）；不传用方形兜底 */
   ratio?: string;
@@ -68,10 +73,11 @@ export function WorkImage({
   const handleError = () => {
     if (assetId && !refreshAttempted.current && !failedSrc) {
       refreshAttempted.current = true;
-      void assetsApi
-        .get(assetId)
-        .then((asset) => {
-          const next = assetSrc(asset);
+      const refreshed = cloud
+        ? assetsApi.refreshUrl(assetId).then((result) => result.url ?? undefined)
+        : assetsApi.get(assetId).then((asset) => assetSrc(asset));
+      void refreshed
+        .then((next) => {
           // 后端未开签名（或签出的也是同一地址）时没有必要换 src
           if (!next || next === displaySrc) throw new Error('asset URL is not refreshable');
           setFailedSrc(null);

@@ -78,6 +78,10 @@ export class PaymentConfigStore {
   /**
    * 订单固定版本；历史单无 configId 时只回落到它自己的实例（或旧默认实例），
    * 绝不跨实例、跨渠道。
+   *
+   * 例外：历史单没记实例、而该渠道没有默认实例时（后台新建实例只生成 pi_*，
+   * 旧默认实例也可能被删），只有该渠道**恰好一个启用实例**才回落，否则返回
+   * null —— 多实例下猜错会把退款打到别的商户号上。
    */
   async resolveForOrder(order: {
     channel: string;
@@ -93,7 +97,14 @@ export class PaymentConfigStore {
     }
     const adapter = getAdapter(order.channel);
     if (!adapter) return null;
-    return this.latestInstance(adapter.descriptor.id, order.providerInstanceId || 'default');
+    const providerId = adapter.descriptor.id;
+    if (order.providerInstanceId) {
+      return this.latestInstance(providerId, order.providerInstanceId);
+    }
+    const fallback = await this.latestInstance(providerId, 'default');
+    if (fallback) return fallback;
+    const enabled = (await this.listInstances(providerId)).filter((row) => row.enabled);
+    return enabled.length === 1 ? enabled[0] : null;
   }
 
   /** 每个实例的最新版本；事务内可传入 tx 的 delegate。 */

@@ -12,7 +12,8 @@
  * 「上游返回 401」，排障时看不出是清单写错还是凭证过期。
  */
 
-import { createHash, createHmac } from 'node:crypto';
+import { createHmac } from 'node:crypto';
+import { sha256Hex } from '../../common/crypto';
 import type { ManifestAuth } from './types';
 
 export interface ProtocolCredentials {
@@ -120,10 +121,6 @@ export function applyProtocolAuth(target: ProtocolAuthTarget, auth: ManifestAuth
     default:
       throw new Error(`插件声明了尚未启用的鉴权驱动 ${auth?.type}`);
   }
-}
-
-function sha256Hex(value: Buffer | string): string {
-  return createHash('sha256').update(value).digest('hex');
 }
 
 function hmac(key: Buffer | string, value: string): Buffer {

@@ -9,7 +9,6 @@ import {
   SETTING_DEFS,
   findSettingDef,
   parseSettingValue,
-  type SettingDef,
   type SettingValue,
 } from './setting-defs';
 import { deploymentUploadMaxBytes } from './image-formats';

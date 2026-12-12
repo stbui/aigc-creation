@@ -12,7 +12,6 @@ import {
   ArrayMaxSize,
   IsArray,
   IsIn,
-  IsOptional,
   IsString,
 } from "class-validator";
 import { AdminUser, RequirePermission, type AdminUser as AdminUserType } from "./admin.decorator";

@@ -215,6 +215,10 @@ export class PaymentWebhookController {
   }
 }
 
+/**
+ * 支付渠道回调的应答必须原样返回渠道要求的 status / body / contentType，
+ * 不能走统一响应信封（渠道验签与重试逻辑依赖原始应答字节）。
+ */
 function writeAck(
   res: Response,
   ack: { status: number; body: string; contentType: string },

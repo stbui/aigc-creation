@@ -80,6 +80,12 @@ export class AssetsController {
     return this.assetsService.getOne(user.id, id);
   }
 
+  /** 重签素材地址: 云端预签名链接过期后, 前端按 id 换一次新地址 */
+  @Get(':id/url')
+  refreshUrl(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.assetsService.refreshUrl(user.id, id);
+  }
+
   /** 删除素材 (生成图会连带删除产出它的任务) */
   @Delete(':id')
   remove(@CurrentUser() user: AuthUser, @Param('id') id: string) {

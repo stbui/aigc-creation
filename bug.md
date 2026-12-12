@@ -1,4 +1,4 @@
-
+用 ocra内置浏览器
 
 
 file:///Users/bright/WorkBuddy/2026-11-14-09-24-11/ijihua-images/
@@ -44,9 +44,6 @@ https://www.seeany.com/vip
 
 
 
-
-
-
 - 服务器：root@8.166.109.24
 - 代码目录：/root/aigc-creation
 - 已从 956d2c2 快进到 63b2b0e
@@ -62,28 +59,16 @@ https://www.seeany.com/vip
 
 
 
-FRP 服务端已重新安装并恢复。
-
-- 版本：FRP 0.72.0
-- 服务器：8.166.109.24
-- 可执行文件：/opt/frp/frps
-- 配置文件：/etc/frp/frps.toml
-- systemd 服务：frps.service
-- 已设置开机自启
-- 当前状态：active
-- 监听端口：0.0.0.0:7000
-- 已复用本地 frpc.toml 中的 token 认证配置，敏感值未输出
-
-本地配置中的映射目标也已匹配：
-
-- 本地 192.168.0.102:6768
-- 服务器远端端口 6768
-
-服务器端 FRP 已正常运行，重新启动本地 frpc 后即可建立映射。
-
-
-
+postgres
 主机：127.0.0.1
 端口：5432
 用户名：postgres
 密码：123456
+
+
+注释问题：
+1.代码中注释只描述功能
+2.注释按照规范编写
+3.不要写没必要的注释
+4.不要写建议，引导类的注释
+5.注释不是文档

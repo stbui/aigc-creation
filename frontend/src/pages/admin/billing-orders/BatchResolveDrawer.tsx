@@ -66,7 +66,7 @@ export function BatchResolveDrawer({
           reason={reason}
           onReasonChange={onReasonChange}
           reasonLabel="批量核对依据"
-          reasonPlaceholder="填写本批账单共同的核对依据、渠道回执或工单号（必填）"
+          reasonPlaceholder="填写本批账单共同的核对依据、渠道回执或工单号"
           refundWarning="退款会按各条预留金额原额退回用户积分，且不可撤销。"
         />
         <p className="text-xs text-muted-foreground">

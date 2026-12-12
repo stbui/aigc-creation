@@ -15,17 +15,18 @@
  * 未结算（reserved / running / uncertain）单独列为「挂账」，绝不并入实收 ——
  * 把不确定的钱算成收入是财务页最不能犯的错。
  *
- * 为什么在内存里聚合而不是 SQL `groupBy`：SQLite 的 BigInt 求和会溢出成浮点，
- * 且需要按「日 / 模型 / 渠道 / 场景」四种维度切同一批数据。单页区间上限 366 天，
- * 账单量在十万级以内的内存聚合代价可以接受；超出这个量级应先上专用数仓。
+ * 为什么在内存里聚合而不是 SQL `groupBy`：需要按「日 / 模型 / 渠道 / 场景」
+ * 四种维度切同一批数据。单页区间上限 366 天，账单量在十万级以内的内存聚合
+ * 代价可以接受；超出这个量级应先上专用数仓。
  */
 
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { badRequest } from '../domain/json';
+import { DAY_MS } from '../../common/datetime';
 import { billingCreditCost } from './cost-amount';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+
 /** 默认看最近 30 天；单次查询上限 366 天（超过说明该用导出而不是在线聚合） */
 const DEFAULT_RANGE_DAYS = 30;
 const MAX_RANGE_DAYS = 366;

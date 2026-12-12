@@ -193,7 +193,7 @@ export class OrderService {
     const pendingAttempt = await this.prisma.payment.findFirst({
       where: { orderId: order.id, status: 'pending', channel: 'sandbox' },
       orderBy: { createdAt: 'desc' },
-      select: { id: true },
+      select: { id: true, providerConfigId: true, providerInstanceId: true },
     });
     const recordSimulatedOutcome = async (data: {
       status: 'failed';
@@ -255,6 +255,15 @@ export class OrderService {
       channel: 'sandbox',
       // intent 留下的 pending 尝试原地提升为 succeeded，而不是再建一条
       paymentId: pendingAttempt?.id,
+      // 沿用发起支付时预留的实例：订单本身刻意不绑定渠道（实例在 /intent 时路由），
+      // 退款按支付尝试的实例解析配置；这里丢掉会回落到 default 实例，
+      // 实际付款走的是别的实例时退款就会被判「渠道未配置」。
+      ...(pendingAttempt?.providerConfigId
+        ? { providerConfigId: pendingAttempt.providerConfigId }
+        : {}),
+      ...(pendingAttempt?.providerInstanceId
+        ? { providerInstanceId: pendingAttempt.providerInstanceId }
+        : {}),
       sandboxScenario: 'success',
     });
   }
@@ -384,7 +393,7 @@ export class OrderService {
    */
   private async cancelSandboxOrder(orderId: string): Promise<'cancelled' | 'paid'> {
     return this.prisma.$transaction(async (tx) => {
-      // SQLite deferred transaction 需要先写一行拿到订单级写锁，再判断状态。
+      // 先写一行拿到订单级行锁，再判断状态。
       await tx.$executeRaw`
         UPDATE "Order" SET "updatedAt" = "updatedAt" WHERE id = ${orderId}`;
       const current = await tx.order.findUnique({

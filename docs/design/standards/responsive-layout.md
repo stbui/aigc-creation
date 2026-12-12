@@ -138,7 +138,7 @@ C 端页面**铺满** `.app-content`，不使用页面级 `max-width` 居中。�
 | L3 工作台标题 | 工具页、工作台内嵌区块、后台页面 | **18** | **16** | 700 | 26 → 24 |
 | 后台页头 | `PageHeader` | **22** | 不降档 | 600 | 30 |
 
-- **L1 只属于营销页**，且必须成组声明（桌面 → `≤900` 降一档 → `≤640` 降一档），不允许只给一个中间档。参照 `pages/landing/Hero.tsx:32`（50 → 42 → 38 → 32）、`pages/sitemap/Hero.tsx:8`（68 → 40）。
+- **L1 只属于营销页**，且必须成组声明（桌面 → `≤900` 降一档 → `≤640` 降一档），不允许只给一个中间档。参照 `pages/sitemap/Hero.tsx:8`（68 → 40）。营销首页 `/` 是桌面端单屏世界入口（2026-12-12 起只设计桌面端，不做移动端降档）：`pages/landing/style.css` 按 `≤800` 高 / `≤1200` 宽两档桌面内收拢，h1 用 `clamp(38px, 4vw, 52px)` 随视口连续缩放，不适用本条移动端降档。
 - **L2 是页面唯一 `h1` 的默认值**。参照 `pages/library/Toolbar.tsx:46`（28/700 → 24/700）、`pages/works/Header.tsx`。
 - **L3 不得使用 `h1`**。工具页的页面标题已由顶栏与侧栏承担，区块标题用 `h2`/`strong`。参照 `pages/multi-image-fusion/EditorHeader.tsx:28`。
 - 后台页头固定 22px/600 且不随视口降档（后台不做移动端），详见 [`admin-ui-design.md`](../admin/admin-ui-design.md) §6.1。

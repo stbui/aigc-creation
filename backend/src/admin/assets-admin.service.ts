@@ -321,12 +321,6 @@ export class AdminAssetsService {
   }
 }
 
-function parseDate(v: unknown): Date | undefined {
-  if (typeof v !== 'string' || !v) return undefined;
-  const d = new Date(v);
-  return Number.isNaN(d.getTime()) ? undefined : d;
-}
-
 /** 任务参数 JSON → 对象；历史脏数据按空对象处理，不让整页列表失败 */
 function parseJsonObject(raw: string | null): Record<string, any> {
   try {

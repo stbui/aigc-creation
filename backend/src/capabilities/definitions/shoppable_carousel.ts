@@ -29,7 +29,7 @@ import {
   SHOPPABLE_CAROUSEL_TEMPLATES,
   type ShoppableCarouselTemplate,
 } from './shoppable-carousel.templates';
-import { QUALITY_OPTIONS, RATIOS, ratioText, sizeText } from './param-options';
+import { QUALITY_OPTIONS, ratioText, sizeText } from './param-options';
 
 /** 一次生成的张数区间（线上实拍步进器实测: 6–10） */
 export const SHOPPABLE_CAROUSEL_MIN_COUNT = 6;

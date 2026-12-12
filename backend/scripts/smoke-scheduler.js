@@ -35,8 +35,8 @@ async function call(method, path, token, body) {
 /**
  * 带重试的读取。
  *
- * 调度任务在事务里批量写库, 测试脚本紧随其后读会撞 SQLite 写锁
- * (单写者模型的固有现象)。短退避重试即可, 不需要改产品代码。
+ * 调度任务在事务里批量写库, 测试脚本紧随其后读可能撞上行锁等待超时。
+ * 短退避重试即可, 不需要改产品代码。
  */
 async function readWithRetry(fn, attempts = 6) {
   for (let i = 0; i < attempts; i++) {
@@ -44,7 +44,7 @@ async function readWithRetry(fn, attempts = 6) {
       return await fn();
     } catch (e) {
       const msg = String(e.message || '');
-      if (!/database is locked|database is busy/i.test(msg) || i === attempts - 1) throw e;
+      if (!/lock timeout|deadlock detected/i.test(msg) || i === attempts - 1) throw e;
       await new Promise((r) => setTimeout(r, 300 * (i + 1)));
     }
   }

@@ -55,14 +55,12 @@ export function audienceMatches(audienceRaw: string, eligibleNewUser: boolean | 
  * ⚠ **必须同时判 P2002 与底层驱动错误**：官方 adapter 正常会映射为 `P2002`，
  * 但保留底层文案兜底，避免 adapter / 版本差异把并发签到变成 500，让幂等分支失效。
  *
- * 底层文案：SQLite 为 "UNIQUE constraint failed"，PostgreSQL 为
- * "duplicate key value violates unique constraint"，两者都兜底。
+ * 底层文案：PostgreSQL 为 "duplicate key value violates unique constraint"。
  */
 export function isUniqueViolation(e: any): boolean {
   if (e?.code === 'P2002') return true;
   const msg = String(e?.message ?? '');
   return (
-    /UNIQUE constraint failed/i.test(msg) ||
     /duplicate key value violates unique constraint/i.test(msg) ||
     /P2002/i.test(msg)
   );

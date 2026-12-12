@@ -20,6 +20,7 @@ import { ResultMedia, WorkImage } from './components';
 import { capabilityById, capabilityName, formatCreatedAt, taskModality, toolPath } from './utils';
 import { WorkCardActionBar } from './CardActionBar';
 import { WorkCardPlaceholder } from './CardPlaceholder';
+import { isPresignedUrl } from './utils';
 import type { Task } from '../../types/api';
 
 /**
@@ -89,6 +90,7 @@ export function WorkCard({
             <WorkImage
               src={src}
               assetId={task.outputAsset?.id}
+              cloud={isPresignedUrl(src)}
               alt={capabilityName(task.capability)}
               ratio={coverRatio}
               priority={priority}

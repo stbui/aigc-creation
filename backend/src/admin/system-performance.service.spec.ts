@@ -7,9 +7,9 @@ function createService() {
       const sql = strings.join('?');
       if (sql.includes('GenerationTask')) return [{ ms: 4000 }];
       if (sql.includes('ApiCallLog')) return [{ ms: 300 }];
-      if (sql.includes('sqlite_version')) return [{ v: '3.53.2' }];
-      // 表数量：排除内部表与迁移记录表
-      if (sql.includes('sqlite_master')) return [{ n: 68 }];
+      if (sql.includes('server_version')) return [{ v: '16.4' }];
+      // 表数量：pg_tables 排除迁移记录表
+      if (sql.includes('pg_tables')) return [{ n: 68 }];
       if (sql.includes('_prisma_migrations')) return [{ total: 3, applied: 3, last: 1_795_501_060_018 }];
       return [{ 1: 1 }];
     }),
@@ -52,7 +52,11 @@ function createService() {
     routeHealth as never,
     {
       get: (key: string) =>
-        key === 'app.env' ? 'test' : key === 'db.url' ? 'file:./test.db' : undefined,
+        key === 'app.env'
+          ? 'test'
+          : key === 'db.url'
+            ? 'postgresql://tester:secret@127.0.0.1:5432/huojue_test'
+            : undefined,
     } as never,
     { get: vi.fn(), set: vi.fn() } as never,
   );
@@ -95,10 +99,11 @@ describe('SystemPerformanceService', () => {
     const snapshot = await service.snapshot();
 
     expect(snapshot.database.ok).toBe(true);
-    expect(snapshot.database.engine).toBe('SQLite');
-    expect(snapshot.database.version).toBe('SQLite 3.53.2');
-    // 绝对路径的库文件，前端直接原样显示
-    expect(snapshot.database.location).toContain('test.db');
+    expect(snapshot.database.engine).toBe('PostgreSQL');
+    expect(snapshot.database.version).toBe('PostgreSQL 16.4');
+    // 脱敏后的 host/database，不含凭据
+    expect(snapshot.database.location).toContain('huojue_test');
+    expect(snapshot.database.location).not.toContain('secret');
     expect(snapshot.database.tables).toBe(68);
     expect(snapshot.database.migrations).toEqual({
       total: 3,

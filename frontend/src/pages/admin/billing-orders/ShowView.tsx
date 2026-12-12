@@ -257,7 +257,7 @@ export function ShowView({
                     reason={reason}
                     onReasonChange={onReasonChange}
                     reasonLabel="核对依据"
-                    reasonPlaceholder="填写核对依据、渠道回执或工单号（必填）"
+                    reasonPlaceholder="填写核对依据、渠道回执或工单号"
                   />
                 </DetailSection>
               ) : (

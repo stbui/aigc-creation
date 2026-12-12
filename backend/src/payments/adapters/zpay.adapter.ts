@@ -8,7 +8,6 @@ import {
   PaymentAdapter,
   PaymentAdapterDescriptor,
   PaymentCheckout,
-  PaymentContext,
   ProviderPaymentResult,
   QueryOrderInput,
   RefundInput,

@@ -4,9 +4,8 @@ import { ConfigService } from '@nestjs/config';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AppConfigValues } from '../config/env.validation';
-import { AppError } from '../common/app.exception';
+import { DAY_MS, SHANGHAI_OFFSET_MS } from '../common/datetime';
 import { getCapability } from '../capabilities/capability.registry';
-import { ALL_PERMISSIONS, ROLE_LABELS, ROLE_PERMISSIONS } from './permissions';
 import { SignedUrlService } from '../common/signed-url.service';
 import { microcreditsToCredits } from '../credits/credit.service';
 
@@ -26,9 +25,9 @@ export class AdminOverviewService {
   /**
    * 概览缓存（30 秒）。
    *
-   * 概览要扫窗口内的任务与订单明细，SQLite 单文件下 90 天窗口并不便宜。
-   * 后台同一时刻可能有多个管理员在看同一档，且页面本身只在切换窗口时请求；
-   * 30 秒足以挡住重复点击「刷新」，又不会让运营看到明显过期的数字。
+   * 概览要扫窗口内的任务与订单明细，90 天窗口并不便宜。后台同一时刻可能有
+   * 多个管理员在看同一档，且页面本身只在切换窗口时请求；30 秒足以挡住重复
+   * 点击「刷新」，又不会让运营看到明显过期的数字。
    * 响应里带 `generatedAt`，前端明确展示数据截至时间。
    */
   private static readonly CACHE_TTL_MS = 30_000;
@@ -383,12 +382,11 @@ export class AdminOverviewService {
   /**
    * 任务趋势原始日桶。
    *
-   * 按 Asia/Shanghai 的日界分组（SQLite 用 `+8 hours`，PG 用 AT TIME ZONE），
-   * 而不是按服务器本地时区 —— 容器默认 UTC，按本地日期分组会让「今天」在
-   * 跨时区部署时整体偏移。
+   * 按 Asia/Shanghai 的日界分组（`AT TIME ZONE`），而不是按服务器本地时区 ——
+   * 容器默认 UTC，按本地日期分组会让「今天」在跨时区部署时整体偏移。
    *
-   * 两方言的日期截断语法不同，故表达式按方言分支；`GROUP BY 1` 用输出列序位
-   * 而不是别名 —— PostgreSQL 的 GROUP BY 不接受输出别名（SQLite 接受）。
+   * `GROUP BY 1` 用输出列序位而不是别名 —— PostgreSQL 的 GROUP BY 不接受
+   * 输出别名。
    */
   private dailyTaskTrend(since: Date) {
     const day = Prisma.sql`to_char(date_trunc('day', "createdAt" AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Shanghai'), 'YYYY-MM-DD')`;
@@ -484,9 +482,7 @@ interface RevenueTrendRow {
   gmv: number | bigint | null;
 }
 
-const DAY_MS = 24 * 3600 * 1000;
-/** 业务时区固定 Asia/Shanghai，与 dateRange / 导出口径一致 */
-const SHANGHAI_OFFSET_MS = 8 * 3600 * 1000;
+
 
 /** 统一按 +08:00 取日界；`toISOString` 再偏移避免受进程时区影响 */
 function dayKey(date: Date): string {
@@ -495,8 +491,8 @@ function dayKey(date: Date): string {
 
 /**
  * 原生 SQL 的 UTC 时间字面量：`YYYY-MM-DDTHH:mm:ss.SSS+00:00`。
- * SQLite 按此格式存 DateTime 字符串；PostgreSQL 的 timestamp 列也能解析
- * 带 +00:00 的 ISO 字面量。保持纯字符串参数，避免依赖各驱动的 Date 编码差异。
+ * PostgreSQL 的 timestamp 列可解析带 +00:00 的 ISO 字面量。保持纯字符串
+ * 参数，避免依赖驱动的 Date 编码差异。
  */
 function toDbDateTime(date: Date): string {
   return `${date.toISOString().slice(0, 23)}+00:00`;

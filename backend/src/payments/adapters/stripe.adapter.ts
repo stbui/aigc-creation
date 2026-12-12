@@ -1,5 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { safeStringify } from '../../common/text';
 import {
   CloseOrderInput,
   CreateOrderInput,
@@ -345,16 +346,16 @@ export class StripeAdapter implements PaymentAdapter {
       const result = await this.request(input.config, 'POST', '/v1/refunds', params, input.outRefundNo);
       const id = asString(result.id);
       const status = asString(result.status);
-      if (status === 'succeeded') return { state: 'succeeded', providerRefundId: id, raw: safeJson(result) };
+      if (status === 'succeeded') return { state: 'succeeded', providerRefundId: id, raw: safeStringify(result) };
       if (status === 'pending' || status === 'requires_action') {
-        return { state: 'processing', providerRefundId: id, raw: safeJson(result) };
+        return { state: 'processing', providerRefundId: id, raw: safeStringify(result) };
       }
       return {
         state: 'failed',
         failureKind: status === 'failed' || status === 'canceled' ? 'definitive' : 'unknown',
         providerRefundId: id,
         error: `Stripe 退款状态: ${status || 'unknown'}`,
-        raw: safeJson(result),
+        raw: safeStringify(result),
       };
     } catch (e) {
       return {
@@ -515,7 +516,7 @@ export function verifyStripeSignature(
 }
 
 function mapSession(orderNo: string, session: Record<string, unknown>): ProviderPaymentResult {
-  const raw = safeJson(session);
+  const raw = safeStringify(session);
   const paymentStatus = asString(session.payment_status);
   const sessionStatus = asString(session.status);
   const currency = currencyOf(session.currency);
@@ -556,7 +557,7 @@ function mapPaymentIntent(
   orderNo: string,
   paymentIntent: Record<string, unknown>,
 ): ProviderPaymentResult {
-  const raw = safeJson(paymentIntent);
+  const raw = safeStringify(paymentIntent);
   const status = asString(paymentIntent.status);
   const amountCents =
     numberOrUndefined(paymentIntent.amount_received) ??
@@ -662,14 +663,6 @@ function parseJsonObject(text: string): Record<string, unknown> | null {
     return asObject(JSON.parse(text));
   } catch {
     return null;
-  }
-}
-
-function safeJson(value: unknown): string {
-  try {
-    return JSON.stringify(value);
-  } catch {
-    return '';
   }
 }
 

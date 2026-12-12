@@ -14,7 +14,6 @@
 
 import {
   type ImageSizeConfig,
-  containsCapabilityString,
   normalizeCapability,
   validateImageCapabilityConfig,
   type ModelCapabilityConfig,
@@ -507,22 +506,6 @@ export function capabilityFingerprint(spec: CapabilitySpec): string {
     copy.imageParameters = [...spec.imageParameters].sort((left, right) => (left.name < right.name ? -1 : 1));
   }
   return JSON.stringify(copy);
-}
-
-function inputConstraintCovered(candidate: InputConstraint, name: string, routeSpecs: CapabilitySpec[]): boolean {
-  let next = candidate.min;
-  while (next <= candidate.max) {
-    let coveredUntil = next - 1;
-    for (const routeSpec of routeSpecs) {
-      const constraint = routeSpec.inputs?.[name] ?? { min: 0, max: 0 };
-      if (constraint.min <= next && constraint.max >= next && constraint.max > coveredUntil) {
-        coveredUntil = constraint.max;
-      }
-    }
-    if (coveredUntil < next) return false;
-    next = coveredUntil + 1;
-  }
-  return true;
 }
 
 function optionConstraintCovered(candidate: OptionConstraint, name: string, routeSpecs: CapabilitySpec[]): boolean {

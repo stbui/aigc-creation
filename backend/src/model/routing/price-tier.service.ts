@@ -21,11 +21,6 @@ import { skuSelectorForIntent } from '../intent/model-intent';
 import type { ModelRequestIntent } from '../intent/spec-types';
 import type { CachedChannelModel, CachedPriceTier } from './routing.types';
 
-/** 该线路当前是否配置了任意启用且已配置价格的档位 */
-export function hasActivePriceTier(channelModel: CachedChannelModel): boolean {
-  return channelModel.priceTiers.some((tier) => tier.enabled && tier.priceConfigured);
-}
-
 @Injectable()
 export class PriceTierService {
   /**

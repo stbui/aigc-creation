@@ -146,6 +146,13 @@ export const assetsApi = {
   /** 读取单个素材。历史提交恢复需要用它找回当时使用的模板与参考图。 */
   get: (id: string) => request<Asset>(`/assets/${id}`),
 
+  /**
+   * 重签素材地址。云端素材的下发地址是预签名链接，停留过久会过期（OSS 403）；
+   * 图片加载失败时按 id 换一次新地址。本地素材 / 云端不可用时 `url` 为 null。
+   */
+  refreshUrl: (id: string) =>
+    request<{ url: string | null }>(`/assets/${id}/url`),
+
   /** 素材库列表: kind=original|generated, capability 过滤, 分页 */
   list: (
     params: {

@@ -21,7 +21,7 @@ export interface TaskListQueryInput extends PageQueryInput {
   to?: string;
 }
 
-/** 可排序列白名单: status/createdAt/updatedAt 都是 SQLite 上的真实列 */
+/** 可排序列白名单: status/createdAt/updatedAt 都是库内的真实列 */
 const SORTABLE = ['createdAt', 'updatedAt', 'status', 'capability'] as const;
 
 /**
@@ -71,8 +71,8 @@ export class TasksAdminService {
    * 筛选项缓存（60 秒）。
    *
    * capability 的 groupBy 是全表聚合，与当前页筛选无关。
-   * 每翻一页都扫两遍全表在 SQLite 上会随着任务量增长越来越慢，而筛选项
-   * 的计数并不需要秒级准确 —— 一分钟足够。拥堵指标仍实时查询。
+   * 每翻一页都扫两遍全表会随任务量增长越来越慢，而筛选项的计数并不需要
+   * 秒级准确 —— 一分钟足够。拥堵指标仍实时查询。
    */
   private static readonly FACET_CACHE_KEY = 'admin:task-facets';
   private static readonly FACET_TTL_MS = 60_000;
@@ -244,7 +244,7 @@ export class TasksAdminService {
    * 导出任务 (CSV)。
    *
    * 上限 5000 行，与其它后台导出保持一致：导出是为了核对列表上的那批数据，
-   * 不是导全库。超过上限时宁可在文件里少几行，也不把 SQLite 拖到无法响应。
+   * 不是导全库。超过上限时宁可在文件里少几行，也不把库拖到无法响应。
    * 与列表共用 `listWhere`，筛什么就导出什么。
    */
   async exportCsv(query: TaskListQueryInput): Promise<string> {

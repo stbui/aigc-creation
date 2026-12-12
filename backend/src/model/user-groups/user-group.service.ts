@@ -12,7 +12,7 @@
  * 映射得到（`docs/admin-detailed-design.md` 用户分组一节）。无有效会员时落默认分组。
  */
 
-import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { Injectable, OnModuleInit } from '@nestjs/common';
 import { AppError } from '../../common/app.exception';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CatalogVersionService } from '../infra/catalog-version.service';
@@ -142,7 +142,6 @@ export function normalizeUserGroupCode(code: string | null | undefined): string 
 
 @Injectable()
 export class UserGroupService implements OnModuleInit {
-  private readonly log = new Logger(UserGroupService.name);
   private snapshot: { byCode: Map<string, ResolvedGroup>; loadedAt: number } | null = null;
   private userGroupCodes = new Map<string, { code: string; loadedAt: number }>();
 

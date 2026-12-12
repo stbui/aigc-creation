@@ -1,11 +1,10 @@
 import '../styles/auth.css';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { AuthCard } from '../components/AuthCard';
-import { AuthTopNav } from '../components/AuthTopNav';
 import { useAuth } from '../context/AuthContext';
-import { safeInternalPath } from '../lib/safePath';
-import { useDocumentMeta } from '../hooks/useDocumentMeta';
 import { useUploadLimits } from '../context/UploadLimitsContext';
+import { useDocumentMeta } from '../hooks/useDocumentMeta';
+import { safeInternalPath } from '../lib/safePath';
 
 /**
  * 登录独立页 —— 登录卡的**兜底宿主**。
@@ -14,11 +13,14 @@ import { useUploadLimits } from '../context/UploadLimitsContext';
  * 弹窗 (见 `AuthContext.openLogin`); 本路由保留的原因:
  *   - 深链接 / 分享 / 书签
  *   - 兜底: 某些场景 (如移动端) 弹窗不可用时仍能进入
- * 视觉与弹窗完全一致 —— 同一个 `AuthCard` 组件, 不存在两套实现。
+ *
+ * 表单本体只有 `AuthCard` 一份实现。本页只做左右分栏宿主:
+ * 左栏是整幅品牌面 —— 标识、由主标记「觉眼」放大而来的线条图形、版权信息,
+ * 不含口号、卖点与活动; 右栏是表单面板。不渲染顶部导航, 认证页不承担导流。
  */
 export function LoginPage() {
   const { brand } = useUploadLimits();
-  useDocumentMeta(`登录 · ${brand.name}`, `登录或注册${brand.name}，开始生成电商视觉素材。`);
+  useDocumentMeta(`登录 · ${brand.name}`, `登录或注册${brand.name}账号。`);
   const navigate = useNavigate();
   const { token } = useAuth();
   const [params] = useSearchParams();
@@ -36,17 +38,25 @@ export function LoginPage() {
   if (token) return <Navigate to={target} replace />;
 
   return (
-    <div className="login-page">
-      <AuthTopNav actionLabel="返回工作台" actionTo="/workbench" />
-      <AuthCard
-        showPageHeading
-        onSuccess={() => {
-          // 独立页不在 AuthContext 的弹窗体系内, 登录成功由 AuthCard 内部写入 token,
-          // 这里只负责导航 (AuthCard 已在成功后回调)。
-          navigate(target, { replace: true });
-        }}
-        onCancel={() => navigate('/workbench', { replace: true })}
-      />
+    <div className="login-page login-page--split">
+      <main className="login-page-frame">
+        {/*
+          左栏是一层安静的底, 不承担识别: 不放 logo、不写品牌名、不放口号、不放图案。
+          只有深墨底、一层柔光与极淡的画布网格 —— 它退到背景, 把视线交给右栏。
+        */}
+        <aside className="login-page-intro" aria-hidden="true">
+          <p className="login-page-intro-foot">© {new Date().getFullYear()}</p>
+        </aside>
+
+        <AuthCard
+          showPageHeading
+          onSuccess={() => {
+            // 独立页不在 AuthContext 的弹窗体系内, token 已由 AuthCard 写入,
+            // 这里只负责导航 (AuthCard 在成功后回调)。
+            navigate(target, { replace: true });
+          }}
+        />
+      </main>
     </div>
   );
 }

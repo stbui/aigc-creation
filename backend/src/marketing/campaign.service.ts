@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { AppError } from '../common/app.exception';
+import { CSV_EXPORT_MAX_ROWS, toCsv } from '../common/csv';
 import { getCapability } from '../capabilities/capability.registry';
 import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -14,14 +15,14 @@ import {
 import { audienceMatches, isNewUser, parseJson } from './marketing.util';
 
 /** 活动类型中文名 */
-export const CAMPAIGN_TYPE_LABELS: Record<CampaignType, string> = {
+const CAMPAIGN_TYPE_LABELS: Record<CampaignType, string> = {
   limited_price: '限时价',
   limited_free: '限时免费',
   popup: '弹窗位',
 };
 
 /** 活动状态中文名 */
-export const CAMPAIGN_STATUS_LABELS: Record<CampaignStatus, string> = {
+const CAMPAIGN_STATUS_LABELS: Record<CampaignStatus, string> = {
   draft: '草稿',
   active: '进行中',
   ended: '已结束',
@@ -121,6 +122,46 @@ export class CampaignService {
       typeLabels: CAMPAIGN_TYPE_LABELS,
       statusLabels: CAMPAIGN_STATUS_LABELS,
     };
+  }
+
+  /** 后台导出：筛选口径与列表一致，超出上限的部分截断。 */
+  async exportCsvForAdmin(query: CampaignListQuery): Promise<string> {
+    const rows = await this.prisma.campaign.findMany({
+      where: this.campaignWhere(query),
+      orderBy: { createdAt: 'desc' },
+      take: CSV_EXPORT_MAX_ROWS,
+      include: { _count: { select: { orders: true } } },
+    });
+    const billingRows =
+      rows.length > 0
+        ? await this.prisma.billingOrder.groupBy({
+            by: ['promotionId'],
+            where: { promotionId: { in: rows.map((c) => c.id) } },
+            _count: { _all: true },
+          })
+        : [];
+    const billingByCampaign = new Map(
+      billingRows.map((r) => [r.promotionId, r._count._all] as const),
+    );
+    const now = new Date();
+    const items = rows.map((c) => this.toCampaignView(c, now, billingByCampaign.get(c.id) ?? 0));
+
+    return toCsv(
+      [
+        { label: '活动名称', value: (r) => r.name },
+        { label: '类型', value: (r) => r.typeLabel },
+        { label: '生效态', value: (r) => r.effective },
+        { label: '人工状态', value: (r) => r.statusLabel },
+        { label: '开始时间', value: (r) => r.startAt },
+        { label: '结束时间', value: (r) => r.endAt },
+        { label: '关联订单', value: (r) => r.orderCount },
+        { label: '关联账单', value: (r) => r.billingCount },
+        { label: '活动配置', value: (r) => JSON.stringify(r.payload) },
+        { label: '投放人群', value: (r) => JSON.stringify(r.audience) },
+        { label: '创建时间', value: (r) => r.createdAt },
+      ],
+      items,
+    );
   }
 
   async createCampaign(dto: CampaignInput) {

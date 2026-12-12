@@ -178,86 +178,14 @@ export interface AppConfigTree {
   path: { uploads: string; backups: string };
   cors: { origins: string[]; allowPrivateLan: boolean };
   jwt: { secret: string };
-  oauth: {
-    enabled: string[];
-    callbackBase: string;
-    google: {
-      clientId: string;
-      clientSecret: string;
-      redirectUri: string;
-      authorizationEndpoint: string;
-      tokenEndpoint: string;
-      userinfoEndpoint: string;
-      scopes: string[];
-    };
-    github: {
-      clientId: string;
-      clientSecret: string;
-      redirectUri: string;
-      authorizationEndpoint: string;
-      tokenEndpoint: string;
-      scopes: string[];
-    };
-    generic: {
-      name: string;
-      clientId: string;
-      clientSecret: string;
-      redirectUri: string;
-      authorizationEndpoint: string;
-      tokenEndpoint: string;
-      userinfoEndpoint: string;
-      scopes: string[];
-    };
-  };
-  channel: {
-    email: {
-      provider: string;
-      apiUrl: string;
-      apiKey: string;
-      from: string;
-      smtpHost: string;
-      smtpPort: number;
-      smtpSecure: boolean;
-      smtpUser: string;
-      smtpPassword: string;
-    };
-    sms: { provider: string; apiUrl: string; apiKey: string; sign: string; template: string };
-    aliyun: {
-      accessKeyId: string;
-      accessKeySecret: string;
-      smsSignName: string;
-      smsTemplateCode: string;
-      smsRegion: string;
-      dmAccountName: string;
-      dmFromAlias: string;
-      dmAddressType: string;
-    };
-  };
+  /**
+   * 只保留 ENV_SPECS 真正装配的键。OAuth / 邮件 / 短信渠道凭据与支付渠道
+   * 配置一律走加密系统设置（setting-defs.ts），不在配置树里占位 ——
+   * 残留的接口字段会让「配置树里读得到、运行时永远是 undefined」这种
+   * 静默错位难以排查。
+   */
   payment: {
     secretKey: string;
-    notifyBase: string;
-    alipay: {
-      appId: string;
-      sellerId: string;
-      privateKey: string;
-      publicKey: string;
-      gateway: string;
-      mobilePrecreateDeepLink: string;
-    };
-    wechat: {
-      mchId: string;
-      appId: string;
-      apiV3Key: string;
-      serialNo: string;
-      privateKey: string;
-      apiBase: string;
-      platformPublicKey: string;
-      platformPublicKeyId: string;
-    };
-    paypal: { clientId: string; clientSecret: string; webhookId: string; apiBase: string };
-    stripe: { secretKey: string; publishableKey: string; webhookSecret: string; apiBase: string };
-    epay: { apiBase: string; mchId: string; key: string; type: string };
-    zpay: { apiBase: string; pid: string; key: string; type: string; cid: string };
   };
   log: {
     level: LogLevel;
@@ -273,23 +201,6 @@ export interface AppConfigTree {
     secretKey: string;
     pluginDir: string;
     pluginInstallDir: string;
-    activeTaskLimit: number;
-    httpTimeoutMs: number;
-    mediaTimeoutMs: number;
-    slotWaitMs: number;
-    allowPrivateUpstreams: boolean;
-    allowedPrivateUpstreamHosts: string[];
-    proxy: {
-      enabled: boolean;
-      systemRequestMb: number;
-      systemResponseMb: number;
-      systemTimeoutMs: number;
-      customRequestMb: number;
-      customResponseMb: number;
-      customTimeoutMs: number;
-      customConcurrency: number;
-    };
-    billingSweepEnabled: boolean;
   };
 }
 

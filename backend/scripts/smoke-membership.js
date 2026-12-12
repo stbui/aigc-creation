@@ -13,7 +13,7 @@
  *   NODE_ENV        决定连哪个库 (走 scripts/db-url.js, 与后端同源)
  *   ADMIN_EMAIL / ADMIN_PASSWORD  后台账号 (development/test 使用统一预设)
  *
- * 不写死 `file:./dev.db` 的原因: 测试档跑本脚本必须连 test.db,
+ * 库地址走 scripts/db-url.js 按档位解析: 测试档跑本脚本必须连测试库,
  * 否则会在开发库留下测试账号。
  */
 const BASE = (process.env.API_BASE || 'http://127.0.0.1:4100').replace(/\/$/, '') + '/api/v1';
@@ -23,12 +23,12 @@ const { clearCredits } = require('./credit-fixture');
 const prisma = new PrismaClient();
 const { email: ADMIN_EMAIL, password: ADMIN_PASSWORD } = require('./admin-credentials').getAdminCredentials();
 
-/** SQLite 单写者: 调度/下单写库期间紧随其后读会撞锁 */
+/** 调度/下单写库期间紧随其后读可能撞行锁: 短退避重试 */
 async function readWithRetry(fn, attempts = 6) {
   for (let i = 0; i < attempts; i++) {
     try { return await fn(); } catch (e) {
       const msg = String(e.message || '');
-      if (!/database is locked|database is busy/i.test(msg) || i === attempts - 1) throw e;
+      if (!/lock timeout|deadlock detected/i.test(msg) || i === attempts - 1) throw e;
       await new Promise((r) => setTimeout(r, 300 * (i + 1)));
     }
   }

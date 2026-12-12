@@ -17,7 +17,7 @@ import {
   manifestString,
   type ManifestEnv,
 } from './expression';
-import { createHash } from 'node:crypto';
+import { sha256Hex } from '../../common/crypto';
 import type { ManifestAgentResponse } from './types';
 import type {
   MediaReference,
@@ -412,7 +412,7 @@ export function parseAgentResponse(body: Buffer | string, response: ManifestAgen
 /** 上游没给工具调用 id 时生成稳定 id：同样响应重启后仍是同一个 */
 function syntheticAgentToolCallId(body: Buffer | string, index: number): string {
   const text = typeof body === 'string' ? body : body.toString('utf8');
-  const digest = createHash('sha256').update(`${text}#${index}`).digest('hex');
+  const digest = sha256Hex(`${text}#${index}`);
   return `call_${digest.slice(0, 16)}`;
 }
 

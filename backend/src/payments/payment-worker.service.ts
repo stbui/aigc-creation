@@ -2,6 +2,7 @@ import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { Interval } from '@nestjs/schedule';
 import { ConfigService } from '@nestjs/config';
 import { SettingsService } from '../common/settings.service';
+import { shanghaiDateKey, toShanghai } from '../common/datetime';
 import type { AppConfigValues } from '../config/env.validation';
 import { PrismaService } from '../prisma/prisma.service';
 import { PaymentOrderService } from './payment-order.service';
@@ -161,15 +162,13 @@ export class PaymentWorkerService implements OnModuleInit {
    */
   private async autoReconcile(): Promise<void> {
     const now = new Date();
-    const shanghai = new Date(now.getTime() + 8 * 3600 * 1000);
+    const shanghai = toShanghai(now);
     const hour = shanghai.getUTCHours();
     const minute = shanghai.getUTCMinutes();
     if (hour < AUTO_RECONCILE_HOUR || (hour === AUTO_RECONCILE_HOUR && minute < AUTO_RECONCILE_MINUTE)) {
       return;
     }
-    const yesterday = new Date(shanghai.getTime() - 24 * 3600 * 1000);
-    const p = (n: number) => String(n).padStart(2, '0');
-    const billDate = `${yesterday.getUTCFullYear()}-${p(yesterday.getUTCMonth() + 1)}-${p(yesterday.getUTCDate())}`;
+    const billDate = shanghaiDateKey(new Date(shanghai.getTime() - 24 * 3600 * 1000));
 
     for (const adapter of allAdapters()) {
       if (!adapter.descriptor.supportsReconciliation) continue;

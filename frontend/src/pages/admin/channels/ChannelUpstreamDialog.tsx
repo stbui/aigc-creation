@@ -298,7 +298,7 @@ export function ChannelUpstreamDialog({
                   inputMode="decimal"
                   value={outputPrice}
                   onChange={setOutputPrice}
-                  placeholder="输出用量价格（必填）"
+                  placeholder="输出用量价格"
                 />
                 <TextField
                   ariaLabel="统一缓存内容价格"

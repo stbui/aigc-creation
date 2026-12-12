@@ -3,22 +3,20 @@ import { useNavigate } from 'react-router-dom';
 
 import { TOOL_ENTRIES } from './constants';
 import { useAuth, useCapabilities, useDocumentMeta } from './hooks';
-import { isCapabilityVisible, toolPath } from './utils';
+import { isCapabilityVisible } from './utils';
 import { LandingHero } from './Hero';
 import './style.css';
 import { consumePendingLandingTarget } from './ProtectedLink';
 
 /**
- * 单屏营销首页：页面不再纵向滚动，所有核心入口收进一个工作台式首屏。
- * 能力入口仍按运行时状态过滤，登录后的待跳转目标也继续保留。
+ * 单屏世界入口「万象工坊 · 云上画境」：页面不再纵向滚动，
+ * 所有去处收进一幅云上画境。各条法门仍按当前境况显隐，
+ * 入境后的去向也继续保留。仅设计桌面端。
  */
 export function LandingPage() {
   const navigate = useNavigate();
   const { token } = useAuth();
-  useDocumentMeta(
-    '货觉AI · 商品视觉闯关计划',
-    '载入一件商品，逐关完成主图、场景图、详情页与营销视觉创作。',
-  );
+  useDocumentMeta('万象工坊 · 云上画境', '写下一句想象，让画面从云上落到眼前。');
   const { data: capabilityData } = useCapabilities();
 
   useEffect(() => {
@@ -34,24 +32,9 @@ export function LandingPage() {
   const toolEntries = visibleCapabilityIds
     ? TOOL_ENTRIES.filter((entry) => visibleCapabilityIds.has(entry.capability))
     : TOOL_ENTRIES;
-  const questTarget = (id: string, fallback: string) => {
-    if (!capabilityData) return fallback;
-    const item = capabilityData.items.find((candidate) => candidate.id === id);
-    return item && isCapabilityVisible(item) ? toolPath(item.id) : '/workbench';
-  };
-  const questTargets = {
-    clean: questTarget('enhance', '/product-retouch'),
-    scene: questTarget('main_image', '/product-kit'),
-    detail: questTarget('detail_image', '/product-detail'),
-    publish: questTarget('image_to_video', '/image-to-video'),
-  };
-
   return (
     <div className="landing-page" data-route-stage>
-      <LandingHero
-        toolEntries={toolEntries}
-        questTargets={questTargets}
-      />
+      <LandingHero toolEntries={toolEntries} />
     </div>
   );
 }

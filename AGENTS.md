@@ -30,7 +30,7 @@
 
 | 区域 | 技术栈 | 主要入口 |
 | --- | --- | --- |
-| 后端 | NestJS + Prisma（开发/测试 SQLite、生产 PostgreSQL） | `backend/src/`、`backend/prisma/`、`backend/plugins/` |
+| 后端 | NestJS + Prisma（三环境统一 PostgreSQL） | `backend/src/`、`backend/prisma/`、`backend/plugins/` |
 | 前端 | React + Vite + shadcn | `frontend/src/`、`frontend/src/admin-ui/`、`frontend/src/ui/` |
 | 测试 | Vitest + Playwright + HTTP 冒烟 | `backend/scripts/`、`frontend/tests/`、`mock-model-gateway/` |
 | Agent | Node + OpenAI Codex SDK | `agent/src/` |
@@ -98,8 +98,8 @@
 主责：Prisma schema、迁移、种子、测试库重置与库路径。
 
 - 可改：`backend/prisma/**`、`backend/scripts/migrate-*.js`、`backend/scripts/seed-*.ts`、`backend/scripts/reset-test-env.js`、`backend/scripts/db-url.js`
-- 规则：计费字段一律快照；迁移无自动 down migration、不可回滚；改 schema 同批生成 `prisma/migrations`，再运行 `npm run prisma:sync-sqlite` 派生 SQLite schema 与迁移基线，并更新 `docs/database.md` 与相关测试
-- 验证：`cd backend && node -e "console.log(require('./scripts/db-url').resolveDbPath())"`；`NODE_ENV=test npm run db:reset:test`；`npm run prisma:generate`
+- 规则：计费字段一律快照；迁移无自动 down migration、不可回滚；改 schema 同批生成 `prisma/migrations`（`migrate dev` 生成、`migrate deploy` 应用），并更新 `docs/database.md` 与相关测试
+- 验证：`cd backend && node -e "console.log(require('./scripts/db-url').resolveDbUrl())"`；`NODE_ENV=test npm run db:reset:test`；`npm run prisma:generate`
 
 其他线不得直接改 `schema.prisma`。需要新字段时先由数据线落 schema 与迁移，再通知后端 / 前端消费。
 
@@ -149,7 +149,7 @@
 - 数据：字段名、类型、可空性、默认值、金额单位与精度、时间格式
 - 状态：任务、账单、工单、支付的状态名与合法迁移
 - 分页与筛选：参数名、默认值、上限、排序白名单
-- 幂等与并发：幂等键、重复提交、并发回调、SQLite 单写者退避
+- 幂等与并发：幂等键、重复提交、并发回调、锁等待与死锁退避（PG `lock timeout` / `deadlock detected`）
 
 契约变更必须同批更新 `docs/api-contract.md`、`docs/error-copy.md` 和受影响的测试。前端不得自行猜字段；测试不得按实现反推断言。
 
@@ -185,7 +185,7 @@ npm --prefix agent test
 
 规则：
 
-- 测试一律连测试档：`NODE_ENV=test` → `backend/test.db`、`uploads-test/`、`backups-test/`、`logs/test/`。不要写 `dev.db`。
+- 测试一律连测试档：`NODE_ENV=test` → PostgreSQL 测试库 `huojue_test`、`uploads-test/`、`backups-test/`、`logs/test/`。不要写 `huojue_dev`。
 - 先跑红再修订；不得为了让测试变绿而放宽断言。
 - `npm run check` 不包含 Playwright 全量 E2E 与 Docker 构建；PR 仍要满足 CI 的 `quality`、`e2e-smoke`、`docker-build`。
 - 未获用户当轮明确授权，不主动 build、不跑测试；先做只读检查并列出待执行命令。用户说「跑」只跑不改；用户说「改」只做最小修订。

@@ -168,7 +168,14 @@ function shanghaiDate(offsetDays) {
     return r.data;
   }
 
-  function sandboxPay(order, scenario = 'success') {
+  async function sandboxPay(order, scenario = 'success') {
+    /*
+     * 真实链路是 /payments/intent 先落一条 pending Payment（绑定实例），
+     * 再由站内模拟置终态。跳过 intent 会得到没有实例的流水，退款与对账
+     * 只能回落到 default 实例，覆盖不到本次要验证的路径。
+     */
+    const intent = await call('POST', `/payments/${order.id}/intent`, TA, {});
+    if (intent.code !== 0) return intent;
     return call('POST', `/orders/${order.id}/pay`, TA, { scenario });
   }
 

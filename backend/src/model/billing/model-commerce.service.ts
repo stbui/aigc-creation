@@ -15,10 +15,11 @@
 import { Injectable } from '@nestjs/common';
 import { getCapability } from '../../capabilities/capability.registry';
 import { badRequest } from '../domain/json';
+import { DAY_MS } from '../../common/datetime';
 import { PrismaService } from '../../prisma/prisma.service';
 import { billingCreditCost } from './cost-amount';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+
 const DEFAULT_DAYS = 7;
 const MAX_DAYS = 366;
 const HIGH_REFUND_RATE = 0.1;

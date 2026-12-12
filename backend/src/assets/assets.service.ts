@@ -194,7 +194,8 @@ export class AssetsService {
 
     const keyword = (query.keyword ?? '').trim();
     if (keyword) {
-      // 大小写不敏感的部分匹配 (SQLite 的 LIKE 默认对 ASCII 不区分大小写)
+      // 部分匹配；PostgreSQL 用 ILIKE 语义时由 service 层显式选择，
+      // 这里保持 contains 的默认大小写敏感匹配口径。
       where.sourceUrl = { contains: keyword };
     }
 
@@ -231,6 +232,23 @@ export class AssetsService {
       throw new AppError(40400, '素材不存在', 404);
     }
     return this.decorate(asset);
+  }
+
+  /**
+   * 素材的**重签地址**：云端素材按当前存储配置重新生成预签名链接。
+   *
+   * 页面上停留过久后，下发时签的链接会过期（OSS 返回 Request has expired）。
+   * 图片加载失败时按 id 调本接口换一次新地址；本地素材或云端存储不可用时
+   * 返回 null，由调用方自行重试。
+   */
+  async refreshUrl(ownerId: string, id: string): Promise<{ url: string | null }> {
+    const asset = await this.prisma.asset.findFirst({
+      where: { id, ownerId, project: { deletedAt: null } },
+    });
+    if (!asset) {
+      throw new AppError(40400, '素材不存在', 404);
+    }
+    return { url: await this.storage.readUrl(asset) };
   }
 
   /**

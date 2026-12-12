@@ -1,13 +1,20 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { createHash } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { AppError } from '../common/app.exception';
+import { sha256Hex } from '../common/crypto';
+import { safeJsonOrObject } from '../common/text';
 import { PaymentCipher } from './payment-cipher';
 import { PaymentConfigService } from './payment-config.service';
+import { PaymentNotificationExceptionService } from './payment-notification-exception.service';
+import {
+  CanonicalNotificationInput,
+  PaymentNotificationLocator,
+  type VerifiedNotification,
+  type HistoricalPaymentRef,
+  type ResolvedCanonicalCallback,
+} from './payment-notification-locator';
 import { PaymentOrderService } from './payment-order.service';
-import { PaymentExceptionService } from './payment-exception.service';
 import { getAdapter } from './adapters';
-import { decryptWechatResource } from './adapters/wechat.adapter';
 import {
   NotificationResult,
   PaymentAck,
@@ -22,43 +29,24 @@ import type { ResolvedPaymentConfig } from './payment-config.service';
 const BACKOFF_MS = [60_000, 5 * 60_000, 15 * 60_000, 60 * 60_000];
 const MAX_ATTEMPTS = 8;
 
-export interface CanonicalNotificationInput {
-  providerId: PaymentProviderId;
-  headers: Record<string, string | string[] | undefined>;
-  rawBody: Buffer;
-  body: Record<string, unknown>;
-}
+export type { CanonicalNotificationInput };
 
-type VerifiedNotification = Extract<NotificationResult, { ok: true }>;
-
-interface HistoricalPaymentRef {
-  id: string;
-  providerConfigId: string | null;
-  providerInstanceId: string | null;
-  providerMethod: string | null;
-  providerRef: string | null;
-  payTransactionId: string | null;
-  status: string;
-  createdAt: Date;
+/**
+ * 单条回调的同步处理结论。
+ *   permanent        业务终态，渠道不必重试；
+ *   alreadyProcessed 同一笔支付已由并发回调 / worker 入账，本次只是幂等重放。
+ */
+interface NotificationOutcome {
+  ok: boolean;
+  permanent?: boolean;
+  alreadyProcessed?: boolean;
+  reason?: string;
 }
 
 interface PaymentAttemptRef extends HistoricalPaymentRef {
   orderId: string;
   channel: string;
   providerConfigVersion: number | null;
-}
-
-interface ResolvedHistoricalPayment {
-  payment: HistoricalPaymentRef;
-  config: ResolvedPaymentConfig;
-}
-
-interface ResolvedCanonicalCallback {
-  config: ResolvedPaymentConfig;
-  result: VerifiedNotification;
-  expectedPaymentMethod?: VisiblePaymentMethod;
-  /** 验签后精确定位的 Payment，用于把历史空配置/空支付方式回填。 */
-  payment?: HistoricalPaymentRef;
 }
 
 interface NotificationMetadata {
@@ -73,10 +61,6 @@ interface PaymentAttemptResolution {
   error?: string;
 }
 
-interface VerifiedCandidate extends ResolvedCanonicalCallback {
-  payments: HistoricalPaymentRef[];
-}
-
 /**
  * 回调收件箱。
  *
@@ -86,6 +70,10 @@ interface VerifiedCandidate extends ResolvedCanonicalCallback {
  * 处理过程中进程崩溃时，没有收件箱就只能等渠道重试；有了收件箱，worker
  * 会在重启后补处理。落库前必须验签通过 —— 未验签的报文不能进库，否则
  * 任何人都能往收件箱灌垃圾。
+ *
+ * 这里只保留收件箱状态机（落库、claim、入账、重试、ack）。验签前的历史
+ * 配置定位交给 `PaymentNotificationLocator`，差异落对账交给
+ * `PaymentNotificationExceptionService`，两者都在 `PaymentCoreModule` 装配。
  */
 @Injectable()
 export class PaymentNotificationService {
@@ -96,7 +84,8 @@ export class PaymentNotificationService {
     private readonly cipher: PaymentCipher,
     private readonly configs: PaymentConfigService,
     private readonly orders: PaymentOrderService,
-    private readonly exceptions: PaymentExceptionService,
+    private readonly locator: PaymentNotificationLocator,
+    private readonly exceptions: PaymentNotificationExceptionService,
   ) {}
 
   /**
@@ -118,8 +107,8 @@ export class PaymentNotificationService {
     try {
       resolved =
         input.providerId === 'wechat'
-          ? await this.resolveWechatCanonical(input, adapter)
-          : await this.resolvePlainCanonical(input, adapter);
+          ? await this.locator.resolveWechatCanonical(input, adapter)
+          : await this.locator.resolvePlainCanonical(input, adapter);
     } catch (e) {
       const message = (e as Error)?.message ?? String(e);
       this.logger.warn(`规范回调未通过安全定位 (${input.providerId}): ${message}`);
@@ -141,8 +130,8 @@ export class PaymentNotificationService {
     input: CanonicalNotificationInput,
   ): Promise<PaymentAck> {
     const { config, result, payment, expectedPaymentMethod } = resolved;
-    const digest = sha256(input.rawBody.toString('utf8'));
-    const eventId = result.eventId || sha256(`${input.providerId}:${input.rawBody.toString('utf8')}`);
+    const digest = sha256Hex(input.rawBody.toString('utf8'));
+    const eventId = result.eventId || sha256Hex(`${input.providerId}:${input.rawBody.toString('utf8')}`);
 
     let row = await this.prisma.paymentNotification.findUnique({
       where: { providerId_providerEventId: { providerId: input.providerId, providerEventId: eventId } },
@@ -216,16 +205,16 @@ export class PaymentNotificationService {
       });
       // 已被另一条路径处理完：ack 成功，渠道不必再重试
       if (latest?.status === 'processed') return adapter.ack(result);
-      // 另一条路径正在处理同一事件：让渠道稍后重试，绝不能抢先 ack 成功
-      return adapter.ack({
-        ok: false,
-        ackSuccess: false,
-        reason: '通知正在处理中',
-        rawPayload: '',
-      });
+      /*
+       * 另一条路径正在处理同一事件（并发回调抢占或 worker 重试中）：收件箱
+       * 记录已经落库，处理权在对方手里，失败时 worker 会按 nextAttemptAt 补跑。
+       * 这里必须 ack 成功，否则渠道会把“已收下”的通知当成失败反复重推，并发
+       * 同一笔支付时最终一方只能拿到 400。
+       */
+      return adapter.ack(result);
     }
 
-    let outcome: { ok: boolean; permanent?: boolean; reason?: string };
+    let outcome: NotificationOutcome;
     try {
       outcome = await this.processNotification(row!.id, result);
     } catch (e) {
@@ -262,379 +251,25 @@ export class PaymentNotificationService {
         reason: outcome.reason ?? '业务终态',
       });
     }
+    /*
+     * 已由另一条路径（并发回调 / worker）入账：渠道不必再重试。
+     * 终态“已处理”与“本次未处理”对渠道都是完成，必须按成功 ack；
+     * 否则并发同一笔支付时会返回 400，渠道反复重推。
+     */
+    if (outcome.alreadyProcessed) {
+      return adapter.ack({
+        ...result,
+        ok: true,
+        ackSuccess: true,
+        reason: outcome.reason ?? '通知已处理',
+      });
+    }
     return adapter.ack({
       ok: false,
       ackSuccess: false,
       reason: outcome.reason ?? '入账失败',
       rawPayload: '',
     });
-  }
-
-  private contextOf(config: ResolvedPaymentConfig) {
-    return {
-      providerId: config.providerId,
-      configId: config.id,
-      configVersion: config.version,
-      values: config.values,
-    };
-  }
-
-  /**
-   * EasyPay / 支付宝 / Stripe 的订单号在明文中。先由订单找到所有历史
-   * Payment.providerConfigId，再逐个验签；多个配置同时验签通过且无法用
-   * providerRef / 交易号消歧时拒绝。
-   */
-  private async resolvePlainCanonical(
-    input: CanonicalNotificationInput,
-    adapter: PaymentAdapter,
-  ): Promise<ResolvedCanonicalCallback> {
-    const merchantOrderNo = plainCallbackOrderNo(input.providerId, input.body);
-    if (!merchantOrderNo) {
-      throw new AppError(40001, '回调缺少商户订单号，拒绝处理', 400);
-    }
-    const providerRef = callbackProviderRef(input.providerId, input.body);
-    if ((input.providerId === 'epay' || input.providerId === 'stripe') && !providerRef) {
-      throw new AppError(40001, '回调缺少渠道单据号，拒绝处理', 400);
-    }
-
-    const order = await this.prisma.order.findUnique({
-      where: { orderNo: merchantOrderNo },
-      select: { id: true, providerInstanceId: true },
-    });
-    if (!order) throw new AppError(40001, '订单不存在，拒绝处理', 400);
-
-    // 历史 Payment 可能没有 providerConfigId：保留这些候选，按它自己的实例
-    // 解析到同渠道最新配置，绝不能因此跨渠道或跨实例试配置。
-    const loaded = (await this.prisma.payment.findMany({
-      where: {
-        orderId: order.id,
-        channel: input.providerId,
-      },
-      select: {
-        id: true,
-        providerConfigId: true,
-        providerInstanceId: true,
-        providerMethod: true,
-        providerRef: true,
-        payTransactionId: true,
-        status: true,
-        createdAt: true,
-      },
-      orderBy: { createdAt: 'asc' },
-    })) as HistoricalPaymentRef[];
-
-    let payments = loaded;
-    if (input.providerId === 'epay' || input.providerId === 'stripe') {
-      payments = payments.filter((payment) => payment.providerRef === providerRef);
-    }
-    if (payments.length === 0) {
-      throw new AppError(40001, '未找到对应的历史支付尝试，拒绝处理', 400);
-    }
-
-    const resolvedPayments = await this.resolveHistoricalPayments(
-      payments,
-      input.providerId,
-      order.providerInstanceId,
-    );
-    if (resolvedPayments.length === 0) {
-      throw new AppError(40001, '历史支付尝试无法解析到同渠道配置，拒绝处理', 400);
-    }
-
-    const configs = uniqueResolvedConfigs(resolvedPayments);
-    const successes: VerifiedCandidate[] = [];
-    for (const config of configs) {
-      const configPayments = resolvedPayments
-        .filter((item) => item.config.id === config.id)
-        .map((item) => item.payment);
-      if (configPayments.length === 0) continue;
-
-      const knownMethods = Array.from(
-        new Set(
-          configPayments
-            .map((payment) => payment.providerMethod)
-            .filter((value): value is VisiblePaymentMethod =>
-              isVisiblePaymentMethod(value),
-            ),
-        ),
-      );
-      /*
-       * EasyPay 的历史 providerMethod 可能为空。此时用同一配置分别尝试
-       * alipay/wechat；channel type 参与 MD5，错误 type 会自然验签失败，
-       * 绝不信任回调 body 的 type 自证。
-       */
-      const expectedMethods: Array<VisiblePaymentMethod | undefined> =
-        input.providerId !== 'epay'
-          ? [undefined]
-          : knownMethods.length > 0
-            ? knownMethods
-            : ['alipay', 'wechat'];
-
-      for (const expectedPaymentMethod of expectedMethods) {
-        try {
-          const result = await adapter.verifyNotification({
-            config: this.contextOf(config),
-            headers: input.headers,
-            rawBody: input.rawBody,
-            body: input.body,
-            ...(expectedPaymentMethod ? { expectedPaymentMethod } : {}),
-          });
-          if (!result.ok || result.merchantOrderNo !== merchantOrderNo) continue;
-          successes.push({
-            config,
-            result,
-            payments: configPayments,
-            ...(expectedPaymentMethod ? { expectedPaymentMethod } : {}),
-          });
-        } catch (e) {
-          this.logger.warn(
-            `规范回调候选配置验签异常 (${input.providerId}/${config.id}): ${(e as Error).message}`,
-          );
-        }
-      }
-    }
-
-    return this.chooseUniqueCandidate(input.providerId, successes);
-  }
-
-  /**
-   * 微信通知正文加密，验签前无法读取订单号：
-   *   1. 取所有被 Payment 引用过的微信历史配置；
-   *   2. 用各自 APIv3 密钥尝试 AES-GCM 解密；
-   *   3. 唯一明文订单号定位订单与历史 Payment；
-   *   4. 再用实际配置验签。
-   */
-  private async resolveWechatCanonical(
-    input: CanonicalNotificationInput,
-    adapter: PaymentAdapter,
-  ): Promise<ResolvedCanonicalCallback> {
-    const resource = wechatResourceOf(input.body);
-    if (!resource) throw new AppError(40001, '微信回调缺少 resource，拒绝处理', 400);
-
-    /*
-     * 历史 Payment 可能没有 providerConfigId。先保留全部微信支付尝试，
-     * 各自按 providerInstanceId → Order.providerInstanceId → default 解析配置，
-     * 再尝试用对应 APIv3 密钥解密。未配置 ID 的 Payment 不能再被过滤掉。
-     */
-    const references = (await this.prisma.payment.findMany({
-      where: { channel: 'wechat' },
-      select: {
-        id: true,
-        providerConfigId: true,
-        providerInstanceId: true,
-        providerMethod: true,
-        providerRef: true,
-        payTransactionId: true,
-        status: true,
-        createdAt: true,
-        order: { select: { providerInstanceId: true } },
-      },
-    })) as Array<HistoricalPaymentRef & { order?: { providerInstanceId: string | null } }>;
-    const referenceResolutions = await this.resolveHistoricalPayments(
-      references,
-      'wechat',
-      null,
-    );
-    const configs = uniqueResolvedConfigs(referenceResolutions);
-    if (configs.length === 0) {
-      throw new AppError(40001, '微信回调查不到历史支付配置，拒绝处理', 400);
-    }
-
-    const decrypted: Array<{ config: ResolvedPaymentConfig; orderNo: string }> = [];
-    for (const config of configs) {
-      try {
-        const payload = decryptWechatResource(config.values.apiV3Key ?? '', resource);
-        const orderNo = payload.out_trade_no?.trim() ?? '';
-        if (orderNo) decrypted.push({ config, orderNo });
-      } catch {
-        // 历史配置可能属于其他商户；错误密钥无法通过 GCM 认证，继续尝试下一版。
-      }
-    }
-    if (decrypted.length === 0) {
-      throw new AppError(40001, '微信回调无法用历史配置解密，拒绝处理', 400);
-    }
-
-    const orderNos = Array.from(new Set(decrypted.map((item) => item.orderNo)));
-    if (orderNos.length !== 1) {
-      throw new AppError(40001, '微信回调解密出多个商户订单号，拒绝处理', 400);
-    }
-    const merchantOrderNo = orderNos[0];
-    const order = await this.prisma.order.findUnique({
-      where: { orderNo: merchantOrderNo },
-      select: { id: true, providerInstanceId: true },
-    });
-    if (!order) throw new AppError(40001, '订单不存在，拒绝处理', 400);
-
-    const decryptedConfigIds = new Set(decrypted.map((item) => item.config.id));
-    const loaded = (await this.prisma.payment.findMany({
-      where: {
-        orderId: order.id,
-        channel: 'wechat',
-      },
-      select: {
-        id: true,
-        providerConfigId: true,
-        providerInstanceId: true,
-        providerMethod: true,
-        providerRef: true,
-        payTransactionId: true,
-        status: true,
-        createdAt: true,
-      },
-      orderBy: { createdAt: 'asc' },
-    })) as HistoricalPaymentRef[];
-    const resolvedPayments = (
-      await this.resolveHistoricalPayments(
-        loaded,
-        'wechat',
-        order.providerInstanceId,
-      )
-    ).filter((item) => decryptedConfigIds.has(item.config.id));
-
-    const successes: VerifiedCandidate[] = [];
-    for (const item of decrypted) {
-      const configPayments = resolvedPayments
-        .filter((resolved) => resolved.config.id === item.config.id)
-        .map((resolved) => resolved.payment);
-      if (configPayments.length === 0) continue;
-      try {
-        const result = await adapter.verifyNotification({
-          config: this.contextOf(item.config),
-          headers: input.headers,
-          rawBody: input.rawBody,
-          body: input.body,
-        });
-        if (!result.ok || result.merchantOrderNo !== merchantOrderNo) continue;
-        successes.push({
-          config: item.config,
-          result,
-          payments: configPayments,
-        });
-      } catch (e) {
-        this.logger.warn(
-          `微信规范回调候选配置验签异常 (${item.config.id}): ${(e as Error).message}`,
-        );
-      }
-    }
-
-    return this.chooseUniqueCandidate('wechat', successes);
-  }
-
-  private async resolveHistoricalPayments(
-    payments: Array<
-      HistoricalPaymentRef & { order?: { providerInstanceId: string | null } }
-    >,
-    providerId: PaymentProviderId,
-    orderProviderInstanceId: string | null,
-  ): Promise<ResolvedHistoricalPayment[]> {
-    const configsById = await this.configs.byIds(
-      payments
-        .map((payment) => payment.providerConfigId)
-        .filter((id): id is string => Boolean(id)),
-    );
-    const fallbackConfigs = new Map<string, ResolvedPaymentConfig | null>();
-    const out: ResolvedHistoricalPayment[] = [];
-    for (const payment of payments) {
-      try {
-        let config: ResolvedPaymentConfig | null | undefined;
-        if (payment.providerConfigId) {
-          config = configsById.get(payment.providerConfigId);
-          if (!config) {
-            this.logger.warn(
-              `历史支付配置不可用 payment=${payment.id} config=${payment.providerConfigId}`,
-            );
-            continue;
-          }
-        } else {
-          const instanceId =
-            payment.providerInstanceId ??
-            payment.order?.providerInstanceId ??
-            orderProviderInstanceId ??
-            'default';
-          if (!fallbackConfigs.has(instanceId)) {
-            fallbackConfigs.set(
-              instanceId,
-              await this.configs.resolveForOrder({
-                channel: providerId,
-                providerConfigId: null,
-                providerInstanceId: instanceId,
-              }),
-            );
-          }
-          config = fallbackConfigs.get(instanceId);
-        }
-        if (!config || config.providerId !== providerId) continue;
-        out.push({ payment, config });
-      } catch (e) {
-        this.logger.warn(
-          `历史支付配置无法读取 (${providerId}/${payment.id}): ${(e as Error).message}`,
-        );
-      }
-    }
-    return out;
-  }
-
-  private chooseUniqueCandidate(
-    providerId: PaymentProviderId,
-    successes: VerifiedCandidate[],
-  ): ResolvedCanonicalCallback {
-    if (successes.length === 0) {
-      throw new AppError(40001, '回调未通过任何历史配置验签，拒绝处理', 400);
-    }
-    if (successes.length === 1) {
-      return this.withMatchedPayment(successes[0]);
-    }
-
-    /*
-     * 配置轮换但凭据未变时，同一通知可能被多个历史版本验签通过。
-     * 只有渠道交易号能唯一命中已落库 Payment 时才可以继续；否则必须拒绝，
-     * 不能按时间或实例顺序任选一个。
-     */
-    const byTradeNo = successes.filter(
-      (candidate) =>
-        Boolean(candidate.result.providerTradeNo) &&
-        candidate.payments.some(
-          (payment) => payment.payTransactionId === candidate.result.providerTradeNo,
-        ),
-    );
-    if (byTradeNo.length === 1) {
-      return this.withMatchedPayment(byTradeNo[0]);
-    }
-    throw new AppError(
-      40001,
-      `${providerId} 回调匹配到多个历史支付配置，拒绝处理`,
-      400,
-    );
-  }
-
-  /**
-   * 验签后把回调锁定到唯一 Payment。providerRef / 交易号能精确命中的优先；
-   * 微信与支付宝回调没有 providerRef 时，只允许在同一个已验签配置内
-   * 唯一命中。仍有多条候选时不在这里按时间猜，交给后续对账转人工。
-   */
-  private withMatchedPayment(candidate: VerifiedCandidate): ResolvedCanonicalCallback {
-    const resultRef = candidate.result.providerRef?.trim();
-    let candidates = candidate.payments;
-    if (resultRef) {
-      candidates = candidates.filter((payment) => payment.providerRef === resultRef);
-    }
-    const tradeNo = candidate.result.providerTradeNo;
-    const exactTrade = tradeNo
-      ? candidates.filter((payment) => payment.payTransactionId === tradeNo)
-      : [];
-    if (exactTrade.length === 1) candidates = exactTrade;
-    if (exactTrade.length > 1) return candidate;
-    if (candidate.expectedPaymentMethod) {
-      const methodMatches = candidates.filter(
-        (payment) =>
-          payment.providerMethod === null ||
-          payment.providerMethod === candidate.expectedPaymentMethod,
-      );
-      if (methodMatches.length > 0) candidates = methodMatches;
-    }
-    const pending = candidates.filter((payment) => payment.status === 'pending');
-    const pool = pending.length > 0 ? pending : candidates;
-    if (pool.length !== 1) return candidate;
-    return { ...candidate, payment: pool[0] };
   }
 
   /** worker 重试：claim 成功才处理 */
@@ -712,7 +347,7 @@ export class PaymentNotificationService {
   // ── 内部 ────────────────────────────────────────────────────────
 
   private notificationMetadata(normalizedJson: string): NotificationMetadata {
-    const raw = safeJson(normalizedJson);
+    const raw = safeJsonOrObject(normalizedJson);
     const paymentId =
       typeof raw.paymentId === 'string' && raw.paymentId.trim()
         ? raw.paymentId.trim()
@@ -897,7 +532,7 @@ export class PaymentNotificationService {
   private async processNotification(
     notificationId: string,
     result: Extract<NotificationResult, { ok: true }>,
-  ): Promise<{ ok: boolean; permanent?: boolean; reason?: string }> {
+  ): Promise<NotificationOutcome> {
     const row = await this.prisma.paymentNotification.findUnique({ where: { id: notificationId } });
     if (!row) return { ok: false, permanent: true, reason: '收件箱记录不存在' };
     const metadata = this.notificationMetadata(row.normalizedJson);
@@ -920,7 +555,7 @@ export class PaymentNotificationService {
 
     const order = await this.prisma.order.findUnique({ where: { orderNo: row.merchantOrderNo } });
     if (!order) {
-      await this.recordException({
+      await this.exceptions.recordException({
         providerId: row.providerId,
         providerInstanceId: exceptionInstanceId,
         merchantOrderNo: row.merchantOrderNo,
@@ -957,7 +592,7 @@ export class PaymentNotificationService {
       const detail =
         attemptResolution.error ??
         '回调未精确匹配到支付尝试，禁止回落到同渠道最新支付记录';
-      await this.recordException({
+      await this.exceptions.recordException({
         providerId: row.providerId,
         providerInstanceId: exceptionInstanceId,
         orderId: order.id,
@@ -1017,12 +652,16 @@ export class PaymentNotificationService {
           },
         });
       }
-      await this.markProcessed(notificationId, { applied: applied.applied, idempotentHit: applied.idempotentHit });
+      const alreadyProcessed = applied.idempotentHit && !applied.applied;
+      await this.markProcessed(notificationId, {
+        applied: applied.applied,
+        idempotentHit: applied.idempotentHit,
+      });
       await this.prisma.paymentNotification.update({
         where: { id: notificationId },
         data: { orderId: order.id },
       });
-      return { ok: true };
+      return alreadyProcessed ? { ok: true, alreadyProcessed: true } : { ok: true };
     } catch (e) {
       const err = e as AppError;
       const message = err?.message ?? String(e);
@@ -1033,7 +672,7 @@ export class PaymentNotificationService {
           : message.includes('交易号')
             ? 'duplicate_charge'
             : 'credit_failed';
-        await this.recordException({
+        await this.exceptions.recordException({
           providerId: row.providerId,
           providerInstanceId:
             attempt.providerInstanceId ??
@@ -1131,7 +770,7 @@ export class PaymentNotificationService {
 
   private async markProcessed(id: string, extra: Record<string, unknown> = {}): Promise<void> {
     const row = await this.prisma.paymentNotification.findUnique({ where: { id } });
-    const merged = { ...safeJson(row?.normalizedJson), ...extra };
+    const merged = { ...safeJsonOrObject(row?.normalizedJson), ...extra };
     await this.prisma.paymentNotification.update({
       where: { id },
       data: {
@@ -1172,201 +811,7 @@ export class PaymentNotificationService {
       },
     });
   }
-
-  /** 回调侧的差异落到新对账体系，让财务在「支付对账」页能看见 */
-  private async recordException(input: {
-    providerId: string;
-    providerInstanceId?: string;
-    orderId?: string;
-    merchantOrderNo: string;
-    providerTradeNo: string;
-    amountCents: number;
-    currency: string;
-    result: string;
-    detail: string;
-  }): Promise<void> {
-    try {
-      const providerInstanceId = input.providerInstanceId || 'default';
-      const billDate = shanghaiDate(new Date());
-      let run = await this.prisma.paymentReconciliationRun.findFirst({
-        where: {
-          providerId: input.providerId,
-          providerInstanceId,
-          billDate,
-          source: 'notification',
-          status: 'completed',
-        },
-        orderBy: { attempt: 'desc' },
-      });
-      if (!run) {
-        const max = await this.prisma.paymentReconciliationRun.aggregate({
-          where: { providerId: input.providerId, providerInstanceId, billDate },
-          _max: { attempt: true },
-        });
-        run = await this.prisma.paymentReconciliationRun.create({
-          data: {
-            providerId: input.providerId,
-            providerInstanceId,
-            billDate,
-            attempt: (max._max.attempt ?? 0) + 1,
-            source: 'notification',
-            status: 'completed',
-            completedAt: new Date(),
-            error: null,
-          },
-        });
-      }
-      await this.prisma.paymentReconciliationItem.upsert({
-        where: {
-          runId_merchantOrderNo_providerTradeNo: {
-            runId: run.id,
-            merchantOrderNo: input.merchantOrderNo,
-            providerTradeNo: input.providerTradeNo,
-          },
-        },
-        create: {
-          runId: run.id,
-          providerId: input.providerId,
-          orderId: input.orderId,
-          merchantOrderNo: input.merchantOrderNo,
-          providerTradeNo: input.providerTradeNo,
-          amountCents: input.amountCents,
-          currency: input.currency,
-          result: input.result,
-          detail: input.detail.slice(0, 200),
-        },
-        update: { result: input.result, detail: input.detail.slice(0, 200) },
-      });
-
-      // 对账明细是运行快照；另建不会随下一次运行消失的补偿单。
-      // 已取消订单若能精确匹配到成功支付流水，立即尝试原路退款。
-      const order = input.orderId
-        ? await this.prisma.order.findUnique({ where: { id: input.orderId }, select: { status: true } })
-        : await this.prisma.order.findUnique({ where: { orderNo: input.merchantOrderNo }, select: { status: true } });
-      if (order?.status === 'cancelled' && input.providerTradeNo) {
-        await this.exceptions.autoRefundCancelledPayment({
-          providerId: input.providerId,
-          merchantOrderNo: input.merchantOrderNo,
-          providerTradeNo: input.providerTradeNo,
-          amountCents: input.amountCents,
-          currency: input.currency,
-          detail: input.detail,
-        });
-      } else {
-        await this.exceptions.recordManual({
-          providerId: input.providerId,
-          orderId: input.orderId,
-          merchantOrderNo: input.merchantOrderNo,
-          providerTradeNo: input.providerTradeNo,
-          amountCents: input.amountCents,
-          currency: input.currency,
-          kind: input.result,
-          detail: input.detail,
-        });
-      }
-      const counts = await this.prisma.paymentReconciliationItem.groupBy({
-        by: ['result'],
-        where: { runId: run.id },
-        _count: { _all: true },
-      });
-      const total = counts.reduce((sum, c) => sum + c._count._all, 0);
-      const matched = counts.find((c) => c.result === 'matched')?._count._all ?? 0;
-      const recovered = counts.find((c) => c.result === 'recovered')?._count._all ?? 0;
-      await this.prisma.paymentReconciliationRun.update({
-        where: { id: run.id },
-        data: {
-          totalItems: total,
-          matchItems: matched,
-          recoveredItems: recovered,
-          errorItems: total - matched - recovered,
-        },
-      });
-    } catch (e) {
-      // 差异落库是保障资金可追踪的关键路径。吞掉异常会让渠道停止重试，
-      // 却留下没有异常单/退款任务的真实扣款，因此必须向上游抛出让其重试。
-      this.logger.error(`回调差异写入失败 (${input.providerId}/${input.merchantOrderNo}): ${(e as Error).message}`);
-      throw e;
-    }
-  }
 }
 
-function uniqueResolvedConfigs(
-  payments: ResolvedHistoricalPayment[],
-): ResolvedPaymentConfig[] {
-  const byId = new Map<string, ResolvedPaymentConfig>();
-  for (const item of payments) {
-    if (!byId.has(item.config.id)) byId.set(item.config.id, item.config);
-  }
-  return Array.from(byId.values());
-}
 
-function plainCallbackOrderNo(
-  providerId: PaymentProviderId,
-  body: Record<string, unknown>,
-): string {
-  if (providerId === 'epay') return stringOf(body.param);
-  if (providerId === 'alipay') return stringOf(body.out_trade_no);
-  if (providerId === 'stripe') {
-    const session = recordOf(recordOf(body.data)?.object);
-    return (
-      stringOf(session?.client_reference_id) ||
-      stringOf(recordOf(session?.metadata)?.orderNo)
-    );
-  }
-  return '';
-}
 
-function callbackProviderRef(
-  providerId: PaymentProviderId,
-  body: Record<string, unknown>,
-): string {
-  if (providerId === 'epay') return stringOf(body.orderId);
-  if (providerId === 'stripe') return stringOf(recordOf(recordOf(body.data)?.object)?.id);
-  return '';
-}
-
-function wechatResourceOf(body: Record<string, unknown>): {
-  ciphertext: string;
-  nonce: string;
-  associated_data?: string;
-} | null {
-  const resource = recordOf(body.resource);
-  const ciphertext = stringOf(resource?.ciphertext);
-  const nonce = stringOf(resource?.nonce);
-  if (!ciphertext || !nonce) return null;
-  const associatedData = stringOf(resource?.associated_data);
-  return {
-    ciphertext,
-    nonce,
-    ...(associatedData ? { associated_data: associatedData } : {}),
-  };
-}
-
-function recordOf(value: unknown): Record<string, unknown> | null {
-  return value && typeof value === 'object' && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : null;
-}
-
-function stringOf(value: unknown): string {
-  return typeof value === 'string' ? value.trim() : '';
-}
-
-function sha256(value: string): string {
-  return createHash('sha256').update(value).digest('hex');
-}
-
-function safeJson(value: string | undefined): Record<string, unknown> {
-  try {
-    const parsed = JSON.parse(value || '{}');
-    return parsed && typeof parsed === 'object' ? parsed : {};
-  } catch {
-    return {};
-  }
-}
-
-function shanghaiDate(d: Date): string {
-  const shifted = new Date(d.getTime() + 8 * 3600 * 1000);
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${shifted.getUTCFullYear()}-${p(shifted.getUTCMonth() + 1)}-${p(shifted.getUTCDate())}`;
-}

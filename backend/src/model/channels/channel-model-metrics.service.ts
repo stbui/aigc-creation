@@ -122,8 +122,7 @@ export class ChannelModelMetricsService {
    * 全量线路健康指标；`channelId` 给出时只算该渠道的线路。
    *
    * 一次拉取所有 `ApiCallLog`（限窗口 + 限条数），在内存里按线路分组 ——
-   * 逐线路查库是 N+1 次 SQLite 查询，而日志表天然按 `createdAt` 有序，
-   * 一次取回更省。
+   * 逐线路查库是 N+1 次查询，而日志表天然按 `createdAt` 有序，一次取回更省。
    */
   async list(channelId?: string): Promise<ChannelModelHealthRow[]> {
     let rows = await this.cache.get<ChannelModelHealthRow[]>(ChannelModelMetricsService.CACHE_KEY);

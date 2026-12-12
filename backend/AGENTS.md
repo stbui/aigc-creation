@@ -17,7 +17,7 @@
 
 1. 根 `CLAUDE.md`：仓库不变量、单一事实源、易腐化数量
 2. `docs/model-architecture.md`：能力 → 选路 → 任务 → 协议 → 渠道 → 计费
-3. `docs/database.md`：Prisma / SQLite、金额精度、状态、迁移与种子
+3. `docs/database.md`：Prisma / PostgreSQL、金额精度、状态、迁移与种子
 4. `docs/security.md`：鉴权链、令牌、SSRF、上传、支付回调、日志脱敏
 5. `docs/api-contract.md` 与 `docs/error-copy.md`：响应信封、错误码、用户文案
 6. `docs/backend-nestjs-conventions.md`：模块分层、Controller / Service 边界、DTO、异常、鉴权、事务与测试口径
@@ -49,9 +49,9 @@
 - 新增字段必须有 DTO 白名单；金额与计费字段一律快照；状态迁移只走状态机。
 - 后台接口必须校验权限点；越权、未登录、资源不存在按 `docs/security.md` 的语义返回，不靠前端隐藏按钮。
 - 支付适配器必须验签、幂等、区分 `definitive` / `unknown` 退款语义；回调重复只入账一次。
-- SQLite 单写者：事务与并发路径要考虑 `database is locked`；脚本直连库时有退避重试，不要绕过。
+- 事务与并发路径要考虑 PostgreSQL 行锁与死锁；脚本直连库时有退避重试，不要绕过。
 - Prisma 迁移不可回滚；生产结构变更必须先备份并在副本演练。
-- 不提交密钥、真实 `.env`、`*.db`、`uploads/`、`logs/`、`dist/`。日志不打印明文凭证、令牌、支付密钥。
+- 不提交密钥、真实 `.env`、`uploads/`、`logs/`、`dist/`。日志不打印明文凭证、令牌、支付密钥。
 
 ## 5. 验证
 
@@ -67,10 +67,10 @@ NODE_ENV=test node scripts/smoke-<name>.js  # L3，需先起测试档后端
 
 ```bash
 cd backend
-node -e "console.log(require('./scripts/db-url').resolveDbPath())"
+node -e "console.log(require('./scripts/db-url').resolveDbUrl())"
 ```
 
-测试档固定 `NODE_ENV=test` → `backend/test.db`、`uploads-test/`、`backups-test/`、`logs/test/`。不要写 `dev.db`，不要同时跑开发档与测试档（端口都是 4100 / 5100）。
+测试档固定 `NODE_ENV=test` → PostgreSQL 测试库 `huojue_test`、`uploads-test/`、`backups-test/`、`logs/test/`。不要写 `huojue_dev`，不要同时跑开发档与测试档（端口都是 4100 / 5100）。
 
 按改动域补：
 

@@ -77,8 +77,8 @@ export function requestContextMiddleware(req: Request, res: Response, next: Next
     typeof incoming === 'string' && INCOMING_ID_RE.test(incoming) ? incoming : randomUUID();
 
   res.setHeader('X-Request-Id', requestId);
-  // 暴露给浏览器 JS（跨域时需要显式声明，否则 fetch 读不到）
-  res.setHeader('Access-Control-Expose-Headers', 'X-Request-Id, Retry-After');
+  // 跨域暴露头统一由 main.ts 的 CORS 配置声明：这里再 setHeader 会被 cors()
+  // 整头覆盖，两处各写一份必然漂移（Retry-After 曾因此丢失）。
   (req as Request & { requestId?: string }).requestId = requestId;
 
   /*

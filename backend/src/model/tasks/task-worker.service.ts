@@ -28,6 +28,7 @@ import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import type { GenerationTask, RouteAttempt } from '../../generated/prisma/client';
 import { getCapability } from '../../capabilities/capability.registry';
 import { AppError } from '../../common/app.exception';
+import { safeJsonOr } from '../../common/text';
 import { CreditPriceService } from '../../credits/credit-price.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { BillingService } from '../billing/billing.service';
@@ -36,7 +37,6 @@ import {
   ChannelRuntimeService,
   ChannelUnavailableError,
 } from '../channels/channel-runtime.service';
-import { restrictIntentToSpec } from '../intent/model-intent';
 import { detectImageFormat } from '../media/image-format';
 import { decodeDataUrl, ProtocolExecutor } from '../protocol/executor';
 import type { GenerationRequest, MediaReference, ProtocolResult } from '../protocol/runtime';
@@ -48,7 +48,7 @@ import { ChannelSlotService } from './channel-slot.service';
 import { TaskAttemptService } from './task-attempt.service';
 import { scaleMultiFusionDraft } from './task-billing-scale';
 import { TaskExecutorService } from './task-executor.service';
-import { TASK_ERROR, TaskLifecycleService } from './task-lifecycle.service';
+import { TASK_ACTIVE_STATUSES, TASK_ERROR, TaskLifecycleService } from './task-lifecycle.service';
 import { type PendingOutput, TaskMediaService } from './task-media.service';
 import { TaskRequestService } from './task-request.service';
 import { TaskQueueService } from './task-queue.service';
@@ -119,7 +119,7 @@ export class TaskWorkerService implements OnApplicationBootstrap {
    * （首次升级、Redis 丢数据、进程在 DB 提交后崩溃）补投一次。
    */
   async onApplicationBootstrap(): Promise<void> {
-    // Integration tests use a temporary SQLite database and do not provide Redis.
+    // Integration tests run against an isolated PostgreSQL schema and do not provide Redis.
     // Queue recovery is an operational concern; skipping it keeps HTTP contracts
     // deterministic without changing task execution in development/production.
     if (process.env.NODE_ENV === 'test') return;
@@ -140,7 +140,7 @@ export class TaskWorkerService implements OnApplicationBootstrap {
     const tasks = await this.prisma.generationTask.findMany({
       where: {
         OR: [
-          { id: taskId, status: { in: ['queued', 'running'] } },
+          { id: taskId, status: { in: TASK_ACTIVE_STATUSES } },
           { parentTaskId: taskId, status: 'queued' },
         ],
       },
@@ -189,7 +189,7 @@ export class TaskWorkerService implements OnApplicationBootstrap {
     for (;;) {
       const tasks = await this.prisma.generationTask.findMany({
         where: {
-          status: { in: ['queued', 'running'] },
+          status: { in: TASK_ACTIVE_STATUSES },
           ...(cursor ? { id: { gt: cursor } } : {}),
         },
         orderBy: { id: 'asc' },
@@ -337,7 +337,7 @@ export class TaskWorkerService implements OnApplicationBootstrap {
     const owner = `${this.processOwner}:${randomBytes(4).toString('hex')}`;
     const now = new Date();
     const claimed = await this.prisma.generationTask.updateMany({
-      where: { id: taskId, status: { in: ['queued', 'running'] } },
+      where: { id: taskId, status: { in: TASK_ACTIVE_STATUSES } },
       data: {
         status: 'running',
         leaseOwner: owner,
@@ -450,8 +450,8 @@ export class TaskWorkerService implements OnApplicationBootstrap {
 
   /** 主循环：派发 / 轮询 / 切换，直到需要等待或结束 */
   private async advance(task: GenerationTask): Promise<void> {
-    const params = safeJson<Record<string, any>>(task.params, {});
-    const inputIds = safeJson<string[]>(task.inputAssetIds, []);
+    const params = safeJsonOr<Record<string, any>>(task.params, {});
+    const inputIds = safeJsonOr<string[]>(task.inputAssetIds, []);
 
     for (let step = 0; step < MAX_STEPS; step += 1) {
       const fresh = await this.prisma.generationTask.findUnique({ where: { id: task.id } });
@@ -665,7 +665,7 @@ export class TaskWorkerService implements OnApplicationBootstrap {
        */
       draft = this.billing.buildDraft(access, routed);
       if (task.capability === 'multi_fusion') {
-        draft = scaleMultiFusionDraft(draft, safeJson<Record<string, unknown>>(task.params, {}));
+        draft = scaleMultiFusionDraft(draft, safeJsonOr<Record<string, unknown>>(task.params, {}));
       }
       // 已经以限时免费准入的任务在换线后仍应免费；活动恰好在排队期间结束，
       // 不能把一次已承诺的免费生成变成收费生成。
@@ -1268,7 +1268,7 @@ export class TaskWorkerService implements OnApplicationBootstrap {
         collectReferences(result),
         channel,
         task.capability,
-        safeJson(task.params, {}),
+        safeJsonOr(task.params, {}),
       );
       const stored = await this.media.persist(toMediaRef(task), outputs);
       const promoted = await this.lifecycle.succeed(
@@ -1394,19 +1394,7 @@ function modalityOf(capability: string): string {
   return def?.modality ?? 'image';
 }
 
-function creditsOf(microcredits: bigint): number {
-  const scale = 1_000_000n;
-  return Number((microcredits + scale - 1n) / scale);
-}
 
-function safeJson<T>(raw: string | null | undefined, fallback: T): T {
-  if (!raw) return fallback;
-  try {
-    return JSON.parse(raw) as T;
-  } catch {
-    return fallback;
-  }
-}
 
 /**
  * 任务快照里的会员并发上限。
@@ -1415,7 +1403,7 @@ function safeJson<T>(raw: string | null | undefined, fallback: T): T {
  * 按 0（不限）处理，由渠道与进程安全上限兜底。
  */
 function memberConcurrencyOf(raw: string | null | undefined): number {
-  const params = safeJson<Record<string, unknown>>(raw, {});
+  const params = safeJsonOr<Record<string, unknown>>(raw, {});
   const value = Number(params.__memberConcurrency);
   return Number.isFinite(value) && value > 0 ? Math.trunc(value) : 0;
 }

@@ -22,8 +22,8 @@ loadEnvOnce();
 const BASE = (process.env.API_BASE || 'http://127.0.0.1:4100').replace(/\/$/, '') + '/api/v1';
 
 /**
- * 读库重试: 脚本直连的同时后端在写库, SQLite 单写者必然撞 "database is locked"。
- * 与 smoke-marketing.js 同一处理。报 SQLITE_BUSY 时语句未提交, 重试安全。
+ * 读库重试: 脚本直连的同时后端在写库, 可能撞上 PostgreSQL 的行锁等待超时
+ * 或死锁检测。与 smoke-marketing.js 同一处理。
  */
 const base = new PrismaClient();
 const prisma = base.$extends({
@@ -35,7 +35,7 @@ const prisma = base.$extends({
           try {
             return await query(args);
           } catch (e) {
-            if (!['P2039', 'P1008'].includes(e?.code) && !/database is locked/i.test(e?.message ?? '')) throw e;
+            if (!['P2039', 'P1008'].includes(e?.code) && !/lock timeout|deadlock detected/i.test(e?.message ?? '')) throw e;
             lastErr = e;
             await new Promise((r) => setTimeout(r, 200 * (attempt + 1)));
           }

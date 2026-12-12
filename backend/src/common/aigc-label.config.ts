@@ -19,7 +19,7 @@
  * 合成宽度为图片宽度的 16%（夹在 [64, 276]），右下角，边距 1.5%（至少 6px）。
  * 默认值照抄这组数字，是为了让「没配过任何东西」的部署升级后产出**零变化**。
  */
-import { createHash } from 'node:crypto';
+import { sha256Hex } from './crypto';
 
 export type AigcLabelPosition = 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left';
 
@@ -174,7 +174,7 @@ export function sanitizeAigcLabelSpec(raw: unknown): AigcLabelSpec {
 export function aigcLabelSpecKey(spec: AigcLabelSpec): string {
   const subset: Record<string, unknown> = {};
   for (const key of AIGC_LABEL_RENDER_KEYS) subset[key] = spec[key];
-  return createHash('sha256').update(JSON.stringify(subset)).digest('hex').slice(0, 32);
+  return sha256Hex(JSON.stringify(subset)).slice(0, 32);
 }
 
 /** 从 PNG 字节读 IHDR 宽高（不引解码库；位图合法性校验也走这里） */

@@ -249,11 +249,6 @@ export function imagePresetSelectionTier(image: ImageCapabilityConfig, value: st
   return '';
 }
 
-function imagePresetDefaultTier(image: ImageCapabilityConfig): string {
-  if (image.resolution.supported) return imagePresetSelectionTier(image, image.resolution.default);
-  return imagePresetSelectionTier(image, image.quality.default);
-}
-
 function validateImagePresetSelection(image: ImageCapabilityConfig, quality: string, ratio: string): void {
   if (
     image.size.parameter !== 'aspect_ratio' ||

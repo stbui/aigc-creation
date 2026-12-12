@@ -1,455 +1,627 @@
 /*
- * 首页 · 西游画卷。
+ * 首页 · 万象工坊「云上画境」。
  *
- * 全屏三块：左立绘与角色画轴 / 中标题 / 右四关入口，右缘另挂一条快捷栏。
- * 背景是一张原创水墨 SVG 长卷（public/landing/xiyou-world.svg），画面本身
- * 承担全部「氛围」，这里只负责版面、字面与交互态。颜色一律引 tokens.css
- * §3.10 的 --fw-* 令牌，半透明用 color-mix 派生，不落裸 hex / rgba；
- * 最小字号 12px。桌面档一屏不出滚动条，矮屏把门槛收紧而不是裁内容。
+ * 这是一个桌面端游戏世界入口，不是传统营销页：无顶部导航、无品牌标识、
+ * 无行业叙事。画面按「匾额—月门—对联—天书—手札—百艺」组织，
+ * 色彩全部来自 tokens.css §3.10 的 fw-* 梦幻西游式墨青、翠玉、鎏金、朱砂与暖米。
+ * 仅设计桌面端；窄屏按档位收拢信息，不做移动端适配。
  */
 
 .landing-page {
   min-height: 100dvh;
+  background: var(--fw-deep);
 }
 
-.xiyou-shell {
+.dream-gate-shell {
   position: relative;
+  isolation: isolate;
   display: grid;
+  grid-template-rows: minmax(0, 1fr) 96px;
   width: 100%;
   height: 100dvh;
-  min-width: 0;
-  min-height: 0;
-  grid-template-columns: minmax(250px, 24%) minmax(0, 1fr) minmax(340px, 32%) 50px;
-  grid-template-rows: 56px minmax(0, 1fr) auto;
-  grid-template-areas:
-    'top top top top'
-    'figure stage doors rail'
-    'toolbar toolbar toolbar toolbar';
-  column-gap: clamp(16px, 2.4vw, 40px);
-  padding: 0 clamp(16px, 4vw, 56px) clamp(10px, 1.6vh, 18px);
+  min-width: 1080px;
+  min-height: 680px;
+  padding: 0 clamp(28px, 4vw, 64px) 18px;
   overflow: hidden;
   background:
-    linear-gradient(180deg, color-mix(in srgb, var(--fw-night) 34%, transparent), transparent 26%),
-    url('/landing/xiyou-world.svg') center / cover no-repeat,
+    linear-gradient(180deg, color-mix(in srgb, var(--fw-night) 50%, transparent), transparent 32%),
+    linear-gradient(90deg, color-mix(in srgb, var(--fw-night) 30%, transparent), transparent 45%, color-mix(in srgb, var(--fw-night) 28%, transparent)),
+    url('/landing/fantasy-world.svg') center / cover no-repeat,
     var(--fw-deep);
   color: var(--fw-cream);
-  font-family: 'Songti SC', 'STRONG', 'Noto Serif CJK SC', serif;
+  font-family: 'Songti SC', 'STSong', 'Noto Serif CJK SC', serif;
 }
 
-.xiyou-shell::after {
+.dream-gate-shell::before {
   position: absolute;
-  inset: 0;
-  background: radial-gradient(120% 90% at 50% 108%, color-mix(in srgb, var(--fw-night) 70%, transparent), transparent 62%);
+  inset: 16px;
+  z-index: -1;
+  border: 1px solid color-mix(in srgb, var(--fw-gold) 35%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--fw-night) 70%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--fw-gold) 9%, transparent);
   content: '';
   pointer-events: none;
 }
 
-.xiyou-shell > * { position: relative; z-index: 1; }
-
-.xiyou-shell button { font: inherit; }
-
-/* ── 顶栏 ───────────────────────────────────────────── */
-.xiyou-topbar {
-  grid-area: top;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18px;
-  border-bottom: 1px solid color-mix(in srgb, var(--fw-gold) 34%, transparent);
-}
-
-.xiyou-brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; }
-.xiyou-brand img { width: 36px; height: 36px; object-fit: contain; filter: drop-shadow(0 2px 6px color-mix(in srgb, var(--fw-night) 80%, transparent)); }
-.xiyou-brand span { display: grid; line-height: 1.15; }
-.xiyou-brand strong { color: var(--fw-cream); font-size: 17px; letter-spacing: .16em; }
-.xiyou-brand small { color: var(--fw-muted); font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; font-size: 12px; letter-spacing: .3em; }
-
-.xiyou-server {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 16px 5px 12px;
-  border: 1px solid color-mix(in srgb, var(--fw-gold) 30%, transparent);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--fw-night) 46%, transparent);
-  color: var(--fw-cream-dim);
-  font-size: 13px;
-  letter-spacing: .08em;
-}
-.xiyou-server i { width: 7px; height: 7px; border-radius: 50%; background: var(--fw-cream); box-shadow: 0 0 8px var(--fw-cream); }
-.xiyou-server small { color: var(--fw-jade-light); font-size: 12px; }
-
-.xiyou-account { display: flex; align-items: center; gap: 14px; }
-.xiyou-account > span { display: inline-flex; align-items: center; gap: 6px; color: var(--fw-muted); font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; font-size: 12px; }
-
-.xiyou-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 34px;
-  padding: 0 18px;
-  border: 1px solid var(--fw-gold);
-  border-radius: 3px;
-  color: var(--fw-cream);
-  text-decoration: none;
-  font-size: 13px;
-  letter-spacing: .12em;
-  transition: border-color .2s ease, color .2s ease, background-color .2s ease;
-}
-.xiyou-btn:hover { border-color: var(--fw-gold-bright); color: var(--fw-gold-bright); }
-.xiyou-btn:focus-visible { outline: 2px solid var(--fw-gold-bright); outline-offset: 2px; }
-.xiyou-btn--primary {
-  border-color: var(--fw-gold-bright);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--fw-sash-hi) 22%, transparent), transparent 52%), linear-gradient(135deg, var(--fw-cinnabar), var(--fw-cinnabar-deep));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fw-sash-hi) 18%, transparent);
-}
-.xiyou-btn--primary:hover { color: var(--fw-cream); background: linear-gradient(180deg, color-mix(in srgb, var(--fw-sash-hi) 34%, transparent), transparent 52%), linear-gradient(135deg, var(--fw-cinnabar), var(--fw-cinnabar-deep)); }
-
-/* ── 左：立绘与角色画轴 ─────────────────────────────── */
-.xiyou-figure-stage {
-  grid-area: figure;
-  position: relative;
-  align-self: stretch;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  min-height: 0;
-  padding-top: 8px;
-  animation: xiyou-rise .9s cubic-bezier(.2, .7, .2, 1) both;
-}
-
-.xiyou-figure-moon {
+.dream-gate-shell::after {
   position: absolute;
-  bottom: 26%;
-  left: 50%;
-  width: min(440px, 104%);
-  aspect-ratio: 1;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(72% 64% at 50% 44%, transparent 0 48%, color-mix(in srgb, var(--fw-night) 48%, transparent) 100%);
+  content: '';
+  pointer-events: none;
+}
+
+.dream-gate-shell > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* ── 氛围层：云、星、荷灯、花瓣、仙鹤 ───────────────────
+   只铺在世界主体区（首行），不压到底部百艺栏上。 */
+.dream-gate-atmosphere,
+.dream-gate-atmosphere > * {
+  position: absolute;
+  pointer-events: none;
+}
+
+.dream-gate-atmosphere {
+  inset: 0 0 96px;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.dream-gate-cloud {
+  height: 28px;
+  border: 1px solid color-mix(in srgb, var(--fw-cream) 18%, transparent);
+  border-left-color: transparent;
+  border-right-color: transparent;
   border-radius: 50%;
-  background: radial-gradient(circle, color-mix(in srgb, var(--fw-sash-hi) 26%, transparent), color-mix(in srgb, var(--fw-jade) 16%, transparent) 52%, transparent 70%);
-  transform: translateX(-50%);
-  filter: blur(2px);
+  opacity: .45;
+  filter: blur(1px);
 }
+.dream-gate-cloud--one { top: 26%; left: 39%; width: 260px; transform: rotate(-5deg); }
+.dream-gate-cloud--two { top: 32%; right: 21%; width: 210px; transform: rotate(3deg); opacity: .3; }
+.dream-gate-cloud--three { bottom: 18%; left: 26%; width: 320px; opacity: .24; }
 
-.xiyou-figure-wrap {
-  position: relative;
-  width: min(100%, 340px);
-  max-height: 100%;
-  aspect-ratio: 320 / 520;
-  flex: 0 1 auto;
-  margin-bottom: 0;
+.dream-gate-star {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--fw-gold-bright);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--fw-gold-bright) 80%, transparent);
+  animation: dream-gate-twinkle 4.5s ease-in-out infinite;
 }
-.xiyou-figure { display: block; width: 100%; height: 100%; filter: drop-shadow(0 10px 22px color-mix(in srgb, var(--fw-night) 60%, transparent)); }
-.xiyou-figure-ribbons { animation: xiyou-sway 5.2s ease-in-out infinite; transform-origin: 186px 236px; }
+.dream-gate-star--one { top: 18%; left: 33%; }
+.dream-gate-star--two { top: 25%; right: 32%; width: 3px; height: 3px; animation-delay: 1.2s; }
+.dream-gate-star--three { top: 42%; left: 60%; width: 3px; height: 3px; animation-delay: 2.4s; }
 
-.xiyou-nameplate {
-  position: relative;
-  z-index: 2;
-  width: 100%;
-  padding: 11px 14px;
-  border: 1px solid color-mix(in srgb, var(--fw-gold) 44%, transparent);
-  border-radius: 2px;
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--fw-jade) 26%, transparent), transparent 42%),
-    color-mix(in srgb, var(--fw-ink) 84%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fw-night) 50%, transparent);
-  font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+/* 荷灯：暖金光斑，缓缓上浮，取「放灯寄愿」之意。 */
+.dream-gate-lantern {
+  width: 10px;
+  height: 14px;
+  border-radius: 45% 45% 50% 50%;
+  background: radial-gradient(circle at 50% 30%, var(--fw-gold-bright), color-mix(in srgb, var(--fw-cinnabar) 70%, transparent));
+  box-shadow:
+    0 0 14px color-mix(in srgb, var(--fw-gold-bright) 65%, transparent),
+    0 0 34px color-mix(in srgb, var(--fw-cinnabar) 40%, transparent);
+  opacity: .8;
+  animation: dream-gate-lantern-rise 26s linear infinite;
 }
-.xiyou-nameplate-tag { color: var(--fw-gold-bright); font-size: 12px; letter-spacing: .12em; }
-.xiyou-nameplate strong { display: block; margin-top: 2px; color: var(--fw-cream); font-family: 'Songti SC', serif; font-size: 19px; letter-spacing: .14em; }
-.xiyou-nameplate p { margin: 3px 0 10px; color: var(--fw-cream-dim); font-size: 12px; line-height: 1.6; }
+.dream-gate-lantern--one { left: 18%; bottom: -6%; animation-delay: 0s; }
+.dream-gate-lantern--two { left: 64%; bottom: -6%; width: 8px; height: 12px; animation-delay: 9s; opacity: .65; }
+.dream-gate-lantern--three { left: 84%; bottom: -6%; width: 7px; height: 10px; animation-delay: 17s; opacity: .55; }
 
-.xiyou-facts { display: grid; gap: 5px; }
-.xiyou-facts span { display: flex; align-items: center; gap: 7px; color: var(--fw-cream-dim); font-size: 12px; line-height: 1.5; }
-.xiyou-facts i { flex: none; width: 5px; height: 5px; border-radius: 50%; background: var(--fw-jade-light); box-shadow: 0 0 6px color-mix(in srgb, var(--fw-jade-light) 70%, transparent); }
-
-.xiyou-hud { display: flex; gap: 14px; margin-top: 10px; padding-top: 9px; border-top: 1px dotted color-mix(in srgb, var(--fw-gold) 30%, transparent); }
-.xiyou-hud a { display: inline-flex; align-items: center; gap: 4px; color: var(--fw-cream-dim); font-size: 12px; text-decoration: none; }
-.xiyou-hud a:hover, .xiyou-hud a:focus-visible { color: var(--fw-gold-bright); }
-
-/* ── 中：标题 ───────────────────────────────────────── */
-.xiyou-stage {
-  grid-area: stage;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-width: 0;
-  padding: 12px 8px 0;
-  text-align: center;
-  animation: xiyou-fade .8s .1s ease both;
+/* 花瓣：朱砂碎点，斜飘而下。 */
+.dream-gate-petal {
+  width: 7px;
+  height: 5px;
+  border-radius: 60% 40% 55% 45%;
+  background: color-mix(in srgb, var(--fw-cinnabar) 75%, transparent);
+  opacity: .5;
+  animation: dream-gate-petal-fall 18s linear infinite;
 }
-.xiyou-title { display: grid; justify-items: center; }
-.xiyou-title-eyebrow { color: var(--fw-gold-bright); font-size: 13px; letter-spacing: .52em; text-indent: .52em; }
-.xiyou-stage h1 {
-  margin: 10px 0 12px;
-  color: var(--fw-cream);
-  font-size: clamp(40px, 3.9vw, 64px);
-  font-weight: 700;
-  line-height: 1.08;
-  letter-spacing: .1em;
-  text-shadow: 0 3px 0 color-mix(in srgb, var(--fw-night) 55%, transparent), 0 12px 34px color-mix(in srgb, var(--fw-night) 70%, transparent);
-}
-.xiyou-stage h1 em { color: var(--fw-gold-bright); font-style: normal; }
-.xiyou-stage p { max-width: 26em; margin: 0; color: var(--fw-cream-dim); font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; font-size: 14px; line-height: 1.8; text-shadow: 0 1px 10px color-mix(in srgb, var(--fw-night) 80%, transparent); }
-.xiyou-enter { min-height: 42px; margin-top: clamp(14px, 2.4vh, 24px); padding: 0 22px; gap: 6px; font-family: 'Songti SC', serif; font-size: 15px; }
-.xiyou-enter > svg { transition: transform .2s ease; }
-.xiyou-enter:hover > svg { transform: translate(2px, -2px); }
+.dream-gate-petal--one { top: -4%; left: 30%; animation-delay: 0s; }
+.dream-gate-petal--two { top: -4%; left: 52%; width: 6px; height: 4px; animation-delay: 6s; opacity: .4; }
+.dream-gate-petal--three { top: -4%; left: 74%; width: 5px; height: 4px; animation-delay: 12s; opacity: .35; }
 
-.xiyou-halls { display: flex; align-items: center; gap: 10px; margin: auto 0 0; padding-top: 16px; color: var(--fw-muted); font-family: 'Songti SC', serif; font-size: 12px; letter-spacing: .28em; }
-.xiyou-halls i { width: 22px; height: 1px; background: linear-gradient(90deg, transparent, var(--fw-gold), transparent); }
-
-/* ── 右：四关入口（门帖式小卡） ─────────────────────── */
-.xiyou-doors {
-  grid-area: doors;
-  align-self: center;
-  display: grid;
-  align-content: center;
-  gap: 10px;
-  min-width: 0;
-  animation: xiyou-fade .8s .18s ease both;
+/* 仙鹤：远山之上的淡影，缓移。 */
+.dream-gate-crane {
+  width: 46px;
+  color: color-mix(in srgb, var(--fw-cream) 55%, transparent);
+  opacity: .5;
+  animation: dream-gate-crane-drift 34s ease-in-out infinite;
 }
-.xiyou-doors header { display: grid; gap: 3px; padding-left: 10px; border-left: 2px solid var(--fw-gold); }
-.xiyou-doors header strong { color: var(--fw-cream); font-size: 15px; letter-spacing: .3em; }
-.xiyou-doors header small { color: var(--fw-muted); font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; font-size: 12px; letter-spacing: .04em; }
-/* 四关按顺序竖排：每关一行，左图右字，序列本身就是「闯关」的读法。 */
-.xiyou-doors ol { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.dream-gate-crane--one { top: 16%; left: 56%; }
+.dream-gate-crane--two { top: 22%; left: 66%; width: 34px; opacity: .35; animation-delay: 8s; }
 
-.xiyou-door {
-  display: grid;
-  grid-template-columns: 104px minmax(0, 1fr) auto;
-  grid-template-rows: auto;
-  column-gap: 12px;
-  align-items: center;
-  min-height: 88px;
-  padding: 8px 10px 8px 8px;
-  border: 1px solid color-mix(in srgb, var(--fw-gold) 34%, transparent);
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--fw-ink) 78%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fw-night) 40%, transparent);
-  color: var(--fw-cream);
-  text-decoration: none;
-  transition: border-color .2s ease, background-color .2s ease;
-}
-.xiyou-door-art { position: relative; display: block; width: 104px; height: 68px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--fw-gold) 40%, transparent); border-radius: 2px; }
-.xiyou-door-art img { width: 100%; height: 100%; object-fit: cover; opacity: .86; transition: opacity .2s ease; }
-.xiyou-door-no {
+/* ── 右上角入境印 ───────────────────────────────────────
+   right:0 贴的是 padding box（shell 有横向 padding），不会溢出屏外。 */
+.dream-gate-seal {
   position: absolute;
-  top: -1px;
-  left: -1px;
+  top: 30px;
+  right: 0;
+  z-index: 3;
   display: grid;
   place-items: center;
-  width: 16px;
-  height: 16px;
-  background: color-mix(in srgb, var(--fw-night) 78%, transparent);
-  color: var(--fw-gold-bright);
-  font-size: 12px;
+  width: 46px;
+  height: 46px;
+  border: 2px solid color-mix(in srgb, var(--fw-cinnabar) 85%, transparent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--fw-night) 55%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--fw-gold) 30%, transparent);
+  color: color-mix(in srgb, var(--fw-cinnabar) 90%, var(--fw-cream));
+  font-size: 22px;
+  font-weight: 700;
   line-height: 1;
+  transform: rotate(6deg);
 }
-.xiyou-door-copy { display: grid; align-content: center; gap: 1px; min-width: 0; }
-.xiyou-door-copy small { color: var(--fw-gold); font-size: 12px; letter-spacing: .22em; }
-.xiyou-door-copy strong { font-size: 14px; font-weight: 600; letter-spacing: .12em; }
-.xiyou-door-copy em { color: var(--fw-muted); font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; font-size: 12px; font-style: normal; letter-spacing: .02em; }
-.xiyou-door > svg { align-self: center; grid-column: 3; color: var(--fw-gold); transition: transform .2s ease, color .2s ease; }
-.xiyou-door:hover, .xiyou-door:focus-visible { border-color: var(--fw-gold-bright); background: color-mix(in srgb, var(--fw-jade) 30%, var(--fw-ink)); }
-.xiyou-door:hover img { opacity: 1; }
-.xiyou-door:hover > svg { color: var(--fw-gold-bright); transform: translate(2px, -2px); }
-.xiyou-door:focus-visible { outline: 2px solid var(--fw-gold-bright); outline-offset: 2px; }
+.dream-gate-seal span { transform: rotate(-6deg); }
 
-/* ── 底：工具与站点链接 ─────────────────────────────── */
-.xiyou-toolbar {
-  grid-area: toolbar;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding-top: 8px;
-  border-top: 1px solid color-mix(in srgb, var(--fw-gold) 18%, transparent);
-  font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  font-size: 12px;
-}
-.xiyou-quick { display: flex; align-items: center; gap: 18px; }
-.xiyou-quick a { color: var(--fw-muted); text-decoration: none; }
-.xiyou-quick a:hover, .xiyou-quick a:focus-visible { color: var(--fw-gold-bright); }
-.xiyou-quick-more { display: inline-flex; align-items: center; gap: 3px; padding: 0; border: 0; background: none; color: var(--fw-jade-light); cursor: pointer; }
-.xiyou-quick-more:hover { color: var(--fw-gold-bright); }
-.xiyou-quick-more:focus-visible { outline: 2px solid var(--fw-gold-bright); outline-offset: 2px; }
-
-.xiyou-more {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 4px 14px;
-  max-height: 0;
-  overflow: hidden;
-  opacity: 0;
-  transition: max-height .3s ease, opacity .3s ease;
-}
-.xiyou-more.is-open { max-height: 92px; opacity: 1; }
-.xiyou-more a { display: inline-flex; align-items: center; gap: 5px; color: var(--fw-cream-dim); text-decoration: none; }
-.xiyou-more a:hover, .xiyou-more a:focus-visible { color: var(--fw-gold-bright); }
-.xiyou-more img { width: 16px; height: 16px; object-fit: contain; opacity: .8; }
-
-/* ── 右缘快捷栏 / 画面装饰 / 门帖 ───────────────────── */
-.xiyou-kairo {
-  grid-area: rail;
-  align-self: center;
-  justify-self: end;
+/* ── 世界主体：左天书 / 中月门 / 右手札 ────────────────
+   侧栏定宽 240px，中央列吃掉剩余宽度；月门装饰以中央列宽为基准
+   （cqw），任何宽度下都收在中央列内，不越界压到两侧。 */
+.dream-gate-world {
   display: grid;
-  gap: 8px;
-  padding: 10px 7px;
-  border: 1px solid color-mix(in srgb, var(--fw-gold) 30%, transparent);
-  border-radius: 3px;
-  background: color-mix(in srgb, var(--fw-night) 52%, transparent);
+  grid-template-columns: 240px minmax(0, 1fr) 240px;
+  gap: clamp(22px, 4vw, 70px);
+  min-height: 0;
 }
-.xiyou-kairo-link {
+
+.dream-gate-left-rail,
+.dream-gate-right-scroll { align-self: center; }
+
+/* 天书是一幅竖挂的经卷：上下经杆 + 卷纸 + 卷尾印，不是侧栏导航。 */
+.dream-gate-left-rail { padding: 0; }
+.dream-gate-rail-scroll { display: grid; justify-items: stretch; }
+.dream-gate-rail-rod {
+  position: relative;
+  height: 10px;
+  margin: 0 -8px;
+  border: 1px solid var(--fw-gold-deep);
+  border-radius: 5px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--fw-sash-hi) 60%, transparent), color-mix(in srgb, var(--fw-gold-deep) 75%, transparent));
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--fw-night) 55%, transparent);
+}
+.dream-gate-rail-rod::before,
+.dream-gate-rail-rod::after {
+  position: absolute;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--fw-gold-bright);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--fw-gold-bright) 70%, transparent);
+  content: '';
+  transform: translateY(-50%);
+}
+.dream-gate-rail-rod::before { left: -3px; }
+.dream-gate-rail-rod::after { right: -3px; }
+
+.dream-gate-rail-paper {
+  display: grid;
+  align-content: start;
+  padding: 18px 16px 16px;
+  border-right: 1px solid color-mix(in srgb, var(--fw-gold) 40%, transparent);
+  border-left: 1px solid color-mix(in srgb, var(--fw-gold) 40%, transparent);
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--fw-night) 55%, transparent), color-mix(in srgb, var(--fw-jade) 14%, transparent) 50%, color-mix(in srgb, var(--fw-night) 55%, transparent));
+  box-shadow: inset 0 0 24px color-mix(in srgb, var(--fw-night) 45%, transparent);
+}
+
+.dream-gate-rail-heading { display: flex; align-items: center; gap: 12px; }
+.dream-gate-rail-seal {
   display: grid;
   place-items: center;
   width: 34px;
   height: 34px;
-  border: 1px solid color-mix(in srgb, var(--fw-gold) 22%, transparent);
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--fw-ink) 70%, transparent);
-  color: var(--fw-cream-dim);
-  transition: color .2s ease, border-color .2s ease;
+  border: 1px solid var(--fw-gold);
+  color: var(--fw-gold-bright);
+  font-size: 20px;
 }
-.xiyou-kairo-link:hover { border-color: var(--fw-gold-bright); color: var(--fw-gold-bright); }
-.xiyou-kairo-link:focus-visible { outline: 2px solid var(--fw-gold-bright); outline-offset: 2px; }
-.xiyou-kairo-token {
+.dream-gate-rail-heading strong { font-size: 19px; letter-spacing: .2em; }
+.dream-gate-rail-intro { max-width: 16em; margin: 16px 0 18px; color: var(--fw-cream-dim); font-size: 13px; line-height: 1.9; }
+.dream-gate-nav { display: grid; gap: 6px; }
+/* 每条去处是一枚经签：左侧朱砂竖标记，悬停时签身亮起、标记加粗。 */
+.dream-gate-nav-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 8px 10px 8px 14px;
+  border: 1px solid color-mix(in srgb, var(--fw-gold) 26%, transparent);
+  background: color-mix(in srgb, var(--fw-night) 38%, transparent);
+  color: var(--fw-cream-dim);
+  text-decoration: none;
+  transition: background-color .2s ease, color .2s ease, border-color .2s ease, transform .2s ease;
+}
+.dream-gate-nav-mark {
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: 4px;
+  width: 3px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--fw-cinnabar) 75%, transparent);
+  transition: background-color .2s ease, box-shadow .2s ease;
+}
+.dream-gate-nav-item:hover {
+  border-color: color-mix(in srgb, var(--fw-gold) 60%, transparent);
+  background: color-mix(in srgb, var(--fw-jade) 26%, transparent);
+  color: var(--fw-cream);
+  transform: translateX(3px);
+}
+.dream-gate-nav-item:hover .dream-gate-nav-mark {
+  background: var(--fw-gold-bright);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--fw-gold-bright) 60%, transparent);
+}
+.dream-gate-nav-index { color: var(--fw-gold); font-size: 14px; }
+.dream-gate-nav-copy { display: grid; gap: 3px; }
+.dream-gate-nav-copy strong { font-size: 15px; letter-spacing: .14em; }
+.dream-gate-nav-item small { color: var(--fw-muted); font: 12px 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+.dream-gate-rail-bottom { display: grid; gap: 4px; margin-top: 20px; padding-top: 14px; border-top: 1px dotted color-mix(in srgb, var(--fw-gold) 32%, transparent); color: var(--fw-muted); font: 12px 'PingFang SC', 'Microsoft YaHei', sans-serif; letter-spacing: .1em; }
+.dream-gate-rail-bottom strong { color: var(--fw-jade-light); font-family: 'Songti SC', 'STSong', serif; font-size: 14px; letter-spacing: .16em; }
+
+/* ── 中央月门 ──────────────────────────────────────────
+   月盘与星轨是「门内」的景：尺寸以列宽为基准（cqw），不随视口膨胀。 */
+.dream-gate-portal {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  overflow: hidden;
+  container-type: inline-size;
+}
+
+/* 匾额：悬于月门之上的世界名。 */
+.dream-gate-plaque {
+  position: absolute;
+  top: 4%;
+  left: 50%;
+  z-index: 3;
   display: grid;
   justify-items: center;
-  gap: 3px;
-  padding-top: 6px;
-  border-top: 1px solid color-mix(in srgb, var(--fw-gold) 24%, transparent);
+  transform: translateX(-50%);
+}
+.dream-gate-plaque strong {
+  padding: 10px 30px;
+  border: 2px solid var(--fw-gold);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--fw-sash-hi) 16%, transparent), transparent 60%),
+    color-mix(in srgb, var(--fw-night) 82%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--fw-gold-deep) 60%, transparent),
+    0 10px 30px color-mix(in srgb, var(--fw-night) 60%, transparent);
   color: var(--fw-gold-bright);
-  font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  font-size: 12px;
+  font-size: clamp(24px, 2.2vw, 32px);
+  font-weight: 700;
+  letter-spacing: .3em;
+  text-indent: .3em;
+  text-shadow: 0 2px 12px color-mix(in srgb, var(--fw-gold) 35%, transparent);
+}
+.dream-gate-plaque-chain {
+  position: absolute;
+  top: -18px;
+  width: 1px;
+  height: 18px;
+  background: linear-gradient(180deg, transparent, var(--fw-gold));
+}
+.dream-gate-plaque-chain--l { left: 22%; }
+.dream-gate-plaque-chain--r { right: 22%; }
+
+/* 大屏（1920+）中央列过宽时，画轴与对联整体收拢在月盘周围，
+   不让主体漂在空旷山水里。 */
+.dream-gate-portal-core { position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; gap: clamp(14px, 2vw, 30px); width: min(100%, 760px); transform: translateY(4%); }
+
+/* 对联：月门两侧的竖排寓意句。 */
+.dream-gate-couplet {
+  writing-mode: vertical-rl;
+  padding: 16px 8px;
+  border-top: 1px solid color-mix(in srgb, var(--fw-gold) 55%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--fw-gold) 55%, transparent);
+  background: color-mix(in srgb, var(--fw-night) 45%, transparent);
+  color: var(--fw-cream-dim);
+  font-size: 17px;
+  letter-spacing: .34em;
+  text-shadow: 0 2px 8px color-mix(in srgb, var(--fw-night) 70%, transparent);
+}
+.dream-gate-couplet--left { border-right: 1px solid color-mix(in srgb, var(--fw-gold) 30%, transparent); }
+.dream-gate-couplet--right { border-left: 1px solid color-mix(in srgb, var(--fw-gold) 30%, transparent); }
+
+.dream-gate-portal-moon {
+  position: absolute;
+  top: 52%;
+  left: 50%;
+  width: min(88cqw, 430px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 42% 38%, color-mix(in srgb, var(--fw-sash-hi) 70%, transparent) 0 9%, color-mix(in srgb, var(--fw-gold) 26%, transparent) 23%, color-mix(in srgb, var(--fw-jade) 20%, transparent) 57%, transparent 72%);
+  transform: translate(-50%, -50%);
+  filter: blur(.2px);
+  opacity: .92;
+  animation: dream-gate-breathe 8s ease-in-out infinite;
+}
+.dream-gate-portal-moon::after {
+  position: absolute;
+  inset: 13%;
+  border: 1px solid color-mix(in srgb, var(--fw-cream) 48%, transparent);
+  border-radius: 50%;
+  content: '';
+  opacity: .35;
+}
+.dream-gate-portal-orbit { position: absolute; top: 52%; left: 50%; border: 1px solid color-mix(in srgb, var(--fw-gold) 46%, transparent); border-radius: 50%; transform: translate(-50%, -50%) rotate(-18deg); opacity: .65; }
+.dream-gate-portal-orbit--outer { width: min(96cqw, 520px); height: min(40cqw, 230px); }
+.dream-gate-portal-orbit--inner { width: min(72cqw, 380px); height: min(30cqw, 165px); border-color: color-mix(in srgb, var(--fw-jade-light) 48%, transparent); transform: translate(-50%, -50%) rotate(24deg); }
+.dream-gate-portal-cloud { position: absolute; bottom: 12%; left: 50%; width: 72%; height: 1px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--fw-cream) 46%, transparent), transparent); opacity: .5; }
+
+.dream-gate-scroll {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  justify-items: center;
+  width: min(100%, 400px);
+  padding: 26px 36px 30px;
+  border-top: 1px solid var(--fw-gold);
+  border-bottom: 1px solid var(--fw-gold);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--fw-night) 78%, transparent) 12%, color-mix(in srgb, var(--fw-night) 78%, transparent) 88%, transparent);
+  box-shadow: 0 24px 55px color-mix(in srgb, var(--fw-night) 58%, transparent);
+  text-align: center;
+}
+.dream-gate-scroll::before,
+.dream-gate-scroll::after { position: absolute; top: -1px; width: 24px; height: calc(100% + 2px); border-top: 1px solid var(--fw-gold); border-bottom: 1px solid var(--fw-gold); content: ''; }
+.dream-gate-scroll::before { left: 12px; border-left: 2px solid var(--fw-gold); }
+.dream-gate-scroll::after { right: 12px; border-right: 2px solid var(--fw-gold); }
+.dream-gate-eyebrow { color: var(--fw-gold-bright); font-size: 12px; letter-spacing: .34em; }
+.dream-gate-scroll h1 { margin: 14px 0 10px; color: var(--fw-cream); font-size: clamp(42px, 4.4vw, 64px); font-weight: 700; line-height: 1.08; letter-spacing: .1em; text-shadow: 0 3px 0 color-mix(in srgb, var(--fw-night) 60%, transparent), 0 12px 32px color-mix(in srgb, var(--fw-night) 75%, transparent); }
+.dream-gate-scroll h1 em { color: var(--fw-gold-bright); font-style: normal; }
+.dream-gate-scroll > p { max-width: 24em; margin: 0; color: var(--fw-cream-dim); font: 14px/1.9 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+.dream-gate-primary-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  margin-top: 20px;
+  padding: 0 24px;
+  border: 1px solid var(--fw-gold-bright);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--fw-sash-hi) 22%, transparent), transparent 55%), linear-gradient(135deg, var(--fw-cinnabar), var(--fw-cinnabar-deep));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fw-sash-hi) 20%, transparent);
+  color: var(--fw-cream);
+  font-size: 15px;
+  letter-spacing: .16em;
   text-decoration: none;
+  transition: filter .2s ease, transform .2s ease;
 }
-.xiyou-kairo-token:hover, .xiyou-kairo-token:focus-visible { color: var(--fw-cream); }
+.dream-gate-primary-action:hover { filter: brightness(1.12); transform: translateY(-2px); }
+.dream-gate-prompt-card { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; margin-top: 20px; padding: 11px 12px 11px 14px; border-top: 1px dotted color-mix(in srgb, var(--fw-gold) 38%, transparent); border-bottom: 1px dotted color-mix(in srgb, var(--fw-gold) 38%, transparent); text-align: left; }
+.dream-gate-prompt-card div { display: grid; gap: 4px; min-width: 0; }
+.dream-gate-prompt-card span { color: var(--fw-gold); font: 12px 'PingFang SC', 'Microsoft YaHei', sans-serif; letter-spacing: .12em; }
+.dream-gate-prompt-card p { overflow: hidden; margin: 0; color: var(--fw-cream-dim); font: 12px/1.5 'PingFang SC', 'Microsoft YaHei', sans-serif; text-overflow: ellipsis; white-space: nowrap; }
+.dream-gate-prompt-card button { display: inline-flex; align-items: center; flex: none; gap: 3px; padding: 4px 0; border: 0; background: transparent; color: var(--fw-jade-light); cursor: pointer; font: 12px 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+.dream-gate-prompt-card button:hover { color: var(--fw-gold-bright); }
+.dream-gate-portal-caption { position: absolute; bottom: 6%; left: 50%; z-index: 2; display: flex; align-items: center; gap: 10px; color: var(--fw-muted); font: 12px 'Songti SC', 'STSong', serif; letter-spacing: .24em; transform: translateX(-50%); }
 
-.xiyou-foliage { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; }
-.xiyou-pine { position: absolute; top: -6px; width: 220px; height: 120px; opacity: .72; }
-.xiyou-pine::before, .xiyou-pine::after { position: absolute; border-top: 2px solid color-mix(in srgb, var(--fw-night) 82%, transparent); border-radius: 50%; content: ''; }
-.xiyou-pine::before { top: 18px; left: 0; width: 200px; height: 70px; transform: rotate(-8deg); }
-.xiyou-pine::after { top: 6px; left: 30px; width: 160px; height: 96px; transform: rotate(6deg); }
-.xiyou-pine--l { left: -40px; }
-.xiyou-pine--r { right: -30px; transform: scaleX(-1); }
-.xiyou-maple { position: absolute; width: 12px; height: 12px; border-radius: 2px 9px 2px 9px; background: var(--fw-cinnabar); opacity: .75; animation: xiyou-fall 11s linear infinite; }
-.xiyou-maple--1 { left: 38%; animation-delay: -2s; }
-.xiyou-maple--2 { left: 72%; animation-delay: -6s; animation-duration: 13s; transform: scale(.8); }
-.xiyou-maple--3 { left: 88%; animation-delay: -9s; animation-duration: 15s; transform: scale(1.1); }
-
-@keyframes xiyou-rise { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes xiyou-fade { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes xiyou-sway { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(2.2deg); } }
-@keyframes xiyou-fall {
-  0% { top: -4%; transform: rotate(0deg) translateX(0); }
-  50% { transform: rotate(180deg) translateX(26px); }
-  100% { top: 104%; transform: rotate(360deg) translateX(-16px); }
+/* ── 右侧手札：与天书对称的第二幅竖挂经卷 ────────────── */
+.dream-gate-right-scroll { padding: 0; }
+.dream-gate-rail-scroll--right { display: grid; }
+.dream-gate-rail-paper--right { border-left: 1px solid color-mix(in srgb, var(--fw-gold) 40%, transparent); border-right: 1px solid color-mix(in srgb, var(--fw-gold) 40%, transparent); }
+.dream-gate-note { position: relative; display: grid; gap: 7px; padding: 14px 10px 14px 16px; }
+.dream-gate-note + .dream-gate-note { border-top: 1px dotted color-mix(in srgb, var(--fw-gold) 26%, transparent); }
+.dream-gate-note::before {
+  position: absolute;
+  top: 16px;
+  bottom: 16px;
+  left: 4px;
+  width: 3px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--fw-jade-light) 60%, transparent);
+  content: '';
 }
+.dream-gate-note span { color: var(--fw-gold); font-size: 12px; letter-spacing: .18em; }
+.dream-gate-note strong { color: var(--fw-cream); font-size: 18px; letter-spacing: .12em; }
+.dream-gate-note p { margin: 0; color: var(--fw-cream-dim); font: 13px/1.8 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+.dream-gate-note--quiet { padding-top: 12px; padding-bottom: 12px; }
+.dream-gate-note-link { position: relative; display: inline-flex; align-items: center; gap: 5px; margin-top: 14px; padding: 6px 10px 6px 16px; border: 1px solid color-mix(in srgb, var(--fw-gold) 26%, transparent); background: color-mix(in srgb, var(--fw-night) 38%, transparent); color: var(--fw-jade-light); font: 12px 'PingFang SC', 'Microsoft YaHei', sans-serif; letter-spacing: .08em; text-decoration: none; transition: border-color .2s ease, color .2s ease, background-color .2s ease; }
+.dream-gate-note-mark { position: absolute; top: 8px; bottom: 8px; left: 5px; width: 3px; border-radius: 2px; background: color-mix(in srgb, var(--fw-jade-light) 60%, transparent); transition: background-color .2s ease, box-shadow .2s ease; }
+.dream-gate-note-link:hover { border-color: color-mix(in srgb, var(--fw-gold) 60%, transparent); background: color-mix(in srgb, var(--fw-jade) 26%, transparent); color: var(--fw-gold-bright); }
+.dream-gate-note-link:hover .dream-gate-note-mark { background: var(--fw-gold-bright); box-shadow: 0 0 8px color-mix(in srgb, var(--fw-gold-bright) 60%, transparent); }
 
-/* ── 断点 ───────────────────────────────────────────── */
-/* 桌面短屏：入口卡收成更扁的横条，人物画轴压扁，保证一屏不出滚动条。 */
-@media (max-height: 820px) and (min-width: 901px) {
-  .xiyou-nameplate p { display: none; }
-  /* 行高由 auto 轨道撑开，max-height:100% 解不出确定值；矮屏改由 flex 收缩。
-     画轴上的三个入口在宽屏顶栏另有去处，矮屏先收起来给立绘让高。 */
-  .xiyou-hud { display: none; }
-  .xiyou-figure-wrap { height: calc(100dvh - 344px); max-height: none; aspect-ratio: auto; margin-bottom: 0; }
-  .xiyou-figure { height: 100%; }
-  .xiyou-door { min-height: 64px; padding: 6px 10px 6px 6px; grid-template-columns: 80px minmax(0, 1fr) auto; }
-  .xiyou-door-art { width: 80px; height: 52px; }
-  .xiyou-enter { min-height: 38px; margin-top: 12px; }
-  .xiyou-halls { padding-top: 8px; }
-  .xiyou-toolbar { padding-top: 4px; }
-}
-
-/* 720 高的笔记本：门帖与快捷栏仍是主入口，标题区收紧但不删字。
-   38px 低于规范里「L1 桌面 48–68」的字号阶，只用于矮屏；≥1000 宽时 3.4vw 已到 48。 */
-@media (max-height: 760px) and (min-width: 901px) {
-  .xiyou-shell { grid-template-rows: 52px minmax(0, 1fr) auto; }
-  .xiyou-stage { justify-content: center; }
-  .xiyou-halls { display: none; }
-  .xiyou-stage h1 { margin: 6px 0 8px; font-size: clamp(36px, 3.4vw, 50px); }
-  .xiyou-stage p { font-size: 13px; line-height: 1.7; }
-  .xiyou-enter { min-height: 34px; margin-top: 10px; font-size: 14px; }
-  .xiyou-kairo { gap: 6px; padding: 8px 6px; }
-  .xiyou-kairo-link { width: 30px; height: 30px; }
+/* ── 底部百艺：技能栏 ──────────────────────────────────
+   不再是网页页脚：两端云纹轴头 + 鎏金卷框 + 八枚符文技能格，
+   读起来是一条展开的法器卷轴，而不是 nav 链接行。 */
+.dream-gate-bottom-bar {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 34px;
+  align-items: stretch;
+  gap: 10px;
 }
 
-@media (max-width: 1360px) {
-  .xiyou-shell { grid-template-columns: minmax(220px, 27%) minmax(0, 1fr) minmax(296px, 34%) 50px; }
-  .xiyou-stage h1 { letter-spacing: .06em; }
+/* 轴头：卷轴两端的鎏金轴帽。 */
+.dream-gate-bar-cap {
+  align-self: center;
+  width: 12px;
+  height: 52px;
+  justify-self: center;
+  border: 1px solid var(--fw-gold-deep);
+  border-radius: 6px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--fw-sash-hi) 55%, transparent), color-mix(in srgb, var(--fw-gold-deep) 70%, transparent));
+  box-shadow: 0 0 10px color-mix(in srgb, var(--fw-gold) 25%, transparent);
 }
 
-/* 窄桌面：画轴让出门帖，四关仍是竖排，缩一档缩略图。 */
+.dream-gate-bar-frame {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px;
+  padding: 10px 18px;
+  border: 1px solid color-mix(in srgb, var(--fw-gold) 55%, transparent);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--fw-sash-hi) 7%, transparent), transparent 40%),
+    color-mix(in srgb, var(--fw-night) 72%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--fw-gold-deep) 45%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--fw-cream) 8%, transparent),
+    0 -8px 30px color-mix(in srgb, var(--fw-night) 45%, transparent);
+}
+/* 卷框四角的鎏金回勾。 */
+.dream-gate-bar-frame::before,
+.dream-gate-bar-frame::after {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-color: var(--fw-gold);
+  border-style: solid;
+  content: '';
+}
+.dream-gate-bar-frame::before { top: 4px; left: 4px; border-width: 2px 0 0 2px; }
+.dream-gate-bar-frame::after { top: 4px; right: 4px; border-width: 2px 2px 0 0; }
+
+.dream-gate-bar-heading { display: grid; justify-items: center; gap: 5px; }
+.dream-gate-bar-seal {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--fw-cinnabar);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--fw-cinnabar-deep) 55%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fw-gold) 35%, transparent);
+  color: var(--fw-cream);
+  font-size: 16px;
+  transform: rotate(4deg);
+}
+.dream-gate-bar-heading strong { color: var(--fw-cream); font-size: 13px; letter-spacing: .18em; white-space: nowrap; }
+.dream-gate-bar-heading i { width: 14px; height: 1px; background: linear-gradient(90deg, transparent, var(--fw-gold), transparent); }
+
+/* 技能格：符文印 + 真名，悬停时鎏金亮起、符印上浮。 */
+.dream-gate-tool-list { display: flex; align-items: stretch; justify-content: center; gap: 10px; min-width: 0; }
+.dream-gate-tool-slot {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  width: 74px;
+  padding: 9px 4px 8px;
+  border: 1px solid color-mix(in srgb, var(--fw-gold) 30%, transparent);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--fw-jade) 26%, transparent), color-mix(in srgb, var(--fw-night) 40%, transparent));
+  box-shadow: inset 0 0 12px color-mix(in srgb, var(--fw-night) 55%, transparent);
+  color: var(--fw-cream-dim);
+  text-decoration: none;
+  transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+.dream-gate-tool-slot:hover {
+  border-color: var(--fw-gold-bright);
+  box-shadow:
+    inset 0 0 12px color-mix(in srgb, var(--fw-night) 40%, transparent),
+    0 0 14px color-mix(in srgb, var(--fw-gold) 30%, transparent);
+  transform: translateY(-3px);
+}
+/* 符印是方形篆章：单字大写居中，印面留白如朱文印。 */
+.dream-gate-tool-rune {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid color-mix(in srgb, var(--fw-gold) 55%, transparent);
+  border-radius: 6px;
+  background: radial-gradient(circle at 38% 32%, color-mix(in srgb, var(--fw-sash-hi) 26%, transparent), transparent 62%), color-mix(in srgb, var(--fw-jade) 35%, transparent);
+  box-shadow: inset 0 0 8px color-mix(in srgb, var(--fw-night) 60%, transparent);
+  color: var(--fw-gold-bright);
+  font-size: 18px;
+  transition: transform .2s ease;
+}
+.dream-gate-tool-slot:hover .dream-gate-tool-rune {
+  transform: scale(1.08);
+  box-shadow:
+    inset 0 0 8px color-mix(in srgb, var(--fw-night) 45%, transparent),
+    0 0 10px color-mix(in srgb, var(--fw-gold-bright) 35%, transparent);
+}
+.dream-gate-tool-name { font: 12px 'PingFang SC', 'Microsoft YaHei', sans-serif; letter-spacing: .06em; white-space: nowrap; }
+/* 技能格四角的小回勾。 */
+.dream-gate-tool-corner { position: absolute; width: 7px; height: 7px; border-color: color-mix(in srgb, var(--fw-gold) 65%, transparent); border-style: solid; }
+.dream-gate-tool-corner--tl { top: 2px; left: 2px; border-width: 1px 0 0 1px; }
+.dream-gate-tool-corner--tr { top: 2px; right: 2px; border-width: 1px 1px 0 0; }
+.dream-gate-tool-corner--bl { bottom: 2px; left: 2px; border-width: 0 0 1px 1px; }
+.dream-gate-tool-corner--br { bottom: 2px; right: 2px; border-width: 0 1px 1px 0; }
+
+.dream-gate-bar-tail { display: grid; justify-items: end; gap: 4px; }
+.dream-gate-tool-all { display: inline-flex; align-items: center; gap: 5px; color: var(--fw-gold); font: 12px 'PingFang SC', 'Microsoft YaHei', sans-serif; letter-spacing: .08em; text-decoration: none; transition: color .2s ease; }
+.dream-gate-tool-all:hover { color: var(--fw-gold-bright); }
+.dream-gate-filing { color: var(--fw-muted); font: 12px 'PingFang SC', 'Microsoft YaHei', sans-serif; letter-spacing: .04em; text-decoration: none; transition: color .2s ease; }
+.dream-gate-filing:hover { color: var(--fw-gold-bright); }
+
+.dream-gate-nav-item:focus-visible,
+.dream-gate-note-link:focus-visible,
+.dream-gate-tool-slot:focus-visible,
+.dream-gate-tool-all:focus-visible,
+.dream-gate-primary-action:focus-visible,
+.dream-gate-prompt-card button:focus-visible,
+.dream-gate-filing:focus-visible { outline: 2px solid var(--fw-gold-bright); outline-offset: 3px; }
+
+/* ── 动效 ────────────────────────────────────────────── */
+@keyframes dream-gate-breathe { 0%, 100% { opacity: .76; transform: translate(-50%, -50%) scale(1); } 50% { opacity: .98; transform: translate(-50%, -50%) scale(1.025); } }
+@keyframes dream-gate-twinkle { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
+@keyframes dream-gate-lantern-rise {
+  0% { transform: translateY(0) translateX(0); opacity: 0; }
+  8% { opacity: .8; }
+  90% { opacity: .6; }
+  100% { transform: translateY(-78dvh) translateX(4vw); opacity: 0; }
+}
+@keyframes dream-gate-petal-fall {
+  0% { transform: translateY(0) translateX(0) rotate(0deg); opacity: 0; }
+  10% { opacity: .5; }
+  90% { opacity: .35; }
+  100% { transform: translateY(76dvh) translateX(-6vw) rotate(300deg); opacity: 0; }
+}
+@keyframes dream-gate-crane-drift {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(60px); }
+}
+
+/* 矮屏笔记本：收紧画轴与侧栏，保住单屏。 */
+@media (max-height: 800px) {
+  .dream-gate-shell { grid-template-rows: minmax(0, 1fr) 84px; }
+  .dream-gate-atmosphere { inset: 0 0 84px; }
+  .dream-gate-bar-frame { padding: 6px 14px; }
+  .dream-gate-bar-cap { height: 44px; }
+  .dream-gate-bar-heading strong { display: none; }
+  .dream-gate-tool-slot { width: 66px; padding: 6px 4px; }
+  .dream-gate-tool-rune { width: 30px; height: 30px; font-size: 15px; }
+  .dream-gate-plaque { top: 2%; }
+  .dream-gate-plaque strong { padding: 8px 24px; font-size: 24px; }
+  .dream-gate-scroll { padding-top: 18px; padding-bottom: 20px; }
+  .dream-gate-scroll h1 { margin: 10px 0; font-size: 46px; }
+  .dream-gate-primary-action { margin-top: 14px; }
+  .dream-gate-prompt-card { margin-top: 14px; }
+  .dream-gate-rail-intro { margin-top: 12px; margin-bottom: 14px; }
+  .dream-gate-note { padding: 13px 0; }
+  .dream-gate-rail-bottom { margin-top: 18px; }
+  .dream-gate-portal-caption { display: none; }
+}
+
+/* 窄桌面（<1200）：侧栏收窄，月门装饰随列宽（cqw）自动收小。 */
 @media (max-width: 1200px) {
-  .xiyou-nameplate { display: none; }
-  .xiyou-figure-wrap { margin-bottom: -12px; }
-  .xiyou-door { grid-template-columns: 92px minmax(0, 1fr) auto; min-height: 80px; }
-  .xiyou-door-art { width: 92px; height: 60px; }
+  .dream-gate-world { grid-template-columns: 200px minmax(0, 1fr) 200px; gap: clamp(16px, 3vw, 40px); }
+  .dream-gate-scroll { width: min(100%, 360px); padding: 22px 26px 26px; }
+  .dream-gate-scroll h1 { font-size: clamp(38px, 4vw, 52px); }
+  .dream-gate-couplet { font-size: 15px; letter-spacing: .26em; }
+  .dream-gate-rail-intro { display: none; }
+  .dream-gate-tool-list { gap: 7px; }
+  .dream-gate-tool-slot { width: 62px; }
+  .dream-gate-bar-heading strong { display: none; }
 }
 
-@media (max-width: 1100px) {
-  .xiyou-shell {
-    height: auto;
-    min-height: 100%;
-    grid-template-columns: minmax(200px, 34%) minmax(0, 1fr) 50px;
-    grid-template-rows: 64px minmax(0, 1fr) auto auto;
-    grid-template-areas: 'top top top' 'figure stage rail' 'doors doors doors' 'toolbar toolbar toolbar';
-    overflow-x: hidden;
-  }
-  .xiyou-server { display: none; }
-  .xiyou-halls { display: none; }
-  .xiyou-figure-wrap { margin-bottom: -32px; }
-  .xiyou-doors { align-content: start; padding-top: 18px; }
-  /* 门帖落到整行：四关并排，只留关名与一句提示。 */
-  .xiyou-doors ol { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .xiyou-door { grid-template-columns: minmax(0, 1fr); min-height: 52px; padding: 8px 10px; }
-  .xiyou-door-art { display: none; }
-  .xiyou-door > svg { display: none; }
-}
-
-@media (max-width: 900px) {
-  .xiyou-shell {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto auto auto auto;
-    grid-template-areas: 'top' 'stage' 'figure' 'doors' 'toolbar';
-    padding: 0 16px 24px;
-    overflow: visible;
-    overflow-x: hidden;
-  }
-  .xiyou-topbar { min-height: 56px; }
-  .xiyou-account > span { display: none; }
-  .xiyou-stage { padding: 30px 4px 22px; }
-  .xiyou-stage h1 { font-size: 42px; letter-spacing: .06em; }
-  .xiyou-figure-stage { align-items: stretch; gap: 0; animation-name: xiyou-fade; }
-  .xiyou-figure-moon { bottom: 26%; width: 200px; }
-  .xiyou-figure-wrap { width: min(100%, 168px); margin-bottom: 0; }
-  .xiyou-nameplate { width: 100%; margin-bottom: 8px; }
-  .xiyou-door-copy em { display: block; }
-  .xiyou-kairo { display: none; }
-  .xiyou-toolbar { flex-direction: column; align-items: flex-start; gap: 10px; padding-top: 12px; }
-  .xiyou-more { justify-content: flex-start; }
-}
-
-@media (max-width: 640px) {
-  .xiyou-stage h1 { font-size: 32px; }
-  .xiyou-stage p { font-size: 13px; }
-  .xiyou-title-eyebrow { letter-spacing: .3em; text-indent: .3em; }
-  .xiyou-nameplate strong { font-size: 17px; }
-  .xiyou-nameplate p { display: none; }
-  .xiyou-doors ol { grid-template-columns: minmax(0, 1fr); }
-  .xiyou-door { grid-template-columns: 80px minmax(0, 1fr); min-height: 58px; }
-  .xiyou-door-art { display: block; width: 80px; height: 56px; }
-  .xiyou-foliage .xiyou-maple--1 { display: none; }
+/* 只设计桌面端（≥1080）：低于此宽度出现横向滚动，不做移动端适配。 */
+@media (max-width: 1079px) {
+  .landing-page { overflow-x: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .xiyou-shell *, .xiyou-shell *::before, .xiyou-shell *::after { animation: none !important; transition: none !important; }
+  .dream-gate-shell *,
+  .dream-gate-shell *::before,
+  .dream-gate-shell *::after { animation: none !important; transition: none !important; }
 }
-
-
-
-

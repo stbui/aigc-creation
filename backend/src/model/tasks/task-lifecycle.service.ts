@@ -41,6 +41,13 @@ export const TASK_ERROR = {
 
 export type TaskErrorCode = (typeof TASK_ERROR)[keyof typeof TASK_ERROR];
 
+/**
+ * 任务「进行中」状态集合：queued（已预留、等 worker 领取）与 running（worker 已领取）。
+ * 取值与 schema.prisma 的 GenerationTask.status 一致（String 存储）。
+ * Prisma 的 `in` 过滤要求可变 `string[]`，故不加 `as const`。
+ */
+export const TASK_ACTIVE_STATUSES: string[] = ['queued', 'running'];
+
 export type RetryBlockCode =
   | 'billing_uncertain'
   | 'result_uncertain'
@@ -182,7 +189,7 @@ export class TaskLifecycleService {
     const claimed = await this.prisma.generationTask.updateMany({
       where: {
         id: taskId,
-        status: { in: ['queued', 'running'] },
+        status: { in: TASK_ACTIVE_STATUSES },
         ...(guard ? { leaseOwner: guard.leaseOwner } : {}),
         ...(guard?.leaseUntil !== undefined ? { leaseUntil: guard.leaseUntil } : {}),
       },
@@ -229,7 +236,7 @@ export class TaskLifecycleService {
     const claimed = await this.prisma.generationTask.updateMany({
       where: {
         id: taskId,
-        status: { in: ['queued', 'running'] },
+        status: { in: TASK_ACTIVE_STATUSES },
         ...(guard ? { leaseOwner: guard.leaseOwner } : {}),
         ...(guard?.leaseUntil !== undefined ? { leaseUntil: guard.leaseUntil } : {}),
       },
@@ -258,12 +265,12 @@ export class TaskLifecycleService {
   async cancel(taskId: string, reason: string): Promise<{ status: string; billing: string }> {
     const task = await this.prisma.generationTask.findUnique({ where: { id: taskId } });
     if (!task) throw new AppError(40400, '任务不存在', 404);
-    if (!['queued', 'running'].includes(task.status)) {
+    if (!TASK_ACTIVE_STATUSES.includes(task.status as (typeof TASK_ACTIVE_STATUSES)[number])) {
       throw new AppError(40000, '仅等待中或执行中的任务可终止', 400);
     }
 
     const claimed = await this.prisma.generationTask.updateMany({
-      where: { id: taskId, status: { in: ['queued', 'running'] } },
+      where: { id: taskId, status: { in: TASK_ACTIVE_STATUSES } },
       data: {
         status: 'cancelled',
         stage: 'cancelled',
@@ -337,13 +344,13 @@ export class TaskLifecycleService {
     reason: FailureReason,
   ): Promise<string[]> {
     const children = await this.prisma.generationTask.findMany({
-      where: { parentTaskId, status: { in: ['queued', 'running'] } },
+      where: { parentTaskId, status: { in: TASK_ACTIVE_STATUSES } },
     });
     const refunded: string[] = [];
     for (const child of children) {
       const claimed = await this.prisma.generationTask
         .updateMany({
-          where: { id: child.id, status: { in: ['queued', 'running'] } },
+          where: { id: child.id, status: { in: TASK_ACTIVE_STATUSES } },
           data: {
             status: 'cancelled',
             stage: 'cancelled',

@@ -8,9 +8,12 @@ import {
   Post,
   Put,
   Query,
+  Res,
 } from "@nestjs/common";
+import type { Response } from "express";
 import { IsEmail, IsOptional, IsString, MaxLength } from "class-validator";
-import { RequirePermission } from "./admin.decorator";
+import { RequireAllPermissions, RequirePermission } from "./admin.decorator";
+import { sendCsv } from "../common/csv-response";
 import { CampaignService } from "../marketing/campaign.service";
 import { CheckinService } from "../marketing/checkin.service";
 import { CouponService } from "../marketing/coupon.service";
@@ -98,6 +101,25 @@ export class AdminCouponsController {
     });
   }
 
+  /**
+   * 导出优惠券 (CSV)。路由必须声明在 `:id` 之前，否则 `export` 会被当成券 id。
+   * 导出即把用户数据带出系统，使用独立的 `data.export` 权限点；筛选口径与列表一致。
+   */
+  @Get("export")
+  @RequireAllPermissions(PERMISSIONS.marketingRead, PERMISSIONS.dataExport)
+  async export(@Res() res: Response, @Query() query: CouponListQueryDto) {
+    const csv = await this.coupons.exportCsvForAdmin({
+      type: query.type,
+      status: query.status,
+      keyword: query.keyword,
+      code: query.code,
+      name: query.name,
+      from: query.from,
+      to: query.to,
+    });
+    sendCsv(res, "coupons", csv);
+  }
+
   @Get(":id")
   detail(@Param("id") id: string) {
     return this.coupons.getCoupon(id);
@@ -177,6 +199,21 @@ export class AdminCampaignsController {
       from: query.from,
       to: query.to,
     });
+  }
+
+  /** 导出限时活动 (CSV)。必须声明在 `:id` 之前，筛选口径与列表一致。 */
+  @Get("export")
+  @RequireAllPermissions(PERMISSIONS.marketingRead, PERMISSIONS.dataExport)
+  async export(@Res() res: Response, @Query() query: CampaignListQueryDto) {
+    const csv = await this.campaigns.exportCsvForAdmin({
+      type: query.type,
+      status: query.status,
+      effective: query.effective,
+      keyword: query.keyword,
+      from: query.from,
+      to: query.to,
+    });
+    sendCsv(res, "campaigns", csv);
   }
 
   @Post()

@@ -1,9 +1,9 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { AppConfigValues } from '../config/env.validation';
-import { createHash } from 'node:crypto';
 import { resolve } from 'path';
 import { AppError } from '../common/app.exception';
+import { sha256Hex } from '../common/crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecretCipher } from '../model/infra/secret-cipher';
 import { STORAGE_BACKENDS, type StorageBackend, type StorageProvider } from './storage.contract';
@@ -11,6 +11,7 @@ import { LocalStorageProvider } from './local-storage.provider';
 import { S3CompatibleStorageProvider } from './s3-compatible-storage.provider';
 import { S3_VENDOR_OPTIONS, resolveS3Endpoint } from './s3-vendors';
 import { isSdkInstalled, maskSecret } from './storage.utils';
+import { isCloudAsset } from './asset-display-url';
 
 /** 可编辑的配置字段定义（与支付渠道 PaymentConfigField 同构，驱动后台表单）。 */
 export interface StorageConfigField {
@@ -491,7 +492,7 @@ export class StorageService implements OnModuleInit {
   ): Promise<StorageConfigView> {
     const merged = this.mergeValues(backend, submitted);
     const plain = JSON.stringify(merged);
-    const digest = createHash('sha256').update(plain).digest('hex');
+    const digest = sha256Hex(plain);
     const cipherText = this.cipher.encrypt(plain);
     const saved = await this.prisma.storageConfig.upsert({
       where: { backend },
@@ -642,6 +643,33 @@ export class StorageService implements OnModuleInit {
   /** 读取时必须用素材写入时的后端，否则切换默认后老素材读不到。 */
   get(backend: StorageBackend): StorageProvider | null {
     return this.providers.get(backend) ?? null;
+  }
+
+  /**
+   * 素材的**即时**展示地址：云端按 `storageKey` 重新生成预签名链接。
+   *
+   * `sourceUrl` 是写入那一刻的预签名地址，有效期过后 OSS 返回 403
+   * (`Request has expired`) —— 作品页等读接口必须在每次下发前重签，
+   * 不能把库里的旧链接直接交给浏览器。本地后端返回 null（由
+   * `SignedUrlService` 的 /uploads 签名负责）。后端不可用时回落到库里的地址，
+   * 不让整页列表因为一条存储配置出错而失败。
+   */
+  async readUrl(asset: {
+    sourceUrl: string;
+    storageBackend?: string | null;
+    storageKey?: string | null;
+  }): Promise<string | null> {
+    if (!isCloudAsset(asset)) return null;
+    const provider = this.get(asset.storageBackend);
+    if (!provider) return asset.sourceUrl;
+    try {
+      return await provider.url(asset.storageKey);
+    } catch (error) {
+      this.logger.warn(
+        `重新签名云端素材失败 (${asset.storageBackend}/${asset.storageKey}): ${(error as Error).message}`,
+      );
+      return asset.sourceUrl;
+    }
   }
 
   /** 某个后端的编辑视图；secret 只回「是否配置 + 脱敏」，绝不回明文。 */

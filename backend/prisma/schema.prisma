@@ -1,14 +1,12 @@
-// Prisma schema for huojue backend — PostgreSQL 主源。
+// Prisma schema for huojue backend — PostgreSQL。
 //
-// 本仓库支持双方言: 本地 development / test 用 SQLite, 生产用 PostgreSQL。
-// 运行期由 DATABASE_URL 协议选择 adapter 与生成物（src/prisma/create-prisma-client.ts）。
-// SQLite 方言的 schema 是本文件的派生（prisma/schema.sqlite.prisma, 只换 provider
-// 与 generator.output）—— 改本文件后运行 `npm run prisma:sync-sqlite` 同步,
-// verify:prisma 校验两份不漂移。
+// 三个环境（development / test / production）统一使用 PostgreSQL，
+// 运行期由 src/prisma/create-prisma-client.ts 以 @prisma/adapter-pg 构造 client，
+// 连接串由 DATABASE_URL 注入（prisma.config.ts 与 Nest 共用同一档位 env 文件）。
 //
 // 说明: capability / status / kind 一律用 String 存储, 取值范围由 DTO / service 层
-// 白名单强制约束。Prisma 7 虽允许在 SQLite schema 声明 enum, 但落库只有 TEXT、
-// 没有 CHECK, 数据库层仍不校验取值; 本仓统一用 String + 白名单。
+// 白名单强制约束。Prisma 7 允许在 schema 声明 enum, 但本仓统一用 String + 白名单,
+// 避免增删取值时牵动全链路类型。
 
 generator client {
   provider               = "prisma-client"
@@ -32,7 +30,7 @@ model User {
   createdAt       DateTime  @default(now())
 
   // ── 后台权限与账号状态 (admin-prd.md §5.3) ──────────────────────
-  // SQLite 无 enum, 取值由 DTO/service 层白名单约束:
+  // 取值由 DTO/service 层白名单约束:
   //   role:   'user' | 'admin' | 'operator' | 'finance'
   //   status: 'active' | 'disabled' | 'deleted'
   // role 不写入 JWT: AdminGuard 每次请求查库, 保证降权/禁用后旧 token 立即失效。
@@ -1542,7 +1540,7 @@ model Ticket {
   subject    String
   content    String
   /// 流转: open → processing → resolved → closed
-  /// SQLite 无 enum, 取值由 service 的状态机约束 (见 ticket.service.ts)
+  /// 取值由 service 的状态机约束 (见 ticket.service.ts)
   status     String    @default("open")
   /// low | normal | high
   priority   String    @default("normal")
@@ -1625,7 +1623,7 @@ model AigcLabelConfig {
 //   · JSON 列以 String 存储，读写走 `src/model/domain/codec.ts` 的类型化编解码；
 //   · 金额一律 BigInt 微积分（1 积分 = 1,000,000 微积分），出接口前做安全整数校验；
 //   · 软删除统一 `deletedAt`，存活期的业务唯一性靠 `activeKey`（存活时等于业务键，
-//     删除时置 null）—— SQLite 没有「WHERE deleted_at IS NULL」的部分唯一索引；
+//     删除时置 null），与部分唯一索引的方案保持同一语义；
 //   · 除既有表外，本域不建 Prisma 关系：历史账单/日志要能在主体删除后独立可读。
 // ════════════════════════════════════════════════════════════════════════════
 

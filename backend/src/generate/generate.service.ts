@@ -36,6 +36,24 @@ import type { CreateGenerationInput } from './dto/create-generation.dto';
  * 不带 select 时每次轮询都会把这坨大字段读出来再丢掉；`params` 等其余列
  * 则是序列化需要的，必须保留。
  */
+/**
+ * 任务里引用的素材列。输出地址要按 storageKey 重签（见 serializeOutputAsset），
+ * 因此不能沿用整行查询后再丢掉多余列。
+ */
+const ASSET_VIEW_SELECT = {
+  id: true,
+  sourceUrl: true,
+  storageBackend: true,
+  storageKey: true,
+  aigcMeta: true,
+  capability: true,
+  width: true,
+  height: true,
+  format: true,
+  durationMs: true,
+  status: true,
+} as const;
+
 const TASK_VIEW_SELECT = {
   id: true,
   projectId: true,
@@ -222,7 +240,10 @@ export class GenerateService {
      */
     const [outputs, inputRows] = await Promise.all([
       outputIds.length
-        ? this.prisma.asset.findMany({ where: { id: { in: outputIds } } })
+        ? this.prisma.asset.findMany({
+            where: { id: { in: outputIds } },
+            select: ASSET_VIEW_SELECT,
+          })
         : Promise.resolve([]),
       inputAssetIds.length
         ? this.prisma.asset.findMany({
@@ -232,21 +253,26 @@ export class GenerateService {
               status: 'visible',
               project: { deletedAt: null },
             },
+            select: ASSET_VIEW_SELECT,
           })
         : Promise.resolve([]),
     ]);
     const outputById = new Map(outputs.map((asset) => [asset.id, asset]));
-    const outputAssets = outputIds
-      .map((assetId) => outputById.get(assetId))
-      // 与列表口径一致：后台已下架的产出不能在详情接口借已知任务 id 绕过。
-      .filter((asset): asset is NonNullable<typeof asset> => asset?.status === 'visible')
-      .map((asset) => this.serializeOutputAsset(asset, task.ownerId));
+    const outputAssets = await Promise.all(
+      outputIds
+        .map((assetId) => outputById.get(assetId))
+        // 与列表口径一致：后台已下架的产出不能在详情接口借已知任务 id 绕过。
+        .filter((asset): asset is NonNullable<typeof asset> => asset?.status === 'visible')
+        .map((asset) => this.serializeOutputAsset(asset, task.ownerId)),
+    );
 
     const inputById = new Map(inputRows.map((asset) => [asset.id, asset]));
-    const inputAssets = inputAssetIds
-      .map((assetId) => inputById.get(assetId))
-      .filter((asset): asset is NonNullable<typeof asset> => asset?.status === 'visible')
-      .map((asset) => this.serializeOutputAsset(asset, task.ownerId));
+    const inputAssets = await Promise.all(
+      inputAssetIds
+        .map((assetId) => inputById.get(assetId))
+        .filter((asset): asset is NonNullable<typeof asset> => asset?.status === 'visible')
+        .map((asset) => this.serializeOutputAsset(asset, task.ownerId)),
+    );
 
     return {
       id: task.id,
@@ -462,7 +488,10 @@ export class GenerateService {
     // 产出与输入互不依赖，并行取回；列表页只多一条 SQL 的往返，而不是串行两轮。
     const [outputRows, inputRows] = await Promise.all([
       allOutputIds.length
-        ? this.prisma.asset.findMany({ where: { id: { in: allOutputIds } } })
+        ? this.prisma.asset.findMany({
+            where: { id: { in: allOutputIds } },
+            select: ASSET_VIEW_SELECT,
+          })
         : Promise.resolve([]),
       allInputIds.length
         ? this.prisma.asset.findMany({
@@ -478,46 +507,59 @@ export class GenerateService {
     const outputById = new Map(outputRows.map((asset) => [asset.id, asset]));
     const inputById = new Map(inputRows.map((asset) => [asset.id, asset]));
 
-    return tasks.map((t) => {
-      const inputAssetIds = inputIdsByTask.get(t.id) ?? [];
-      const inputAssets = inputAssetIds
-        .map((assetId) => inputById.get(assetId))
-        .filter((asset): asset is NonNullable<typeof asset> => asset?.status === 'visible')
-        .map((asset) => this.serializeOutputAsset(asset, t.ownerId));
-      /*
-       * 产出素材被后台下架（status='hidden'）的不再下发。没有产出的任务
-       * （失败 / 进行中）照常保留 —— 它们不是「被下架」，而是本来就没有图。
-       */
-      const outputAssets = orderedOutputIds(t.outputAssetId, t.outputAssetIds)
-        .map((assetId) => outputById.get(assetId))
-        .filter((asset): asset is NonNullable<typeof asset> => asset?.status === 'visible')
-        .map((asset) => this.serializeOutputAsset(asset, t.ownerId));
-      return {
-        id: t.id,
-        projectId: t.projectId,
-        capability: t.capability,
-        status: t.status,
-        inputAssetIds,
-        // 结果行展示「原图」用；缺图（素材已删）时前端按商品名称占位
-        inputAssets,
-        parentTaskId: t.parentTaskId,
-        params: JSON.parse(t.params || '{}'),
-        errorCode: t.errorCode,
-        modelKey: t.modelKey,
-        creditCost: t.creditCost,
-        createdAt: t.createdAt,
-        updatedAt: t.updatedAt,
-        outputAsset: outputAssets[0] ?? null,
-        outputAssets,
-      };
-    });
+    return Promise.all(
+      tasks.map(async (t) => {
+        const inputAssetIds = inputIdsByTask.get(t.id) ?? [];
+        const inputAssets = await Promise.all(
+          inputAssetIds
+            .map((assetId) => inputById.get(assetId))
+            .filter((asset): asset is NonNullable<typeof asset> => asset?.status === 'visible')
+            .map((asset) => this.serializeOutputAsset(asset, t.ownerId)),
+        );
+        /*
+         * 产出素材被后台下架（status='hidden'）的不再下发。没有产出的任务
+         * （失败 / 进行中）照常保留 —— 它们不是「被下架」，而是本来就没有图。
+         */
+        const outputAssets = await Promise.all(
+          orderedOutputIds(t.outputAssetId, t.outputAssetIds)
+            .map((assetId) => outputById.get(assetId))
+            .filter((asset): asset is NonNullable<typeof asset> => asset?.status === 'visible')
+            .map((asset) => this.serializeOutputAsset(asset, t.ownerId)),
+        );
+        return {
+          id: t.id,
+          projectId: t.projectId,
+          capability: t.capability,
+          status: t.status,
+          inputAssetIds,
+          // 结果行展示「原图」用；缺图（素材已删）时前端按商品名称占位
+          inputAssets,
+          parentTaskId: t.parentTaskId,
+          params: JSON.parse(t.params || '{}'),
+          errorCode: t.errorCode,
+          modelKey: t.modelKey,
+          creditCost: t.creditCost,
+          createdAt: t.createdAt,
+          updatedAt: t.updatedAt,
+          outputAsset: outputAssets[0] ?? null,
+          outputAssets,
+        };
+      }),
+    );
   }
 
-  /** 把任务里的素材记录转成前端任务接口的稳定形状。 */
-  private serializeOutputAsset(
+  /**
+   * 把任务里的素材记录转成前端任务接口的稳定形状。
+   *
+   * 云端素材的 sourceUrl 是写入时的预签名链接，过期后 OSS 返回 403；
+   * 下发前按 storageKey 重签，sourceUrl 与 signedUrl 都是此刻可用的地址。
+   */
+  private async serializeOutputAsset(
     output: {
       id: string;
       sourceUrl: string;
+      storageBackend?: string | null;
+      storageKey?: string | null;
       aigcMeta: string;
       capability: string | null;
       width: number | null;
@@ -527,10 +569,13 @@ export class GenerateService {
     },
     ownerId: string,
   ) {
+    const sourceUrl = (await this.storage.readUrl(output)) ?? output.sourceUrl;
     return {
       id: output.id,
-      sourceUrl: output.sourceUrl,
-      signedUrl: this.signedUrl.sign(output.sourceUrl, { userId: ownerId }),
+      sourceUrl,
+      signedUrl: this.signedUrl.sign(sourceUrl, { userId: ownerId }),
+      // 前端据此判断地址是预签名（会过期）还是站内 /uploads；过期后走 /assets/:id/url 重签
+      storageBackend: output.storageBackend ?? null,
       aigc: parseAigcMeta(output.aigcMeta),
       capability: output.capability,
       width: output.width,

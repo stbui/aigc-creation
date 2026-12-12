@@ -19,7 +19,7 @@ import { ConfigService } from '@nestjs/config';
 import type { AppConfigValues } from '../../config/env.validation';
 import { AppError } from '../../common/app.exception';
 import { SettingsService } from '../../common/settings.service';
-import { createHash } from 'node:crypto';
+import { sha256Hex } from '../../common/crypto';
 import { outboundRequest } from '../infra/outbound';
 import { PluginAdminService, type PluginView } from './plugin.admin.service';
 
@@ -160,7 +160,7 @@ export class ProviderCatalogService {
       );
       throw new AppError(50201, '插件包下载失败，请稍后重试', 502);
     }
-    this.log.log(`安装服务商 ${entry.id} 的插件包（${sha256(response.body).slice(0, 12)}…）`);
+    this.log.log(`安装服务商 ${entry.id} 的插件包（${sha256Hex(response.body).slice(0, 12)}…）`);
     return this.plugins.install(response.body, actorUserId);
   }
 
@@ -213,10 +213,6 @@ function normalizeCatalog(raw: unknown): ProviderCatalogEntry[] {
     });
   }
   return entries.sort((left, right) => left.id.localeCompare(right.id));
-}
-
-function sha256(data: Buffer): string {
-  return createHash('sha256').update(data).digest('hex');
 }
 
 function messageOf(error: unknown): string {

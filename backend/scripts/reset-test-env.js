@@ -94,7 +94,7 @@ function main() {
   rmIfExists(logDir, '日志目录');
 
   console.log('\n[rebuild] 重置 PostgreSQL 测试库并应用迁移…');
-  execFileSync('npx', ['prisma', 'migrate', 'reset', '--force', '--skip-seed'], {
+  execFileSync('npx', ['prisma', 'migrate', 'reset', '--force'], {
     cwd: BACKEND_ROOT,
     stdio: 'inherit',
     env: { ...process.env, NODE_ENV: TARGET_ENV },

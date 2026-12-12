@@ -1,7 +1,6 @@
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { AppError } from './app.exception';
 import { JwtPayload, JwtService } from './jwt.service';
-import { PrismaService } from '../prisma/prisma.service';
 import { AuthUserCacheService } from './auth-user-cache.service';
 
 /**
@@ -13,7 +12,7 @@ import { AuthUserCacheService } from './auth-user-cache.service';
  * 该用户仍能凭旧 token 继续调 20+ 个接口, 直到 token 自然过期。
  * 「禁用立即生效」是账号体系的基本承诺, 不能靠 token 过期兜底。
  *
- * 账号状态经 `AuthUserCacheService` 读取：进程内命中避免每请求一次 SQLite
+ * 账号状态经 `AuthUserCacheService` 读取：进程内命中避免每请求一次数据库
  * 查询（压测显示这是鉴权路径的吞吐瓶颈）。「立即生效」由两条保证:
  *   1. 所有改 status / tokenVersion / role / mustChangePassword 的写入点
  *      显式调用 `invalidate()`;
@@ -25,7 +24,6 @@ import { AuthUserCacheService } from './auth-user-cache.service';
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
   constructor(
-    private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
     private readonly authUsers: AuthUserCacheService,
   ) {}

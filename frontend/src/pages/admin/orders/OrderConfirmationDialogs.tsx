@@ -104,7 +104,9 @@ export function OrderActionDialog({
       extra={
         !isRefund ? (
           <div className="flex flex-col gap-1.5">
-            <span className="text-xs text-muted-foreground">核销依据（必填）</span>
+            <span className="text-xs text-muted-foreground">
+              核销依据<span className="text-destructive" aria-hidden>*</span>
+            </span>
             <TextField
               ariaLabel="核销依据"
               value={markPaidNote}

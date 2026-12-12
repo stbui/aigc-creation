@@ -24,7 +24,7 @@
 |---|---|---|---|
 | 后端 env 文件 | `backend/.env.development` | `backend/.env.test` | `backend/.env.production`（**不入库**，由 `.example` 复制） |
 | 前端 env 文件 | `frontend/.env.development` | `frontend/.env.test` | `frontend/.env.production`（**不入库**） |
-| 数据库 | SQLite `file:./data/dev.db`（宿主机 bind mount） | SQLite `file:./data/test.db`（宿主机 bind mount） | **PostgreSQL** `postgresql://…@postgres:5432/…`（compose 服务名；禁止 `file:`） |
+| 数据库 | PostgreSQL `postgresql://…@127.0.0.1:5432/huojue_dev` | PostgreSQL `postgresql://…@127.0.0.1:5432/huojue_test` | **PostgreSQL** `postgresql://…@postgres:5432/huojue_prod`（compose 服务名；三环境统一 PostgreSQL） |
 | Redis（BullMQ） | `redis://redis:6379/0`（compose 服务名） | `redis://redis:6379/1`（**与开发分库**） | `redis://redis:6379/0`（compose 服务名） |
 | 上传目录 | `./data/dev/uploads` | `./data/test/uploads` | `./data/prod/uploads`（宿主机，挂到容器 `/app/uploads`） |
 | 备份目录 | `./data/dev/backups` | `./data/test/backups` | `./data/prod/backups` |
@@ -204,9 +204,9 @@ production : .env.production.local  > .env.production
 **外部环境变量（容器 / CI 注入）优先级最高**，文件只补空缺。
 
 > ⚠ **test / production 刻意不回落 `.env` 与 `.env.local`**。
-> 共享 `.env` 里写着 `DATABASE_URL=file:./dev.db`，一旦被 test 继承，
+> 共享 `.env` 里的 `DATABASE_URL` 一旦被 test 继承连到开发库，
 > 隔离就形同虚设 —— 而且这种错位没有任何报错，只表现为「测试跑挂了开发数据」。
-> 宁可「文件缺失 → 用代码默认值」，也不要「安静地连错库」。
+> 宁可「文件缺失 → 启动失败并提示配置」，也不要「安静地连错库」。
 
 ### 前端（Vite 内建）
 
@@ -299,7 +299,7 @@ npx ts-node -T scripts/probe-environments.ts
 以下两条会让 `validateEnv` **直接抛错拒绝启动**，不是告警：
 
 1. `JWT_SECRET` 未设置 —— 内置开发密钥一旦上线路，任何人都能自签 token
-2. `DATABASE_URL` 为 SQLite 文件（`file:` 前缀）—— 生产必须是 PostgreSQL：单文件无法多实例共享，且容器重建即丢数据
+2. `DATABASE_URL` 非 PostgreSQL 连接串 —— 三环境统一 PostgreSQL，门禁直接拒绝其它协议
 
 启动日志会**回显生效的环境名、库路径、上传目录**（第一屏），
 因为「以为在测、实际连着开发库」是这套体系最需要防的乌龙。
@@ -322,7 +322,7 @@ docker compose -f dockers/docker-compose.dev.yml up -d
 # 测试档：docker compose -f dockers/docker-compose.dev.yml --profile test up -d
 ```
 
-开发与测试共用 Redis，靠 0 / 1 号库隔离；SQLite 库与数据落宿主机 `./data/{dev,test}`。
+开发与测试共用 Redis，靠 0 / 1 号库隔离；PostgreSQL 由 compose 服务提供，开发与测试各连独立数据库。
 
 ### 生产后端（Docker，自托管）
 

@@ -4,8 +4,8 @@ import { Transform } from 'class-transformer';
 /**
  * 分页与排序的公共查询参数。
  *
- * pageSize 上限 100: 无上限时运营可以一次拉全表, 把 SQLite 单写者拖垮,
- * 也让「导出」类操作绕过游标分页的保护。需要大批量时走导出端点。
+ * pageSize 上限 100: 无上限时运营可以一次拉全表把库拖垮, 也让「导出」类操作
+ * 绕过游标分页的保护。需要大批量时走导出端点。
  */
 export class PageQueryDto {
   @IsOptional()

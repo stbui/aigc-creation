@@ -1,5 +1,6 @@
 import { Logger } from '@nestjs/common';
-import { createHash } from 'node:crypto';
+import { sha256Hex } from '../../common/crypto';
+import { safeStringify } from '../../common/text';
 import {
   CloseOrderInput,
   CreateOrderInput,
@@ -106,7 +107,6 @@ export class PaypalAdapter implements PaymentAdapter {
   }
 
   async createOrder(input: CreateOrderInput): Promise<PaymentCheckout> {
-    const v = input.config.values;
     const result = await this.request(input.config, 'POST', '/v2/checkout/orders', {
       intent: 'CAPTURE',
       purchase_units: [
@@ -246,7 +246,7 @@ export class PaypalAdapter implements PaymentAdapter {
 
     const event = input.body as Record<string, unknown>;
     const eventType = asString(event.event_type);
-    const eventId = asString(event.id) || `paypal:${createHash('sha256').update(raw).digest('hex')}`;
+    const eventId = asString(event.id) || `paypal:${sha256Hex(raw)}`;
     const resource = asObject(event.resource) ?? {};
     const parsed = parsePayPalResource(resource, eventType);
     const providerStatus = eventType || 'UNKNOWN';
@@ -363,10 +363,10 @@ export class PaypalAdapter implements PaymentAdapter {
       const id = asString(result?.id);
       const status = asString(result?.status);
       if (status === 'COMPLETED') {
-        return { state: 'succeeded', providerRefundId: id, raw: safeJson(result) };
+        return { state: 'succeeded', providerRefundId: id, raw: safeStringify(result) };
       }
       if (status === 'PENDING' || status === 'CREATED') {
-        return { state: 'processing', providerRefundId: id, raw: safeJson(result) };
+        return { state: 'processing', providerRefundId: id, raw: safeStringify(result) };
       }
       return {
         state: 'failed',
@@ -376,7 +376,7 @@ export class PaypalAdapter implements PaymentAdapter {
             : 'unknown',
         providerRefundId: id,
         error: `PayPal 退款状态: ${status || 'unknown'}`,
-        raw: safeJson(result),
+        raw: safeStringify(result),
       };
     } catch (e) {
       return {
@@ -388,7 +388,6 @@ export class PaypalAdapter implements PaymentAdapter {
   }
 
   private async resolveCapture(input: RefundInput): Promise<{ id: string; currency: PaymentCurrency }> {
-    const values = input.config.values;
     if (input.providerRef?.trim()) {
       const order = await this.request(
         input.config,
@@ -484,7 +483,7 @@ export class PaypalAdapter implements PaymentAdapter {
 
 function mapOrder(orderNo: string, json: Record<string, unknown>): ProviderPaymentResult {
   const status = asString(json.status);
-  const raw = safeJson(json);
+  const raw = safeStringify(json);
   if (status === 'VOIDED') {
     return { state: 'closed', orderNo, providerStatus: status, rawPayload: raw };
   }
@@ -674,10 +673,3 @@ function parseJsonObject(text: string): Record<string, unknown> | null {
   }
 }
 
-function safeJson(value: unknown): string {
-  try {
-    return JSON.stringify(value);
-  } catch {
-    return '';
-  }
-}

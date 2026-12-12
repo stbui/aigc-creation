@@ -8,7 +8,6 @@ import { requireAdapter, allAdapters, getAdapter } from './adapters';
 import {
   VISIBLE_PAYMENT_METHODS,
   type PaymentAdapterDescriptor,
-  type PaymentProviderId,
   type VisiblePaymentMethod,
 } from './adapters/types';
 import { PaymentConfigStore } from './payment-config-store';

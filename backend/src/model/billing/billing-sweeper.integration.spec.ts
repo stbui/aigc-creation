@@ -1,38 +1,24 @@
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import {
+  createIsolatedPgSchema,
+  setupIsolatedSchema,
+  teardownIsolatedSchema,
+} from '../../prisma/integration-db';
 import { createPrismaClient, PrismaService } from '../../prisma/prisma.service';
 import { BillingSweeperService } from './billing-sweeper.service';
 
-const BACKEND_ROOT = process.cwd();
-// 自建临时 SQLite，不碰 dev.db / test.db；每次 npm test 都可重复运行。
-const DB_DIR = mkdtempSync(join(tmpdir(), 'huojue-billing-sweep-it-'));
-const DB_PATH = join(DB_DIR, 'billing-sweep.db');
-const DB_URL = `file:${DB_PATH}`;
+// 同一 PostgreSQL 实例里的随机隔离 schema，不碰 dev / test 档位库；
+// 每次 npm test 都可重复运行，结束即 DROP SCHEMA。
+const iso = createIsolatedPgSchema('billing-sweep-it');
+const DB_URL = iso.url;
 
 let prisma: PrismaService;
 let userId = '';
 let projectId = '';
 
 beforeAll(async () => {
-  execFileSync(
-    join(BACKEND_ROOT, 'node_modules', '.bin', 'prisma'),
-    [
-      'db',
-      'push',
-      '--schema',
-      join(BACKEND_ROOT, 'prisma', 'schema.sqlite.prisma'),
-    ],
-    {
-      cwd: BACKEND_ROOT,
-      env: { ...process.env, NODE_ENV: 'test', DATABASE_URL: DB_URL },
-      stdio: 'pipe',
-    },
-  );
-
+  setupIsolatedSchema(iso);
   prisma = createPrismaClient(DB_URL);
   await prisma.$connect();
 
@@ -52,7 +38,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await prisma?.$disconnect().catch(() => undefined);
-  rmSync(DB_DIR, { recursive: true, force: true });
+  teardownIsolatedSchema(iso);
 });
 
 describe('BillingSweeperService 任务账单清扫', () => {

@@ -19,6 +19,7 @@
 import { Injectable } from '@nestjs/common';
 import { ChannelUnavailableError } from '../channels/channel-runtime.service';
 import { SettingsService } from '../../common/settings.service';
+import { sleep } from '../../common/text';
 
 /** 等槽位的上限兜底值（后台 `model.slotWaitMs` 覆盖）；超过即按「渠道忙」切线，不无限排队 */
 const SLOT_WAIT_MS = 60_000;
@@ -74,7 +75,8 @@ export class ChannelSlotService {
           'channel_busy',
         );
       }
-      await sleep(delay + Math.floor(Math.random() * delay * 0.2));
+      // unref: 退避等待不阻止进程退出（worker 停机时立即结束）
+      await sleep(delay + Math.floor(Math.random() * delay * 0.2), { unref: true });
       delay = Math.min(BACKOFF_MAX_MS, Math.round(delay * 1.5));
     }
   }
@@ -85,9 +87,3 @@ export class ChannelSlotService {
   }
 }
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    const timer = setTimeout(resolve, ms);
-    (timer as any).unref?.();
-  });
-}

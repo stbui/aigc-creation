@@ -21,7 +21,8 @@
  *   · 余额不足 → `40201`（Payment Required，前端展示「去充值」）。
  */
 
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
+import { sha256Hex } from '../../common/crypto';
 import { Injectable, Logger } from '@nestjs/common';
 import type { Prisma } from '../../generated/prisma/client';
 import {
@@ -42,7 +43,6 @@ import { MembershipService } from '../../membership/membership.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { PromptToolsService } from '../../prompt-tools/prompt-tools.service';
 import { type BillingDraft, BillingService } from '../billing/billing.service';
-import { restrictIntentToSpec } from '../intent/model-intent';
 import { RouterService } from '../routing/router.service';
 import { UserGroupService } from '../user-groups/user-group.service';
 import { scaleMultiFusionDraft } from './task-billing-scale';
@@ -660,7 +660,7 @@ export function generationRequestFingerprint(
     inputAssetIds: (dto.inputAssetIds ?? []).map((id) => String(id)),
     params: canonicalizeJson(dto.params ?? {}),
   };
-  return createHash('sha256').update(JSON.stringify(canonical)).digest('hex');
+  return sha256Hex(JSON.stringify(canonical));
 }
 
 function canonicalizeJson(value: unknown): unknown {

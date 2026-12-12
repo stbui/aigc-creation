@@ -1,5 +1,7 @@
 import { Logger } from '@nestjs/common';
-import { createHash, createSign, createVerify } from 'node:crypto';
+import { createSign, createVerify } from 'node:crypto';
+import { sha256Hex } from '../../common/crypto';
+import { toShanghai } from '../../common/datetime';
 import {
   BillRecord,
   CloseOrderInput,
@@ -265,7 +267,7 @@ export class AlipayAdapter implements PaymentAdapter {
     const tradeNo = params.trade_no ?? '';
     const orderNo = params.out_trade_no ?? '';
     const amountCents = yuanToCents(params.total_amount ?? '0');
-    const eventId = tradeNo || `alipay:${hashOf(raw)}`;
+    const eventId = tradeNo || `alipay:${sha256Hex(raw)}`;
 
     if (tradeStatus === 'TRADE_SUCCESS' || tradeStatus === 'TRADE_FINISHED') {
       if (!orderNo || !tradeNo || !Number.isFinite(amountCents)) {
@@ -480,7 +482,7 @@ function mapTradeStatus(
   return { ...base, state: 'failed', error: `未知交易状态: ${tradeStatus || 'empty'}` };
 }
 
-export function parseAlipayBill(data: Buffer): BillRecord[] {
+function parseAlipayBill(data: Buffer): BillRecord[] {
   const csv = isZipArchive(data) ? readFirstCsvFromZip(data) : data;
   return parseAlipayBillCsv(decodeCsvBuffer(csv));
 }
@@ -556,11 +558,8 @@ function minutesToExpress(expiresAt: Date): string {
   return `${minutes}m`;
 }
 
-function hashOf(raw: string): string {
-  return createHash('sha256').update(raw).digest('hex');
-}
 
-export function buildSignContent(params: Record<string, string>, exclude: string[] = ['sign', 'sign_type']): string {
+function buildSignContent(params: Record<string, string>, exclude: string[] = ['sign', 'sign_type']): string {
   return Object.keys(params)
     .filter((k) => !exclude.includes(k))
     .filter((k) => params[k] !== undefined && params[k] !== null && params[k] !== '')
@@ -569,7 +568,7 @@ export function buildSignContent(params: Record<string, string>, exclude: string
     .join('&');
 }
 
-export function extractSignedNode(raw: string, nodeKey: string): string | null {
+function extractSignedNode(raw: string, nodeKey: string): string | null {
   const keyToken = `"${nodeKey}"`;
   const keyIdx = raw.indexOf(keyToken);
   if (keyIdx < 0) return null;
@@ -587,7 +586,7 @@ export function signWithPrivateKey(content: string, privateKeyPem: string): stri
   return signer.sign(privateKeyPem, 'base64');
 }
 
-export function verifyWithPublicKey(content: string, signature: string, publicKeyPem: string): boolean {
+function verifyWithPublicKey(content: string, signature: string, publicKeyPem: string): boolean {
   try {
     const verifier = createVerify('RSA-SHA256');
     verifier.update(content, 'utf8');
@@ -598,8 +597,8 @@ export function verifyWithPublicKey(content: string, signature: string, publicKe
   }
 }
 
-export function shanghaiTimestamp(d: Date = new Date()): string {
-  const shifted = new Date(d.getTime() + 8 * 3600 * 1000);
+function shanghaiTimestamp(d: Date = new Date()): string {
+  const shifted = toShanghai(d);
   const p = (n: number) => String(n).padStart(2, '0');
   return (
     `${shifted.getUTCFullYear()}-${p(shifted.getUTCMonth() + 1)}-${p(shifted.getUTCDate())} ` +

@@ -13,6 +13,8 @@ vi.mock('./adapters', () => ({
 }));
 
 import { PaymentNotificationService } from './payment-notification.service';
+import { PaymentNotificationExceptionService } from './payment-notification-exception.service';
+import { PaymentNotificationLocator } from './payment-notification-locator';
 import type { NotificationResult } from './adapters/types';
 import { AppError } from '../common/app.exception';
 
@@ -174,7 +176,8 @@ function makeHarness(notification: NotificationResult = paidResult('cs_old')) {
     cipher as never,
     configs as never,
     orders as never,
-    exceptions as never,
+    new PaymentNotificationLocator(prisma as never, configs as never) as never,
+    new PaymentNotificationExceptionService(prisma as never, exceptions as never) as never,
   );
   return { service, prisma, configs, orders, exceptions, notificationRow };
 }
@@ -529,7 +532,8 @@ describe('PaymentNotificationService 易支付固化支付方式', () => {
       cipher as never,
       configs as never,
       orders as never,
-      exceptions as never,
+      new PaymentNotificationLocator(prisma as never, configs as never) as never,
+      new PaymentNotificationExceptionService(prisma as never, exceptions as never) as never,
     );
     return { service, prisma, configs, orders };
   }
@@ -712,7 +716,7 @@ describe('PaymentNotificationService 收件箱并发闸', () => {
     });
   });
 
-  it('行已被另一条路径占住时 ack 失败，不重复入账', async () => {
+  it('行已被另一条路径占住时 ack 成功且不重复入账，避免渠道重推', async () => {
     const { service, prisma, orders, notificationRow } = makeHarness();
     prisma.paymentNotification.updateMany.mockResolvedValue({ count: 0 });
     prisma.paymentNotification.findUnique.mockImplementation(
@@ -722,7 +726,8 @@ describe('PaymentNotificationService 收件箱并发闸', () => {
 
     const ack = await ingest(service);
 
-    expect(ack.status).toBe(400);
+    expect(ack.status).toBe(200);
+    expect(adapterMock.ack).toHaveBeenCalledTimes(1);
     expect(orders.applyPaymentResult).not.toHaveBeenCalled();
   });
 
@@ -931,7 +936,8 @@ describe('PaymentNotificationService 规范回调历史配置', () => {
       cipher as never,
       configs as never,
       orders as never,
-      exceptions as never,
+      new PaymentNotificationLocator(prisma as never, configs as never) as never,
+      new PaymentNotificationExceptionService(prisma as never, exceptions as never) as never,
     );
     return { service, prisma, configs, orders };
   }

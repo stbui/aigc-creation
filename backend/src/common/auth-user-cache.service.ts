@@ -9,7 +9,7 @@ const keyOf = (userId: string) => `auth:user:${userId}`;
 /**
  * 鉴权用户快照缓存。
  *
- * 缓存 JwtAuthGuard 判定所需的全部用户列，把每请求一次 SQLite 查询降为
+ * 缓存 JwtAuthGuard 判定所需的全部用户列，把每请求一次数据库查询降为
  * 进程内命中。语义保持「禁用/改密立即生效」：所有改这些列的写入点
  * 必须调用 invalidate() 显式删除；TTL 只是漏挂时的兜底，不是失效主路径。
  *

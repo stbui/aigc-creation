@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { AppError } from '../common/app.exception';
+import { CSV_EXPORT_MAX_ROWS, toCsv } from '../common/csv';
 import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -15,14 +16,14 @@ import { parseJson } from './marketing.util';
 const DISCOUNT_BASE = 10000;
 
 /** 券类型中文名 */
-export const COUPON_TYPE_LABELS: Record<CouponType, string> = {
+const COUPON_TYPE_LABELS: Record<CouponType, string> = {
   full_cut: '满减',
   discount: '折扣',
   fixed: '固定额',
 };
 
 /** 券范围中文名 */
-export const COUPON_SCOPE_LABELS: Record<CouponScope, string> = {
+const COUPON_SCOPE_LABELS: Record<CouponScope, string> = {
   all: '全站通用',
   product: '指定商品',
   new_user: '仅新用户',
@@ -132,6 +133,41 @@ export class CouponService {
       typeLabels: COUPON_TYPE_LABELS,
       scopeLabels: COUPON_SCOPE_LABELS,
     };
+  }
+
+  /** 后台导出：筛选口径与列表一致，超出上限的部分截断。 */
+  async exportCsvForAdmin(query: CouponListQuery): Promise<string> {
+    const rows = await this.prisma.coupon.findMany({
+      where: this.couponWhere(query),
+      orderBy: { createdAt: 'desc' },
+      take: CSV_EXPORT_MAX_ROWS,
+      include: { _count: { select: { orders: true } } },
+    });
+    const pendingByCoupon = await this.pendingReservationCounts(rows.map((c) => c.id));
+    const now = new Date();
+    const items = rows.map((c) => this.toCouponView(c, now, pendingByCoupon.get(c.id) ?? 0));
+
+    return toCsv(
+      [
+        { label: '券码', value: (r) => r.code },
+        { label: '名称', value: (r) => r.name },
+        { label: '类型', value: (r) => r.typeLabel },
+        { label: '面额', value: (r) => r.valueLabel },
+        { label: '使用门槛', value: (r) => r.thresholdLabel },
+        { label: '适用范围', value: (r) => r.scopeLabel },
+        { label: '发行量', value: (r) => (r.totalCount > 0 ? r.totalCount : '不限') },
+        { label: '已使用', value: (r) => r.usedCount },
+        { label: '待支付预占', value: (r) => r.pendingReserved },
+        { label: '剩余', value: (r) => r.remaining ?? '不限' },
+        { label: '每人限领', value: (r) => r.perUserLimit },
+        { label: '关联订单', value: (r) => r.orderCount },
+        { label: '状态', value: (r) => r.effective },
+        { label: '生效时间', value: (r) => r.validFrom },
+        { label: '失效时间', value: (r) => r.validTo },
+        { label: '创建时间', value: (r) => r.createdAt },
+      ],
+      items,
+    );
   }
 
   async getCoupon(id: string) {
@@ -334,7 +370,7 @@ export class CouponService {
     const code = params.code.trim().toUpperCase();
     const db = (params.db ?? this.prisma) as Prisma.TransactionClient;
     if (params.lockForReservation) {
-      // 先 no-op UPDATE 取得行锁（SQLite 全库写锁 / PG 目标行 FOR UPDATE），
+      // 先 no-op UPDATE 取得目标行 FOR UPDATE 行锁，
       // 让同一张券的建单事务串行化。支付核销也必须先锁同一行。
       await db.$executeRaw`
         UPDATE "Coupon" SET "updatedAt" = "updatedAt" WHERE code = ${code}`;

@@ -18,3 +18,9 @@ export function normalizePhone(raw: string | undefined | null): string | null {
   else if (s.startsWith('86') && s.length === 13) s = s.slice(2);
   return /^1[3-9]\d{9}$/.test(s) ? s : null;
 }
+
+/**
+ * DTO 层手机号校验正则（含可选 +86 前缀，允许空格与短横线）。
+ * 与 `normalizePhone` 的宽松输入口径一致，注册 / 短信发送 / 短信登录共用。
+ */
+export const PHONE_PATTERN = /^(\+?86[\s-]?)?1[3-9]\d{9}$/;

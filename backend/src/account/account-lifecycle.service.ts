@@ -55,7 +55,7 @@ export class AccountLifecycleService {
    */
   async softDelete(userId: string) {
     const result = await this.prisma.$transaction(async (tx) => {
-      // 第一条写语句同时取得 SQLite 写锁并保护最后一名启用管理员。
+      // 第一条写语句同时锁住管理员集合并保护最后一名启用管理员。
       await lockAndAssertActiveAdminMutable(tx, userId);
 
       const user = await tx.user.findUnique({ where: { id: userId } });

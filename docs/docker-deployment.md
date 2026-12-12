@@ -115,7 +115,7 @@ docker compose -f dockers/docker-compose.dev.yml --profile test up -d
 ```
 
 `backend-migrate` / `backend-migrate-test` 是一次性任务，成功退出码 0 后停住属正常。
-数据落宿主机 `./data/dev`、`./data/test`（SQLite 库 + 上传 + 备份 + 日志），
+数据落宿主机 `./data/dev`、`./data/test`（上传 + 备份 + 日志；开发 PostgreSQL 数据在 `./data/postgres-dev`），
 `docker compose down` 不删；开发与测试各自独立，Redis 用 0 / 1 号库隔离。
 
 改了源码后**只需重启**（本地前端跑 vite dev、后端跑 dist；后端改源码需重新 build）：

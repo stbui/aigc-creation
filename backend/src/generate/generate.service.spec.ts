@@ -106,9 +106,9 @@ describe('GenerateService 任务读取与重试', () => {
     };
     service = new GenerateService(
       prisma as never,
-      {} as never,
+      { readUrl: vi.fn(async () => null) } as never,
       signedUrl as never,
-      {} as never,
+      { readUrl: vi.fn(async () => null) } as never,
       {} as never,
       worker as never,
     );
@@ -118,6 +118,8 @@ describe('GenerateService 任务读取与重试', () => {
     const result = await service.getTask('user-1', 'task-1');
 
     expect(result.outputAsset).toMatchObject({ id: 'asset-visible' });
+    // 前端据此判断地址是否会过期（云端预签名）；缺省时按 null 下发
+    expect(result.outputAsset).toHaveProperty('storageBackend');
     expect(result.outputAssets).toEqual([expect.objectContaining({ id: 'asset-visible' })]);
     expect(JSON.stringify(result)).not.toContain('hidden');
   });
@@ -147,6 +149,8 @@ describe('GenerateService 任务读取与重试', () => {
         status: 'visible',
         project: { deletedAt: null },
       },
+      // 实现按 ASSET_VIEW_SELECT 收敛列，避免轮询把大字段读出来
+      select: expect.objectContaining({ storageKey: true, status: true }),
     });
   });
 

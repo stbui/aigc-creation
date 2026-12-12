@@ -5,7 +5,7 @@
  * 分散写必然漂移 (与 capability.registry.ts 同理)。
  *
  * 命名格式: `<模块>.<动作>` —— 见 docs/admin-detailed-design.md §0.3。
- * 取值在 SQLite 里以 JSON 数组字符串存AdminRole.permissions。
+ * 取值在库内以 JSON 数组字符串存AdminRole.permissions。
  */
 
 /** 后台角色 code (对应 User.role) */

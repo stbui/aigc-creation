@@ -12,7 +12,7 @@
   internal/settings.go（密文格式）      → infra/secret-cipher.ts
   internal/kernel/token_billing.go      → infra/microcredits.ts
 
-上述文件已改写为 TypeScript 并适配 NestJS + Prisma + SQLite，
+上述文件已改写为 TypeScript 并适配 NestJS + Prisma + PostgreSQL，
 行为语义（校验顺序、软删除唯一键、向上取整、选择器匹配规则）保持一致。
 
 以下为上游许可全文：

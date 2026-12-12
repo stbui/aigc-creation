@@ -39,6 +39,16 @@ export {
 export { downloadUrlsAsZip } from '../../lib/zip';
 
 /** 本地时区的当天零点时间戳 */
+/**
+ * 是否为对象存储的预签名地址（SigV4 `X-Amz-Signature`）。
+ *
+ * 云端产出的 `sourceUrl` 是写入时的预签名链接，过期后 OSS 直接 403；
+ * 这类地址只能按 `storageKey` 重签，不能用素材详情里存的旧链接替换。
+ */
+export function isPresignedUrl(url: string | null | undefined): boolean {
+  return Boolean(url && /[?&]X-Amz-Signature=/i.test(url));
+}
+
 export function startOfDay(d: Date): number {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 }

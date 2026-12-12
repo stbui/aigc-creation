@@ -1,6 +1,9 @@
 # 登录与注册规格
 
-登录不是独立页面独占的功能，而是一张可复用的双栏卡片：顶栏按钮唤起弹窗为主路径，`/login` 独立路由作为深链接与兜底。
+表单只有一份实现（`AuthCard`），按宿主呈现两种形态：
+
+- **弹窗**（主路径）：顶栏「登录 / 注册」唤起，440 宽单栏卡片。
+- **独立页 `/login`**（深链接 / 兜底）：左右分屏、无顶部导航 —— 左边墨夜底品牌面（标识 + 「觉眼」图形 + 版权），右边白底表单。
 
 | 项 | 值 |
 | --- | --- |
@@ -9,53 +12,56 @@
 | 独立页宿主 | `frontend/src/pages/LoginPage.tsx`（`/login`） |
 | 第三方回调页 | `frontend/src/pages/OAuthCallbackPage.tsx`（`/auth/oauth/callback`） |
 | 全局唤起 | `context/AuthContext.tsx` 的 `loginOpen` + `openLogin()` |
-| 扫码面板 | `frontend/src/components/QrLoginPanel.tsx` |
+| 扫码面板 | `frontend/src/components/QrLoginPanel.tsx`（保留组件，当前登录卡不展示入口） |
 | 样式 | `frontend/src/styles/auth.css` |
 
-同一张卡两个宿主，不存在两套实现。
+同一张表单两个宿主，不存在两套实现。
 
-## 1. 卡片结构
+## 1. 结构
 
-840×478 双栏 split，`grid-template-columns: 420px 420px`，radius 32，`box-shadow: 0 20px 60px rgba(0,0,0,.18)`。
+**弹窗**：440 宽单栏，卡片按内容收高（上下 padding 约 36 / 32），无固定 478 高度。
+
+**独立页**：整屏分栏，宽高铺满视口（无外边距、无卡片圆角与阴影、`box-shadow: none`），左右约 52.5% / 47.5%。不渲染顶部导航，认证页不提供站内跳转。
 
 ```
-.login-split                      840×478，radius 32
-├── 左侧礼宾面板 .login-showcase   420×478
-│   ├── .login-showcase-bg         品牌紫渐变（#efeaff → #f6f2ff → #e6e0ff）
-│   ├── .login-showcase-gift       原创内联 SVG（紫礼盒 + 金币 + 宝石 + 蝴蝶结）
-│   ├── 标题「登录即享好礼」
-│   └── .login-showcase-benefits   两张玻璃拟态待遇卡（340 宽，gap 16）
-└── 右侧表单面板 .login-form-panel  420×478，padding 32px 40px，radius 0 32 32 0
-    └── .login-panel-inner         340 宽，flex column gap 8，padding-top 24
-        ├── .login-tabs            3 tab：扫码登录 / 短信登录 / 账号登录
-        └── .login-form            输入项 + 提交 + 次级入口
+.login-page-frame                       100vw × 100vh（min-height: 100vh）
+├── .login-page-intro   左栏 1.05fr     墨夜底 --auth-ink + 品牌柔光 + 极淡点阵
+│   └── 版权行 12px --auth-cream-dim    贴底
+└── .login-split → .login-form-panel   右栏 0.95fr，白底
+    └── .login-panel-inner             max-width 344
+        ├── .login-panel-heading       单行标题：登录货觉AI账号 / 创建货觉AI账号
+        ├── .login-tabs                登录 / 注册 两个页签
+        └── .login-form               输入项 + 提交 + 忘记密码 + 第三方登录
 ```
+
+左栏是**安静的底**，不承担品牌识别：不放 logo、品牌名、标语、卖点、步骤、案例图与活动，只有底色、柔光、点阵与版权行。版面职责是把视线交给右栏表单。
 
 ## 2. 关键规格
 
 | 节点 | 值 |
 | --- | --- |
-| 独立页背景 | `.login-page`：点阵 26px（`--text-strong` 7%）+ 卡片背后品牌紫辉光（`--brand` 12%）+ 左上 `--brand-bg` / 右上 `--hero-grad-3` / 底部 `--login-surface-brand-5` 三处径向光晕，底色 `--page-bg`；`background-attachment: scroll`（注册态卡片高于一屏时不钉死）。同一套背景对 `/forgot-password`、`/reset-password`、OAuth 回调页通用 |
-| 卡片 | 840×478，radius 32，`box-shadow: 0 20px 60px rgba(0,0,0,.18)`，白底 |
-| 左栏 | 420×478，圆角左侧 32 |
-| 待遇卡 | `padding: 16px 24px`，radius 16，`background: radial-gradient(at 46% 36%, rgba(255,255,255,.95), rgba(255,255,255,.48) 62%, rgba(228,219,255,.42))`，`box-shadow: 0 6px 20px rgba(85,70,216,.24), inset 0 0 24px rgba(255,255,255,.7)` |
-| 表单面板 | 420×478，`padding: 32px 40px`，圆角右侧 32 |
-| 内层宽 | 340 |
-| tab | 高 63，16px / 400 / 行高 22 / `#333`；激活态 600 + 底部紫线 |
-| 输入框 | 340×48，`padding: 0 20px`，底 `#f2f3f5`，字 `#1d2129` 14px / 400，radius 8，边框 `1px solid #e5e7ef` |
-| 提交按钮 | 340×48，`linear-gradient(90deg, #8064f6, #5546d8)`，白字 14px / 600，radius 8 |
-| 第三方登录区 | `.login-oauth`：表单下方 `margin-top 14`，竖排 `gap 8`；「或」分隔 12px `#86909c`；按钮 340×44、白底、`1px solid #e5e7ef`、radius 8，hover 转品牌紫 |
-| 关闭按钮 | `.login-close`：弹窗内关闭弹窗；独立页改为「返回上一页」 |
+| 认证页底色 | `.login-page`：`--page-bg` + 26px 点阵（`--text-strong` 6%）；`background-attachment: scroll`。同一套底色对 `/forgot-password`、`/reset-password`、OAuth 回调页通用 |
+| 独立页左栏 | 底色 `--auth-ink`（#0c1c1a），padding `clamp(28px, 3.2vw, 48px)`；点阵 28px、`--auth-cream` 9%；左上偏 32%/30% 一层 `--brand` 34% 径向柔光（`.login-page-intro::before`），底部 28% 高 `--auth-ink` 渐变压底（`::after`） |
+| 左栏版权 | 12px `--auth-cream-dim`，opacity 0.5，贴底 |
+| 独立页表单栏 | 右栏 padding `clamp(36px, 4vw, 56px)`，`.login-panel-inner` 344 |
+| 独立页标题 | 单行 26px / 700；登录态「登录货觉AI账号」、注册态「创建货觉AI账号」；不配 kicker 与副标题 |
+| 弹窗卡片 | 440 宽单栏，radius 12，`--shadow-3`；`padding: 36px 40px 32px`，按内容收高 |
+| tab | 登录 / 注册 两档等分，高 48，底边通栏 1px `--border`；激活 600 + 32×3 紫线 |
+| 输入框 | 登录卡内输入组高 44（shadcn 默认 36 抬高一档），radius 8，边框 `--border`，focus 边框 `--brand` |
+| 提交按钮 | 高 48（独立页）/ 50（找回页），`linear-gradient(90deg, --surface-brand-3, --brand)`，白字 14px / 600，radius 8 |
+| 第三方登录区 | `.login-oauth`：表单下方 `margin-top 14`，竖排 `gap 8`；「或」分隔 12px；按钮 44 高、白底、`--border`，hover 转品牌紫 |
+| 关闭按钮 | `.login-close`：弹窗内关闭弹窗；独立页不渲染（独立页无顶栏，离开走浏览器返回或登录成功后的跳转） |
 
 ## 3. 登录方式
 
-三个 tab 与一组第三方按钮。第三方按钮不属于任何 tab，渲染在表单下方，切 tab 不消失。
+两个 tab（登录 / 注册）与一组第三方按钮。第三方按钮不属于任何 tab，渲染在表单下方，切 tab 不消失。
 
 | tab / 区域 | 实现 | 说明 |
 | --- | --- | --- |
-| 扫码登录 | `QrLoginPanel` → `POST /auth/qr/create` + 轮询 `/auth/qr/status` | 自有二维码通道，不依赖第三方开放平台。桌面建码，手机（已登录）扫码确认，桌面轮询换 JWT；票据 120 秒有效、只存 SHA-256、兑换一次性 |
-| 短信登录 | `POST /auth/sms/send` + `POST /auth/sms/login` | 验证码倒计时 60 秒，与后端「1 条 / 分钟」限流口径一致 |
-| 账号登录 | `POST /auth/login` | 邮箱 + 密码；附「忘记密码」入口到 `/forgot-password` |
+| 登录 | `POST /auth/login` | 邮箱 + 密码；附「忘记密码」入口到 `/forgot-password` |
+| 注册 | `POST /auth/register` | 邮箱 + 密码 + 昵称；可选手机号（填了才出现验证码）；注册即登录 |
+| 短信登录 | `POST /auth/sms/send` + `POST /auth/sms/login` | 接口保留；当前卡片不展示入口，验证码倒计时 60 秒与后端限流一致 |
+| 扫码登录 | `QrLoginPanel` → `POST /auth/qr/create` + 轮询 `/auth/qr/status` | 组件保留；当前卡片不展示入口。桌面建码、手机确认、票据 120 秒一次性 |
 | 第三方登录 | `GET /auth/oauth/providers` 列出可用项 → 浏览器跳 `/auth/oauth/:provider/authorize`；回调落到 `/auth/oauth/callback` 用短时票据换会话 | 内置 Google / GitHub / 飞书 / 微信，另有 generic 接任意标准 OAuth2 / OIDC。**按钮完全由后端返回的已启用列表决定**：留空即整块不渲染，前端不维护 provider 名单 |
 
 第三方登录的实现约束：
@@ -66,7 +72,7 @@
 - `accessToken` 不放进回调 URL：后端 302 回前端只带 60 秒票据，`OAuthCallbackPage` 用它换正式会话，失败给可读原因与「返回登录」。
 - 回跳目标只接受站内绝对路径，`//evil.com` 这类开放重定向写法一律丢弃，回落到 `/workbench`。
 
-注册态在账号 tab 内以文字链接切换（`register`），字段为邮箱 + 密码 + 昵称（+ 可选手机号与验证码），提交按钮文案「注册并登录」，`POST /auth/register` 直接返回 `accessToken`（注册即登录）。
+注册态由「注册」页签切换，字段为昵称 + 邮箱 + 邮箱验证码 + 密码（+ 可选手机号与短信验证码），提交按钮文案「注册并登录」，`POST /auth/register` 直接返回 `accessToken`（注册即登录）。
 
 **权益文案必须与后端一致**，不得出现未兑现的承诺：
 
@@ -75,7 +81,7 @@
 - 邀请为邀请人 200 / 被邀请人 100，且被邀请人首次付费才触发；
 - 生图按能力计费，抠图与去水印为 0。
 
-左栏不引用任何第三方图片资源：底图为 CSS 渐变，礼盒为内联 SVG。
+左栏不引用任何第三方图片资源：底色为 `--auth-ink`，图形为内联 SVG，「觉眼」复用主标记几何。
 
 ## 4. 唤起与路由
 
@@ -101,7 +107,7 @@
 
 ## 6. 移动端
 
-≤900px：左栏 `display:none`，卡片退化为单栏（宽 342），输入与提交钮按 324 宽重排，页面无横向溢出。
+≤900px：`.login-page-intro` 不渲染（左栏会把登录按钮推出首屏），`.login-page-frame` 退化为单栏并保持 100vh；表单栏 padding 36 / 24。≤480 表单栏 padding 28 / 20。无横向溢出。
 
 ## 7. 实现约束
 

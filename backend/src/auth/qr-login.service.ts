@@ -1,7 +1,8 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AppError } from '../common/app.exception';
+import { sha256Hex } from '../common/crypto';
 import { AuthService, type PublicUser, type RequestContext } from './auth.service';
 
 /**
@@ -35,10 +36,10 @@ import { AuthService, type PublicUser, type RequestContext } from './auth.servic
  */
 
 /** 票据有效期 */
-export const QR_TTL_SECONDS = 120;
+const QR_TTL_SECONDS = 120;
 
 /** 建议轮询间隔。前端照此设置定时器, 服务端不对轮询频率做业务假设 */
-export const QR_POLL_INTERVAL_MS = 1500;
+const QR_POLL_INTERVAL_MS = 1500;
 
 /** 过期会话保留时长: 超过后连行一起删, 不无限堆积 */
 const QR_RETENTION_MS = 24 * 3600 * 1000;
@@ -71,7 +72,7 @@ export class QrLoginService {
 
     await this.prisma.loginSession.create({
       data: {
-        tokenHash: this.hash(ticket),
+        tokenHash: sha256Hex(ticket),
         expiresAt,
         ip: ctx.ip ?? null,
         // UA 可能很长且含任意字符, 截断后入库 —— 它只用于手机端展示, 不参与判定
@@ -212,10 +213,6 @@ export class QrLoginService {
 
   // ────────────────────────────────────────────────────────────────────
 
-  private hash(ticket: string): string {
-    return createHash('sha256').update(ticket).digest('hex');
-  }
-
   /** 扫码/确认用: 票据必须存在且未过期 */
   private async requireLive(ticket: string) {
     const row = await this.requireSession(ticket);
@@ -233,7 +230,7 @@ export class QrLoginService {
 
   private async requireSession(ticket: string) {
     const row = await this.prisma.loginSession.findUnique({
-      where: { tokenHash: this.hash(ticket) },
+      where: { tokenHash: sha256Hex(ticket) },
     });
     if (!row) throw new AppError(40400, '二维码不存在或已失效', 404);
     return row;

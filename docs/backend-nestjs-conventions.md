@@ -95,10 +95,10 @@
 
 ## 6. 数据访问与事务
 
-- 业务代码只通过 `PrismaService` 访问数据库；禁止另建连接、直连 SQLite 文件或复制 Prisma Client。
+- 业务代码只通过 `PrismaService` 访问数据库；禁止另建连接、绕过 Prisma Client 直连 PostgreSQL 或复制 Client 实例。
 - 查询只 `select` 需要的字段；列表接口避免整行 + 关联全量加载。新增过滤 / 排序字段时同步评估索引。
 - 多表写入、积分扣减、订单状态与账单状态必须放在同一事务中；事务内不做网络请求、文件上传或长时间计算。
-- SQLite 是单写者：事务尽量短；遇到 `database is locked` 使用既有退避策略，不吞错、不无限重试。
+- 并发写冲突：事务尽量短；遇到锁等待超时 / 死锁检测（`lock timeout` / `deadlock detected`）使用既有退避策略，不吞错、不无限重试。
 - 手写 SQL 只用于 Prisma 无法表达且经过评审的场景；必须参数化，并在同目录测试覆盖注入边界。
 - `schema.prisma` 与迁移归数据线；后端改动需要新字段时走交接，不在业务提交里顺手改 schema。
 - 生产结构变更必须走 Prisma Migrate，禁止 `db push`；迁移没有自动 down migration，需要备份、副本演练和恢复步骤。

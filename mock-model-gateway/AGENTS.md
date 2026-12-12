@@ -74,8 +74,8 @@ npm run smoke:spawn   # 自己起临时实例
 
 ## 6. 测试线规则
 
-- 测试档固定 `NODE_ENV=test` → `backend/test.db`、`uploads-test/`、`backups-test/`、`logs/test/`；不要写 `dev.db`。
-- 测试前确认库路径：`cd backend && node -e "console.log(require('./scripts/db-url').resolveDbPath())"`。
+- 测试档固定 `NODE_ENV=test` → PostgreSQL 测试库 `huojue_test`、`uploads-test/`、`backups-test/`、`logs/test/`；不要写 `huojue_dev`。
+- 测试前确认目标库：`cd backend && node -e "console.log(require('./scripts/db-url').resolveDbUrl())"`。
 - 开发档与测试档端口相同（后端 4100 / 前端 5100），不能同时跑。
 - 先跑红再修订；不得为了让用例变绿而修改断言。断言与实现冲突时先定性脚本错还是实现错。
 - 每条结论带三件套：命令、关键输出、落库或落盘记录。单次结果不写进 `docs/testing.md`。
@@ -86,7 +86,7 @@ npm run smoke:spawn   # 自己起临时实例
 ## 7. 常见踩坑
 
 - 连错库是最大的假阳性；先看库路径，再看断言。
-- SQLite 单写者：脚本直连库与后端同时写会撞 `database is locked`，脚本内已有退避重试。
+- PostgreSQL 并发写：脚本直连库与后端同时写可能撞锁等待超时 / 死锁检测，脚本内已有退避重试。
 - `smoke-aigc` 需要可用 image 线路；没有线路时如实报 `42204`，不是产品缺陷。
 - 视频「测试连接」显示 `未验模型名` 是 `minimax-video` 协议没有模型列表接口，不是网关缺接口。
 - 网关重启后任务与产物清空；不要把跨重启持久化当预期。

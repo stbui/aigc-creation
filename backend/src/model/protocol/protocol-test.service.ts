@@ -13,6 +13,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { currentClientIp } from '../../common/request-context';
+import { sleep, truncateWithEllipsis } from '../../common/text';
 import type { AppConfigValues } from '../../config/env.validation';
 import { PrismaService } from '../../prisma/prisma.service';
 import { SecretCipher } from '../infra/secret-cipher';
@@ -283,7 +284,7 @@ export class ProtocolTestService {
       pollCount,
       taskId,
       mediaCount,
-      text: truncate(text, 500),
+      text: truncateWithEllipsis(text, 500),
       message: createResult?.message ?? '',
       errorCode,
       error,
@@ -292,7 +293,7 @@ export class ProtocolTestService {
         images: finalResult?.images?.length ?? 0,
         videos: finalResult?.videos?.length ?? 0,
         audios: finalResult?.audios?.length ?? 0,
-        text: truncate(text, 200),
+        text: truncateWithEllipsis(text, 200),
       },
       responsePreview,
       logId: logRow.id,
@@ -360,15 +361,6 @@ export class ProtocolTestService {
   }
 }
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-/** 短文本截断：仅用于返回给页面的摘要，调用记录走 `call-payload` 的上限 */
-function truncate(value: string, limit: number): string {
-  const text = String(value ?? '');
-  return text.length > limit ? `${text.slice(0, limit)}…` : text;
-}
 
 /** 从上游错误响应里提取可读原因：常见字段优先，最后退回原文截断 */
 function upstreamErrorText(body: string): string {
@@ -378,10 +370,10 @@ function upstreamErrorText(body: string): string {
     const payload = JSON.parse(text);
     for (const path of ['error.message', 'error.msg', 'message', 'msg', 'error', 'base_resp.status_msg', 'data.message']) {
       const value = path.split('.').reduce<any>((current, key) => (current && typeof current === 'object' ? current[key] : undefined), payload);
-      if (value !== undefined && value !== null && String(value).trim() !== '') return truncate(String(value), 500);
+      if (value !== undefined && value !== null && String(value).trim() !== '') return truncateWithEllipsis(String(value), 500);
     }
   } catch {
     // 非 JSON 响应按原文返回
   }
-  return truncate(text, 500);
+  return truncateWithEllipsis(text, 500);
 }

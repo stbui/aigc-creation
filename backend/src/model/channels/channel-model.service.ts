@@ -56,7 +56,6 @@ import {
   MAX_CHANNEL_MODEL_BATCH_REPRICE,
   MAX_SORT_ORDER,
   type ChannelModelPriceTierRequest,
-  type ChannelModelRepriceRequest,
   type ChannelModelRequest,
   type ChannelModelSalePriceField,
   type ChannelModelListItem,

@@ -1,6 +1,5 @@
 import { IsString, Length, Matches } from 'class-validator';
-
-const PHONE_PATTERN = /^(\+?86[\s-]?)?1[3-9]\d{9}$/;
+import { PHONE_PATTERN } from '../phone';
 
 export class SmsLoginDto {
   @IsString()

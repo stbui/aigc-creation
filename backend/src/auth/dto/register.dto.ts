@@ -7,12 +7,7 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
-
-/**
- * 中国大陆手机号（含可选 +86 前缀，允许空格与短横线）。
- * 归一化在 `phone.ts` 里完成，这里只拦明显不合法的输入。
- */
-const PHONE_PATTERN = /^(\+?86[\s-]?)?1[3-9]\d{9}$/;
+import { PHONE_PATTERN } from '../phone';
 
 export class RegisterDto {
   @IsEmail()

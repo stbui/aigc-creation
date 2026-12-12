@@ -23,11 +23,7 @@ import { AigcVisibleLabelError, labelGeneratedImage, type AigcMeta } from '../..
 import { inspectMaskImage, inspectUploadedImage } from '../../assets/image-validation';
 import { warmThumbnails } from '../../assets/thumb-render';
 import { resolveUploadsDir } from '../../config/env-files';
-import {
-  SUPPORTED_IMAGE_MIMES,
-  deploymentUploadMaxBytes,
-  deploymentUploadMaxPixels,
-} from '../../common/image-formats';
+import { deploymentUploadMaxBytes } from '../../common/image-formats';
 import { detectImageFormat } from '../media/image-format';
 import { multiFusionOutputDimensions } from '../../capabilities/definitions/multi_fusion';
 import { orderedOutputIds, taskOutputReferenceWhere } from '../../assets/task-output-links';

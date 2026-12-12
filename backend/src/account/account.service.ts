@@ -45,7 +45,7 @@ export class AccountService {
     });
     if (!user) throw new AppError(40401, '账号不存在', 404);
     /*
-     * 五个计数合并为一次 SQLite 查询：此前 Promise.all 里是 5 次 count，
+     * 五个计数合并为一次查询：此前 Promise.all 里是 5 次 count，
      * 压测显示 /me 单请求要打 6 次库（含 user 查询），是鉴权路径的主要开销。
      *
      * 口径逐字对应原先的 count where：
@@ -54,9 +54,9 @@ export class AccountService {
      *     任务和后台下架的素材把数虚高）。
      *   · outputAssetId 上有 @unique（1:1）且 project 为必填关系，JOIN 不改变计数。
      *   · "Order" 是 SQL 保留字，必须加双引号（schema 无 @@map，表名即模型名）。
-     *   · 所有 camelCase 列名都加双引号：SQLite 未加引号也能匹配，但 PostgreSQL
-     *     会把未加引号的标识符折叠成小写（ownerId → ownerid）而报列不存在。
-     *   · COUNT(*) 在两方言都返回 bigint/bigint 字符串，必须 Number() 转换。
+     *   · 所有 camelCase 列名都加双引号：PostgreSQL 会把未加引号的标识符
+     *     折叠成小写（ownerId → ownerid）而报列不存在。
+     *   · COUNT(*) 返回 bigint 字符串，必须 Number() 转换。
      */
     const [row] = await this.prisma.$queryRaw<Array<{
       projects: bigint;

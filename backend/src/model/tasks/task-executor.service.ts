@@ -17,6 +17,7 @@
 
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { truncateWithEllipsis } from '../../common/text';
 import type { ChannelExecution } from '../channels/channel-runtime.service';
 import { OutboundError } from '../infra/outbound';
 import { previewCallPayload, previewCallText } from '../protocol/call-payload';
@@ -55,17 +56,12 @@ export function upstreamErrorText(body: string): string {
           payload,
         );
       if (value !== undefined && value !== null && String(value).trim() !== '')
-        return truncate(String(value), 500);
+        return truncateWithEllipsis(String(value), 500);
     }
   } catch {
     // 非 JSON 响应按原文返回
   }
-  return truncate(text, 500);
-}
-
-export function truncate(value: string, limit: number): string {
-  const text = String(value ?? '');
-  return text.length > limit ? `${text.slice(0, limit)}…` : text;
+  return truncateWithEllipsis(text, 500);
 }
 
 /** 请求体预览：Buffer 只报体积，内联 base64 折叠，避免把整段二进制写进日志 */
@@ -361,7 +357,7 @@ export class TaskExecutorService {
           videoSeconds: logVideoSeconds(input),
           providerRequestId: outcome.providerRequestId,
           errorCode: outcome.failureCode,
-          error: truncate(outcome.failureMessage, 1000),
+          error: truncateWithEllipsis(outcome.failureMessage, 1000),
           concurrencyLimit: input.channel.concurrencyLimit,
           upstreamUrl: input.upstreamUrl,
           requestContentType: input.spec.contentType,

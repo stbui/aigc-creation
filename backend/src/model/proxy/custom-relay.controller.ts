@@ -26,7 +26,6 @@ import { JwtAuthGuard } from '../../common/jwt-auth.guard';
 import { RateLimit } from '../../common/rate-limit.guard';
 import { ModelDomainError } from '../domain/json';
 import { normalizeOutboundHeaders, OutboundError, type OutboundHeader } from '../infra/outbound';
-import { CUSTOM_RELAY_FORMAT_HEADER, CUSTOM_RELAY_HEADERS_HEADER, CUSTOM_RELAY_KEY_HEADER, CUSTOM_RELAY_URL_HEADER } from './proxy.constants';
 import { readProxyLimits } from './proxy.config';
 import { ProxyBodyTooLargeError, readProxyBody, writeProxyError } from './proxy.http';
 import { CustomRelayService } from './custom-relay.service';

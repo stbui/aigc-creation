@@ -668,6 +668,74 @@ describe('PaymentConfigService.reserveVisiblePaymentAttempt', () => {
   });
 });
 
+describe('PaymentConfigStore.resolveForOrder', () => {
+  it('历史单没有配置与实例时，只有该渠道恰好一个启用实例才回落', async () => {
+    const prisma = {
+      paymentProviderConfig: {
+        findFirst: vi.fn().mockResolvedValue(null),
+        findMany: vi.fn().mockResolvedValue([
+          instanceRow('alipay', ALIPAY_VALUES, { id: 'cfg_pi_1', instanceId: 'pi_1', version: 1 }),
+        ]),
+      },
+    };
+    const cipher = { decrypt: vi.fn((cipherText: string) => cipherText) };
+    const store = new PaymentConfigStore(prisma as never, cipher as never);
+
+    const resolved = await store.resolveForOrder({
+      channel: 'alipay',
+      providerConfigId: null,
+      providerInstanceId: null,
+    });
+
+    expect(resolved?.instanceId).toBe('pi_1');
+    expect(resolved?.id).toBe('cfg_pi_1');
+  });
+
+  it('该渠道有多个启用实例且无默认实例时返回 null，不猜实例', async () => {
+    const prisma = {
+      paymentProviderConfig: {
+        findFirst: vi.fn().mockResolvedValue(null),
+        findMany: vi.fn().mockResolvedValue([
+          instanceRow('alipay', ALIPAY_VALUES, { id: 'cfg_pi_1', instanceId: 'pi_1', version: 1 }),
+          instanceRow('alipay', ALIPAY_VALUES, { id: 'cfg_pi_2', instanceId: 'pi_2', version: 1 }),
+        ]),
+      },
+    };
+    const cipher = { decrypt: vi.fn((cipherText: string) => cipherText) };
+    const store = new PaymentConfigStore(prisma as never, cipher as never);
+
+    const resolved = await store.resolveForOrder({
+      channel: 'alipay',
+      providerConfigId: null,
+      providerInstanceId: null,
+    });
+
+    expect(resolved).toBeNull();
+  });
+
+  it('订单记录了实例时只按该实例解析，不回落单实例', async () => {
+    const prisma = {
+      paymentProviderConfig: {
+        findFirst: vi.fn().mockResolvedValue(null),
+        findMany: vi.fn().mockResolvedValue([
+          instanceRow('alipay', ALIPAY_VALUES, { id: 'cfg_pi_1', instanceId: 'pi_1', version: 1 }),
+        ]),
+      },
+    };
+    const cipher = { decrypt: vi.fn((cipherText: string) => cipherText) };
+    const store = new PaymentConfigStore(prisma as never, cipher as never);
+
+    const resolved = await store.resolveForOrder({
+      channel: 'alipay',
+      providerConfigId: null,
+      providerInstanceId: 'pi_9',
+    });
+
+    expect(resolved).toBeNull();
+    expect(prisma.paymentProviderConfig.findMany).not.toHaveBeenCalled();
+  });
+});
+
 describe('PaymentConfigStore.byIds', () => {
   it('按唯一 id 批量解析，并跳过单条解密失败的配置', async () => {
     const good = instanceRow('alipay', ALIPAY_VALUES, { id: 'cfg_good' });

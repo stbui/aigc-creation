@@ -6,12 +6,12 @@
  *   2. 删除模型时同步刷新渠道的 `modelsJson` 兼容清单；
  *   3. 排序写入前用 `expectedIds` 做 CAS，避免两个管理员互相覆盖。
  *
- * SQLite 下 Prisma 的交互式事务是串行的，不需要 `SELECT ... FOR UPDATE`；
- * 并发正确性靠唯一键与 `expectedIds` 比对。
+ * 并发正确性靠唯一键与 `expectedIds` CAS 比对，不需要额外的
+ * `SELECT ... FOR UPDATE`。
  */
 
 import type { Prisma } from '../../generated/prisma/client';
-import type { PrismaService } from '../../prisma/prisma.service';
+import { TASK_ACTIVE_STATUSES } from '../tasks/task-lifecycle.service';
 
 /** 事务客户端（Prisma 交互式事务里的 tx） */
 export type PrismaTx = Prisma.TransactionClient;
@@ -185,7 +185,7 @@ export async function deleteChannelModels(
   const runningTasks = await tx.generationTask.count({
     where: {
       channelModelId: { in: unique },
-      status: { in: ['queued', 'running'] },
+      status: { in: TASK_ACTIVE_STATUSES },
     },
   });
   if (runningTasks > 0) throw new ChannelModelInUseError();

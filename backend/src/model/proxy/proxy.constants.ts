@@ -39,7 +39,7 @@ export interface ProxyLimits {
   customConcurrency: number;
 }
 
-const MB = 1024 * 1024;
+export const MB = 1024 * 1024;
 
 /** 默认值与 `ENV_SPECS` 中的默认值必须逐字一致（否则页面/文档在骗人） */
 export const PROXY_LIMIT_DEFAULTS: ProxyLimits = {

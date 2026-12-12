@@ -6,10 +6,9 @@ import {
   Param,
   Post,
   Query,
-  Req,
   Res,
 } from "@nestjs/common";
-import type { Request, Response } from "express";
+import type { Response } from "express";
 import { ArrayMaxSize, IsArray, IsIn, IsString } from "class-validator";
 import { AdminUser, RequireAllPermissions, RequirePermission, type AdminUser as AdminUserType } from "./admin.decorator";
 import { AdminRoleService } from "./admin-role.service";

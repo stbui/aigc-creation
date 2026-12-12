@@ -23,11 +23,10 @@ const BASE = (process.env.API_BASE || 'http://127.0.0.1:4100').replace(/\/$/, ''
 /**
  * 读库重试。
  *
- * SQLite 是单写者: 脚本一边发 HTTP(后端进程在写)一边直连读同一个 test.db,
- * 必然撞 "database is locked"。这不是产品缺陷, 是测试形态的固有冲突
- * (与 smoke-marketing.js 同一处理)。用扩展包一层, 调用处不必逐个包 try。
- *
- * 重试写操作是安全的: 报 SQLITE_BUSY 时语句没有提交。
+ * 脚本一边发 HTTP(后端进程在写)一边直连读同一个测试库, 可能撞上
+ * PostgreSQL 的行锁等待超时或死锁检测。这不是产品缺陷, 是测试形态的
+ * 固有冲突(与 smoke-marketing.js 同一处理)。用扩展包一层, 调用处不必
+ * 逐个包 try。
  */
 const base = new PrismaClient();
 const prisma = base.$extends({
@@ -39,7 +38,7 @@ const prisma = base.$extends({
           try {
             return await query(args);
           } catch (e) {
-            if (!['P2039', 'P1008'].includes(e?.code) && !/database is locked/i.test(e?.message ?? '')) throw e;
+            if (!['P2039', 'P1008'].includes(e?.code) && !/lock timeout|deadlock detected/i.test(e?.message ?? '')) throw e;
             lastErr = e;
             await new Promise((r) => setTimeout(r, 200 * (attempt + 1)));
           }

@@ -119,6 +119,8 @@ async function bootstrap(): Promise<void> {
      * 跨域部署时浏览器默认读不到这些响应头：CSV 下载要靠 Content-Disposition
      * 取文件名，导出截断提示与错误请求 ID 也都在自定义头里。不暴露的话，
      * 同源开发一切正常，跨域后表现为「文件名变成 export.csv / 截断提示消失」。
+     * Retry-After 给限流与上游 429 的「X 秒后再试」用；这里是**唯一**声明点，
+     * requestContextMiddleware 不再另写一份。
      */
     exposedHeaders: [
       'Content-Disposition',
@@ -126,6 +128,7 @@ async function bootstrap(): Promise<void> {
       'X-Export-Limit',
       'X-Export-Truncated',
       'X-Request-Id',
+      'Retry-After',
     ],
   });
 
@@ -158,7 +161,7 @@ async function bootstrap(): Promise<void> {
   // 否则真实启动与集成测试会出现重复执行或配置漂移。
 
   // Docker/K8s 停止容器时先发 SIGTERM。开启 Nest 关闭钩子，让 Prisma 在退出前
-  // 断开 SQLite 连接，避免正在提交的事务被硬中断。
+  // 断开 PostgreSQL 连接，避免正在提交的事务被硬中断。
   app.enableShutdownHooks();
 
   // 端口来自配置层 (PORT, 默认 4100); 监听地址来自 HOST (默认 127.0.0.1)。

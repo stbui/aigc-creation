@@ -15,6 +15,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { currentClientIp, currentRequestId } from '../../common/request-context';
+import { truncate } from '../../common/text';
 import { extractMediaCount, extractProxyUsage, extractProviderRequestId, type ProxyUsage } from './proxy.payload';
 
 export type ProxyCallSource = 'system-channel' | 'custom-relay';
@@ -126,7 +127,3 @@ export class ProxyCallLogService {
   }
 }
 
-function truncate(value: string, max: number): string {
-  const text = String(value ?? '');
-  return text.length <= max ? text : text.slice(0, max);
-}

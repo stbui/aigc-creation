@@ -130,9 +130,9 @@ export class MembershipService {
   /**
    * 串行化同一用户的会员投影变更。
    *
-   * SQLite 的 deferred transaction 与 PostgreSQL 的 READ COMMITTED 都不会因为
-   * “稍后要更新 Membership” 而提前锁住用户。两笔不同的续费订单可以各自更新
-   * 自己的订单行，再同时读到同一个旧 `expiresAt`，最后后提交者覆盖前者。
+   * PostgreSQL 的 READ COMMITTED 不会因为“稍后要更新 Membership”而提前锁住
+   * 用户。两笔不同的续费订单可以各自更新自己的订单行，再同时读到同一个旧
+   * `expiresAt`，最后后提交者覆盖前者。
    *
    * 因此所有会重算会员投影的事务必须先对 User 做一次 no-op UPDATE。锁顺序
    * 固定为 User → Order/Membership，与退款记账保持一致，避免反向加锁死锁。

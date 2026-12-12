@@ -1,5 +1,4 @@
-import { Logger } from '@nestjs/common';
-import { createDecipheriv, createHash, createSign, createVerify, randomUUID } from 'node:crypto';
+import { createDecipheriv, createSign, createVerify, randomUUID } from 'node:crypto';
 import {
   BillRecord,
   CloseOrderInput,
@@ -21,6 +20,7 @@ import {
   yuanToCents,
 } from './types';
 import { parseCsv } from '../../common/csv';
+import { toShanghai } from '../../common/datetime';
 
 const MAX_BILL_DOWNLOAD_BYTES = 64 * 1024 * 1024;
 
@@ -43,8 +43,6 @@ export interface WechatNotificationPayload {
 }
 
 export class WechatAdapter implements PaymentAdapter {
-  private readonly logger = new Logger(WechatAdapter.name);
-
   readonly descriptor: PaymentAdapterDescriptor = {
     id: 'wechat',
     name: '微信支付',
@@ -545,7 +543,7 @@ function isAllowedApiBase(url: string): boolean {
 
 /** 微信要求的 RFC3339 时间（带 +08:00 偏移） */
 export function rfc3339(d: Date): string {
-  const shifted = new Date(d.getTime() + 8 * 3600 * 1000);
+  const shifted = toShanghai(d);
   const p = (n: number) => String(n).padStart(2, '0');
   return (
     `${shifted.getUTCFullYear()}-${p(shifted.getUTCMonth() + 1)}-${p(shifted.getUTCDate())}` +
@@ -553,6 +551,3 @@ export function rfc3339(d: Date): string {
   );
 }
 
-export function digestOf(raw: string): string {
-  return createHash('sha256').update(raw).digest('hex');
-}

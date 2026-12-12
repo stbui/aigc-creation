@@ -48,7 +48,7 @@ export interface SmsVerifyResult {
 
 @Injectable()
 export class AccountTokenService {
-  /** 令牌类型常量（SQLite 无 enum，取值以此为准） */
+  /** 令牌类型常量（库内无 enum，取值以此为准） */
   static readonly TYPE = {
     PASSWORD_RESET: 'password_reset',
     SMS_LOGIN: 'sms_login',

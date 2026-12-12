@@ -64,7 +64,7 @@
 - 存储 key 含随机段；用户不得控制最终路径；备份与读取使用安全路径校验。
 - `/uploads/*` 默认公开；配置 `ASSET_SIGNING_SECRET` 后要求 `exp` + `sig`，可绑定 `uid`。生产未配置时会告警（见 §13）。
 - 压缩包读取必须防 zip-slip：解出的路径不得越出目标目录。
-- 备份使用 SQLite `VACUUM INTO` 生成一致性快照并记录 SHA-256；**备份文件本身未加密**。
+- 备份使用 `pg_dump` 生成一致性快照并记录 SHA-256；**备份文件本身未加密**。
 
 完整的格式、存储 key、缩略图与删除规则见 [`media-assets.md`](media-assets.md)。
 

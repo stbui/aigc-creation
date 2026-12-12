@@ -1,176 +1,284 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowUpRight, BookOpen, CalendarDays, Gem, Map, MessageCircle, Shield } from 'lucide-react';
+import { ArrowUpRight, ChevronDown } from 'lucide-react';
 
-import { A, type ToolEntry } from './constants';
+import { type ToolEntry } from './constants';
 import { useAuth } from './hooks';
-import { useUploadLimits } from '../../context/UploadLimitsContext';
-import { cn, ProtectedLink } from './components';
-import { HeroFigure } from './HeroFigure';
+import { ProtectedLink } from './components';
 
 interface LandingHeroProps {
   toolEntries: ToolEntry[];
-  questTargets: Record<'clean' | 'scene' | 'detail' | 'publish', string>;
 }
 
-type PortalTarget = keyof LandingHeroProps['questTargets'];
-
-/** 四扇门：画面取自站内真实案例，顺序即推荐顺序。 */
-const PORTALS: Array<{ id: string; label: string; hint: string; art: string; target: PortalTarget }> = [
-  { id: 'scene', label: '商品主图', hint: '白底转场景', art: 'spzt_02_1.png', target: 'scene' },
-  { id: 'detail', label: '详情长图', hint: '一图贯穿到底', art: 'spxqt_02_1.png', target: 'detail' },
-  { id: 'publish', label: '风格复刻', hint: '照着爆款画', art: 'bkfk_03.png', target: 'publish' },
-  { id: 'clean', label: '产品精修', hint: '去灰、补光、换底', art: 'cpjx_06_1.png', target: 'clean' },
+const NAV_LINKS = [
+  { label: '起笔', note: '一念入境', to: '/free-creation', index: '一', title: '自由创作' },
+  { label: '作品卷', note: '来时所留', to: '/my-works', index: '二', title: '我的作品' },
+  { label: '灵感录', note: '古卷引路', to: '/help-center', index: '三', title: '帮助中心' },
 ];
 
-const ORDINALS = ['第一关', '第二关', '第三关', '第四关'];
-
-/** 立绘下方的画轴：作品、积分与指南，都是已有页面。 */
-const SCROLL_LINKS = [
-  { label: '作品录', to: '/works', icon: BookOpen },
-  { label: '积分记录', to: '/credits', icon: Gem },
-  { label: '创作指南', to: '/help-center', icon: Map },
+const IDEA_LINES = [
+  '月下长桥，风吹起一池青色荷灯',
+  '云海之上，一座藏着春天的楼阁',
+  '晚霞落进山谷，旅人正从远处归来',
 ];
 
-/** 右缘快捷栏：只留能真正到达的入口，不摆占位按钮。 */
-const RAIL_LINKS = [
-  { label: '活动', to: '/invitations', icon: CalendarDays },
-  { label: '站内消息', to: '/tickets', icon: MessageCircle },
-  { label: '账号与安全', to: '/account', icon: Shield },
-];
+/** 法门符印：印面单字（朱文印格局），寓意别名放 title 供悬停查阅。 */
+const TOOL_RUNES: Record<string, { rune: string; alias: string }> = {
+  local_redraw: { rune: '点', alias: '点墨 · 局部重绘' },
+  matting: { rune: '留', alias: '留白 · 一键抠图' },
+  remove_watermark: { rune: '净', alias: '净痕 · 去除水印' },
+  enhance: { rune: '润', alias: '润色 · 产品精修' },
+  image_translate: { rune: '译', alias: '异语 · 图片翻译' },
+  expand: { rune: '拓', alias: '拓境 · 智能扩图' },
+  recolor: { rune: '换', alias: '换彩 · 商品换色' },
+  rotate: { rune: '转', alias: '转月 · 旋转角度' },
+};
+
+/** 门两侧对联，寓意成景。 */
+const COUPLETS = {
+  left: '一念起处云海开',
+  right: '万象生时画境来',
+};
 
 /**
- * 西游画卷式首屏。
+ * 原创「万象工坊 · 云上画境」游戏世界入口。
  *
- * 版面按经典国风网游登录界面组织：顶栏（徽记 / 区服 / 账号）、左侧立绘与画轴、
- * 中部标题、右侧四关入口、右缘快捷栏。画面是 public/landing/xiyou-world.svg 的
- * 原创水墨长卷，人物是 HeroFigure.tsx 的原创 SVG 立绘，入口图用站内真实案例图 ——
- * 不用外链素材，也不堆渐变光斑，避免「模板站」观感。
+ * 不是营销页，而是一幅可游历的山水大厅：匾额点题、月门立轴、对联夹峙、
+ * 天书与手札分列左右、底部百艺为技能栏。核心动作始终只有一个——入境起笔。
  */
-export function LandingHero({ toolEntries, questTargets }: LandingHeroProps) {
+export function LandingHero({ toolEntries }: LandingHeroProps) {
   const { token } = useAuth();
-  const { brand } = useUploadLimits();
-  const [moreOpen, setMoreOpen] = useState(false);
+  const [ideaIndex, setIdeaIndex] = useState(0);
+  const visibleTools = toolEntries.filter((entry) => TOOL_RUNES[entry.capability]);
 
   return (
-    <main className="xiyou-shell">
-      <div className="xiyou-foliage" aria-hidden>
-        <span className="xiyou-pine xiyou-pine--l" />
-        <span className="xiyou-pine xiyou-pine--r" />
-        <span className="xiyou-maple xiyou-maple--1" />
-        <span className="xiyou-maple xiyou-maple--2" />
-        <span className="xiyou-maple xiyou-maple--3" />
+    <main className="dream-gate-shell">
+      <div className="dream-gate-atmosphere" aria-hidden="true">
+        <span className="dream-gate-cloud dream-gate-cloud--one" />
+        <span className="dream-gate-cloud dream-gate-cloud--two" />
+        <span className="dream-gate-cloud dream-gate-cloud--three" />
+        <span className="dream-gate-star dream-gate-star--one" />
+        <span className="dream-gate-star dream-gate-star--two" />
+        <span className="dream-gate-star dream-gate-star--three" />
+        <span className="dream-gate-lantern dream-gate-lantern--one" />
+        <span className="dream-gate-lantern dream-gate-lantern--two" />
+        <span className="dream-gate-lantern dream-gate-lantern--three" />
+        <span className="dream-gate-petal dream-gate-petal--one" />
+        <span className="dream-gate-petal dream-gate-petal--two" />
+        <span className="dream-gate-petal dream-gate-petal--three" />
+        <svg className="dream-gate-crane dream-gate-crane--one" viewBox="0 0 48 20">
+          <path
+            d="M2 14 Q10 2 20 10 Q24 13 28 10 Q38 2 46 14"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+        </svg>
+        <svg className="dream-gate-crane dream-gate-crane--two" viewBox="0 0 48 20">
+          <path
+            d="M2 14 Q10 2 20 10 Q24 13 28 10 Q38 2 46 14"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+        </svg>
       </div>
 
-      <header className="xiyou-topbar">
-        <Link to="/" className="xiyou-brand" aria-label={brand.name}>
-          <img src={brand.logoUrl ?? '/brand/huojue-mark.svg'} alt="" />
-          <span><small>{brand.name}</small></span>
-        </Link>
-        <div className="xiyou-server"><i aria-hidden /> 真实模型出图 <small>失败原路退款</small></div>
-        <div className="xiyou-account">
-          <span><Gem size={13} aria-hidden /> {token ? '已入关 · 行者' : '未登录 · 访客'}</span>
-          <Link to={token ? '/workbench' : '/login'} className="xiyou-btn xiyou-btn--primary">
-            {token ? '进入工坊' : '登录 · 开始'}
-          </Link>
-        </div>
-      </header>
+      <div className="dream-gate-seal" aria-label={token ? '已入境' : '访客游历中'}>
+        <span>{token ? '入境' : '访'}</span>
+      </div>
 
-      <aside className="xiyou-figure-stage">
-        <div className="xiyou-figure-moon" aria-hidden />
-        <div className="xiyou-nameplate">
-          <span className="xiyou-nameplate-tag">✦ 新手 · 初入大唐</span>
-          <strong>万里卷行者</strong>
-          <p>一只货箱、一卷宣纸，从主图走到营销，四关皆可独自进退。</p>
-          <div className="xiyou-facts">
-            <span><i aria-hidden /> 真实模型逐张出图</span>
-            <span><i aria-hidden /> 失败任务原路退款</span>
+      <section className="dream-gate-world" aria-label="云上画境">
+        <aside className="dream-gate-left-rail" aria-label="天书导航">
+          <div className="dream-gate-rail-scroll">
+            <span className="dream-gate-rail-rod dream-gate-rail-rod--top" aria-hidden="true" />
+            <div className="dream-gate-rail-paper">
+              <div className="dream-gate-rail-heading">
+                <span className="dream-gate-rail-seal">天</span>
+                <strong>天书</strong>
+              </div>
+              <p className="dream-gate-rail-intro">一念入境，万象自有回响。</p>
+              <nav className="dream-gate-nav">
+                {NAV_LINKS.map((item) => (
+                  <ProtectedLink
+                    key={item.to}
+                    to={item.to}
+                    className="dream-gate-nav-item"
+                    title={item.title}
+                  >
+                    <span className="dream-gate-nav-index">{item.index}</span>
+                    <span className="dream-gate-nav-copy">
+                      <strong>{item.label}</strong>
+                      <small>{item.note}</small>
+                    </span>
+                    <span className="dream-gate-nav-mark" aria-hidden="true" />
+                  </ProtectedLink>
+                ))}
+              </nav>
+              <div className="dream-gate-rail-bottom">
+                <span>当前画境</span>
+                <strong>云门已开</strong>
+              </div>
+            </div>
+            <span className="dream-gate-rail-rod dream-gate-rail-rod--bottom" aria-hidden="true" />
           </div>
-          <div className="xiyou-hud">
-            {SCROLL_LINKS.map(({ label, to, icon: Icon }) => (
-              <ProtectedLink key={to} to={to}>
-                <Icon size={13} aria-hidden /> {label}
+        </aside>
+
+        <section className="dream-gate-portal" aria-labelledby="landing-title">
+          <div className="dream-gate-plaque" aria-hidden="true">
+            <span className="dream-gate-plaque-chain dream-gate-plaque-chain--l" />
+            <span className="dream-gate-plaque-chain dream-gate-plaque-chain--r" />
+            <strong>万象工坊</strong>
+          </div>
+
+          <div className="dream-gate-portal-moon" aria-hidden="true" />
+          <div
+            className="dream-gate-portal-orbit dream-gate-portal-orbit--outer"
+            aria-hidden="true"
+          />
+          <div
+            className="dream-gate-portal-orbit dream-gate-portal-orbit--inner"
+            aria-hidden="true"
+          />
+          <div className="dream-gate-portal-cloud" aria-hidden="true" />
+
+          <div className="dream-gate-portal-core">
+            <span className="dream-gate-couplet dream-gate-couplet--left" aria-hidden="true">
+              {COUPLETS.left}
+            </span>
+            <div className="dream-gate-scroll">
+              <span className="dream-gate-eyebrow">云门第七帖 · 月照无边</span>
+              <h1 id="landing-title">
+                念起
+                <br />
+                <em>云生</em>
+              </h1>
+              <p>心有所向，云海便替你铺开一方天地。</p>
+              <ProtectedLink to="/free-creation" className="dream-gate-primary-action">
+                {token ? '踏入画境' : '拾起画笔'}
+                <ArrowUpRight size={17} aria-hidden="true" />
               </ProtectedLink>
-            ))}
+              <div className="dream-gate-prompt-card">
+                <div>
+                  <span>落字成云</span>
+                  <p>{IDEA_LINES[ideaIndex]}</p>
+                </div>
+                <button
+                  type="button"
+                  aria-label="换一条灵感"
+                  onClick={() => setIdeaIndex((index) => (index + 1) % IDEA_LINES.length)}
+                >
+                  换卷
+                  <ChevronDown size={14} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+            <span className="dream-gate-couplet dream-gate-couplet--right" aria-hidden="true">
+              {COUPLETS.right}
+            </span>
           </div>
-        </div>
-        <div className="xiyou-figure-wrap">
-          <HeroFigure />
-        </div>
-      </aside>
 
-      <section className="xiyou-stage" aria-labelledby="landing-title">
-        <div className="xiyou-title">
-          <span className="xiyou-title-eyebrow">梦幻 · 商品视觉</span>
-          <h1 id="landing-title">一件商品<br /><em>走完四关</em></h1>
-          <p>载入商品原图，挑一扇门，逐关炼出可直接上架的主图、场景图与详情长卷。</p>
-          <Link to={token ? '/workbench' : '/login'} className="xiyou-btn xiyou-btn--primary xiyou-enter">
-            {token ? '进入工坊开画' : '登录 · 入关开画'}
-            <ArrowUpRight size={15} aria-hidden />
-          </Link>
-        </div>
-        <p className="xiyou-halls">
-          天工坊<i aria-hidden />幻境台<i aria-hidden />千里卷<i aria-hidden />凌云阁
-        </p>
+          <div className="dream-gate-portal-caption" aria-hidden="true">
+            <span>一念</span>
+            <i />
+            <span>成景</span>
+            <i />
+            <span>可见</span>
+          </div>
+        </section>
+
+        <aside className="dream-gate-right-scroll" aria-label="游历手札">
+          <div className="dream-gate-rail-scroll dream-gate-rail-scroll--right">
+            <span className="dream-gate-rail-rod dream-gate-rail-rod--top" aria-hidden="true" />
+            <div className="dream-gate-rail-paper dream-gate-rail-paper--right">
+              <div className="dream-gate-rail-heading">
+                <span className="dream-gate-rail-seal">手</span>
+                <strong>手札</strong>
+              </div>
+              <div className="dream-gate-note">
+                <span>今日所见</span>
+                <strong>万象无界</strong>
+                <p>云外山河，星河梦境，皆可借风而来。</p>
+              </div>
+              <div className="dream-gate-note dream-gate-note--quiet">
+                <span>风起风落</span>
+                <p>若风未至，玉符不损；归途自有回响。</p>
+              </div>
+              <div className="dream-gate-note dream-gate-note--quiet">
+                <span>灯语</span>
+                <p>荷灯一点，照见来路，也照见去程。</p>
+              </div>
+              <ProtectedLink to="/help-center" className="dream-gate-note-link" title="帮助中心">
+                <span className="dream-gate-note-mark" aria-hidden="true" />
+                翻阅引路卷
+                <ArrowUpRight size={14} aria-hidden="true" />
+              </ProtectedLink>
+            </div>
+            <span className="dream-gate-rail-rod dream-gate-rail-rod--bottom" aria-hidden="true" />
+          </div>
+        </aside>
       </section>
 
-      <nav className="xiyou-doors" aria-label="四关创作入口">
-        <header>
-          <strong>四关入口</strong>
-          <small>任选一关起笔，后续关卡可随时回来续上</small>
-        </header>
-        <ol>
-          {PORTALS.map((portal, index) => (
-            <li key={portal.id}>
-              <ProtectedLink to={questTargets[portal.target]} className="xiyou-door">
-                <span className="xiyou-door-art">
-                  <img src={A + '/case/' + portal.art} alt="" loading="lazy" />
-                  <span className="xiyou-door-no">{index + 1}</span>
-                </span>
-                <span className="xiyou-door-copy">
-                  <small>{ORDINALS[index]}</small>
-                  <strong>{portal.label}</strong>
-                  <em>{portal.hint}</em>
-                </span>
-                <ArrowUpRight size={16} aria-hidden />
-              </ProtectedLink>
-            </li>
-          ))}
-        </ol>
-      </nav>
-
-      <footer className="xiyou-toolbar">
-        <div className="xiyou-quick">
-          <ProtectedLink to="/packages">积分补给</ProtectedLink>
-          {toolEntries.length > 0 && (
-            <button type="button" className="xiyou-quick-more" aria-expanded={moreOpen} onClick={() => setMoreOpen((value) => !value)}>
-              全部功能 <ArrowUpRight size={13} aria-hidden />
-            </button>
-          )}
-          <ProtectedLink to="/sitemap.html">站点地图</ProtectedLink>
-        </div>
-        {toolEntries.length > 0 && (
-          <div className={cn('xiyou-more', moreOpen && 'is-open')}>
-            {toolEntries.map((entry) => (
-              <ProtectedLink key={entry.to} to={entry.to}>
-                <img src={'/menu/' + entry.icon + '.svg'} alt="" />
-                {entry.label}
-              </ProtectedLink>
-            ))}
+      <footer className="dream-gate-bottom-bar">
+        <span className="dream-gate-bar-cap dream-gate-bar-cap--l" aria-hidden="true" />
+        <div className="dream-gate-bar-frame">
+          <div className="dream-gate-bar-heading">
+            <span className="dream-gate-bar-seal">艺</span>
+            <strong>百艺卷</strong>
+            <i aria-hidden="true" />
           </div>
-        )}
+          <div className="dream-gate-tool-list" aria-label="百艺长廊">
+            {visibleTools.slice(0, 8).map((entry) => {
+              const rune = TOOL_RUNES[entry.capability];
+              return (
+                <ProtectedLink
+                  key={entry.to}
+                  to={entry.to}
+                  className="dream-gate-tool-slot"
+                  title={rune.alias}
+                >
+                  <span className="dream-gate-tool-rune" aria-hidden="true">
+                    {rune.rune}
+                  </span>
+                  <span className="dream-gate-tool-name">{entry.label}</span>
+                  <i
+                    className="dream-gate-tool-corner dream-gate-tool-corner--tl"
+                    aria-hidden="true"
+                  />
+                  <i
+                    className="dream-gate-tool-corner dream-gate-tool-corner--tr"
+                    aria-hidden="true"
+                  />
+                  <i
+                    className="dream-gate-tool-corner dream-gate-tool-corner--bl"
+                    aria-hidden="true"
+                  />
+                  <i
+                    className="dream-gate-tool-corner dream-gate-tool-corner--br"
+                    aria-hidden="true"
+                  />
+                </ProtectedLink>
+              );
+            })}
+          </div>
+          <div className="dream-gate-bar-tail">
+            <ProtectedLink to="/workbench" className="dream-gate-tool-all" title="工作台">
+              展阅百艺
+              <ArrowUpRight size={14} aria-hidden="true" />
+            </ProtectedLink>
+            <a
+              className="dream-gate-filing"
+              href="https://beian.miit.gov.cn/"
+              target="_blank"
+              rel="noreferrer"
+            >
+              湘ICP备2026060186号
+            </a>
+          </div>
+        </div>
+        <span className="dream-gate-bar-cap dream-gate-bar-cap--r" aria-hidden="true" />
       </footer>
-
-      <div className="xiyou-kairo" aria-label="快捷功能">
-        {RAIL_LINKS.map(({ label, to, icon: Icon }) => (
-          <ProtectedLink key={to} to={to} className="xiyou-kairo-link" aria-label={label} title={label}>
-            <Icon size={20} aria-hidden />
-          </ProtectedLink>
-        ))}
-        <ProtectedLink to="/packages" className="xiyou-kairo-token" aria-label="积分补给" title="积分补给">
-          <Gem size={13} aria-hidden /> 灵力
-        </ProtectedLink>
-      </div>
     </main>
   );
 }

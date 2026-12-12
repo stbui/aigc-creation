@@ -1,0 +1,21 @@
+import { chromium } from 'playwright';
+const browser = await chromium.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' });
+const page = await browser.newPage();
+const logs = [];
+page.on('console', m => { if (m.type() !== 'debug' && m.type() !== 'info') logs.push('console ' + m.type() + ': ' + m.text()); });
+page.on('pageerror', e => logs.push('pageerror: ' + e.message));
+const net = [];
+page.on('response', r => { const u = r.url(); if (u.includes('/uploads/') || r.status() >= 400) net.push(r.status() + ' ' + decodeURIComponent(u).slice(0, 220)); });
+const loginResp = await page.request.post('http://localhost:5100/api/v1/auth/login', { data: { email: 'admin@admin.com', password: '123456789' } });
+const body = await loginResp.json().catch(() => null);
+console.log('login', loginResp.status(), body && Object.keys(body));
+await page.goto('http://localhost:5100/', { waitUntil: 'networkidle' });
+await page.evaluate((t) => { localStorage.setItem('huojue_token', t) ; }, body?.data?.accessToken || body?.data?.token || body?.token || '');
+await page.goto('http://localhost:5100/works', { waitUntil: 'networkidle', timeout: 40000 }).catch(e => logs.push('goto: ' + e.message));
+await page.waitForTimeout(5000);
+const imgs = await page.evaluate(() => Array.from(document.querySelectorAll('[data-testid="work-card"] img')).map(i => ({ src: (i.currentSrc || i.src).slice(0, 220), nw: i.naturalWidth, complete: i.complete, w: i.width, h: i.height })));
+const cards = await page.evaluate(() => document.querySelectorAll('[data-testid="work-card"]').length);
+const text = await page.evaluate(() => document.body.innerText.slice(0, 600));
+console.log(JSON.stringify({ url: page.url(), cards, logs, net, imgs, text }, null, 2));
+await browser.close();
+

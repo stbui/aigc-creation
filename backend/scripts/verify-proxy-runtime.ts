@@ -1297,7 +1297,7 @@ async function runHttpChecks(): Promise<void> {
   }
 }
 
-/** 清理夹具：按外键序（SQLite 无级联） */
+/** 清理夹具：按外键序删除，手工保证顺序 */
 async function cleanup(
   prisma: any,
   created: { userIds: string[]; channelIds: string[]; channelModelIds: string[]; planIds: string[]; groupIds: string[] },

@@ -50,10 +50,10 @@ const PAID_ORDER_STATUSES = ["paid", "partial_refunded", "refunded"];
  * （删任务 / 素材 / 积分批次 + 匿名化）再逐个删对象存储文件，20 条已经是
  * 同步请求在弱网下的体感上限，再往上应当走导出核对 + 分批执行。
  */
-export const USER_BATCH_DELETE_LIMIT = 20;
+const USER_BATCH_DELETE_LIMIT = 20;
 
 /** 批量注销的确认词。与单条物理删除同一套口径：不可逆动作必须打字确认 */
-export const USER_BATCH_DELETE_CONFIRM = "删除";
+const USER_BATCH_DELETE_CONFIRM = "删除";
 
 /** 成功率 (%)；无已结束任务时为 null 而非 0 —— 0% 会误导成「全挂了」 */
 function rateOf(succeeded: number, failed: number): number | null {
@@ -892,7 +892,7 @@ export class AdminUsersService {
           },
         });
 
-        // 先删子表再删用户: SQLite 无外键级联, 手工保证顺序
+        // 先删子表再删用户, 手工保证删除顺序
         await tx.generationTask.deleteMany({ where: { ownerId: id } });
         await tx.asset.deleteMany({ where: { ownerId: id } });
         await tx.project.deleteMany({ where: { ownerId: id } });

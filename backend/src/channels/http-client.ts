@@ -22,6 +22,8 @@
  * 否则一个卡住的第三方服务会把整个 Nest 事件循环的该请求挂住。
  */
 
+import { sleep } from '../common/text';
+
 export interface HttpPostOptions {
   url: string;
   headers?: Record<string, string>;
@@ -42,10 +44,6 @@ export interface HttpPostResult {
 }
 
 const RETRYABLE_STATUS = new Set([408, 425, 429, 500, 502, 503, 504]);
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((r) => setTimeout(r, ms));
-}
 
 /** 两种请求体的共同实现 —— 重试与超时策略只在 `postRaw` 里维护一份 */
 interface RawPostOptions {

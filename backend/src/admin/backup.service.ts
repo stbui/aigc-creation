@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { createHash, randomBytes } from 'crypto';
+import { randomBytes } from 'crypto';
+import { sha256Hex } from '../common/crypto';
 import { execFile } from 'child_process';
 import { promisify } from 'util';
 import { promises as fs } from 'fs';
@@ -153,9 +154,8 @@ export class BackupService {
   /**
    * 恢复验证 (B-97)。
    *
-   * 在**独立打开**备份文件的前提下检查三件事, 具体手段按方言分支:
-   *   · SQLite —— `PRAGMA integrity_check` / sqlite_master 表名 / COUNT 计数;
-   *   · PostgreSQL —— pg_dump 文本头尾标记 / CREATE TABLE 语句 / COPY 块行数。
+   * 在**独立打开**备份文件的前提下检查三件事:
+   * pg_dump 文本头尾标记 / CREATE TABLE 语句 / COPY 块行数。
    *
    * ⚠ 绝不连接生产库: 纯文本备份与只读快照的验证都是只读分析, 没有任何
    * 写操作指向数据库。这是不可逆操作前唯一的保险, 验证本身必须零副作用。
@@ -468,7 +468,7 @@ export class BackupService {
 
   private async sha256(path: string): Promise<string> {
     const buf = await fs.readFile(path);
-    return createHash('sha256').update(buf).digest('hex');
+    return sha256Hex(buf);
   }
 
   private toRow(r: {

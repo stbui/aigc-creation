@@ -43,9 +43,9 @@ function check(name, ok, detail = '') {
 /**
  * 读库重试。
  *
- * SQLite 是**单写者**: 冒烟脚本一边发 HTTP(后端进程在写)一边直连读同一个
- * dev.db, 必然撞 "database is locked"。这不是产品缺陷, 是测试形态的固有冲突。
- * 退避重试是最小修订 —— 换成只读副本或让后端代查都超出了冒烟脚本的职责。
+ * 冒烟脚本一边发 HTTP(后端进程在写)一边直连读同一个库, 可能撞上
+ * PostgreSQL 的行锁等待超时或死锁检测。退避重试是最小修订 ——
+ * 换成只读副本或让后端代查都超出了冒烟脚本的职责。
  */
 async function db(fn, label = 'db') {
   let lastErr;
@@ -53,7 +53,7 @@ async function db(fn, label = 'db') {
     try {
       return await fn();
     } catch (e) {
-      if (!['P2039', 'P1008'].includes(e?.code) && !/database is locked/i.test(e?.message ?? '')) throw e;
+      if (!['P2039', 'P1008'].includes(e?.code) && !/lock timeout|deadlock detected/i.test(e?.message ?? '')) throw e;
       lastErr = e;
       await new Promise((r) => setTimeout(r, 200 * (attempt + 1)));
     }
@@ -530,7 +530,7 @@ async function seedPriorDays(userId, n) {
     check('连签天数回读为 1', st1.data?.streak === 1);
 
     // 唯一约束: 直接插同一天应被拒
-    // 判据放宽到「被拒」而不只看 P2002: 保留 SQLite 文案兜底，
+    // 判据放宽到「被拒」而不只看 P2002: 保留底层文案兜底，
     // 避免 adapter / 版本差异导致错误码映射变化时误报
     const dupInsert = await db(() =>  prisma.checkinRecord.create({
       data: { userId: u.id, day: st1.data.today, credits: 999, streak: 99 },

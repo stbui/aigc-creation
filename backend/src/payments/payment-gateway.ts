@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PaymentConfigService } from './payment-config.service';
 import { getAdapter } from './adapters';
 import { PaymentContext, RefundInput, RefundResult } from './adapters/types';
@@ -19,8 +19,6 @@ import { PaymentContext, RefundInput, RefundResult } from './adapters/types';
  */
 @Injectable()
 export class PaymentGateway {
-  private readonly logger = new Logger(PaymentGateway.name);
-
   constructor(private readonly configs: PaymentConfigService) {}
 
   /** 订单绑定的渠道配置（历史单回落到同渠道最新版） */

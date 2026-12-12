@@ -178,7 +178,7 @@ function check(name, ok, detail = '') {
   check(
     '无自由文本原因也可调整并自动留痕',
     (noReason.status === 200 || noReason.status === 201) && noReason.data?.balance === 100,
-    `balance=${noReason.data?.balance ?? noReason.message}`,
+    `status=${noReason.status} balance=${noReason.data?.balance ?? ''} ${noReason.message ?? ''}`,
   );
   const zeroDelta = await call('POST', '/admin/credits/adjust', AT, {
     userId: user.id, delta: 0, reason: '测试', operatorId: 'test',

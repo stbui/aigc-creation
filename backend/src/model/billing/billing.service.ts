@@ -17,12 +17,12 @@
 import { Injectable } from '@nestjs/common';
 import type { BillingOrder, Prisma } from '../../generated/prisma/client';
 import { AppError } from '../../common/app.exception';
+import { truncate } from '../../common/text';
 import { PrismaService } from '../../prisma/prisma.service';
 import { estimateTextTokens, requestedBillingQuantity } from '../catalog/quote.service';
 import { normalizeCapability } from '../domain/capability-config';
 import { badRequest } from '../domain/json';
 import {
-  BASIS_POINTS_SCALE,
   CREDIT_SCALE,
   convertCurrencyPrice,
   creditAmount,
@@ -646,7 +646,6 @@ export class BillingService {
     /** 复用调用方的事务；不传则自开一个 */
     tx?: Prisma.TransactionClient;
   }): Promise<Array<{ taskId: string; order: BillingOrderRow; reserved: bigint }>> {
-    const amount = params.draft.amountMicrocredits;
     const run = async (tx: Prisma.TransactionClient) => {
       const results: Array<{ taskId: string; order: BillingOrderRow; reserved: bigint }> = [];
       for (const item of params.items) {
@@ -981,8 +980,7 @@ export class BillingService {
    *
    * `resolution` 供自动退款扫描器把「处理人 / 处理说明」与退款写进同一事务。
    * 分开两步写会出现「钱已退、账单仍显示未核对」，进程崩在中间时无法自愈；
-   * 这里复用已有 interactive transaction，不再在外层包一层（嵌套事务在 SQLite
-   * driver adapter 下会锁等待）。
+   * 这里复用已有 interactive transaction，不再在外层包一层（嵌套事务会锁等待）。
    */
   async refund(
     billingOrderId: string,
@@ -1258,6 +1256,3 @@ export class BillingService {
   }
 }
 
-function truncate(value: string, max: number): string {
-  return [...value].slice(0, max).join('');
-}
