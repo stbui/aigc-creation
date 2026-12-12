@@ -148,6 +148,11 @@ export interface ProviderPaymentResult {
   rawPayload: string;
 }
 
+/** 渠道调用失败的统一结果构造。 */
+export function failed(orderNo: string, error: string): ProviderPaymentResult {
+  return { state: 'failed', orderNo, error, providerStatus: 'CLIENT_ERROR', rawPayload: '' };
+}
+
 export interface NotificationInput {
   config: PaymentContext;
   headers: Record<string, string | string[] | undefined>;
@@ -261,6 +266,34 @@ export function yuanToCents(yuan: string | number): number {
   return Math.round(n * 100);
 }
 
+/** 元 → 分：仅接受 0-2 位小数格式，非法返回 null。 */
+export function parseMoneyCents(value: string): number | null {
+  const normalized = value.trim();
+  if (!/^\d+(?:\.\d{1,2})?$/.test(normalized)) return null;
+  const cents = yuanToCents(normalized);
+  return Number.isFinite(cents) ? cents : null;
+}
+
+/** 取请求头（大小写不敏感，数组取首个，去首尾空白）。 */
+export function headerValue(
+  headers: Record<string, string | string[] | undefined>,
+  name: string,
+): string {
+  const value = headers[name] ?? headers[name.toLowerCase()];
+  return Array.isArray(value) ? (value[0] ?? '').trim() : String(value ?? '').trim();
+}
+
+/** JSON 对象 → 只保留字符串值（数字/布尔转字符串，null/对象丢弃）。 */
+export function stringRecord(body: Record<string, unknown>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [key, value] of Object.entries(body)) {
+    if (value === null || value === undefined) continue;
+    if (typeof value === 'string') out[key] = value;
+    else if (typeof value === 'number' || typeof value === 'boolean') out[key] = String(value);
+  }
+  return out;
+}
+
 /** PEM 归一化：环境变量/后台粘贴常把换行写成字面 `\n` */
 export function normalizePem(raw: string | undefined): string {
   const value = String(raw ?? '').trim();
@@ -286,6 +319,11 @@ export function isAllowedPublicBase(url: string): boolean {
   } catch {
     return false;
   }
+}
+
+/** 值是否为普通对象（排除 null 与数组）。 */
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
 
 /**

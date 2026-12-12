@@ -54,8 +54,8 @@ export class ManifestAdapter implements ProtocolAdapter {
 
   constructor(
     private readonly provider: ManifestProvider,
-    private readonly plugin: { id: string; name: string; version: string; vendor: string; description: string; documentation: string },
-    private readonly requiresSecretKey: boolean,
+    plugin: { id: string; name: string; version: string; vendor: string; description: string; documentation: string },
+    requiresSecretKey: boolean,
   ) {
     this.metadata = {
       id: provider.id,

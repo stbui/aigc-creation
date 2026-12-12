@@ -24,10 +24,11 @@ import { Allow, IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
 import type { Request, Response } from 'express';
 import { JwtAuthGuard } from '../../common/jwt-auth.guard';
 import { RateLimit } from '../../common/rate-limit.guard';
+import { messageOf } from '../../common/text';
 import { ModelDomainError } from '../domain/json';
 import { normalizeOutboundHeaders, OutboundError, type OutboundHeader } from '../infra/outbound';
 import { readProxyLimits } from './proxy.config';
-import { ProxyBodyTooLargeError, readProxyBody, writeProxyError } from './proxy.http';
+import { ProxyBodyTooLargeError, headerText, readProxyBody, writeProxyError } from './proxy.http';
 import { CustomRelayService } from './custom-relay.service';
 
 /** 自定义中转限流（`MODEL_PROXY_CUSTOM_RATE_LIMIT` 可覆盖） */
@@ -119,11 +120,4 @@ function toHeaders(raw: unknown): OutboundHeader[] {
   }
 }
 
-function headerText(value: unknown): string {
-  if (Array.isArray(value)) return String(value[0] ?? '');
-  return String(value ?? '');
-}
 
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error ?? '');
-}

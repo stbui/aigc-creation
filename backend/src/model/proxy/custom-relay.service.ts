@@ -15,6 +15,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { AppConfigValues } from '../../config/env.validation';
+import { messageOf } from '../../common/text';
 import type { IncomingMessage, ServerResponse } from 'http';
 import { OutboundError, outboundRequest, parseOutboundHeaders, validateCustomRelayUrl, type OutboundHeader } from '../infra/outbound';
 import { ModelCatalogClient } from '../catalog/model-catalog.client';
@@ -36,6 +37,7 @@ import {
   beginEventStream,
   copyRedactedStream,
   copyProxyResponseHeaders,
+  headerText,
   isEventStream,
   readUpstreamBody,
   redactSecret,
@@ -325,11 +327,3 @@ function outboundMessage(error: unknown): string {
   return messageOf(error) || '自定义渠道地址无效';
 }
 
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error ?? '');
-}
-
-function headerText(value: string | string[] | undefined): string {
-  if (Array.isArray(value)) return value[0] ?? '';
-  return String(value ?? '');
-}

@@ -48,3 +48,13 @@ export function sleep(ms: number, options: { unref?: boolean } = {}): Promise<vo
     if (options.unref) (timer as { unref?: () => void }).unref?.();
   });
 }
+
+/** 异常 → 可读消息：Error 取 message，其余转字符串。 */
+export function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error ?? '');
+}
+
+/** 是否为 UTF-16 低代理项（截断时不得从代理对中间切开）。 */
+export function isLowSurrogate(code: number): boolean {
+  return code >= 0xdc00 && code <= 0xdfff;
+}

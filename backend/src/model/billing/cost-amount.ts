@@ -61,13 +61,3 @@ export function billingCreditCost(order: CostSnapshot): bigint | null {
   if (quantity <= 0n) return null;
   return order.costUnitPriceMicrocredits * quantity;
 }
-
-/** 毛利（微积分）：售价 − 成本。成本无法确定时返回 null，不写 0 假装满毛利。 */
-export function billingGrossProfit(
-  order: CostSnapshot & { actualAmountMicrocredits?: bigint | null },
-): bigint | null {
-  const cost = billingCreditCost(order);
-  if (cost === null) return null;
-  const sale = order.actualAmountMicrocredits ?? 0n;
-  return sale - cost;
-}

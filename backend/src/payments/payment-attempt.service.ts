@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { AppError } from '../common/app.exception';
-import { PrismaService } from '../prisma/prisma.service';
 import { getAdapter } from './adapters';
 import { isVisiblePaymentMethod, type ProviderPaymentResult } from './adapters/types';
 import { PaymentConfigService } from './payment-config.service';
@@ -17,7 +16,6 @@ import { PaymentSettlementService } from './payment-settlement.service';
 @Injectable()
 export class PaymentAttemptService {
   constructor(
-    private readonly prisma: PrismaService,
     private readonly configs: PaymentConfigService,
     private readonly lifecycle: PaymentOrderLifecycleService,
     private readonly settlement: PaymentSettlementService,

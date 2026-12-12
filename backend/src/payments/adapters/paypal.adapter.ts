@@ -17,6 +17,8 @@ import {
   RefundInput,
   RefundResult,
   centsToYuan,
+  failed,
+  headerValue,
   isAllowedPublicBase,
   yuanToCents,
 } from './types';
@@ -212,11 +214,11 @@ export class PaypalAdapter implements PaymentAdapter {
   async verifyNotification(input: NotificationInput): Promise<NotificationResult> {
     const raw = input.rawBody.toString('utf8');
     const headers = input.headers;
-    const transmissionId = header(headers, 'paypal-transmission-id');
-    const transmissionTime = header(headers, 'paypal-transmission-time');
-    const certUrl = header(headers, 'paypal-cert-url');
-    const authAlgo = header(headers, 'paypal-auth-algo');
-    const transmissionSig = header(headers, 'paypal-transmission-sig');
+    const transmissionId = headerValue(headers, 'paypal-transmission-id');
+    const transmissionTime = headerValue(headers, 'paypal-transmission-time');
+    const certUrl = headerValue(headers, 'paypal-cert-url');
+    const authAlgo = headerValue(headers, 'paypal-auth-algo');
+    const transmissionSig = headerValue(headers, 'paypal-transmission-sig');
     const webhookId = input.config.values.webhookId?.trim();
 
     if (!webhookId) {
@@ -628,10 +630,6 @@ function orderNoFromOrder(order: Record<string, unknown>): string {
   );
 }
 
-function failed(orderNo: string, error: string): ProviderPaymentResult {
-  return { state: 'failed', orderNo, error, providerStatus: 'CLIENT_ERROR', rawPayload: '' };
-}
-
 function isAllowedPayPalApiBase(raw: string): boolean {
   try {
     const url = new URL(raw);
@@ -640,11 +638,6 @@ function isAllowedPayPalApiBase(raw: string): boolean {
   } catch {
     return false;
   }
-}
-
-function header(headers: Record<string, string | string[] | undefined>, name: string): string {
-  const value = headers[name] ?? headers[name.toLowerCase()];
-  return Array.isArray(value) ? (value[0] ?? '').trim() : String(value ?? '').trim();
 }
 
 function asObject(value: unknown): Record<string, unknown> | null {

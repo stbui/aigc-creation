@@ -2,7 +2,7 @@ import '../styles/auth.css';
 import { useCallback, useEffect, useRef } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../ui';
 import { AuthCard } from './AuthCard';
-import { useAuth } from '../context/AuthContext';
+import { useLoginModalState } from '../context/AuthContext';
 
 interface Props {
   open: boolean;
@@ -15,10 +15,10 @@ interface Props {
 }
 
 /**
- * 登录弹窗 —— 复刻线上实拍「顶栏登录/注册按钮 → 遮罩弹窗」的唤起方式。
+ * 登录弹窗 —— 顶栏/首页动作唤起的遮罩弹窗, 内容复用 `/login` 同一张 AuthCard。
  *
- * 线上实拍的遮罩是 `.auth-overlay`(暗色半透明 + 居中), 本地用 `Modal` 承载,
- * 但**内容区尺寸与 AuthCard 完全一致** (840×478), 视觉与 `/login` 独立页同源同实现。
+ * 弹窗里没有分屏展示区, 卡片收成 440 单栏; 皮肤由 `auth.css` 的 `.login-modal`
+ * 作用域接管, 独立页样式不受影响。
  */
 export function LoginModal({ open, onClose, authEpoch }: Props) {
   const restoreFocusRef = useRef<HTMLElement | null>(null);
@@ -40,13 +40,12 @@ export function LoginModal({ open, onClose, authEpoch }: Props) {
   return (
     <Dialog open={open} onOpenChange={(next) => !next && closeWithFocusRestore()}>
       <DialogContent
-        className="login-modal gap-0 p-0 sm:max-w-[920px]"
+        className="login-modal gap-0 p-0 sm:max-w-[calc(100%-2rem)]"
+        overlayClassName="login-modal-overlay"
         showCloseButton={false}
       >
         <DialogTitle className="sr-only">登录 / 注册</DialogTitle>
-        <DialogDescription className="sr-only">
-          登录或注册货觉AI账号。
-        </DialogDescription>
+        <DialogDescription className="sr-only">登录或注册货觉AI账号。</DialogDescription>
         {/* key 绑定身份版本: 每次登录成功都重建卡片, 清空内部表单态 */}
         <AuthCard
           key={authEpoch}
@@ -67,6 +66,6 @@ export function LoginModal({ open, onClose, authEpoch }: Props) {
  * <Router> component", 弹窗压根挂不上 —— 用户看到的是「点按钮没反应」。
  */
 export function LoginModalHost() {
-  const { loginOpen, closeLogin, authEpoch } = useAuth();
+  const { loginOpen, closeLogin, authEpoch } = useLoginModalState();
   return <LoginModal open={loginOpen} onClose={closeLogin} authEpoch={authEpoch} />;
 }

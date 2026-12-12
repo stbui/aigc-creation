@@ -48,11 +48,6 @@ export function decodeJsonLoose<T>(raw: string | null | undefined, fallback: T):
   }
 }
 
-/** 编码 JSON；undefined/null 编码为 fallback 的编码结果 */
-export function encodeJson(value: unknown, fallback: unknown = {}): string {
-  return JSON.stringify(value === undefined || value === null ? fallback : value);
-}
-
 /** 字符串数组去空去重（保持首次出现顺序） */
 export function uniqueNonEmpty(values: readonly unknown[] | null | undefined): string[] {
   const result: string[] = [];

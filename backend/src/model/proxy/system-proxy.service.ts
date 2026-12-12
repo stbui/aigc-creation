@@ -23,6 +23,7 @@ import { ConfigService } from '@nestjs/config';
 import type { AppConfigValues } from '../../config/env.validation';
 import type { IncomingMessage, ServerResponse } from 'http';
 import { AppError } from '../../common/app.exception';
+import { messageOf } from '../../common/text';
 import { UserGroupService } from '../user-groups/user-group.service';
 import { ChannelSlotService } from '../tasks/channel-slot.service';
 import { ChannelUnavailableError } from '../channels/channel-runtime.service';
@@ -48,6 +49,7 @@ import {
   beginEventStream,
   copyProxyResponseHeaders,
   copyUpstreamStream,
+  headerText,
   isEventStream,
   readUpstreamBody,
   writeProxyError,
@@ -530,10 +532,6 @@ export class SystemProxyService {
 
 // ── 小工具 ────────────────────────────────────────────────────────────
 
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error ?? '');
-}
-
 function appCode(error: unknown): number {
   return error instanceof AppError ? error.code : 40001;
 }
@@ -554,7 +552,3 @@ function outboundCode(error: unknown): string {
   return error instanceof OutboundError ? error.code : 'network';
 }
 
-function headerText(value: string | string[] | undefined): string {
-  if (Array.isArray(value)) return value[0] ?? '';
-  return String(value ?? '');
-}

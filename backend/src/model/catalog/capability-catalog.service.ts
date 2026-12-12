@@ -15,6 +15,7 @@
 
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { messageOf } from '../../common/text';
 import { getCapability, defaultCreditCostOf } from '../../capabilities/capability.registry';
 import { CatalogVersionService } from '../infra/catalog-version.service';
 import { CREDIT_SCALE } from '../infra/microcredits';
@@ -150,7 +151,7 @@ export class CapabilityCatalogService implements OnModuleInit {
         }
         channelModelsById.set(row.id, cached);
       } catch (error) {
-        this.log.warn(`渠道模型被排除出能力目录 id=${row.id}：能力配置非法（${describe(error)}）`);
+        this.log.warn(`渠道模型被排除出能力目录 id=${row.id}：能力配置非法（${messageOf(error)}）`);
       }
     }
 
@@ -282,6 +283,3 @@ function ensureCapability(
   return capability;
 }
 
-function describe(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}

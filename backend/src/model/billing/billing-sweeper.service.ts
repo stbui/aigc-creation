@@ -21,10 +21,9 @@
 
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { Interval } from '@nestjs/schedule';
-import { ConfigService } from '@nestjs/config';
-import type { AppConfigValues } from '../../config/env.validation';
 import { PrismaService } from '../../prisma/prisma.service';
 import { SettingsService } from '../../common/settings.service';
+import { messageOf } from '../../common/text';
 import { BillingService, REVIEW_RUNNING_STALE_MS } from './billing.service';
 
 /** 预留超过这么久仍未置运行态 = 派发前就中断了 */
@@ -35,13 +34,7 @@ export const RUNNING_TTL_MS = 60 * 60 * 1000;
 const BATCH_SIZE = 200;
 const SWEEP_INTERVAL_MS = 5 * 60 * 1000;
 
-/**
- * 单轮清扫的 TTL 覆盖 —— 供验收脚本注入。
- *
- * 为什么 TTL 必须可注入：两个默认 TTL 是 30 分钟与 60 分钟，等不起。
- * 把它们写死在模块常量里，验收脚本就只能靠改时钟去等，测试既慢又不可靠。
- * 注入后脚本可以直接把 TTL 压到毫秒级，断言两条迁移本身。
- */
+/** 单轮清扫的 TTL 覆盖。 */
 export interface BillingSweepOptions {
   /** 预留态超过多久判为「派发前中断」 */
   reservedTtlMs?: number;
@@ -50,7 +43,6 @@ export interface BillingSweepOptions {
   /** 单轮处理上限 */
   batchSize?: number;
 }
-
 @Injectable()
 export class BillingSweeperService implements OnModuleInit {
   private readonly log = new Logger(BillingSweeperService.name);
@@ -59,8 +51,6 @@ export class BillingSweeperService implements OnModuleInit {
   private enabled = true;
 
   constructor(
-    // 保留旧构造位，兼容集成测试与已有装配；运行期不再读取环境配置。
-    private readonly _config: ConfigService<AppConfigValues, true>,
     private readonly prisma: PrismaService,
     private readonly billing: BillingService,
     private readonly settings: SettingsService,
@@ -236,6 +226,3 @@ export class BillingSweeperService implements OnModuleInit {
   }
 }
 
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error ?? '');
-}

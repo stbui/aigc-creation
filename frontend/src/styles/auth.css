@@ -337,9 +337,11 @@
 /* ── 登录弹框宿主 ──────────────────────────────────────────────────────
    弹框与独立 /login 共用 AuthCard。弹框里没有签名感的分屏展示区,
    卡片收成单栏 440, 由 Dialog 负责遮罩、居中与矮视口滚动。 */
+/* DialogContent 是全宽 grid 容器, 卡片必须显式居中, 否则贴左缘。 */
 .login-modal .login-split {
   width: min(100%, 440px);
   min-height: 0;
+  justify-self: center;
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-3);
 }
@@ -650,6 +652,143 @@
   border: none;
   max-height: calc(100vh - 32px);
   overflow: auto;
+}
+
+/* ── 登录弹框 · 云上画境经卷皮肤（仅弹框宿主，独立 /login 页不受影响） ──
+   遮罩压成墨夜，卡体换成竖挂经卷：鎏金边 + 墨夜纸底 + 暖米文字，
+   与首页「万象工坊」世界入口同一套器物语言。 */
+.login-modal-overlay {
+  background: color-mix(in srgb, var(--fw-night) 78%, transparent);
+  backdrop-filter: blur(3px);
+}
+
+.login-modal .login-split {
+  border: 1px solid color-mix(in srgb, var(--fw-gold) 55%, transparent);
+  border-radius: 6px;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--fw-sash-hi) 6%, transparent), transparent 42%),
+    color-mix(in srgb, var(--fw-night) 88%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--fw-gold-deep) 45%, transparent),
+    0 24px 60px color-mix(in srgb, var(--fw-night) 70%, transparent);
+}
+
+.login-modal .login-form-panel {
+  background: transparent;
+  color: var(--fw-cream);
+}
+
+/* 卷框四角鎏金回勾（上下两对伪元素 + 左右两角背景），与首页技能卷同款式。 */
+.login-modal .login-form-panel {
+  background:
+    linear-gradient(var(--fw-gold), var(--fw-gold)) left 6px bottom 6px / 14px 2px no-repeat,
+    linear-gradient(var(--fw-gold), var(--fw-gold)) left 6px bottom 6px / 2px 14px no-repeat,
+    linear-gradient(var(--fw-gold), var(--fw-gold)) right 6px bottom 6px / 14px 2px no-repeat,
+    linear-gradient(var(--fw-gold), var(--fw-gold)) right 6px bottom 6px / 2px 14px no-repeat;
+}
+.login-modal .login-form-panel::before,
+.login-modal .login-form-panel::after {
+  position: absolute;
+  top: 6px;
+  width: 14px;
+  height: 14px;
+  border-color: var(--fw-gold);
+  border-style: solid;
+  content: '';
+  pointer-events: none;
+}
+.login-modal .login-form-panel::before { left: 6px; border-width: 2px 0 0 2px; }
+.login-modal .login-form-panel::after { right: 6px; border-width: 2px 2px 0 0; }
+
+.login-modal .login-close {
+  color: var(--fw-muted);
+}
+.login-modal .login-close:hover {
+  color: var(--fw-gold-bright);
+}
+
+/* 页签：激活态鎏金下划线，未激活暖米弱字。 */
+.login-modal .login-tab {
+  color: var(--fw-muted);
+}
+.login-modal .login-tab.is-active {
+  color: var(--fw-cream);
+}
+.login-modal .login-tab.is-active::after {
+  background: var(--fw-gold);
+}
+.login-modal .login-tab:focus-visible {
+  outline-color: var(--fw-gold-bright);
+}
+
+/* 输入组：墨夜底 + 鎏金弱边，聚焦亮金。 */
+.login-modal .login-field [data-slot='input-group'] {
+  border-color: color-mix(in srgb, var(--fw-gold) 30%, transparent);
+  background: color-mix(in srgb, var(--fw-night) 60%, transparent);
+}
+.login-modal .login-field [data-slot='input-group-control'] {
+  color: var(--fw-cream);
+}
+.login-modal .login-field [data-slot='input-group-control']::placeholder {
+  color: var(--fw-muted);
+}
+.login-modal .login-field [data-slot='input-group']:focus-within {
+  border-color: var(--fw-gold);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--fw-gold) 40%, transparent);
+}
+.login-modal .login-field [data-slot='form-message'] {
+  color: color-mix(in srgb, var(--fw-cinnabar) 80%, var(--fw-cream));
+}
+
+/* 提交按钮：朱砂实体，与首页「拾起画笔」同款。 */
+.login-modal .login-submit {
+  border: 1px solid color-mix(in srgb, var(--fw-gold-bright) 70%, transparent);
+  background: linear-gradient(135deg, var(--fw-cinnabar), var(--fw-cinnabar-deep));
+  color: var(--fw-cream);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fw-sash-hi) 20%, transparent);
+}
+.login-modal .login-submit:hover {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--fw-cinnabar) 88%, var(--fw-cream)), var(--fw-cinnabar-deep));
+}
+.login-modal .login-submit:disabled {
+  background: color-mix(in srgb, var(--fw-cinnabar-deep) 70%, var(--fw-night));
+  opacity: .7;
+}
+
+/* 验证码按钮与文字链：鎏金 / 翠玉弱字。 */
+.login-modal .login-code-btn:hover:not(:disabled) {
+  border-color: var(--fw-gold-bright);
+  color: var(--fw-gold-bright);
+}
+/* 禁用态走墨夜底, 不能被独立页的浅灰 card-bg 盖成灰块;
+   注册态邮箱验证码默认可点, 禁用样式只服务短信倒计时。 */
+.login-modal .login-code-btn:not(:disabled) {
+  border-color: color-mix(in srgb, var(--fw-gold) 45%, transparent);
+  background: color-mix(in srgb, var(--fw-jade) 30%, transparent);
+  color: var(--fw-cream-dim);
+}
+.login-modal .login-code-btn:disabled {
+  border-color: color-mix(in srgb, var(--fw-gold) 22%, transparent);
+  background: color-mix(in srgb, var(--fw-night) 55%, transparent);
+  color: color-mix(in srgb, var(--fw-muted) 70%, transparent);
+}
+.login-modal .login-links a {
+  color: var(--fw-jade-light);
+}
+.login-modal .login-links a:hover {
+  color: var(--fw-gold-bright);
+}
+.login-modal .login-oauth-divider {
+  color: var(--fw-muted);
+}
+.login-modal .login-oauth-btn {
+  border-color: color-mix(in srgb, var(--fw-gold) 30%, transparent);
+  background: color-mix(in srgb, var(--fw-night) 60%, transparent);
+  color: var(--fw-cream-dim);
+}
+.login-modal .login-oauth-btn:hover {
+  border-color: var(--fw-gold);
+  color: var(--fw-gold-bright);
 }
 
 /* ── 登录卡新增块 (B2: 忘记密码 / 短信验证码 / 注册协议) ─────────────────── */

@@ -4,6 +4,7 @@ import { arch, cpus, hostname, loadavg, release as osRelease, totalmem } from 'n
 import { ConfigService } from '@nestjs/config';
 import type { AppConfigValues } from '../config/env.validation';
 import { PrismaService } from '../prisma/prisma.service';
+import { toDbDateTime } from '../common/datetime';
 import { StorageService } from '../storage/storage.service';
 import { RouteHealthService } from '../model/routing/route-health.service';
 
@@ -506,11 +507,3 @@ function nearestRankOffset(count: number): number {
   return Math.min(count - 1, Math.max(0, Math.ceil(0.95 * count) - 1));
 }
 
-/**
- * 原生 SQL 的 UTC 时间字面量：`YYYY-MM-DDTHH:mm:ss.SSS+00:00`。
- * PostgreSQL 的 timestamp 列可解析带 +00:00 的 ISO 字面量；保持纯字符串参数，
- * 避免依赖驱动的 Date 编码差异。
- */
-function toDbDateTime(date: Date): string {
-  return `${date.toISOString().slice(0, 23)}+00:00`;
-}

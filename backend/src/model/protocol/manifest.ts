@@ -335,20 +335,6 @@ export interface ProviderProjection {
   upload: boolean;
 }
 
-/** 把清单展开成 provider 级执行项 */
-export function projectProviders(manifest: Manifest): ProviderProjection[] {
-  const backend = String(manifest.runtime?.backend ?? '').trim() || 'declarative';
-  const providers = manifest.contributes?.providers ?? [];
-  if (providers.length === 0) return [];
-  return providers.map((provider) => ({
-    manifest: normalizeManifestForProvider(manifest, providers.indexOf(provider)),
-    provider,
-    backend,
-    async: Boolean(provider.poll),
-    upload: Boolean(provider.upload),
-  }));
-}
-
 /** 操作摘要，用于后台列表展示：`POST /v1/images/generations` */
 export function operationSummary(operation: ManifestOperation | undefined): string {
   if (!operation) return '';

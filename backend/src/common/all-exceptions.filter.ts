@@ -6,9 +6,7 @@ import {
   HttpStatus,
   Injectable,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { SettingsService } from './settings.service';
-import type { AppConfigValues } from '../config/env.validation';
 import type { Request, Response } from 'express';
 import { AppError } from './app.exception';
 import { currentRequestId } from './request-context';
@@ -28,23 +26,12 @@ import { AppFileLogger } from './logger/file-logger';
 const UPLOAD_TOO_LARGE_CODE = 41301;
 const UPLOAD_TOO_LARGE_COPY = '文件超过单次上传上限，本次未上传，请压缩或改传较小的文件后重试';
 
-/**
- * 全局异常过滤器: 把任意异常转换为统一格式 { code, data: null, message }
- *
- * 为什么走 DI（原来是在 main.ts 里 `new AllExceptionsFilter()`）
- * ---------------------------------------------------------
- * 它需要 AppFileLogger 才能让异常落盘，而构造注入拿实例是唯一途径。
- * 于是注册方式从 `app.useGlobalFilters()` 改为 AppModule 里的 `APP_FILTER`
- * —— 两者**不能并存**，并存会让过滤器跑两次。
- * 全局管道、拦截器与过滤器现在统一使用 APP_* 令牌注册，避免 main.ts
- * 与测试装配各自维护一份配置。
- */
+/** 全局异常过滤器：将异常转换为统一响应格式。 */
 @Injectable()
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
   constructor(
     private readonly logger: AppFileLogger,
-    private readonly config: ConfigService<AppConfigValues, true>,
   ) {}
   catch(exception: unknown, host: ArgumentsHost): void {
     const ctx = host.switchToHttp();

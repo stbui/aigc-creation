@@ -1,9 +1,7 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { Interval } from '@nestjs/schedule';
-import { ConfigService } from '@nestjs/config';
 import { SettingsService } from '../common/settings.service';
 import { shanghaiDateKey, toShanghai } from '../common/datetime';
-import type { AppConfigValues } from '../config/env.validation';
 import { PrismaService } from '../prisma/prisma.service';
 import { PaymentOrderService } from './payment-order.service';
 import { PaymentNotificationService } from './payment-notification.service';
@@ -48,7 +46,6 @@ export class PaymentWorkerService implements OnModuleInit {
     private readonly reconciliation: PaymentReconciliationService,
     private readonly configs: PaymentConfigService,
     private readonly exceptions: PaymentExceptionService,
-    private readonly config: ConfigService<AppConfigValues, true>,
   ) {}
 
   onModuleInit(): void {

@@ -22,12 +22,6 @@ export function maskSecret(v?: string): string | undefined {
   return v.length <= 4 ? '****' : `****${v.slice(-4)}`;
 }
 
-/** 脱敏桶名单: 用于展示凭据是否配置 */
-export function maskBucket(v?: string): string | undefined {
-  if (!v) return undefined;
-  return maskSecret(v);
-}
-
 /**
  * 只解析模块路径、不加载 SDK。启动自检靠它明确告诉运维「还差一个 npm 包」，
  * 而不是等第一次上传才抛 Cannot find module。

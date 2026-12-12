@@ -15,6 +15,8 @@
  * 「任务页能看到完整响应、调用记录页只剩 4 KB」这种口径分裂。
  */
 
+import { isLowSurrogate } from '../../common/text';
+
 /** 入库报文上限（字符）。超过即截断并写明原始长度 */
 export const CALL_PAYLOAD_PREVIEW_CHARS = 256 << 10;
 
@@ -46,6 +48,3 @@ export function previewCallText(value: unknown): string {
   return truncateCallPayload(String(value ?? ''));
 }
 
-function isLowSurrogate(code: number): boolean {
-  return code >= 0xdc00 && code <= 0xdfff;
-}

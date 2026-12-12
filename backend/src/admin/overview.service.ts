@@ -1,10 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { CACHE_MANAGER, type Cache } from '@nestjs/cache-manager';
-import { ConfigService } from '@nestjs/config';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import type { AppConfigValues } from '../config/env.validation';
-import { DAY_MS, SHANGHAI_OFFSET_MS } from '../common/datetime';
+import { DAY_MS, shanghaiDateKey, toDbDateTime } from '../common/datetime';
 import { getCapability } from '../capabilities/capability.registry';
 import { SignedUrlService } from '../common/signed-url.service';
 import { microcreditsToCredits } from '../credits/credit.service';
@@ -38,7 +36,6 @@ export class AdminOverviewService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly signedUrl: SignedUrlService,
-    private readonly config: ConfigService<AppConfigValues, true>,
     @Inject(CACHE_MANAGER) private readonly cache: Cache,
   ) {}
 
@@ -427,7 +424,7 @@ export class AdminOverviewService {
   ): Array<{ date: string; total: number; succeeded: number; failed: number }> {
     const map = new Map<string, { total: number; succeeded: number; failed: number }>();
     for (let i = days - 1; i >= 0; i -= 1) {
-      map.set(dayKey(new Date(Date.now() - i * DAY_MS)), {
+      map.set(shanghaiDateKey(new Date(Date.now() - i * DAY_MS)), {
         total: 0,
         succeeded: 0,
         failed: 0,
@@ -455,7 +452,7 @@ export class AdminOverviewService {
   ): Array<{ date: string; gmvCents: number; orders: number }> {
     const map = new Map<string, { gmvCents: number; orders: number }>();
     for (let i = days - 1; i >= 0; i -= 1) {
-      map.set(dayKey(new Date(Date.now() - i * DAY_MS)), { gmvCents: 0, orders: 0 });
+      map.set(shanghaiDateKey(new Date(Date.now() - i * DAY_MS)), { gmvCents: 0, orders: 0 });
     }
     for (const row of rows) {
       const cur = map.get(row.day);
@@ -480,22 +477,6 @@ interface RevenueTrendRow {
   day: string;
   orders: number | bigint;
   gmv: number | bigint | null;
-}
-
-
-
-/** 统一按 +08:00 取日界；`toISOString` 再偏移避免受进程时区影响 */
-function dayKey(date: Date): string {
-  return new Date(date.getTime() + SHANGHAI_OFFSET_MS).toISOString().slice(0, 10);
-}
-
-/**
- * 原生 SQL 的 UTC 时间字面量：`YYYY-MM-DDTHH:mm:ss.SSS+00:00`。
- * PostgreSQL 的 timestamp 列可解析带 +00:00 的 ISO 字面量。保持纯字符串
- * 参数，避免依赖驱动的 Date 编码差异。
- */
-function toDbDateTime(date: Date): string {
-  return `${date.toISOString().slice(0, 23)}+00:00`;
 }
 
 /** 微积分取绝对值：consume 流水金额为负数 */

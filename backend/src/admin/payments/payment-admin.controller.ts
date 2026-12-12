@@ -234,7 +234,6 @@ export class AdminPaymentOrdersController {
 @Controller("admin/payments/reconciliations")
 export class AdminPaymentReconciliationController {
   constructor(
-    private readonly admin: AdminPaymentsService,
     private readonly reconciliation: PaymentReconciliationService,
   ) {}
 

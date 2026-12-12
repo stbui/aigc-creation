@@ -14,6 +14,9 @@ import {
   RefundResult,
   centsToYuan,
   isAllowedPublicBase,
+  isRecord,
+  parseMoneyCents,
+  stringRecord,
   yuanToCents,
 } from './types';
 
@@ -487,13 +490,6 @@ function paidAmountCents(data: Record<string, unknown>): number | null {
   return null;
 }
 
-function parseMoneyCents(value: string): number | null {
-  const normalized = value.trim();
-  if (!/^\d+(?:\.\d{1,2})?$/.test(normalized)) return null;
-  const cents = yuanToCents(normalized);
-  return Number.isFinite(cents) ? cents : null;
-}
-
 function failedQuery(orderNo: string, error: string, rawPayload: string): ProviderPaymentResult {
   return {
     state: 'failed',
@@ -502,20 +498,6 @@ function failedQuery(orderNo: string, error: string, rawPayload: string): Provid
     error,
     rawPayload,
   };
-}
-
-function stringRecord(body: Record<string, unknown>): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const [key, value] of Object.entries(body)) {
-    if (value === null || value === undefined) continue;
-    if (typeof value === 'string') out[key] = value;
-    else if (typeof value === 'number' || typeof value === 'boolean') out[key] = String(value);
-  }
-  return out;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
 
 function asString(value: unknown): string {

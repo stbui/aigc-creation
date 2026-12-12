@@ -480,26 +480,6 @@ export function requestModel(contentType: string, body: Buffer): string {
   }
 }
 
-/** 从请求体提取视频时长（秒）：`seconds` 优先，其次 `duration` */
-export function requestVideoSeconds(contentType: string, body: Buffer): number {
-  const mediaType = mediaTypeOf(contentType);
-  if (mediaType.startsWith('multipart/')) {
-    const raw = multipartField(body, contentType, ['seconds', 'duration']);
-    const value = Number.parseInt(raw, 10);
-    return Number.isFinite(value) && value > 0 ? value : 0;
-  }
-  try {
-    const payload = JSON.parse(body.toString('utf8')) as Record<string, unknown>;
-    for (const key of ['seconds', 'duration']) {
-      const value = Number.parseInt(String(payload?.[key] ?? ''), 10);
-      if (Number.isFinite(value) && value > 0) return value;
-    }
-  } catch {
-    /* 非 JSON 请求体没有时长字段 */
-  }
-  return 0;
-}
-
 /**
  * 极简 multipart 字段读取：只在内存里按边界切分，不引第三方解析器。
  *

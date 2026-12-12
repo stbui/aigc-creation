@@ -10,7 +10,7 @@
  * 声明了参数表，路由匹配、价格档选择与后台控件就都读这一份，不再读兼容字段。
  */
 
-import { ModelDomainError, badRequest } from '../domain/json';
+import { badRequest } from '../domain/json';
 import {
   type ImageParameter,
   imageParameterAccepts,
@@ -122,17 +122,6 @@ export function capabilityImageSizeFromConfig(size: ImageSizeConfig): Capability
   return { parameter: size.parameter, allowCustom: size.allowCustom === true, presets };
 }
 
-/** 只登记真实存在输入范围（0-0 表示不接受该类型输入） */
-export function addInputConstraint(
-  inputs: Record<string, { min: number; max: number }>,
-  name: string,
-  min: number,
-  max: number,
-): void {
-  if (min <= 0 && max <= 0) return;
-  inputs[name] = { min, max };
-}
-
 /** 旧数据里只存了 `*` 的尺寸能力回填用的基础预设 */
 export function legacyImageSizeValues(): string[] {
   return ['1:1', '3:2', '2:3', '4:3', '3:4', '16:9', '21:9', '9:16', '1024x1024', '1536x1024', '1024x1536'];
@@ -190,10 +179,4 @@ export function resolveImageParameterValues(
     }
   }
   return result;
-}
-
-/** 把合同错误重新包装成带字段名的业务错误（用于准入提示） */
-export function imageContractError(field: string, caught: unknown): ModelDomainError {
-  const message = caught instanceof Error ? caught.message : String(caught);
-  return new ModelDomainError(`${field}：${message}`);
 }

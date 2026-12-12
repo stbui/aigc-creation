@@ -20,9 +20,10 @@ import type { AppConfigValues } from '../../config/env.validation';
 import type { Request, Response } from 'express';
 import { JwtAuthGuard } from '../../common/jwt-auth.guard';
 import { RateLimit } from '../../common/rate-limit.guard';
+import { messageOf } from '../../common/text';
 import { PROXY_IDEMPOTENCY_HEADER, PROXY_SCENE, PROXY_SCENE_HEADER } from './proxy.constants';
 import { isReservedApiPrefix } from './proxy.paths';
-import { ProxyBodyTooLargeError, readProxyBody, writeProxyError } from './proxy.http';
+import { ProxyBodyTooLargeError, headerText, readProxyBody, writeProxyError } from './proxy.http';
 import { readProxyLimits } from './proxy.config';
 import { SystemProxyService } from './system-proxy.service';
 
@@ -150,11 +151,4 @@ function queryOf(req: Request): URLSearchParams {
   return new URLSearchParams(index >= 0 ? raw.slice(index + 1) : '');
 }
 
-function headerText(value: unknown): string {
-  if (Array.isArray(value)) return String(value[0] ?? '');
-  return String(value ?? '');
-}
 
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error ?? '');
-}

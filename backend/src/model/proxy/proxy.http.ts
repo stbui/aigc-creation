@@ -263,6 +263,12 @@ export function allowsBinaryResponse(contentType: string): boolean {
   );
 }
 
+/** 请求头取值：数组取首个，其余转字符串。 */
+export function headerText(value: unknown): string {
+  if (Array.isArray(value)) return String(value[0] ?? '');
+  return String(value ?? '');
+}
+
 /** 把密钥从报文里抹掉：上游错误信息经常原样回显 `Authorization` */
 export function redactSecret(text: string, secret: string): string {
   const value = String(secret ?? '');

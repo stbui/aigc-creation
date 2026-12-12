@@ -12,12 +12,10 @@ type FilterDeps = ConstructorParameters<typeof AllExceptionsFilter>;
 /** 空 webhook → 5xx 外发直接短路，测试不发真实请求 */
 function buildFilter() {
   const logger = { error: vi.fn() };
-  const config = { get: () => '' };
   return {
     logger,
     filter: new AllExceptionsFilter(
       logger as unknown as FilterDeps[0],
-      config as unknown as FilterDeps[1],
     ),
   };
 }

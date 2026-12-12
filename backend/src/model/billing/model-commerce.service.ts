@@ -16,6 +16,7 @@ import { Injectable } from '@nestjs/common';
 import { getCapability } from '../../capabilities/capability.registry';
 import { badRequest } from '../domain/json';
 import { DAY_MS } from '../../common/datetime';
+import { round4 } from '../../common/numeric';
 import { PrismaService } from '../../prisma/prisma.service';
 import { billingCreditCost } from './cost-amount';
 
@@ -329,6 +330,3 @@ function parseDays(raw: string | number | undefined): number {
   return value;
 }
 
-function round4(value: number): number {
-  return Math.round(value * 10000) / 10000;
-}

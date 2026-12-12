@@ -17,3 +17,8 @@ export function shanghaiDateKey(date: Date): string {
   const p = (n: number) => String(n).padStart(2, '0');
   return `${shifted.getUTCFullYear()}-${p(shifted.getUTCMonth() + 1)}-${p(shifted.getUTCDate())}`;
 }
+
+/** PostgreSQL timestamp 字面量 `YYYY-MM-DDTHH:mm:ss.SSS+00:00`。 */
+export function toDbDateTime(date: Date): string {
+  return `${date.toISOString().slice(0, 23)}+00:00`;
+}

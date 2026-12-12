@@ -11,9 +11,6 @@ import { postJson } from '../http-client';
  *   { "from", "to", "subject", "text", "html" }
  *   成功: 2xx；响应体里 `id` / `messageId` / `data.id` 任一存在即作为消息号
  *
- * 为什么不自建 SMTP：SMTP 需要处理 STARTTLS 分片、认证重试与退信解析，
- * 手写风险远高于「HTTP POST 一个 JSON」；而所有主流邮件服务商都提供
- * HTTP API，SMTP 反而是那条更麻烦的路。
  */
 export class HttpEmailProvider implements EmailProvider {
   readonly name = 'http';

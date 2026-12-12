@@ -5,6 +5,7 @@ import { GenerateService } from '../generate/generate.service';
 import { AppError } from '../common/app.exception';
 import { runBatch } from '../common/batch';
 import { CSV_EXPORT_MAX_ROWS, toCsv } from '../common/csv';
+import { safeJsonOr } from '../common/text';
 import { CAPABILITIES, getCapability } from '../capabilities/capability.registry';
 import { buildPage, paginate, type PageQueryInput, type PageResult } from './dto/page-query.dto';
 import { SignedUrlService } from '../common/signed-url.service';
@@ -337,7 +338,7 @@ export class TasksAdminService {
     });
     if (!task) throw new AppError(40400, '任务不存在', 404);
 
-    const inputIds = safeParse<string[]>(task.inputAssetIds, []);
+    const inputIds = safeJsonOr<string[]>(task.inputAssetIds, []);
     const [assets, attempts, uncertainBill] = await Promise.all([
       this.prisma.asset.findMany({
         where: { id: { in: inputIds } },
@@ -400,7 +401,7 @@ export class TasksAdminService {
           done: task.status === 'succeeded' || task.status === 'failed' || task.status === 'cancelled',
         },
       ],
-      params: safeParse<Record<string, unknown>>(task.params, {}),
+      params: safeJsonOr<Record<string, unknown>>(task.params, {}),
       inputAssets: inputIds.map((assetId) => byId.get(assetId)).filter(Boolean),
       /*
        * 线路尝试是任务详情「全链路」的核心事实：按 routeRun / attemptNumber
@@ -551,11 +552,3 @@ function parseDate(value?: string): Date | undefined {
  * 返回兜底值而非抛错 —— 后台是排障入口, 在这里抛异常会让运营连任务
  * 详情都打不开, 反而看不到最关键的 errorCode。
  */
-function safeParse<T>(raw: string | null, fallback: T): T {
-  if (!raw) return fallback;
-  try {
-    return JSON.parse(raw) as T;
-  } catch {
-    return fallback;
-  }
-}

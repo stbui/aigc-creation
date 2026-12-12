@@ -117,7 +117,6 @@ describe('BillingSweeperService 任务账单清扫', () => {
     };
     const settings = { getBoolean: async () => true };
     const sweeper = new BillingSweeperService(
-      {} as never,
       prisma,
       billing as never,
       settings as never,

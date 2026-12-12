@@ -30,8 +30,6 @@
  */
 import { CanActivate, ExecutionContext, Injectable, SetMetadata } from '@nestjs/common';
 import { Interval } from '@nestjs/schedule';
-import { ConfigService } from '@nestjs/config';
-import type { AppConfigValues } from '../config/env.validation';
 import { Reflector } from '@nestjs/core';
 import type { Request, Response } from 'express';
 import { AppError } from './app.exception';
@@ -85,7 +83,6 @@ export class RateLimitGuard implements CanActivate {
 
   constructor(
     private readonly reflector: Reflector,
-    private readonly config: ConfigService<AppConfigValues, true>,
     private readonly logger: AppFileLogger,
     private readonly jwt: JwtService,
   ) {}

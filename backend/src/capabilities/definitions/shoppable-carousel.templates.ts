@@ -582,11 +582,3 @@ export const SHOPPABLE_CAROUSEL_TEMPLATES = [
     capturedAt: SHOPPABLE_CAROUSEL_CAPTURED_AT,
   },
 ] as const satisfies readonly ShoppableCarouselTemplate[];
-
-export function shoppableCarouselTemplatesByCategory(
-  categoryId: ShoppableCarouselCategoryId,
-): readonly ShoppableCarouselTemplate[] {
-  return SHOPPABLE_CAROUSEL_TEMPLATES.filter((template) =>
-    template.categoryIds.some((id) => id === categoryId),
-  );
-}

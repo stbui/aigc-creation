@@ -20,7 +20,6 @@ import {
   CHANNEL_MODEL_TAG_COLORS,
   CHANNEL_SCOPE_SYSTEM,
   PRICE_CURRENCY_CREDITS,
-  USER_GROUP_BADGE_STYLES,
 } from './channel.types';
 
 export function normalizeChannelModelTags(input: ChannelModelTag[] | null | undefined): ChannelModelTag[] {
@@ -89,15 +88,6 @@ export function normalizePriceCurrency(value: string | null | undefined): string
   if (text === 'USD') return 'USD';
   if (text === 'CNY') return 'CNY';
   throw badRequest('计价货币只支持积分、USD 或 CNY');
-}
-
-export function normalizeUserGroupBadgeStyle(value: string | null | undefined): string {
-  const text = String(value ?? '').trim().toLowerCase();
-  if (text === '') return 'none';
-  if (!(USER_GROUP_BADGE_STYLES as readonly string[]).includes(text)) {
-    throw badRequest('徽章样式无效');
-  }
-  return text;
 }
 
 /* ───────────────────────── 数据库行 → 视图 ───────────────────────── */

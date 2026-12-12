@@ -71,32 +71,3 @@ export function parseAllowedMimes(raw: string | null | undefined): SupportedImag
   return mimes;
 }
 
-/**
- * 把任意合法扩展名组合归一成稳定落库值。
- *
- * `jpg` / `jpeg` 是同一格式；调用方只需要知道“JPEG 是否允许”，不需要记住
- * 运营当初写的是哪一个别名。输出顺序固定，便于设置页判断草稿是否有变化。
- */
-export function canonicalAllowedTypes(raw: string | null | undefined): string {
-  const allowed = new Set(parseAllowedMimes(raw));
-  return SUPPORTED_IMAGE_MIMES.filter((mime) => allowed.has(mime))
-    .map((mime) => MIME_TO_EXT[mime])
-    .join(',');
-}
-
-/** MIME 列表 → 用户可读格式名，保持 SUPPORTED_IMAGE_MIMES 的稳定顺序。 */
-export function allowedTypeLabels(mimes: readonly SupportedImageMime[]): string[] {
-  const allowed = new Set(mimes);
-  return SUPPORTED_IMAGE_MIMES.filter((mime) => allowed.has(mime)).map(
-    (mime) => MIME_TO_LABEL[mime],
-  );
-}
-
-/** 设置项取值里的扩展名是否全部是后端认识的格式 */
-export function unknownAllowedExts(raw: string | null | undefined): string[] {
-  const list = String(raw ?? '')
-    .split(',')
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean);
-  return list.filter((ext) => !EXT_TO_MIME[ext]);
-}

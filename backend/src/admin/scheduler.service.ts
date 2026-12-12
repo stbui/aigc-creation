@@ -490,6 +490,4 @@ export class SchedulerService {
       .sort((a, b) => b.getTime() - a.getTime());
     return ok[0] ?? null;
   }
-
-
 }

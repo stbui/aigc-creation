@@ -8,11 +8,6 @@ import { LandingHero } from './Hero';
 import './style.css';
 import { consumePendingLandingTarget } from './ProtectedLink';
 
-/**
- * 单屏世界入口「万象工坊 · 云上画境」：页面不再纵向滚动，
- * 所有去处收进一幅云上画境。各条法门仍按当前境况显隐，
- * 入境后的去向也继续保留。仅设计桌面端。
- */
 export function LandingPage() {
   const navigate = useNavigate();
   const { token } = useAuth();

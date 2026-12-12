@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ArrowUpRight, ChevronDown } from 'lucide-react';
 
 import { type ToolEntry } from './constants';
-import { useAuth } from './hooks';
+import { useAuth, useLoginModalState } from './hooks';
 import { ProtectedLink } from './components';
 
 interface LandingHeroProps {
@@ -21,7 +21,6 @@ const IDEA_LINES = [
   '晚霞落进山谷，旅人正从远处归来',
 ];
 
-/** 法门符印：印面单字（朱文印格局），寓意别名放 title 供悬停查阅。 */
 const TOOL_RUNES: Record<string, { rune: string; alias: string }> = {
   local_redraw: { rune: '点', alias: '点墨 · 局部重绘' },
   matting: { rune: '留', alias: '留白 · 一键抠图' },
@@ -33,25 +32,19 @@ const TOOL_RUNES: Record<string, { rune: string; alias: string }> = {
   rotate: { rune: '转', alias: '转月 · 旋转角度' },
 };
 
-/** 门两侧对联，寓意成景。 */
 const COUPLETS = {
   left: '一念起处云海开',
   right: '万象生时画境来',
 };
 
-/**
- * 原创「万象工坊 · 云上画境」游戏世界入口。
- *
- * 不是营销页，而是一幅可游历的山水大厅：匾额点题、月门立轴、对联夹峙、
- * 天书与手札分列左右、底部百艺为技能栏。核心动作始终只有一个——入境起笔。
- */
 export function LandingHero({ toolEntries }: LandingHeroProps) {
   const { token } = useAuth();
+  const { loginOpen } = useLoginModalState();
   const [ideaIndex, setIdeaIndex] = useState(0);
   const visibleTools = toolEntries.filter((entry) => TOOL_RUNES[entry.capability]);
 
   return (
-    <main className="dream-gate-shell">
+    <main className="dream-gate-shell" data-login-open={loginOpen || undefined}>
       <div className="dream-gate-atmosphere" aria-hidden="true">
         <span className="dream-gate-cloud dream-gate-cloud--one" />
         <span className="dream-gate-cloud dream-gate-cloud--two" />
@@ -92,7 +85,7 @@ export function LandingHero({ toolEntries }: LandingHeroProps) {
       <section className="dream-gate-world" aria-label="云上画境">
         <aside className="dream-gate-left-rail" aria-label="天书导航">
           <div className="dream-gate-rail-scroll">
-            <span className="dream-gate-rail-rod dream-gate-rail-rod--top" aria-hidden="true" />
+            <span className="dream-gate-rail-rod" aria-hidden="true" />
             <div className="dream-gate-rail-paper">
               <div className="dream-gate-rail-heading">
                 <span className="dream-gate-rail-seal">天</span>
@@ -121,7 +114,7 @@ export function LandingHero({ toolEntries }: LandingHeroProps) {
                 <strong>云门已开</strong>
               </div>
             </div>
-            <span className="dream-gate-rail-rod dream-gate-rail-rod--bottom" aria-hidden="true" />
+            <span className="dream-gate-rail-rod" aria-hidden="true" />
           </div>
         </aside>
 
@@ -190,7 +183,7 @@ export function LandingHero({ toolEntries }: LandingHeroProps) {
 
         <aside className="dream-gate-right-scroll" aria-label="游历手札">
           <div className="dream-gate-rail-scroll dream-gate-rail-scroll--right">
-            <span className="dream-gate-rail-rod dream-gate-rail-rod--top" aria-hidden="true" />
+            <span className="dream-gate-rail-rod" aria-hidden="true" />
             <div className="dream-gate-rail-paper dream-gate-rail-paper--right">
               <div className="dream-gate-rail-heading">
                 <span className="dream-gate-rail-seal">手</span>
@@ -215,13 +208,13 @@ export function LandingHero({ toolEntries }: LandingHeroProps) {
                 <ArrowUpRight size={14} aria-hidden="true" />
               </ProtectedLink>
             </div>
-            <span className="dream-gate-rail-rod dream-gate-rail-rod--bottom" aria-hidden="true" />
+            <span className="dream-gate-rail-rod" aria-hidden="true" />
           </div>
         </aside>
       </section>
 
       <footer className="dream-gate-bottom-bar">
-        <span className="dream-gate-bar-cap dream-gate-bar-cap--l" aria-hidden="true" />
+        <span className="dream-gate-bar-cap" aria-hidden="true" />
         <div className="dream-gate-bar-frame">
           <div className="dream-gate-bar-heading">
             <span className="dream-gate-bar-seal">艺</span>
@@ -277,7 +270,7 @@ export function LandingHero({ toolEntries }: LandingHeroProps) {
             </a>
           </div>
         </div>
-        <span className="dream-gate-bar-cap dream-gate-bar-cap--r" aria-hidden="true" />
+        <span className="dream-gate-bar-cap" aria-hidden="true" />
       </footer>
     </main>
   );

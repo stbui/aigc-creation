@@ -51,14 +51,3 @@ export function renderTemplate(
     return options.escape ? escapeHtml(text) : text;
   });
 }
-
-/** 模板里出现但未赋值的占位符（用于后台保存模板时提示、发信时告警） */
-export function findUnresolvedPlaceholders(
-  rendered: string,
-): string[] {
-  const out = new Set<string>();
-  let m: RegExpExecArray | null;
-  PLACEHOLDER.lastIndex = 0;
-  while ((m = PLACEHOLDER.exec(rendered)) !== null) out.add(m[1]);
-  return [...out];
-}

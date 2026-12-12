@@ -1,6 +1,4 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import type { AppConfigValues } from '../config/env.validation';
 import { AppError } from '../common/app.exception';
 import { SettingsService } from '../common/settings.service';
 import { OrderService } from '../orders/order.service';
@@ -57,7 +55,6 @@ export class PaymentIntentService {
     private readonly orders: OrderService,
     private readonly configs: PaymentConfigService,
     private readonly settings: SettingsService,
-    private readonly config: ConfigService<AppConfigValues, true>,
     private readonly attempts: PaymentAttemptService,
   ) {}
 

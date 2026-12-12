@@ -8,6 +8,7 @@
  */
 
 import type { CapabilityPlugin } from '../capability-plugin.type';
+import { round4 } from '../../common/numeric';
 import { generateImageIntent } from '../model-mapping';
 import { BG_COLOR_OPTIONS, QUALITY_OPTIONS, RATIOS } from './param-options';
 
@@ -43,10 +44,6 @@ const SKU_COLOR_OPTIONS = [
 
 function clamp01(n: number): number {
   return Math.min(1, Math.max(0, n));
-}
-
-function round4(n: number): number {
-  return Math.round(n * 10000) / 10000;
 }
 
 /**

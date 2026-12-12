@@ -53,15 +53,6 @@ export function isCapabilityOptionFor(capability: string, name: string): boolean
   }
 }
 
-export function isProviderCapabilityOption(name: string): boolean {
-  return (
-    isCapabilityOptionFor('image', name) ||
-    isCapabilityOptionFor('video', name) ||
-    isCapabilityOptionFor('audio', name) ||
-    isCapabilityOptionFor('text', name)
-  );
-}
-
 /** 请求参数归一：图片质量/尺寸小写化，视频分辨率统一成 `NNNp` */
 export function normalizeModelRequestOption(name: string, value: unknown): unknown {
   const canonicalName = canonicalCapabilityOptionName(name);

@@ -1,6 +1,5 @@
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { JwtPayload, JwtService } from './jwt.service';
-import { PrismaService } from '../prisma/prisma.service';
 import { AuthUserCacheService } from './auth-user-cache.service';
 
 /**
@@ -13,13 +12,10 @@ import { AuthUserCacheService } from './auth-user-cache.service';
  * 需要按登录态做人群定向 (如"仅新用户可见")。若一律公开则定向失效,
  * 若强制登录则未登录访客首屏最大的一块转化位直接消失。
  *
- * ⚠ **不要用于任何有副作用的端点**: 放行意味着"没登录也能调"。
- * 写操作用它等于把接口暴露给任何人。
  */
 @Injectable()
 export class OptionalJwtAuthGuard implements CanActivate {
   constructor(
-    private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
     private readonly authUsers: AuthUserCacheService,
   ) {}
@@ -41,14 +37,6 @@ export class OptionalJwtAuthGuard implements CanActivate {
       return true;
     }
 
-    /*
-     * 与 JwtAuthGuard 同源地校验账号状态: 被禁用/注销的账号在公开接口上
-     * 按**未登录**处理。不能沿用签名有效就认身份的做法 —— 否则禁用账号
-     * 仍能通过人群定向拿到"仅登录可见"的内容。
-     *
-     * ⚠ 取用户快照异常不在此 catch: 基础设施故障时静默降级为"匿名"会把
-     * 故障伪装成"这个人没登录", 排障时无从发现。
-     */
     const user = await this.authUsers.get(payload.sub);
     request.user =
       user && user.status === 'active' && (payload.tv ?? 0) === user.tokenVersion

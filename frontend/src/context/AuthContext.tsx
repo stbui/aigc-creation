@@ -34,20 +34,16 @@ interface AuthContextValue {
    * 顶栏「登录/注册」按钮点开遮罩弹窗, 登录成功留在原页。
    */
   openLogin: () => void;
-  /**
-   * 弹窗可见性与身份版本号, 供 `<LoginModalHost>` 渲染。
-   *
-   * ⚠ 宿主不在这里渲染: AuthCard 内部用 <Link> 跳「忘记密码」,
-   * 而 AuthProvider 位于 <BrowserRouter> 之外, 在此渲染会抛
-   * "useHref() may be used only in the context of a <Router> component",
-   * 弹窗挂不上 —— 表现为「点登录免费生成毫无反应」。宿主见 App.tsx。
-   */
+}
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+interface LoginModalContextValue {
   loginOpen: boolean;
   closeLogin: () => void;
   authEpoch: number;
 }
 
-const AuthContext = createContext<AuthContextValue | null>(null);
+const LoginModalContext = createContext<LoginModalContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setTok] = useState<string | null>(() => getToken());
@@ -123,8 +119,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('auth:required', onRequired);
   }, []);
 
-  // 全站 Provider：value 必须是稳定引用，否则 loginOpen / authEpoch 等任一 state
-  // 变化都会让所有 useAuth() 消费者连带重渲染（同仓其余 Context 均已 memo）。
+  // 全站认证状态与弹框可见性分开，避免打开弹框时通知所有认证消费者。
+  const loginModalValue = useMemo<LoginModalContextValue>(
+    () => ({ loginOpen, closeLogin, authEpoch }),
+    [loginOpen, closeLogin, authEpoch],
+  );
+
   const value = useMemo<AuthContextValue>(
     () => ({
       token,
@@ -133,9 +133,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       login,
       logout,
       openLogin,
-      loginOpen,
-      closeLogin,
-      authEpoch,
       mustChangePassword,
       clearMustChangePassword,
     }),
@@ -146,19 +143,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       login,
       logout,
       openLogin,
-      loginOpen,
-      closeLogin,
-      authEpoch,
       mustChangePassword,
       clearMustChangePassword,
     ],
   );
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={value}>
+      <LoginModalContext.Provider value={loginModalValue}>{children}</LoginModalContext.Provider>
+    </AuthContext.Provider>
+  );
 }
 
 export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error('useAuth must be used within AuthProvider');
+  return ctx;
+}
+
+export function useLoginModalState(): LoginModalContextValue {
+  const ctx = useContext(LoginModalContext);
+  if (!ctx) throw new Error('useLoginModalState must be used within AuthProvider');
   return ctx;
 }

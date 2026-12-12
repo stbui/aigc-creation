@@ -18,7 +18,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { Prisma, RouteAttempt } from '../../generated/prisma/client';
-import { safeRouteFailure } from './task-failure-policy';
 
 /** 尝试状态 */
 export const ATTEMPT_STATUSES = ['selected', 'dispatching', 'succeeded', 'failed'] as const;
@@ -39,10 +38,6 @@ export type DispatchState = (typeof DISPATCH_STATES)[number];
  * 超时、5xx、建连后中断**不在**其中：这些情况下上游可能已经在生成并计费，
  * 换线路重发等于让用户为两次调用付费。宁可停在 `submission_unknown` 等人工。
  */
-export function safeRouteRejection(failureCode: string): boolean {
-  return safeRouteFailure(failureCode);
-}
-
 /** `begin` 的判定结果：本轮该做什么 */
 export type AttemptAction = 'dispatch' | 'poll' | 'switch' | 'uncertain' | 'done';
 

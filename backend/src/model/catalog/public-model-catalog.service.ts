@@ -17,6 +17,7 @@
 
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { messageOf } from '../../common/text';
 import { decodeCapabilityConfig, normalizeCapability } from '../domain/capability-config';
 import { badRequest } from '../domain/json';
 import { decodeSkuSelector, validateChannelModelPrice, type SkuSelector } from '../domain/selector';
@@ -194,7 +195,7 @@ export class PublicModelCatalogService {
       const rows = await this.metrics.list();
       return new Map(rows.map((row) => [row.id, row]));
     } catch (error) {
-      this.log.warn(`读取线路可用性失败，公开目录不带可用性摘要：${describe(error)}`);
+      this.log.warn(`读取线路可用性失败，公开目录不带可用性摘要：${messageOf(error)}`);
       return new Map();
     }
   }
@@ -242,7 +243,7 @@ export class PublicModelCatalogService {
         availability: availabilityOf(availabilityById.get(cached.id) ?? null),
       };
     } catch (error) {
-      this.log.warn(`渠道模型被排除出公开目录 id=${row.id}：${describe(error)}`);
+      this.log.warn(`渠道模型被排除出公开目录 id=${row.id}：${messageOf(error)}`);
       return null;
     }
   }
@@ -268,7 +269,7 @@ export class PublicModelCatalogService {
     try {
       return this.toCachedChannelModel(row, tiers);
     } catch (error) {
-      throw badRequest(`所选模型能力配置无效：${describe(error)}`);
+      throw badRequest(`所选模型能力配置无效：${messageOf(error)}`);
     }
   }
 
@@ -515,6 +516,3 @@ function describeMatchFailure(match: { reasons: string[] }): string {
   return reasons.length > 0 ? reasons.join('；') : '所选模型暂时无法满足这组输入和参数';
 }
 
-function describe(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}

@@ -1394,8 +1394,6 @@ function modalityOf(capability: string): string {
   return def?.modality ?? 'image';
 }
 
-
-
 /**
  * 任务快照里的会员并发上限。
  *

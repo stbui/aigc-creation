@@ -17,6 +17,7 @@ import { randomBytes } from 'node:crypto';
 import { dirname, join, sep } from 'node:path';
 import { mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { AppError } from '../../common/app.exception';
+import { messageOf } from '../../common/text';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CatalogVersionService } from '../infra/catalog-version.service';
 import { decodeJsonLoose } from '../domain/json';
@@ -352,26 +353,7 @@ export class PluginAdminService {
 
 /* ────────────────────────── 纯函数 ────────────────────────── */
 
-/**
- * 判定插件在**当前环境**是否可用，并给出人话原因。
- *
- * 设计文档 §7.3：「宿主无法用 TS 复刻的插件在后台标『当前环境不可用』并
- * 展示原因，不允许静默消失」。
- *
- * 本仓的判定分三类：
- *
- *  1. **停用**：管理员关掉了系统级开关 —— 这是**主动**停用，不是环境问题，
- *     原因说「已被管理员停用」；
- *  2. **`host:<engine>` 后端**：清单要求宿主原生执行引擎，本仓没有内置，
- *     所以这个 provider 不会注册（见 `PluginProtocolService.registerAll`）；
- *  3. **`rpc` / `wasm` 后端且没有 provider 贡献**：这类插件贡献的是支付 /
- *     短信等**非模型能力**。本仓的支付与短信通道是独立实现的
- *     （`src/payments/**` 的 sandbox / 支付宝 / 微信，`src/channels/**` 的
- *     sms / email），不读插件清单 —— 所以这些插件在当前环境**不会生效**。
- *
- * 关键点：第 3 类不是「插件坏了」，而是「宿主用另一套实现覆盖了它」。
- * 必须说清楚，否则运营会以为装了这个插件就能用对应的支付方式。
- */
+/** 判定插件在当前环境是否可用，并返回原因。 */
 function pluginAvailability(
   plugin: LoadedPlugin,
   enabled: boolean,
@@ -411,10 +393,6 @@ function pluginAvailability(
 
 function notFound(): AppError {
   return new AppError(40400, '插件不存在', 404);
-}
-
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error ?? '');
 }
 
 function verifyManifest(plugin: LoadedPlugin): PluginVerifyResult {

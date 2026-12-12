@@ -11,9 +11,6 @@
  * 4. **代理**：渠道级 proxyUrl 支持 socks5 / socks5h / http / https，允许私网与凭据
  *    （它是管理员配置的出口，不是用户可控的上游）。
  *
- * 为什么不用全局 `fetch`：`fetch` 无法在 DNS 解析后、建立连接前介入，也就无法做
- * 「解析结果非法即拒绝」的 SSRF 防护，也无法按渠道指定代理。这里基于
- * `node:http` / `node:https` 的 `lookup` 钩子实现，零新增依赖。
  */
 
 import * as http from 'node:http';

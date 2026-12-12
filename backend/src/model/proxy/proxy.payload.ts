@@ -14,6 +14,8 @@
  * 字段命名都要认，缺一个就会让 Token 账单结算失败（停在 uncertain）。
  */
 
+import { isLowSurrogate } from '../../common/text';
+
 /** 入库报文上限：超过即截断并写明原始长度 */
 const MAX_PAYLOAD_BYTES = 256 << 10;
 /** 源报文上限：超过直接记一行说明，不做解析 */
@@ -262,10 +264,6 @@ function truncate(value: string): string {
   // 不能从代理对中间切断，否则前端 JSON 视图会出现半个字符
   while (cut > 0 && isLowSurrogate(value.charCodeAt(cut))) cut -= 1;
   return `${value.slice(0, cut)}\n[报文已截断，原始长度 ${value.length} 字符]`;
-}
-
-function isLowSurrogate(code: number): boolean {
-  return code >= 0xdc00 && code <= 0xdfff;
 }
 
 function tryJson(text: string): any {

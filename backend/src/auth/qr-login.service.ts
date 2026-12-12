@@ -8,15 +8,6 @@ import { AuthService, type PublicUser, type RequestContext } from './auth.servic
 /**
  * 扫码登录 (B8)。
  *
- * 流程:
- *
- *   桌面                          手机 (已登录)                    服务端
- *   POST /auth/qr/create  ────────────────────────────────────> 建会话, 返回票据
- *   展示二维码 ──(扫)──> POST /auth/qr/scan    ───────────────> pending → scanned
- *                        (展示「哪台设备在请求登录」)
- *                        POST /auth/qr/confirm ───────────────> scanned → confirmed (绑 userId)
- *   GET /auth/qr/status ───────────────────────────────────────> confirmed → 签发 JWT, → consumed
- *
  * 三条必须守住的约束:
  *
  * 1. **票据只存哈希**。二维码会被截图、投屏、转发。库里的明文票据等于一把
@@ -30,15 +21,12 @@ import { AuthService, type PublicUser, type RequestContext } from './auth.servic
  *    两个并发轮询只有一个能拿到 token; 抢不到的那个返回 `consumed` 而不是
  *    再签一个 —— 否则一个二维码能换出 N 个会话。
  *
- * 为什么有效期只有 2 分钟: 够扫 + 够点确认, 又短到「截图发出去再被别人用」
- * 基本来不及。过期由轮询顺带发现 (`status` 会把超时的会话置 `expired`),
- * 不需要额外调度任务。
  */
 
 /** 票据有效期 */
 const QR_TTL_SECONDS = 120;
 
-/** 建议轮询间隔。前端照此设置定时器, 服务端不对轮询频率做业务假设 */
+/** 轮询间隔。 */
 const QR_POLL_INTERVAL_MS = 1500;
 
 /** 过期会话保留时长: 超过后连行一起删, 不无限堆积 */

@@ -3,6 +3,7 @@ import { useLocation, useNavigationType } from 'react-router-dom';
 import { membershipApi, myMarketingApi, notificationsApi } from '../lib/api';
 import { preloadRoute } from '../lib/routePreload';
 import { useAuth } from '../context/AuthContext';
+import { useLoginModalState } from '../context/AuthContext';
 import { useBodyScrollLock, useCampaignCountdown } from '../hooks';
 import type { MyMembership, NotificationItem, PopupCampaign } from '../types/api';
 
@@ -178,7 +179,8 @@ export function useNotificationInbox() {
  * 都不再弹。活动数据取自 `/marketing/popup`，接口失败时展示静态真实权益。
  */
 export function useGuestPromoOffer() {
-  const { token, loginOpen } = useAuth();
+  const { token } = useAuth();
+  const { loginOpen } = useLoginModalState();
   const [dismissed, setDismissed] = useState(() => readFlag(GUEST_PROMO_DISMISS_KEY));
   const [autoOpen, setAutoOpen] = useState(false);
   const [campaign, setCampaign] = useState<PopupCampaign | null>(null);
@@ -255,7 +257,7 @@ export function useGuestPromoOffer() {
  * 并用请求序号丢弃过期响应，避免旧账号的数据覆盖新账号。
  */
 export function useAccountMembership() {
-  const { authEpoch } = useAuth();
+  const { authEpoch } = useLoginModalState();
   const [membership, setMembership] = useState<MyMembership | null>(null);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);

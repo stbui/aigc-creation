@@ -22,6 +22,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AppError } from '../../common/app.exception';
+import { messageOf } from '../../common/text';
 import { currentClientIp, currentRequestId } from '../../common/request-context';
 import {
   ChannelRuntimeService,
@@ -334,10 +335,6 @@ function failureCodeOf(error: unknown): string {
   const message = messageOf(error).toLowerCase();
   if (message.includes('timeout') || message.includes('超时') || message.includes('aborted')) return 'timeout';
   return 'provider_error';
-}
-
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 function snippet(text: string): string {

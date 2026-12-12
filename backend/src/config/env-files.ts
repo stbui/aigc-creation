@@ -1,14 +1,6 @@
 /**
  * 三环境 env 文件解析（development / test / production）。
  *
- * 为什么单独一个文件
- * ------------------
- * 有两处需要「按 NODE_ENV 选 env 文件」，但走的是完全不同的加载器：
- *   1. Nest 应用 —— `config.module.ts` 交给 @nestjs/config 的 `envFilePath`
- *   2. Prisma CLI —— `prisma.config.ts` 由 jiti 加载，**不经过 Nest**
- * 两边必须给出**逐字一致**的文件顺序，否则会出现「Nest 连的是 huojue_test、
- * prisma migrate deploy 打的是 huojue_dev」这种最难查的错位。故抽成唯一事实源。
- *
  * 分档规则（优先级从高到低）
  * -------------------------
  *   development: .env.development.local > .env.development > .env.local > .env

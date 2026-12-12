@@ -354,12 +354,6 @@ export function platformDetailSpec(value: unknown): PlatformDetailMeta | undefin
   return platformSpec(value)?.detail;
 }
 
-/** 投放平台 → 提示词片段（如 `，适配淘宝平台`） */
-export const platformText = (platform: unknown): string => {
-  const label = optionLabel(PLATFORMS, platform);
-  return label ? `，适配${label}平台` : '';
-};
-
 /**
  * 投放平台 + 主图规格 → 提示词片段（如 `，适配京东平台（主图常规 1:1、边长 ≥800px）`）。
  *

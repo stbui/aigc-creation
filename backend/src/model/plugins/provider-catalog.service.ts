@@ -1,25 +1,10 @@
-/**
- * 服务商目录（`/api/v1/admin/provider-catalog`）。
- *
- * 目录是**远端 JSON 清单**：每个条目描述一家上游服务商（名称、接口格式、
- * 基础地址、可安装的插件包地址）。运维订阅一份目录，就能在后台把「新增一家
- * 厂商」从改代码降级成点一下安装。
- *
- * 三条纪律：
- *   1. **未配置就是未配置**：系统配置 `system.modelProviderCatalogUrl` 为空时返回空列表
- *      并附带原因，绝不内置一份假目录让人以为「已经支持 200 家厂商」；
- *   2. 拉目录与下载包都走 `outboundRequest`（SSRF 校验、超时、体积上限），
- *      远端返回什么都不能绕过出站策略；
- *   3. 安装复用 `PluginAdminService.install` —— 同一个包校验、同一套安装流程，
- *      不为远端来源开一条捷径。
- */
+/** 读取远端服务商目录并处理插件包安装。 */
 
 import { Injectable, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import type { AppConfigValues } from '../../config/env.validation';
 import { AppError } from '../../common/app.exception';
 import { SettingsService } from '../../common/settings.service';
 import { sha256Hex } from '../../common/crypto';
+import { messageOf } from '../../common/text';
 import { outboundRequest } from '../infra/outbound';
 import { PluginAdminService, type PluginView } from './plugin.admin.service';
 
@@ -46,7 +31,6 @@ export interface ProviderCatalogEntry {
   /** 是否已在本地安装（按插件 id 判定） */
   installed: boolean;
 }
-
 export interface ProviderCatalogView {
   /** 目录来源地址；为空表示未配置 */
   source: string;
@@ -63,7 +47,6 @@ export class ProviderCatalogService {
   private cache: { fetchedAt: string; entries: ProviderCatalogEntry[] } | null = null;
 
   constructor(
-    private readonly config: ConfigService<AppConfigValues, true>,
     private readonly plugins: PluginAdminService,
   ) {}
 
@@ -215,6 +198,3 @@ function normalizeCatalog(raw: unknown): ProviderCatalogEntry[] {
   return entries.sort((left, right) => left.id.localeCompare(right.id));
 }
 
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error ?? '');
-}

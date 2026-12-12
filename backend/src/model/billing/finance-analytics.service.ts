@@ -24,6 +24,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { badRequest } from '../domain/json';
 import { DAY_MS } from '../../common/datetime';
+import { round4 } from '../../common/numeric';
 import { billingCreditCost } from './cost-amount';
 
 
@@ -359,6 +360,3 @@ function micro(value: bigint): number {
   return Number(value);
 }
 
-function round4(value: number): number {
-  return Math.round(value * 10000) / 10000;
-}

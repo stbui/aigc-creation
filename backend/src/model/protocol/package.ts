@@ -50,19 +50,9 @@ interface ZipEntry {
   versionMadeBy: number;
 }
 
-/** 只读清单、不解压其余文件 —— 启动期与安装校验用 */
-export function inspectPluginPackage(data: Buffer): PluginPackage {
-  return readPluginPackage(data, () => false);
-}
-
 /** 全量解析（安装执行型插件时使用） */
 export function parsePluginPackage(data: Buffer): PluginPackage {
   return readPluginPackage(data, () => true);
-}
-
-/** 解析指定条目（其余只登记），用于按需展开运行时产物 */
-export function parsePluginPackageFiles(data: Buffer, keep: (name: string) => boolean): PluginPackage {
-  return readPluginPackage(data, keep);
 }
 
 function readPluginPackage(data: Buffer, keep: (name: string) => boolean): PluginPackage {

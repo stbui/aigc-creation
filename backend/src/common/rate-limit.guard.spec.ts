@@ -25,14 +25,12 @@ function contextFor(handler: object, req: Record<string, unknown>): ExecutionCon
 class TestController {
   handler() {}
 }
-// Same metadata the @RateLimit decorator writes; avoids relying on experimental decorators in the spec.
 SetMetadata('rate_limit', { limit: 1, windowSec: 60, name: 'spec-rl' })(TestController.prototype.handler);
 
 function makeGuard(): RateLimitGuard {
   const logger = { warn: vi.fn(), log: vi.fn(), error: vi.fn(), debug: vi.fn(), verbose: vi.fn() };
   return new RateLimitGuard(
     new Reflector(),
-    {} as never,
     logger as unknown as AppFileLogger,
     { verify: vi.fn() } as unknown as JwtService,
   );

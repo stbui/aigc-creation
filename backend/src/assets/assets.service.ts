@@ -3,6 +3,7 @@ import { promises as fsp } from 'fs';
 import { join } from 'path';
 import { PrismaService } from '../prisma/prisma.service';
 import { AppError } from '../common/app.exception';
+import { safeJsonOrObject } from '../common/text';
 import { StorageService } from '../storage/storage.service';
 import { resolveUploadsDir } from '../config/env-files';
 import { SignedUrlService } from '../common/signed-url.service';
@@ -65,7 +66,7 @@ export class AssetsService {
     return {
       ...asset,
       signedUrl: this.signedUrl.sign(asset.sourceUrl, { userId: asset.ownerId }),
-      aigc: safeParse(asset.aigcMeta),
+      aigc: safeJsonOrObject(asset.aigcMeta),
     };
   }
 
@@ -431,11 +432,3 @@ async function removeThumbnailCache(storageKey: string): Promise<void> {
 }
 
 /** 安全解析 aigcMeta JSON: 坏数据不该让素材列表整个 500 */
-function safeParse(raw?: string | null): Record<string, unknown> {
-  if (!raw) return {};
-  try {
-    return JSON.parse(raw);
-  } catch {
-    return {};
-  }
-}

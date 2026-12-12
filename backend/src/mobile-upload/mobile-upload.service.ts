@@ -13,25 +13,7 @@ import { resolveUploadsDir } from '../config/env-files';
 /**
  * 手机上传会话服务 —— 线上实拍「手机上传」的会话侧。
  *
- * ## 交互模型 (取自线上实拍实拍与前端 bundle 埋点)
- *
- *   电脑端点「手机上传」 → 生成二维码 (埋点 mobile-upload-open)
- *   二维码就绪            → (埋点 mobile-upload-qr-ready)
- *   手机扫码打开页面      → 选图/拍照, 前端压缩 (埋点 mobile-upload-compressed)
- *   电脑端轮询到图片      → (埋点 mobile-upload-received) 图片进入参考图位
- *   超过有效期            → (埋点 mobile-upload-expired) 「二维码已失效, 请在电脑端刷新」
- *   主动关闭              → (埋点 mobile-upload-cancel)
- *
- * ## 为什么用内存 Map 而不是建表
- *
- * 会话是**分钟级临时对象**: 二维码本身就有有效期, 会话存在的唯一目的是
- * 在这段时间里把"手机端的一次上传"和"电脑端的一次轮询"对上号。
- * 落库会带来三个成本 —— 建表/迁移、清理过期行、以及一个几乎立刻变成垃圾的表。
- *
- * ⚠️ **代价要说清**: 会话只存在于**单个后端进程**内。
- * 多实例部署时, 轮询请求若被负载均衡打到另一实例, 会读不到会话 (返回 404)。
- * 本项目当前是单实例 (docker-compose 单容器), 故可接受;
- * 若将来水平扩展, 需把本服务换成 Redis 等共享存储 —— 接口形状不必变。
+ * 会话存储在进程内 Map 中，二维码和上传会话均有有效期。
  */
 @Injectable()
 export class MobileUploadService {
@@ -424,27 +406,5 @@ async function readUploadFile(file: MobileUploadInputFile): Promise<Buffer> {
   if (file.data !== undefined) return file.data;
   if (!file.path) throw new AppError(40001, '上传文件路径缺失', 400);
   return readFile(file.path);
-}
-
-/**
- * 按字节魔数判定图片类型。
- *
- * ⚠️ 不看文件名扩展名: 手机拍照上传的文件名可能是 `IMG_001` (无扩展名) 或
- * `image` (伪扩展名)。只看后缀会把 PNG 当成 JPEG 处理, 模型侧可能拒收。
- */
-export function sniffImageMime(buf: Buffer): string | null {
-  if (buf.length >= 8 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) {
-    return 'image/png';
-  }
-  if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
-    return 'image/jpeg';
-  }
-  if (buf.length >= 12 && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') {
-    return 'image/webp';
-  }
-  if (buf.length >= 6 && (buf.toString('ascii', 0, 6) === 'GIF87a' || buf.toString('ascii', 0, 6) === 'GIF89a')) {
-    return 'image/gif';
-  }
-  return null;
 }
 

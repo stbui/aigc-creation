@@ -1,8 +1,7 @@
 /**
  * OAuth 用到的极简 HTTP 工具。
  *
- * 为什么不用 axios：项目依赖纪律是「零新增依赖」，Node 22+ 自带 fetch 已足够。
- * 这里只补两件事：超时与 form-urlencoded 解析，均不引入新包。
+ * 提供超时和 form-urlencoded 解析。
  */
 
 import { outboundRequest } from '../../model/infra/outbound';

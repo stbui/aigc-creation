@@ -19,7 +19,6 @@ import { capabilitySpecFromModelCapabilityConfig } from '../intent/capability-sp
 import { CREDIT_SCALE } from '../infra/microcredits';
 import { toNumber } from '../channels/channel.presentation';
 import { CatalogVersionService } from '../infra/catalog-version.service';
-import { CapabilityCatalogService } from '../catalog/capability-catalog.service';
 import { RouterService } from '../routing/router.service';
 import type { ModelRequestIntent } from '../intent/spec-types';
 import type { UserGroupAccess } from '../user-groups/user-group.service';
@@ -48,7 +47,6 @@ export class CapabilityModelAdminService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly catalogVersion: CatalogVersionService,
-    private readonly catalog: CapabilityCatalogService,
     private readonly router: RouterService,
   ) {}
 

@@ -16,6 +16,8 @@ import {
   QueryOrderInput,
   RefundInput,
   RefundResult,
+  failed,
+  headerValue,
   isAllowedPublicBase,
 } from './types';
 
@@ -188,7 +190,7 @@ export class StripeAdapter implements PaymentAdapter {
     if (!secret) {
       return { ok: false, ackSuccess: false, reason: 'Stripe Webhook Secret 未配置', rawPayload: raw };
     }
-    const signature = header(input.headers, 'stripe-signature');
+    const signature = headerValue(input.headers, 'stripe-signature');
     if (!signature || !verifyStripeSignature(input.rawBody, signature, secret)) {
       return { ok: false, ackSuccess: false, reason: 'Stripe Webhook 验签失败', rawPayload: raw };
     }
@@ -634,15 +636,6 @@ function currencyOf(value: unknown): PaymentCurrency | undefined {
 function eventCreatedAt(event: Record<string, unknown>): Date | undefined {
   const seconds = numberOrUndefined(event.created);
   return seconds ? new Date(seconds * 1000) : undefined;
-}
-
-function failed(orderNo: string, error: string): ProviderPaymentResult {
-  return { state: 'failed', orderNo, error, providerStatus: 'CLIENT_ERROR', rawPayload: '' };
-}
-
-function header(headers: Record<string, string | string[] | undefined>, name: string): string {
-  const value = headers[name] ?? headers[name.toLowerCase()];
-  return Array.isArray(value) ? (value[0] ?? '').trim() : String(value ?? '').trim();
 }
 
 function asObject(value: unknown): Record<string, unknown> | null {
