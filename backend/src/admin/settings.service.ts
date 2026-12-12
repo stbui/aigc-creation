@@ -106,12 +106,22 @@ export class AdminSettingsService {
         overridden,
         updatedBy: row?.updatedBy ?? null,
         updatedAt: row?.updatedAt ? row.updatedAt.toISOString() : null,
-        ...(def.control === "image-upload"
-          ? { previewUrl: await this.settingImages.displayUrl(String(value ?? "")) }
-          : {}),
         ...(def.sensitive ? { hasSecret, secretMask } : {}),
       });
     }
+
+    /*
+     * 图片项要现签预览地址，一次设置页可能有多张。逐个 await 会把签名往返
+     * 串成整页耗时，先收集再并发签。
+     */
+    const imageItems = Object.values(groups).flatMap((group) =>
+      group.items.filter((item) => item.control === "image-upload"),
+    );
+    await Promise.all(
+      imageItems.map(async (item) => {
+        item.previewUrl = await this.settingImages.displayUrl(String(item.value ?? ""));
+      }),
+    );
 
     return { groups: Object.values(groups) };
   }

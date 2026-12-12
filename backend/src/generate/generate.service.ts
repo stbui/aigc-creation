@@ -396,14 +396,17 @@ export class GenerateService {
      * 必须走 StorageService 而不是拼本地路径：素材可能落在 oss/minio，
      * 那里没有 /uploads/ 前缀，按本地路径推导只会静默漏删。
      */
-    for (const out of outputs) {
-      if (out.storageKey) {
-        const backend = (out.storageBackend as StorageBackend) ?? 'local';
-        await this.storage
-          .get(backend)
-          ?.delete(out.storageKey)
-          .catch(() => undefined);
-      } else if (out.sourceUrl?.startsWith('/uploads/')) {
+    await Promise.all(
+      outputs.map(async (out) => {
+        if (out.storageKey) {
+          const backend = (out.storageBackend as StorageBackend) ?? 'local';
+          await this.storage
+            .get(backend)
+            ?.delete(out.storageKey)
+            .catch(() => undefined);
+          return;
+        }
+        if (!out.sourceUrl?.startsWith('/uploads/')) return;
         const parts = out.sourceUrl
           .replace(/^\/uploads\//, '')
           .split('/')
@@ -411,8 +414,8 @@ export class GenerateService {
         if (parts.length === 2 && !parts.some((p) => p.includes('..'))) {
           await unlink(join(resolveUploadsDir(), parts[0], parts[1])).catch(() => undefined);
         }
-      }
-    }
+      }),
+    );
 
     return { id, removedAsset };
   }

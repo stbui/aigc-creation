@@ -326,17 +326,31 @@ export class PromptsService {
     if (refs.length === 0) return;
 
     try {
-      const pending = new Map<StorageBackend, Set<string>>();
+      const candidates: Array<{ ref: string; backend: StorageBackend; key: string }> = [];
       for (const ref of new Set(refs)) {
         const parsed = parseSettingImageReference(ref);
         if (!parsed || !parsed.key.startsWith(PROMPT_IMAGE_KEY_PREFIX)) continue;
-        // `contains` 是子串匹配，宁可多留一个孤儿对象，也不删掉别处在用的图。
-        const stillUsed = await this.prisma.prompt.count({ where: { images: { contains: ref } } });
-        if (stillUsed > 0) continue;
-        const keys = pending.get(parsed.backend) ?? new Set<string>();
-        keys.add(parsed.key);
-        pending.set(parsed.backend, keys);
+        candidates.push({ ref, backend: parsed.backend, key: parsed.key });
       }
+
+      /*
+       * 引用仍在使用中就不回收：`contains` 是子串匹配，宁可多留一个孤儿对象，
+       * 也不删掉别处在用的图。一页配图可能有几十条引用，逐条串行计数会把
+       * 收尾拖成几十个往返，这里一次性并发查询。
+       */
+      const usages = await Promise.all(
+        candidates.map((item) =>
+          this.prisma.prompt.count({ where: { images: { contains: item.ref } } }),
+        ),
+      );
+
+      const pending = new Map<StorageBackend, Set<string>>();
+      candidates.forEach((item, index) => {
+        if (usages[index] > 0) return;
+        const keys = pending.get(item.backend) ?? new Set<string>();
+        keys.add(item.key);
+        pending.set(item.backend, keys);
+      });
 
       await Promise.all(
         [...pending].map(async ([backend, keys]) => {

@@ -286,6 +286,13 @@ export class UserGroupService implements OnModuleInit {
     const links = await this.prisma.userGroupChannel.findMany({
       where: { groupId: { in: rows.map((row) => row.id) } },
     });
+    // 分组后按 id 取渠道；逐行 filter 在用户组与渠道都变多时是平方级。
+    const channelsByGroup = new Map<string, Set<string>>();
+    for (const link of links) {
+      const set = channelsByGroup.get(link.groupId) ?? new Set<string>();
+      set.add(link.channelId);
+      channelsByGroup.set(link.groupId, set);
+    }
     const byCode = new Map<string, ResolvedGroup>();
     for (const row of rows) {
       const code = normalizeUserGroupCode(row.code);
@@ -299,7 +306,7 @@ export class UserGroupService implements OnModuleInit {
         pointsPerUsd: row.pointsPerUsd,
         pointsPerCny: row.pointsPerCny,
         allChannels: row.allChannels,
-        channels: new Set(links.filter((link) => link.groupId === row.id).map((link) => link.channelId)),
+        channels: channelsByGroup.get(row.id) ?? new Set<string>(),
         overrides: decodeOverrides(row.modelOverridesJson),
       });
     }

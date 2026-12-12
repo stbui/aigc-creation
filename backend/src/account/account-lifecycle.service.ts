@@ -126,11 +126,13 @@ export class AccountLifecycleService {
      * 文件在事务之后删：按**写入时的后端**逐个删，失败不阻塞注销。
      * 库记录已不存在，注销不能被一个删不掉的云对象卡住。
      */
-    for (const a of result.assets) {
-      if (!a.storageKey) continue;
-      const backend = (a.storageBackend as StorageBackend) ?? 'local';
-      await this.storage.get(backend)?.delete(a.storageKey).catch(() => undefined);
-    }
+    await Promise.all(
+      result.assets.map(async (a) => {
+        if (!a.storageKey) return;
+        const backend = (a.storageBackend as StorageBackend) ?? 'local';
+        await this.storage.get(backend)?.delete(a.storageKey).catch(() => undefined);
+      }),
+    );
 
     return { id: userId, deleted: true, removed: { assets: result.assets.length } };
   }
