@@ -15,6 +15,8 @@ import { CreditService } from "../credits/credit.service";
 import { UserGroupService } from "../model/user-groups/user-group.service";
 import { NotificationsService } from "../notifications/notifications.service";
 import { AuthUserCacheService } from "../common/auth-user-cache.service";
+import { DAY_MS, shanghaiDateKey, toDbDateTime } from "../common/datetime";
+import { Prisma } from "../generated/prisma/client";
 import { ROLE_LABELS, USER_STATUS_LABELS, type UserRole } from "./permissions";
 import { buildPage, paginate, type PageQueryInput, type PageResult } from "./dto/page-query.dto";
 
@@ -63,31 +65,28 @@ function rateOf(succeeded: number, failed: number): number | null {
     : Math.round((succeeded / finished) * 1000) / 10;
 }
 
-/** 按日聚合任务趋势；日期键与平台概览 `buildTrend` 保持同一口径 */
+/** 把数据库日桶补齐成连续日期；日期键与平台概览 `buildTrend` 同一口径 */
 function buildTaskTrend(
-  rows: Array<{ createdAt: Date; status: string }>,
+  rows: TaskTrendRow[],
   days: number,
 ): Array<{ date: string; total: number; succeeded: number; failed: number }> {
-  const key = (d: Date) =>
-    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-
   const map = new Map<
     string,
     { total: number; succeeded: number; failed: number }
   >();
   for (let i = days - 1; i >= 0; i -= 1) {
-    map.set(key(new Date(Date.now() - i * 24 * 3600 * 1000)), {
+    map.set(shanghaiDateKey(new Date(Date.now() - i * DAY_MS)), {
       total: 0,
       succeeded: 0,
       failed: 0,
     });
   }
   for (const row of rows) {
-    const cur = map.get(key(row.createdAt));
+    const cur = map.get(row.day);
     if (!cur) continue;
-    cur.total += 1;
-    if (row.status === "succeeded") cur.succeeded += 1;
-    if (row.status === "failed") cur.failed += 1;
+    cur.total += Number(row.total);
+    cur.succeeded += Number(row.succeeded);
+    cur.failed += Number(row.failed);
   }
   return Array.from(map.entries()).map(([date, value]) => ({
     date,
@@ -99,6 +98,13 @@ function buildTaskTrend(
 const PASSWORD_ALPHABET =
   "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
 const TEMP_PASSWORD_LENGTH = 12;
+
+interface TaskTrendRow {
+  day: string;
+  total: number | bigint;
+  succeeded: number | bigint;
+  failed: number | bigint;
+}
 
 @Injectable()
 export class AdminUsersService {
@@ -282,6 +288,7 @@ export class AdminUsersService {
     });
     if (!user) throw new AppError(40400, "用户不存在", 404);
 
+    const since30d = new Date(Date.now() - 30 * DAY_MS);
     const [
       recentTasks,
       recentAssets,
@@ -299,7 +306,7 @@ export class AdminUsersService {
       refundingAgg,
       recentOrders,
       capabilityStats,
-      windowTasks,
+      trendRows,
     ] = await Promise.all([
       this.prisma.generationTask.findMany({
         where: { ownerId: id, project: { deletedAt: null } },
@@ -393,15 +400,8 @@ export class AdminUsersService {
         where: { ownerId: id, project: { deletedAt: null } },
         _count: { _all: true },
       }),
-      // 近 30 天趋势。单个用户的任务量远小于全站, 在 Node 侧按日聚合即可。
-      this.prisma.generationTask.findMany({
-        where: {
-          ownerId: id,
-          project: { deletedAt: null },
-          createdAt: { gte: new Date(Date.now() - 30 * 24 * 3600 * 1000) },
-        },
-        select: { createdAt: true, status: true },
-      }),
+      // 近 30 天趋势在数据库按上海时区日桶聚合，避免把整月任务行读回 Node。
+      this.dailyTaskTrend(id, since30d),
     ]);
 
     const statusCount: Record<string, number> = {};
@@ -464,10 +464,10 @@ export class AdminUsersService {
       .sort((a, b) => b.count - a.count);
 
     const window = { total: 0, succeeded: 0, failed: 0 };
-    for (const t of windowTasks) {
-      window.total += 1;
-      if (t.status === "succeeded") window.succeeded += 1;
-      if (t.status === "failed") window.failed += 1;
+    for (const row of trendRows) {
+      window.total += Number(row.total);
+      window.succeeded += Number(row.succeeded);
+      window.failed += Number(row.failed);
     }
 
     return {
@@ -554,7 +554,7 @@ export class AdminUsersService {
           failed: window.failed,
           successRate: rateOf(window.succeeded, window.failed),
         },
-        trend: buildTaskTrend(windowTasks, 30),
+        trend: buildTaskTrend(trendRows, 30),
         byCapability,
       },
       recentTasks: recentTasks.map((t) => {
@@ -1130,6 +1130,29 @@ export class AdminUsersService {
       if (count) count.assets = row._count._all;
     }
     return counts;
+  }
+
+  /**
+   * 单个用户的 30 天任务趋势。
+   *
+   * 按上海时区切自然日，与平台概览的 `buildTrend` 同一口径；只回 30 行聚合
+   * 结果，不把该用户的整月任务明细读回 Node。
+   */
+  private async dailyTaskTrend(userId: string, since: Date): Promise<TaskTrendRow[]> {
+    const day = Prisma.sql`to_char(date_trunc('day', "createdAt" AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Shanghai'), 'YYYY-MM-DD')`;
+    return this.prisma.$queryRaw<TaskTrendRow[]>`
+      SELECT ${day} AS day,
+             COUNT(*) AS total,
+             SUM(CASE WHEN "status" = 'succeeded' THEN 1 ELSE 0 END) AS succeeded,
+             SUM(CASE WHEN "status" = 'failed' THEN 1 ELSE 0 END) AS failed
+      FROM "GenerationTask"
+      WHERE "ownerId" = ${userId}
+        AND "createdAt" >= ${toDbDateTime(since)}
+        AND "projectId" IN (
+          SELECT "id" FROM "Project" WHERE "deletedAt" IS NULL
+        )
+      GROUP BY 1
+    `;
   }
 
   private async findUser(id: string) {

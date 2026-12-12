@@ -34,6 +34,7 @@ describe("AdminUsersService 用户生命周期与角色", () => {
     ticket: { count: ReturnType<typeof vi.fn> };
     invoice: { count: ReturnType<typeof vi.fn> };
     $transaction: ReturnType<typeof vi.fn>;
+    $queryRaw: ReturnType<typeof vi.fn>;
   };
   let storage: { get: ReturnType<typeof vi.fn> };
   let lifecycle: { softDelete: ReturnType<typeof vi.fn> };
@@ -149,6 +150,7 @@ describe("AdminUsersService 用户生命周期与角色", () => {
       $transaction: vi.fn(
         async (work: (client: Record<string, any>) => unknown) => work(tx),
       ),
+      $queryRaw: vi.fn().mockResolvedValue([]),
     };
 
     storage = {
@@ -539,6 +541,9 @@ describe("AdminUsersService 用户生命周期与角色", () => {
         outputAsset: null,
       },
     ]);
+    prisma.$queryRaw.mockResolvedValue([
+      { day: new Date().toISOString().slice(0, 10), total: 1, succeeded: 1, failed: 0 },
+    ]);
 
     const result = await service.detail("user-1");
 
@@ -572,6 +577,12 @@ describe("AdminUsersService 用户生命周期与角色", () => {
       capability: "main_image",
       count: 4,
       successRate: 100,
+    });
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(result.generation.trend.at(-1)).toMatchObject({
+      total: 1,
+      succeeded: 1,
+      failed: 0,
     });
     expect(result.credit).toMatchObject({ totalEarned: 0, totalConsumed: 0 });
   });
