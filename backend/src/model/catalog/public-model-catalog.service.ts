@@ -128,27 +128,44 @@ export class PublicModelCatalogService {
     const visible = channels.filter((channel) => access.allowsChannel(channel.id));
     if (visible.length === 0) return { source: 'system', models: [], channels: [] };
 
-    const models = await this.prisma.channelModel.findMany({
-      where: { channelId: { in: visible.map((channel) => channel.id) }, enabled: true, deletedAt: null },
-      orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
-    });
+    /*
+     * 可用性摘要与模型列表互不依赖，同一轮取回。摘要是辅助信息，失败不影响
+     * 目录本身（availabilityIndex 内部兜住）。
+     */
+    const [models, availabilityById] = await Promise.all([
+      this.prisma.channelModel.findMany({
+        where: { channelId: { in: visible.map((channel) => channel.id) }, enabled: true, deletedAt: null },
+        orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+      }),
+      this.availabilityIndex(),
+    ]);
     const tiers = await this.prisma.channelModelPriceTier.findMany({
       where: { channelModelId: { in: models.map((model) => model.id) }, deletedAt: null },
     });
 
+    // 目录是每次打开工作台都要走的公共读：按渠道 / 模型预先分组，避免在
+    // 双层循环里线性扫整张表（渠道数 × 模型数 的平方级开销）。
+    const modelsByChannel = new Map<string, ChannelModelRow[]>();
+    for (const model of models) {
+      const group = modelsByChannel.get(model.channelId);
+      if (group) group.push(model);
+      else modelsByChannel.set(model.channelId, [model]);
+    }
+    const tiersByModel = new Map<string, PriceTierRow[]>();
+    for (const tier of tiers) {
+      const group = tiersByModel.get(tier.channelModelId);
+      if (group) group.push(tier);
+      else tiersByModel.set(tier.channelModelId, [tier]);
+    }
+
     const result: PublicCatalogChannel[] = [];
-    /*
-     * 可用性摘要：一次取回全部线路的 24h / 7d 成功率，投影进公开目录。
-     * 失败不影响目录本身（可用性是辅助信息，不能因为它拿不到就让整个目录挂掉）。
-     */
-    const availabilityById = await this.availabilityIndex();
     for (const channel of visible) {
       const projected: PublicCatalogModel[] = [];
-      for (const model of models.filter((row) => row.channelId === channel.id)) {
+      for (const model of modelsByChannel.get(channel.id) ?? []) {
         const view = this.projectModel(
           access,
           model,
-          tiers.filter((tier) => tier.channelModelId === model.id),
+          tiersByModel.get(model.id) ?? [],
           intent,
           availabilityById,
         );

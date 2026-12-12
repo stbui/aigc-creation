@@ -8,6 +8,15 @@ import { UserGroupService } from '../model/user-groups/user-group.service';
 import type { Prisma } from '../generated/prisma/client';
 
 /**
+ * 到期处理单轮上限。
+ *
+ * 到期行逐条做条件更新（并发调度时只有真正改成功的那一轮发通知），
+ * 一轮全表扫会把调度器占住几分钟。按批处理，剩余留给下一轮 tick；
+ * 到期按天计，晚一轮没有实际影响。
+ */
+const EXPIRE_BATCH = 500;
+
+/**
  * 会员体系 (落地页订阅卡兑现)。
  *
  * **核心原则: 无会员的用户完全不受影响。**
@@ -824,6 +833,8 @@ export class MembershipService {
       // cancelled 也要在周期结束时真正失效, 否则会永远保留权益。
       where: { status: { in: ['active', 'grace', 'cancelled'] }, expiresAt: { lte: now } },
       select: { id: true, userId: true, expiresAt: true },
+      orderBy: { expiresAt: 'asc' },
+      take: EXPIRE_BATCH,
     });
     const expired: typeof expiring = [];
     for (const m of expiring) {

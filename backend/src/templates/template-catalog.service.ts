@@ -100,46 +100,62 @@ export class TemplateCatalogService {
     const categories = await this.prisma.templateCategory.findMany({
       where: { enabled: true },
       orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
-      include: {
+      /*
+       * 公开目录只下发 id / 名称 / 缩略图 / 标签。用 select 显式裁剪：
+       * 条目的 prompt 是商业资产，模板多了以后整页回读会把大段提示词
+       * 从库里读出来再丢掉，既浪费带宽也扩大泄露面。
+       */
+      select: {
+        id: true,
+        slug: true,
+        name: true,
+        description: true,
+        sourceUrl: true,
         groups: {
           where: { enabled: true },
           orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
-          include: {
+          select: {
+            id: true,
+            slug: true,
+            name: true,
             items: {
               where: { enabled: true },
               orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+              select: { id: true, name: true, imageUrl: true, tags: true },
             },
           },
         },
       },
     });
 
-    const result = [];
-    for (const category of categories) {
-      const groups = [];
-      for (const group of category.groups) {
-        if (group.items.length === 0) continue;
-        groups.push({
-          id: group.id,
-          slug: group.slug,
-          name: group.name,
-          items: await Promise.all(group.items.map((item) => this.publicItem(item))),
-        });
-      }
-      /*
-       * 空分类仍然下发：后台新建的「女生写真 / 男生写真 / 职业形象 …」
-       * 需要立即出现在 C 端顶部 tab，等待运营补充二级分类与模板。
-       * 页面在空分类下显示「该分类下暂无模板」，而不是让 tab 消失。
-       */
-      result.push({
+    /*
+     * 分类与分组之间互不依赖，统一并发投影；Promise.all 保序，
+     * 返回顺序仍是排序后的分类 → 分组 → 模板。
+     */
+    const result = await Promise.all(
+      categories.map(async (category) => ({
         id: category.id,
         slug: category.slug,
         name: category.name,
         description: category.description,
         sourceUrl: category.sourceUrl,
-        groups,
-      });
-    }
+        /*
+         * 空分类仍然下发：后台新建的「女生写真 / 男生写真 / 职业形象 …」
+         * 需要立即出现在 C 端顶部 tab，等待运营补充二级分类与模板。
+         * 页面在空分类下显示「该分类下暂无模板」，而不是让 tab 消失。
+         */
+        groups: await Promise.all(
+          category.groups
+            .filter((group) => group.items.length > 0)
+            .map(async (group) => ({
+              id: group.id,
+              slug: group.slug,
+              name: group.name,
+              items: await Promise.all(group.items.map((item) => this.publicItem(item))),
+            })),
+        ),
+      })),
+    );
     return { categories: result };
   }
 

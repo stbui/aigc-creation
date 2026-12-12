@@ -26,10 +26,21 @@ export class StatsService {
 
   async overview(ownerId: string) {
     const now = new Date();
-    const since = new Date(now.getTime() - 7 * 24 * 3600 * 1000);
     const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-    const [taskGroups, assetGroups, projectCount, recentTasks, weekTasks] = await Promise.all([
+    /*
+     * 近 7 天按自然日切 7 个区间计数。此前把整周任务行全读回来再在内存里
+     * 按天累加，重度用户一天上千条任务时这一页要拉几千行；改用 7 个
+     * 索引计数（ownerId + createdAt），数据量与任务行数无关。
+     */
+    const dayBounds = Array.from({ length: 8 }, (_, i) => {
+      const d = new Date(now);
+      d.setHours(0, 0, 0, 0);
+      d.setDate(d.getDate() - (6 - i));
+      return d;
+    });
+
+    const [taskGroups, assetGroups, projectCount, recentTasks, weekCounts] = await Promise.all([
       this.prisma.generationTask.groupBy({
         by: ['capability', 'status'],
         where: { ownerId, project: { deletedAt: null } },
@@ -56,10 +67,17 @@ export class StatsService {
           outputAsset: { select: { id: true, sourceUrl: true, status: true } },
         },
       }),
-      this.prisma.generationTask.findMany({
-        where: { ownerId, project: { deletedAt: null }, createdAt: { gte: since } },
-        select: { createdAt: true, status: true },
-      }),
+      Promise.all(
+        Array.from({ length: 7 }, (_, i) =>
+          this.prisma.generationTask.count({
+            where: {
+              ownerId,
+              project: { deletedAt: null },
+              createdAt: { gte: dayBounds[i], lt: dayBounds[i + 1] },
+            },
+          }),
+        ),
+      ),
     ]);
 
     // 任务汇总
@@ -80,16 +98,6 @@ export class StatsService {
       const n = g._count._all;
       assets.total += n;
       if (assets[g.kind] !== undefined) assets[g.kind] += n;
-    }
-
-    // 近 7 天: 补齐没有产出的日期, 前端直接画折线
-    const dailyMap = new Map<string, number>();
-    for (let i = 6; i >= 0; i--) {
-      dailyMap.set(dayKey(new Date(now.getTime() - i * 24 * 3600 * 1000)), 0);
-    }
-    for (const t of weekTasks) {
-      const k = dayKey(new Date(t.createdAt));
-      if (dailyMap.has(k)) dailyMap.set(k, (dailyMap.get(k) ?? 0) + 1);
     }
 
     const finished = tasks.succeeded + tasks.failed;
@@ -151,7 +159,8 @@ export class StatsService {
           thumbnailUrl: this.signedUrl.displayUrl(capabilityThumbs.get(capability)?.url),
         }))
         .sort((a, b) => b.total - a.total),
-      last7Days: [...dailyMap.entries()].map(([date, count]) => ({ date, count })),
+      // 近 7 天: 完整 7 天（含零产出的日期），前端直接画折线
+      last7Days: weekCounts.map((count, i) => ({ date: dayKey(dayBounds[i]), count })),
       recentTasks: recentTasks.map((t) => ({
         id: t.id,
         capability: t.capability,
