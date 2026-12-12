@@ -201,7 +201,13 @@ export class ChannelModelMetricsService {
     });
   }
 
-  /** 按两个窗口分别统计 */
+  /**
+   * 按两个窗口分别统计。
+   *
+   * 一次遍历同时累计两个窗口：此前每个窗口都要对同一批日志过滤两遍再排序，
+   * 单线路 2000 条样本 × 两条窗口会放大成上万次判定，而这段计算在公开目录
+   * 的缓存失效时同步执行。
+   */
   private windowsFor(
     logs: Array<{
       status: string;
@@ -210,25 +216,44 @@ export class ChannelModelMetricsService {
     }>,
   ): Record<HealthWindowKey, ChannelModelHealthWindow> {
     const now = Date.now();
+    const buckets = WINDOWS.map((window) => ({
+      window,
+      since: now - window.hours * 3600_000,
+      inWindow: 0,
+      samples: 0,
+      success: 0,
+      failed: 0,
+      durations: [] as number[],
+    }));
+
+    for (const log of logs) {
+      const at = log.createdAt.getTime();
+      const terminal = isTerminal(log.status);
+      for (const bucket of buckets) {
+        if (at < bucket.since) continue;
+        bucket.inWindow += 1;
+        if (!terminal) continue;
+        bucket.samples += 1;
+        if (log.status === 'success') bucket.success += 1;
+        else bucket.failed += 1;
+        bucket.durations.push(Math.max(0, log.durationMs));
+      }
+    }
+
     const result = {} as Record<HealthWindowKey, ChannelModelHealthWindow>;
-    for (const window of WINDOWS) {
-      const since = now - window.hours * 3600_000;
-      const inWindow = logs.filter((log) => log.createdAt.getTime() >= since);
-      const terminal = inWindow.filter((log) => isTerminal(log.status));
-      const success = terminal.filter((log) => log.status === 'success').length;
-      const failed = terminal.length - success;
-      const durations = terminal.map((log) => Math.max(0, log.durationMs)).sort((a, b) => a - b);
-      result[window.key] = {
-        samples: terminal.length,
-        success,
-        failed,
-        successRate: terminal.length > 0 ? success / terminal.length : null,
+    for (const bucket of buckets) {
+      const durations = bucket.durations.sort((a, b) => a - b);
+      result[bucket.window.key] = {
+        samples: bucket.samples,
+        success: bucket.success,
+        failed: bucket.failed,
+        successRate: bucket.samples > 0 ? bucket.success / bucket.samples : null,
         p95DurationMs: percentile(durations, 0.95),
         avgDurationMs:
           durations.length > 0
             ? Math.round(durations.reduce((sum, value) => sum + value, 0) / durations.length)
             : null,
-        sampled: inWindow.length > HEALTH_SAMPLE_LIMIT,
+        sampled: bucket.inWindow > HEALTH_SAMPLE_LIMIT,
       };
     }
     return result;

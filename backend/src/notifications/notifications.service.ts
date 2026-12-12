@@ -95,6 +95,15 @@ const EMAIL_EVENT_SETTINGS: Record<EmailEvent, string> = {
   broadcast: 'email.events.broadcast',
 };
 
+/**
+ * 广播分页与邮件并发。
+ *
+ * 全站用户量迟早会超过「一次读进内存」的规模；按 id 游标分页，每页写完即
+ * 释放。邮件在页内再按小批并发，既缩短等待，也不把邮件服务一次打满。
+ */
+const BROADCAST_PAGE_SIZE = 500;
+const BROADCAST_EMAIL_CONCURRENCY = 10;
+
 /** 把 `{name}` 替换成 vars 里的值；未提供的占位符原样保留（便于发现漏传） */
 export function renderTemplate(text: string, vars: Record<string, string | number> = {}): string {
   return text.replace(/\{(\w+)\}/g, (match, key: string) => {
@@ -271,8 +280,10 @@ export class NotificationsService {
   /**
    * 后台：全站广播。
    *
-   * 站内消息按 500 人一批写入；邮件逐人发送，绝不能把多个收件人塞进一封邮件
-   * （既泄露地址，也会让退订与退信归因失真）。两个通道分别容错。
+   * 用户按 id 游标分页读取，单页最多 500 人：管理员点一次广播，不该先把全站
+   * 用户行读进进程内存。站内消息每页一次 createMany；邮件逐人发送，绝不能把
+   * 多个收件人塞进一封邮件（既泄露地址，也会让退订与退信归因失真）。
+   * 两个通道分别容错，单页失败不会中断后续页。
    */
   async broadcast(
     title: string,
@@ -280,17 +291,45 @@ export class NotificationsService {
     link?: string,
     sendEmail = false,
   ): Promise<BroadcastResult> {
-    const users = await this.prisma.user.findMany({
-      where: { status: 'active' },
-      select: { id: true, email: true, name: true },
-    });
+    const result: BroadcastResult = {
+      sent: 0,
+      users: 0,
+      emailSent: 0,
+      emailFailed: 0,
+      emailSkipped: 0,
+    };
+    let emailEnabled = false;
+    let template: MessageTemplate | null = null;
+    if (sendEmail) {
+      const [enabled, eventEnabled, row] = await Promise.all([
+        this.settings.getBoolean('email.enabled'),
+        this.settings.getBoolean(EMAIL_EVENT_SETTINGS.broadcast),
+        this.prisma.messageTemplate
+          .findFirst({ where: { code: 'broadcast', channel: 'email', enabled: true } })
+          .catch(() => null),
+      ]);
+      emailEnabled = enabled && eventEnabled;
+      template = row;
+    }
+    const absoluteLink = this.absoluteLink(link);
 
-    let sent = 0;
-    for (let i = 0; i < users.length; i += 500) {
-      const chunk = users.slice(i, i + 500);
+    let cursor: string | undefined;
+    for (;;) {
+      const users = await this.prisma.user.findMany({
+        where: { status: 'active', ...(cursor ? { id: { gt: cursor } } : {}) },
+        // 按唯一 id 排序才能稳定翻页；中途新增的用户可能落在游标之前而漏发，
+        // 这与广播「某一时刻的活跃用户快照」语义一致，不会重复发送。
+        orderBy: { id: 'asc' },
+        take: BROADCAST_PAGE_SIZE,
+        select: { id: true, email: true, name: true },
+      });
+      if (users.length === 0) break;
+      cursor = users[users.length - 1].id;
+      result.users += users.length;
+
       try {
-        const result = await this.prisma.notification.createMany({
-          data: chunk.map((user) => ({
+        const written = await this.prisma.notification.createMany({
+          data: users.map((user) => ({
             userId: user.id,
             type: 'broadcast',
             title: title.slice(0, 120),
@@ -298,71 +337,56 @@ export class NotificationsService {
             link: link ?? null,
           })),
         });
-        sent += result.count;
+        result.sent += written.count;
       } catch (error) {
-        this.logger.warn(`站内广播写入失败，批次 ${i / 500 + 1}: ${(error as Error).message}`);
+        this.logger.warn(
+          `站内广播写入失败，页末用户 ${cursor}: ${(error as Error).message}`,
+        );
       }
-    }
 
-    const result: BroadcastResult = {
-      sent,
-      users: users.length,
-      emailSent: 0,
-      emailFailed: 0,
-      emailSkipped: 0,
-    };
-    if (!sendEmail) return result;
-
-    const [emailEnabled, eventEnabled, template] = await Promise.all([
-      this.settings.getBoolean('email.enabled'),
-      this.settings.getBoolean(EMAIL_EVENT_SETTINGS.broadcast),
-      this.prisma.messageTemplate
-        .findFirst({ where: { code: 'broadcast', channel: 'email', enabled: true } })
-        .catch(() => null),
-    ]);
-    if (!emailEnabled || !eventEnabled) {
-      result.emailSkipped = users.length;
-      return result;
-    }
-
-    const absoluteLink = this.absoluteLink(link);
-    /*
-     * 逐人发送，但按小批次并发：广播是同步后台请求，逐个 await 会让
-     * 全站用户数直接变成响应时长。保持单收件人一封（退订与退信归因正确），
-     * 只把批次内互不依赖的 SMTP 往返并行。
-     */
-    const EMAIL_CONCURRENCY = 10;
-    for (let i = 0; i < users.length; i += EMAIL_CONCURRENCY) {
-      const chunk = users.slice(i, i + EMAIL_CONCURRENCY);
-      const outcomes = await Promise.all(
-        chunk.map(async (user) => {
-          if (!user.email?.trim()) return 'skipped' as const;
-          try {
-            const vars = { title, body, name: user.name || '用户' };
-            const subject = renderTemplate(template?.subject || title, vars);
-            const renderedBody = renderTemplate(template?.body || body, vars);
-            const text = absoluteLink
-              ? `${renderedBody}\n\n查看详情：\n${absoluteLink}`
-              : renderedBody;
-            const delivery = await this.email.sendNotificationEmail({
-              to: user.email,
-              subject,
-              text,
-            });
-            return delivery.delivered ? ('sent' as const) : ('failed' as const);
-          } catch (error) {
-            this.logger.warn(
-              `广播邮件发送失败 (${maskEmail(user.email)}): ${(error as Error).message}`,
-            );
-            return 'failed' as const;
+      if (sendEmail && !emailEnabled) {
+        result.emailSkipped += users.length;
+      } else if (sendEmail) {
+        /*
+         * 逐人发送，但按小批次并发：广播是同步后台请求，逐个 await 会让
+         * 全站用户数直接变成响应时长。保持单收件人一封（退订与退信归因正确），
+         * 只把批次内互不依赖的 SMTP 往返并行。
+         */
+        for (let i = 0; i < users.length; i += BROADCAST_EMAIL_CONCURRENCY) {
+          const chunk = users.slice(i, i + BROADCAST_EMAIL_CONCURRENCY);
+          const outcomes = await Promise.all(
+            chunk.map(async (user) => {
+              if (!user.email?.trim()) return 'skipped' as const;
+              try {
+                const vars = { title, body, name: user.name || '用户' };
+                const subject = renderTemplate(template?.subject || title, vars);
+                const renderedBody = renderTemplate(template?.body || body, vars);
+                const text = absoluteLink
+                  ? `${renderedBody}\n\n查看详情：\n${absoluteLink}`
+                  : renderedBody;
+                const delivery = await this.email.sendNotificationEmail({
+                  to: user.email,
+                  subject,
+                  text,
+                });
+                return delivery.delivered ? ('sent' as const) : ('failed' as const);
+              } catch (error) {
+                this.logger.warn(
+                  `广播邮件发送失败 (${maskEmail(user.email)}): ${(error as Error).message}`,
+                );
+                return 'failed' as const;
+              }
+            }),
+          );
+          for (const outcome of outcomes) {
+            if (outcome === 'sent') result.emailSent += 1;
+            else if (outcome === 'failed') result.emailFailed += 1;
+            else result.emailSkipped += 1;
           }
-        }),
-      );
-      for (const outcome of outcomes) {
-        if (outcome === 'sent') result.emailSent += 1;
-        else if (outcome === 'failed') result.emailFailed += 1;
-        else result.emailSkipped += 1;
+        }
       }
+
+      if (users.length < BROADCAST_PAGE_SIZE) break;
     }
     return result;
   }

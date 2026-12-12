@@ -271,14 +271,20 @@ export class PublicModelCatalogService {
     channelId: string,
     modelKey: string,
   ): Promise<CachedChannelModel> {
-    const channel = await this.prisma.modelChannel.findFirst({
-      where: { id: channelId, scope: 'system', enabled: true, deletedAt: null },
-    });
+    /*
+     * 渠道与模型都以入参 channelId 为键，两次查询互不依赖；并行后公开报价
+     * 少一轮串行往返。错误优先级不变：渠道不可用先报，再看模型。
+     */
+    const [channel, row] = await Promise.all([
+      this.prisma.modelChannel.findFirst({
+        where: { id: channelId, scope: 'system', enabled: true, deletedAt: null },
+      }),
+      this.prisma.channelModel.findFirst({
+        where: { channelId, activeKey: modelKey.toLowerCase(), enabled: true, deletedAt: null },
+      }),
+    ]);
     if (!channel) throw badRequest('所选系统渠道不存在或已停用');
     access.requireChannel(channel.id);
-    const row = await this.prisma.channelModel.findFirst({
-      where: { channelId, activeKey: modelKey.toLowerCase(), enabled: true, deletedAt: null },
-    });
     if (!row) throw badRequest('所选模型不存在或已停用');
     const tiers = await this.prisma.channelModelPriceTier.findMany({
       where: { channelModelId: row.id, deletedAt: null },

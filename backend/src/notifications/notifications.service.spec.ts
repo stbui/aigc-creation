@@ -184,6 +184,48 @@ describe('NotificationsService.broadcast', () => {
     expect(maxActive).toBeLessThanOrEqual(10);
     expect(deps.email.sendNotificationEmail).toHaveBeenCalledTimes(12);
   });
+
+  it('用户超过单页上限时按 id 游标分页读取，不把全站用户一次读进内存', async () => {
+    const firstPage = Array.from({ length: 500 }, (_, i) => ({
+      id: `user-${String(i + 1).padStart(4, '0')}`,
+      email: null,
+      name: `用户${i + 1}`,
+    }));
+    deps.prisma.user.findMany
+      .mockResolvedValueOnce(firstPage)
+      .mockResolvedValueOnce([{ id: 'user-0501', email: null, name: '用户501' }]);
+    deps.prisma.notification.createMany
+      .mockResolvedValueOnce({ count: 500 })
+      .mockResolvedValueOnce({ count: 1 });
+
+    await expect(
+      deps.service.broadcast('活动通知', '活动正文', undefined, false),
+    ).resolves.toEqual({
+      sent: 501,
+      users: 501,
+      emailSent: 0,
+      emailFailed: 0,
+      emailSkipped: 0,
+    });
+
+    expect(deps.prisma.user.findMany).toHaveBeenCalledTimes(2);
+    expect(deps.prisma.user.findMany).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        where: { status: 'active' },
+        orderBy: { id: 'asc' },
+        take: 500,
+      }),
+    );
+    expect(deps.prisma.user.findMany).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        where: { status: 'active', id: { gt: 'user-0500' } },
+      }),
+    );
+    // 每页一次 createMany，而不是把 501 条塞进一次写入
+    expect(deps.prisma.notification.createMany).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe('NotificationsService.upsertTemplate', () => {
