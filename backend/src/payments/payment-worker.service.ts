@@ -22,6 +22,8 @@ const AUTO_RECONCILE_HOUR = 10;
 const AUTO_RECONCILE_MINUTE = 15;
 const AUTO_RECONCILE_BACKOFF_MS = [15 * 60_000, 30 * 60_000, 60 * 60_000];
 const AUTO_RECONCILE_MAX_ATTEMPTS = 3;
+/** 后台轮询每批并行数：限制对渠道与数据库的瞬时压力 */
+const WORKER_BATCH_SIZE = 5;
 
 /**
  * 支付后台任务。
@@ -99,12 +101,21 @@ export class PaymentWorkerService implements OnModuleInit {
       take: 50,
       select: { id: true },
     });
-    for (const item of due) {
-      try {
-        await this.notifications.retry(item.id);
-      } catch (e) {
-        this.logger.error(`通知重试失败 ${item.id}: ${(e as Error).message}`);
-      }
+    /*
+     * 通知 retry 内部先用条件更新抢占 processing，重复/并发调用不会把同一
+     * 条通知处理两遍。批量并发只是减少 50 条通知逐个等 webhook 处理的时间，
+     * 每批限制并发，避免瞬时把支付渠道或数据库打满。
+     */
+    for (let i = 0; i < due.length; i += WORKER_BATCH_SIZE) {
+      await Promise.all(
+        due.slice(i, i + WORKER_BATCH_SIZE).map(async (item) => {
+          try {
+            await this.notifications.retry(item.id);
+          } catch (e) {
+            this.logger.error(`通知重试失败 ${item.id}: ${(e as Error).message}`);
+          }
+        }),
+      );
     }
   }
 
@@ -142,12 +153,20 @@ export class PaymentWorkerService implements OnModuleInit {
       take: 20,
       select: { id: true },
     });
-    for (const item of pending) {
-      try {
-        await this.orders.query({ orderId: item.id, actor: { kind: 'worker' } });
-      } catch (e) {
-        this.logger.warn(`轮询查单 ${item.id} 失败: ${(e as Error).message}`);
-      }
+    /*
+     * 每笔查单有自己的 2 秒节流与状态 CAS。批量并发只影响不同订单之间，
+     * 不会让同一订单被并发处理；每批限制并发，避免一次性打爆支付渠道。
+     */
+    for (let i = 0; i < pending.length; i += WORKER_BATCH_SIZE) {
+      await Promise.all(
+        pending.slice(i, i + WORKER_BATCH_SIZE).map(async (item) => {
+          try {
+            await this.orders.query({ orderId: item.id, actor: { kind: 'worker' } });
+          } catch (e) {
+            this.logger.warn(`轮询查单 ${item.id} 失败: ${(e as Error).message}`);
+          }
+        }),
+      );
     }
   }
 

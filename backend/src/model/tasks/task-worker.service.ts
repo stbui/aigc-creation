@@ -150,13 +150,20 @@ export class TaskWorkerService implements OnApplicationBootstrap {
       },
       select: { id: true, status: true, nextPollAt: true },
     });
-    for (const task of tasks) {
-      const delayMs =
-        task.status === 'running' && task.nextPollAt
-          ? Math.max(0, task.nextPollAt.getTime() - Date.now())
-          : 0;
-      await this.queue.enqueue(task.id, delayMs);
-    }
+    /*
+     * 单张任务及其子任务入队互不依赖（jobId 天生幂等）。并发投递避免
+     * 一张多图任务要按顺序等完每一张的 Redis 往返；失败仍由调用方
+     * `kick` 统一记录，jobId 幂等保证已发出的作业不会被重复执行。
+     */
+    await Promise.all(
+      tasks.map(async (task) => {
+        const delayMs =
+          task.status === 'running' && task.nextPollAt
+            ? Math.max(0, task.nextPollAt.getTime() - Date.now())
+            : 0;
+        await this.queue.enqueue(task.id, delayMs);
+      }),
+    );
   }
 
   /**

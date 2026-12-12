@@ -160,3 +160,57 @@ describe('PaymentWorkerService 超时关单节流', () => {
     expect(orders.closeExpired).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('PaymentWorkerService 批量并发', () => {
+  it('待处理通知按批并行重试，单条失败只影响自己', async () => {
+    const { service, prisma, orders } = makeHarness();
+    prisma.paymentNotification.findMany.mockResolvedValue([
+      { id: 'notification-1' },
+      { id: 'notification-2' },
+      { id: 'notification-3' },
+    ]);
+    let active = 0;
+    let maxActive = 0;
+    const notifications = (service as any).notifications as {
+      retry: ReturnType<typeof vi.fn>;
+    };
+    notifications.retry.mockImplementation(async (id: string) => {
+      active += 1;
+      maxActive = Math.max(maxActive, active);
+      await new Promise((resolve) => setTimeout(resolve, 1));
+      active -= 1;
+      if (id === 'notification-1') throw new Error('temporary failure');
+    });
+
+    await (service as any).processDueNotifications();
+
+    expect(maxActive).toBeGreaterThan(1);
+    expect(maxActive).toBeLessThanOrEqual(5);
+    expect(notifications.retry).toHaveBeenCalledTimes(3);
+    expect(orders.query).not.toHaveBeenCalled();
+  });
+
+  it('待查订单按批并行查询，单笔失败不阻断其它订单', async () => {
+    const { service, prisma, orders } = makeHarness();
+    prisma.order.findMany.mockResolvedValue([
+      { id: 'order-1' },
+      { id: 'order-2' },
+      { id: 'order-3' },
+    ]);
+    let active = 0;
+    let maxActive = 0;
+    orders.query.mockImplementation(async ({ orderId }: { orderId: string }) => {
+      active += 1;
+      maxActive = Math.max(maxActive, active);
+      await new Promise((resolve) => setTimeout(resolve, 1));
+      active -= 1;
+      if (orderId === 'order-2') throw new Error('provider timeout');
+    });
+
+    await (service as any).queryPendingOrders();
+
+    expect(maxActive).toBeGreaterThan(1);
+    expect(maxActive).toBeLessThanOrEqual(5);
+    expect(orders.query).toHaveBeenCalledTimes(3);
+  });
+});

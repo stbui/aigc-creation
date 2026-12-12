@@ -938,25 +938,27 @@ export class AdminUsersService {
         };
       });
 
-      // 文件在事务之后删: 按写入时的后端逐个删, 失败不阻塞。
-      // removedFiles 只统计真正成功的删除；失败的留在响应里供运营排查。
-      let removedFiles = 0;
-      let failedFiles = 0;
-      for (const a of deleted.assets) {
-        if (!a.storageKey) continue;
-        const backend = (a.storageBackend as StorageBackend) ?? "local";
-        const provider = this.storage.get(backend);
-        if (!provider) {
-          failedFiles += 1;
-          continue;
-        }
-        try {
-          await provider.delete(a.storageKey);
-          removedFiles += 1;
-        } catch {
-          failedFiles += 1;
-        }
-      }
+      /*
+       * 文件在事务之后删，失败不阻塞。按写入时的后端并发删除：清号可能涉及
+       * 数百个对象，逐个 await 会把云存储往返串成同步请求的主要耗时。
+       * removedFiles / failedFiles 只统计真实结果，供运营排查残留对象。
+       */
+      const outcomes = await Promise.all(
+        deleted.assets.map(async (a) => {
+          if (!a.storageKey) return null;
+          const backend = (a.storageBackend as StorageBackend) ?? "local";
+          const provider = this.storage.get(backend);
+          if (!provider) return false;
+          try {
+            await provider.delete(a.storageKey);
+            return true;
+          } catch {
+            return false;
+          }
+        }),
+      );
+      const removedFiles = outcomes.filter((ok) => ok === true).length;
+      const failedFiles = outcomes.filter((ok) => ok === false).length;
 
       return {
         id,

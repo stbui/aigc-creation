@@ -113,6 +113,31 @@ const routed = {
 } as never;
 
 describe('TaskWorkerService 派发状态机', () => {
+  it('多图任务的子任务并发入队，不逐个等待 Redis 往返', async () => {
+    const { worker, prisma, queue } = setup();
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let started = 0;
+    queue.enqueue.mockImplementation(async () => {
+      started += 1;
+      if (started === 2) release();
+      await gate;
+    });
+    prisma.generationTask.findMany.mockResolvedValue([
+      { id: 'task-parent', status: 'queued', nextPollAt: null },
+      { id: 'task-child-1', status: 'queued', nextPollAt: null },
+      { id: 'task-child-2', status: 'queued', nextPollAt: null },
+    ]);
+
+    worker.kick('task-parent');
+
+    await vi.waitFor(() => expect(started).toBe(3));
+    release();
+    expect(queue.enqueue).toHaveBeenCalledTimes(3);
+  });
+
   it('队列里已有作业时不重复投递', async () => {
     const { worker, prisma, queue, lifecycle } = setup();
     prisma.generationTask.findMany.mockResolvedValueOnce([]).mockResolvedValueOnce([

@@ -326,33 +326,42 @@ export class NotificationsService {
     }
 
     const absoluteLink = this.absoluteLink(link);
-    for (const user of users) {
-      if (!user.email?.trim()) {
-        result.emailSkipped += 1;
-        continue;
-      }
-      try {
-        const vars = { title, body, name: user.name || '用户' };
-        const subject = renderTemplate(template?.subject || title, vars);
-        const renderedBody = renderTemplate(template?.body || body, vars);
-        const text = absoluteLink
-          ? `${renderedBody}\n\n查看详情：\n${absoluteLink}`
-          : renderedBody;
-        const delivery = await this.email.sendNotificationEmail({
-          to: user.email,
-          subject,
-          text,
-        });
-        if (delivery.delivered) {
-          result.emailSent += 1;
-        } else {
-          result.emailFailed += 1;
-        }
-      } catch (error) {
-        result.emailFailed += 1;
-        this.logger.warn(
-          `广播邮件发送失败 (${maskEmail(user.email)}): ${(error as Error).message}`,
-        );
+    /*
+     * 逐人发送，但按小批次并发：广播是同步后台请求，逐个 await 会让
+     * 全站用户数直接变成响应时长。保持单收件人一封（退订与退信归因正确），
+     * 只把批次内互不依赖的 SMTP 往返并行。
+     */
+    const EMAIL_CONCURRENCY = 10;
+    for (let i = 0; i < users.length; i += EMAIL_CONCURRENCY) {
+      const chunk = users.slice(i, i + EMAIL_CONCURRENCY);
+      const outcomes = await Promise.all(
+        chunk.map(async (user) => {
+          if (!user.email?.trim()) return 'skipped' as const;
+          try {
+            const vars = { title, body, name: user.name || '用户' };
+            const subject = renderTemplate(template?.subject || title, vars);
+            const renderedBody = renderTemplate(template?.body || body, vars);
+            const text = absoluteLink
+              ? `${renderedBody}\n\n查看详情：\n${absoluteLink}`
+              : renderedBody;
+            const delivery = await this.email.sendNotificationEmail({
+              to: user.email,
+              subject,
+              text,
+            });
+            return delivery.delivered ? ('sent' as const) : ('failed' as const);
+          } catch (error) {
+            this.logger.warn(
+              `广播邮件发送失败 (${maskEmail(user.email)}): ${(error as Error).message}`,
+            );
+            return 'failed' as const;
+          }
+        }),
+      );
+      for (const outcome of outcomes) {
+        if (outcome === 'sent') result.emailSent += 1;
+        else if (outcome === 'failed') result.emailFailed += 1;
+        else result.emailSkipped += 1;
       }
     }
     return result;

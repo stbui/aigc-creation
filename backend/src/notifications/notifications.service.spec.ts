@@ -150,6 +150,40 @@ describe('NotificationsService.broadcast', () => {
     expect(deps.email.sendNotificationEmail.mock.calls[0][0]).not.toHaveProperty('cc');
     expect(deps.email.sendNotificationEmail.mock.calls[0][0]).not.toHaveProperty('bcc');
   });
+
+  it('广播邮件按小批次并发，单封失败不影响同批其它收件人', async () => {
+    const users = Array.from({ length: 12 }, (_, i) => ({
+      id: `user-${i + 1}`,
+      email: `user-${i + 1}@example.com`,
+      name: `用户${i + 1}`,
+    }));
+    deps.prisma.user.findMany.mockResolvedValue(users);
+    deps.prisma.notification.createMany.mockResolvedValue({ count: users.length });
+    deps.settings.getBoolean.mockResolvedValue(true);
+
+    let active = 0;
+    let maxActive = 0;
+    deps.email.sendNotificationEmail.mockImplementation(async ({ to }: { to: string }) => {
+      active += 1;
+      maxActive = Math.max(maxActive, active);
+      await new Promise((resolve) => setTimeout(resolve, 1));
+      active -= 1;
+      if (to === 'user-1@example.com') throw new Error('network timeout');
+      return { delivered: true };
+    });
+
+    await expect(
+      deps.service.broadcast('活动通知', '活动正文', '/packages', true),
+    ).resolves.toMatchObject({
+      emailSent: 11,
+      emailFailed: 1,
+      emailSkipped: 0,
+    });
+    // 批次内并发，但不是无上限地把全站用户同时打向邮件服务。
+    expect(maxActive).toBeGreaterThan(1);
+    expect(maxActive).toBeLessThanOrEqual(10);
+    expect(deps.email.sendNotificationEmail).toHaveBeenCalledTimes(12);
+  });
 });
 
 describe('NotificationsService.upsertTemplate', () => {
