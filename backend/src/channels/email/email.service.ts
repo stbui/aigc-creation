@@ -266,9 +266,13 @@ export class EmailService implements OnModuleInit {
     const settingFrom = textSetting(all['email.from']);
     const fromAlias = textSetting(all['email.fromAlias']);
     const apiUrl = textSetting(all['email.httpApiUrl']);
-    const apiKey = await this.settings.getSecret('email.httpApiKey');
-    const accessKeyId = await this.settings.getSecret('email.aliyunAccessKeyId');
-    const accessKeySecret = await this.settings.getSecret('email.aliyunAccessKeySecret');
+    // 四个密钥互不依赖，一次发完；逐条 await 会让每次发信多等三轮往返
+    const [apiKey, accessKeyId, accessKeySecret, smtpPassword] = await Promise.all([
+      this.settings.getSecret('email.httpApiKey'),
+      this.settings.getSecret('email.aliyunAccessKeyId'),
+      this.settings.getSecret('email.aliyunAccessKeySecret'),
+      this.settings.getSecret('email.smtpPassword'),
+    ]);
     const accountName = textSetting(all['email.aliyunDmAccountName']);
     const addressType = textSetting(all['email.aliyunDmAddressType']) || '1';
 
@@ -276,7 +280,6 @@ export class EmailService implements OnModuleInit {
     const smtpPort = Number(all['email.smtpPort'] ?? 465);
     const smtpSecure = booleanSetting(all['email.smtpSecure'], true);
     const smtpUser = textSetting(all['email.smtpUser']);
-    const smtpPassword = await this.settings.getSecret('email.smtpPassword');
     const from = settingFrom || smtpUser || DEFAULT_FROM;
 
     if (wanted === 'smtp') {

@@ -327,8 +327,11 @@ export class PaymentConfigAdminService {
     const adapter = requireAdapter(descriptor.id);
     const values = this.store.valuesFor(row);
     const missing = adapter.validateConfig(values);
-    const locked = await this.store.identityLockedFields(descriptor, row.instanceId);
-    const hasOpenOrders = await this.store.hasOpenOrders(descriptor.id, row.instanceId);
+    // 两个判断互不依赖，并行取回，避免实例列表逐行串行等两次查询
+    const [locked, hasOpenOrders] = await Promise.all([
+      this.store.identityLockedFields(descriptor, row.instanceId),
+      this.store.hasOpenOrders(descriptor.id, row.instanceId),
+    ]);
     const publicValues: Record<string, string> = {};
     const secretConfigured: Record<string, boolean> = {};
     for (const field of descriptor.configFields) {

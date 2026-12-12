@@ -67,10 +67,8 @@ describe('AdminAssetsService 删除顺序', () => {
   });
 
   it('旧批量状态接口逐条返回成功与失败结果', async () => {
-    prisma.asset.findUnique
-      .mockResolvedValueOnce({ id: 'asset-1' })
-      .mockResolvedValueOnce(null);
-    prisma.asset.update.mockResolvedValue({});
+    prisma.asset.findMany.mockResolvedValue([{ id: 'asset-1' }]);
+    prisma.asset.updateMany.mockResolvedValue({ count: 1 });
 
     await expect(
       service.setStatusMany(['asset-1', 'asset-missing'], 'hidden'),
@@ -93,10 +91,59 @@ describe('AdminAssetsService 删除顺序', () => {
         },
       ],
     });
-    expect(prisma.asset.update).toHaveBeenCalledWith({
-      where: { id: 'asset-1' },
+    expect(prisma.asset.updateMany).toHaveBeenCalledWith({
+      where: { id: { in: ['asset-1'] } },
       data: { status: 'hidden' },
     });
+  });
+
+  it('批量改状态只发两次查询，不再逐条 findUnique + update', async () => {
+    prisma.asset.findMany.mockResolvedValue([{ id: 'asset-1' }, { id: 'asset-2' }]);
+    prisma.asset.updateMany.mockResolvedValue({ count: 2 });
+
+    await expect(service.setStatusMany(['asset-1', 'asset-2', 'asset-2'], 'visible')).resolves.toMatchObject({
+      total: 2,
+      succeeded: 2,
+      failed: 0,
+      count: 2,
+      status: 'visible',
+    });
+
+    expect(prisma.asset.findMany).toHaveBeenCalledOnce();
+    expect(prisma.asset.updateMany).toHaveBeenCalledOnce();
+    expect(prisma.asset.findUnique).not.toHaveBeenCalled();
+    expect(prisma.asset.update).not.toHaveBeenCalled();
+  });
+
+  it('batchAction 的下架走批量状态，删除仍逐条执行', async () => {
+    prisma.asset.findMany.mockResolvedValue([{ id: 'asset-1' }]);
+    prisma.asset.updateMany.mockResolvedValue({ count: 1 });
+
+    await expect(service.batchAction(['asset-1'], 'hide')).resolves.toMatchObject({
+      succeeded: 1,
+      results: [{ id: 'asset-1', ok: true, data: { id: 'asset-1', status: 'hidden' } }],
+    });
+    expect(prisma.asset.updateMany).toHaveBeenCalledOnce();
+
+    prisma.asset.findUnique.mockResolvedValue({
+      id: 'asset-2',
+      storageKey: null,
+      storageBackend: 'local',
+    });
+    prisma.$transaction.mockImplementation(async (work: (tx: unknown) => unknown) =>
+      work({
+        generationTask: { findMany: vi.fn().mockResolvedValue([]), deleteMany: vi.fn() },
+        asset: { delete: vi.fn().mockResolvedValue({}) },
+      }),
+    );
+
+    await expect(service.batchAction(['asset-2'], 'delete')).resolves.toMatchObject({
+      succeeded: 1,
+      results: [{ id: 'asset-2', ok: true, data: { id: 'asset-2', removedTasks: 0 } }],
+    });
+    expect(prisma.asset.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 'asset-2' } }),
+    );
   });
 
   it('删除多产出中的首图时保留任务并提升下一张', async () => {

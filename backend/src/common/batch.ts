@@ -42,6 +42,23 @@ export interface BatchSummary<T = unknown> {
 }
 
 /**
+ * 去重、去空白并校验批量上限。
+ *
+ * 抽出来给「不逐条执行」的批量实现复用（例如素材状态可一次 updateMany），
+ * 保证上限与空列表口径只有一份。
+ */
+export function normalizeBatchIds(ids: string[], limit = BATCH_LIMIT): string[] {
+  const list = [...new Set((ids ?? []).map((s) => String(s ?? '').trim()).filter(Boolean))];
+  if (list.length === 0) {
+    throw new AppError(40001, '请至少选择一条记录', 400);
+  }
+  if (list.length > limit) {
+    throw new AppError(40001, `单次批量最多 ${limit} 条（当前 ${list.length} 条）`, 400);
+  }
+  return list;
+}
+
+/**
  * 逐条执行批量动作。
  *
  * @param ids 目标 id 列表（自动去重、去空白）
@@ -53,14 +70,7 @@ export async function runBatch<T>(
   run: (id: string) => Promise<T>,
   options: { limit?: number } = {},
 ): Promise<BatchSummary<T>> {
-  const limit = options.limit ?? BATCH_LIMIT;
-  const list = [...new Set((ids ?? []).map((s) => String(s ?? '').trim()).filter(Boolean))];
-  if (list.length === 0) {
-    throw new AppError(40001, '请至少选择一条记录', 400);
-  }
-  if (list.length > limit) {
-    throw new AppError(40001, `单次批量最多 ${limit} 条（当前 ${list.length} 条）`, 400);
-  }
+  const list = normalizeBatchIds(ids, options.limit);
 
   const results: BatchItemResult<T>[] = [];
   for (const id of list) {

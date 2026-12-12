@@ -148,8 +148,10 @@ export class SmsService implements OnModuleInit {
       };
     }
     if (wanted === 'aliyun') {
-      const accessKeyId = await this.settings.getSecret('sms.aliyunAccessKeyId');
-      const accessKeySecret = await this.settings.getSecret('sms.aliyunAccessKeySecret');
+      const [accessKeyId, accessKeySecret] = await Promise.all([
+        this.settings.getSecret('sms.aliyunAccessKeyId'),
+        this.settings.getSecret('sms.aliyunAccessKeySecret'),
+      ]);
       const signName = text(all['sms.aliyunSignName']);
       const templateCode = text(all['sms.aliyunTemplateCode']) || template;
       const region = text(all['sms.aliyunRegion']);

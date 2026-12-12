@@ -1,7 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AppError } from '../common/app.exception';
-import { runBatch } from '../common/batch';
+import {
+  normalizeBatchIds,
+  runBatch,
+  type BatchItemResult,
+  type BatchSummary,
+} from '../common/batch';
 import { StorageService } from '../storage/storage.service';
 import { SignedUrlService } from '../common/signed-url.service';
 import { buildPage, paginate, type PageQueryInput, type PageResult } from './dto/page-query.dto';
@@ -60,7 +65,21 @@ export class AdminAssetsService {
         skip: page.skip,
         take: page.take,
         orderBy: page.orderBy,
-        include: {
+        select: {
+          id: true,
+          kind: true,
+          capability: true,
+          width: true,
+          height: true,
+          format: true,
+          sizeBytes: true,
+          status: true,
+          sourceUrl: true,
+          storageBackend: true,
+          storageKey: true,
+          ownerId: true,
+          projectId: true,
+          createdAt: true,
           owner: { select: { id: true, email: true } },
           project: { select: { id: true, name: true } },
         },
@@ -169,15 +188,14 @@ export class AdminAssetsService {
   /**
    * 批量下架 / 恢复 / 删除（B7）。
    *
-   * 与 `setStatusMany` 的区别：后者用一条 `updateMany`，快但只有总数、
-   * 说不出哪条没成（比如 id 已不存在）；本方法逐条给出结果与原因。
-   * 批量删除尤其需要逐条反馈 —— 用户要知道具体哪些删掉了。
+   * 下架与恢复共用 {@link applyStatusBatch}：两次固定查询，仍逐条回结果。
+   * 删除涉及事务与对象存储，单条成本高，只能逐条执行并逐条反馈。
    */
   async batchAction(ids: string[], action: 'hide' | 'show' | 'delete') {
-    return runBatch(ids, async (id) => {
-      if (action === 'delete') return this.remove(id);
-      return this.setStatus(id, action === 'hide' ? 'hidden' : 'visible');
-    });
+    if (action === 'delete') {
+      return runBatch(ids, (id) => this.remove(id));
+    }
+    return this.applyStatusBatch(ids, action === 'hide' ? 'hidden' : 'visible');
   }
 
   /** 列表 / 导出共用的素材筛选条件 */
@@ -252,8 +270,42 @@ export class AdminAssetsService {
 
   /** 兼容旧入口的批量下架/恢复；逐条返回结果。 */
   async setStatusMany(ids: string[], status: 'visible' | 'hidden') {
-    const summary = await runBatch(ids, (id) => this.setStatus(id, status));
+    const summary = await this.applyStatusBatch(ids, status);
     return { ...summary, count: summary.succeeded, status };
+  }
+
+  /**
+   * 批量改状态：固定两次查询，不按条目逐次往返。
+   *
+   * 逐条 `findUnique` + `update` 在 100 条时是 200 次往返；先查存在的 id
+   * 再 `updateMany`，把往返压到 2 次，同时仍能逐条回出「哪条不存在」。
+   */
+  private async applyStatusBatch(
+    ids: string[],
+    status: 'visible' | 'hidden',
+  ): Promise<BatchSummary<{ id: string; status: 'visible' | 'hidden' }>> {
+    const list = normalizeBatchIds(ids);
+    const existing = await this.prisma.asset.findMany({
+      where: { id: { in: list } },
+      select: { id: true },
+    });
+    const found = new Set(existing.map((asset) => asset.id));
+    const targets = list.filter((id) => found.has(id));
+    if (targets.length > 0) {
+      await this.prisma.asset.updateMany({
+        where: { id: { in: targets } },
+        data: { status },
+      });
+    }
+
+    const results: BatchItemResult<{ id: string; status: 'visible' | 'hidden' }>[] = list.map(
+      (id) =>
+        found.has(id)
+          ? { id, ok: true, data: { id, status } }
+          : { id, ok: false, message: '素材不存在' },
+    );
+    const succeeded = targets.length;
+    return { total: list.length, succeeded, failed: list.length - succeeded, results };
   }
 
   /**
