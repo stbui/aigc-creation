@@ -728,34 +728,37 @@ export class StorageService implements OnModuleInit {
 
   /** 各后端状态，供后台 B-62/B-63 展示。 */
   async status(): Promise<BackendStatus[]> {
-    const out: BackendStatus[] = [];
-    for (const backend of STORAGE_BACKENDS) {
-      const p = this.providers.get(backend);
-      if (!p) {
-        out.push({
+    /*
+     * 每个后端的 probe 都要发网络/磁盘请求（云端是 listObjectsV2）。
+     * 串行执行会让后台页面按后端个数累加延迟，这里并行探测、按固定顺序返回。
+     */
+    return Promise.all(
+      STORAGE_BACKENDS.map(async (backend): Promise<BackendStatus> => {
+        const p = this.providers.get(backend);
+        if (!p) {
+          return {
+            backend,
+            available: false,
+            configured: false,
+            active: backend === this.active,
+            config: this.configView(backend),
+          };
+        }
+        const probe = await p.probe();
+        const cred = p.credentialStatus();
+        return {
           backend,
-          available: false,
-          configured: false,
+          available: probe.ok,
+          configured: cred.configured,
           active: backend === this.active,
+          masked: cred.masked,
+          endpoint: cred.endpoint,
+          probeMessage: probe.message,
+          probeLatencyMs: probe.latencyMs,
           config: this.configView(backend),
-        });
-        continue;
-      }
-      const probe = await p.probe();
-      const cred = p.credentialStatus();
-      out.push({
-        backend,
-        available: probe.ok,
-        configured: cred.configured,
-        active: backend === this.active,
-        masked: cred.masked,
-        endpoint: cred.endpoint,
-        probeMessage: probe.message,
-        probeLatencyMs: probe.latencyMs,
-        config: this.configView(backend),
-      });
-    }
-    return out;
+        };
+      }),
+    );
   }
 
   /** 切换默认后端 (运行时; 不影响已写入素材的读取)。 */

@@ -522,10 +522,12 @@ export class TaskAdmissionService {
     const referenceIds = parseLocalRedrawAnnotations(raw)
       .map((item) => item.referenceAssetId)
       .filter((id): id is string => typeof id === 'string' && Boolean(id.trim()));
-    for (const referenceId of new Set(referenceIds)) {
-      const reference = await this.prisma.asset.findFirst({
+    const uniqueIds = [...new Set(referenceIds)];
+    if (uniqueIds.length > 0) {
+      // 一次批量取回，避免每张参考图各查一次（标注上限 3，逐条查询要 3 次往返）
+      const references = await this.prisma.asset.findMany({
         where: {
-          id: referenceId,
+          id: { in: uniqueIds },
           ownerId,
           kind: 'original',
           status: 'visible',
@@ -533,7 +535,9 @@ export class TaskAdmissionService {
         },
         select: { id: true },
       });
-      if (!reference) throw new AppError(40001, '局部重绘参考图素材不存在或无权限', 400);
+      if (references.length !== uniqueIds.length) {
+        throw new AppError(40001, '局部重绘参考图素材不存在或无权限', 400);
+      }
     }
   }
 

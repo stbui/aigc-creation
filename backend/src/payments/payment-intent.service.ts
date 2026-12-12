@@ -1,6 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { AppError } from '../common/app.exception';
 import { SettingsService } from '../common/settings.service';
+import type { AppConfigValues } from '../config/env.validation';
 import { OrderService } from '../orders/order.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { getAdapter } from './adapters';
@@ -52,6 +54,7 @@ export class PaymentIntentService {
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly config: ConfigService<AppConfigValues, true>,
     private readonly orders: OrderService,
     private readonly configs: PaymentConfigService,
     private readonly settings: SettingsService,
@@ -74,7 +77,7 @@ export class PaymentIntentService {
       throw new AppError(50301, `支付渠道 ${providerId} 没有规范回调地址，暂不支持发起支付`, 503);
     }
     const configuredBase =
-      publicBaseUrl?.trim() || process.env.PAYMENT_NOTIFY_BASE?.trim();
+      publicBaseUrl?.trim() || this.config.get('payment.notifyBase')?.trim();
     if (!configuredBase) {
       throw new AppError(
         50301,
@@ -308,7 +311,7 @@ export class PaymentIntentService {
               ? ''
               : this.notifyUrl(
                   config.providerId,
-                  config.values.publicBaseUrl || process.env.PAYMENT_NOTIFY_BASE,
+                  config.values.publicBaseUrl || this.config.get('payment.notifyBase'),
                 ),
           clientIp: input.clientIp,
           clientUserAgent: input.clientUserAgent,

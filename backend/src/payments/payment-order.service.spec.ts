@@ -26,6 +26,23 @@ import { SettingsService } from '../common/settings.service';
 const ORDER_ID = 'order_1';
 const CONFIG_ID = 'cfg_1';
 
+/**
+ * ConfigService 替身。
+ *
+ * 生产代码经 ConfigService 读回调基址后，用例仍在运行期改写 process.env，
+ * 因此替身必须按调用时刻读取，而不是启动时快照。
+ */
+const envConfig = {
+  get: (key: string, fallback?: unknown): unknown => {
+    const envName: Record<string, string> = {
+      'app.env': 'NODE_ENV',
+      'payment.notifyBase': 'PAYMENT_NOTIFY_BASE',
+    };
+    const raw = process.env[envName[key] ?? ''];
+    return raw === undefined || raw === '' ? fallback : raw;
+  },
+};
+
 function makePaymentRules(overrides: Record<string, unknown> = {}) {
   return {
     enabled: true,
@@ -208,6 +225,7 @@ function makeHarness(order = makeOrder()) {
   );
   const intent = new PaymentIntentService(
     prisma as never,
+    envConfig as never,
     orders as never,
     configs as never,
     settings as never,

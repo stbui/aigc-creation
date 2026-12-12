@@ -360,3 +360,60 @@ describe('存储纯函数', () => {
     ).toBe('');
   });
 });
+
+describe('StorageService.status 后端探测', () => {
+  /** 手动控制 probe 返回时机，用来证明两个后端是并行发起而不是串行等待。 */
+  function deferred() {
+    let resolve!: () => void;
+    const promise = new Promise<void>((done) => {
+      resolve = done;
+    });
+    return { promise, resolve };
+  }
+
+  it('两个后端同时发起探测，结果仍按 STORAGE_BACKENDS 顺序返回', async () => {
+    const prisma = fakePrisma();
+    const { service, restore } = makeService(prisma);
+    const started: string[] = [];
+    const localProbe = deferred();
+    const s3Probe = deferred();
+
+    // 不碰真实磁盘 / 云：直接替换 provider 集合
+    const providers = new Map<string, unknown>([
+      [
+        'local',
+        {
+          probe: async () => {
+            started.push('local');
+            await localProbe.promise;
+            return { ok: true, message: '可读可写' };
+          },
+          credentialStatus: () => ({ configured: true }),
+        },
+      ],
+      [
+        's3',
+        {
+          probe: async () => {
+            started.push('s3');
+            await s3Probe.promise;
+            return { ok: false, message: '不可达' };
+          },
+          credentialStatus: () => ({ configured: false }),
+        },
+      ],
+    ]);
+    (service as unknown as { providers: Map<string, unknown> }).providers = providers;
+
+    const pending = service.status();
+    expect(started).toEqual(['local', 's3']);
+
+    localProbe.resolve();
+    s3Probe.resolve();
+    const rows = await pending;
+    expect(rows.map((row) => row.backend)).toEqual(['local', 's3']);
+    expect(rows[0]).toMatchObject({ backend: 'local', available: true, configured: true });
+    expect(rows[1]).toMatchObject({ backend: 's3', available: false, probeMessage: '不可达' });
+    restore();
+  });
+});

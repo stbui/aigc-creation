@@ -20,6 +20,8 @@
  *    值完全相同，否则等于偷偷改了默认行为。
  */
 
+import { APP_ENVS } from '../common/runtime-env';
+
 /** 日志级别，映射到 NestJS LoggerService 的方法优先级 */
 export type LogLevel = 'error' | 'warn' | 'log' | 'debug' | 'verbose';
 
@@ -61,7 +63,8 @@ interface Spec {
  * 另有一类不经过 `ConfigService` 的读取：键仍在本表内、值同源，只是调用点不在
  * DI 上下文里 —— `UPLOAD_DIR`（`env-files.ts` 的 `resolveUploadsDir()`，被
  * `assets.module` 的 multer destination 与 `assets.service` / `task-media.service`
- * / `generate.service` 重建路径共用）、支付适配器里的 `NODE_ENV`。
+ * / `generate.service` 重建路径共用）、支付适配器里的 `NODE_ENV`（统一走
+ * `common/runtime-env.ts` 的 `isProductionEnv()`，口径与本表 `app.env` 一致）。
  *
  * `UPLOAD_DIR` 刻意不改成注入 ConfigService：落盘目录（multer）与读取目录
  * （service 重建临时路径、thumb-render 定位缓存）必须是同一个函数的同一个结果，
@@ -79,7 +82,7 @@ export const ENV_SPECS = [
     env: 'NODE_ENV',
     type: 'string',
     def: 'development',
-    oneOf: ['development', 'production', 'test'],
+    oneOf: APP_ENVS,
   },
 
   // ── 数据库（三个环境统一使用 PostgreSQL）──────────────────────────────
@@ -115,6 +118,11 @@ export const ENV_SPECS = [
   //   渠道凭据、网关和回调地址不进入环境变量，统一由后台页面维护。
   /** 支付配置加密密钥（base64 的 32 字节）。生产必须显式配置 */
   { key: 'payment.secretKey', env: 'PAYMENT_SECRET_KEY', type: 'string', def: '' },
+  /**
+   * 回调基址兜底：渠道实例未填 publicBaseUrl 时用它拼回调地址。
+   * 留空则缺回调地址的真实渠道发起支付返回 503。
+   */
+  { key: 'payment.notifyBase', env: 'PAYMENT_NOTIFY_BASE', type: 'string', def: '' },
   /** 支付后台任务开关；仅测试/排障时置 false */
 
   // ── 日志（本文件引入的新配置面）────────────────────────────────────────

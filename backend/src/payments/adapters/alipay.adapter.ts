@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 import { createSign, createVerify } from 'node:crypto';
 import { sha256Hex } from '../../common/crypto';
 import { toShanghai } from '../../common/datetime';
+import { isProductionEnv } from '../../common/runtime-env';
 import {
   BillRecord,
   CloseOrderInput,
@@ -546,7 +547,7 @@ function isAllowedGateway(url: string): boolean {
     return (
       u.hostname === 'openapi.alipay.com' ||
       u.hostname === 'openapi-sandbox.dl.alipaydev.com' ||
-      (process.env.NODE_ENV !== 'production' && u.hostname === 'localhost')
+      (!isProductionEnv() && u.hostname === 'localhost')
     );
   } catch {
     return false;

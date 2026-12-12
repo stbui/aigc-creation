@@ -152,3 +152,34 @@ describe('AdminAssetsService 删除顺序', () => {
 
 
 });
+
+describe('AdminAssetsService 统计', () => {
+  it('总量、分组与体积汇总并行发起，结果按维度拼装', async () => {
+    const prisma = {
+      asset: {
+        count: vi.fn().mockResolvedValue(3),
+        groupBy: vi
+          .fn()
+          .mockResolvedValueOnce([{ status: 'visible', _count: { _all: 2 } }])
+          .mockResolvedValueOnce([{ storageBackend: 'local', _count: { _all: 3 } }])
+          .mockResolvedValueOnce([{ kind: 'original', _count: { _all: 1 } }]),
+        aggregate: vi.fn().mockResolvedValue({ _sum: { sizeBytes: 2048 } }),
+      },
+    };
+    const service = new AdminAssetsService(prisma as never, {} as never, {} as never);
+
+    const pending = service.stats();
+    // 串行实现只会先发 count；并行实现下三类 groupBy 与 aggregate 已经发出
+    expect(prisma.asset.groupBy).toHaveBeenCalledTimes(3);
+    expect(prisma.asset.aggregate).toHaveBeenCalledOnce();
+
+    await expect(pending).resolves.toMatchObject({
+      total: 3,
+      totalBytes: 2048,
+      totalMb: 0,
+      byStatus: { visible: 2 },
+      byBackend: { local: 3 },
+      byKind: { original: 1 },
+    });
+  });
+});

@@ -37,7 +37,6 @@ function serviceWith(prisma: Record<string, unknown>) {
       prisma as never,
       catalogVersion as never,
       {} as never,
-      {} as never,
     ),
     catalogVersion,
   };

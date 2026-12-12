@@ -25,10 +25,12 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomBytes } from 'node:crypto';
 import { hostname } from 'node:os';
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import type { GenerationTask, RouteAttempt } from '../../generated/prisma/client';
 import { getCapability } from '../../capabilities/capability.registry';
 import { AppError } from '../../common/app.exception';
 import { safeJsonOr } from '../../common/text';
+import type { AppConfigValues } from '../../config/env.validation';
 import { CreditPriceService } from '../../credits/credit-price.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { BillingService } from '../billing/billing.service';
@@ -96,6 +98,8 @@ export class TaskWorkerService implements OnApplicationBootstrap {
   }
 
   constructor(
+    /** 仅用于启动对账的测试环境判定，业务逻辑不读环境 */
+    private readonly config: ConfigService<AppConfigValues, true>,
     private readonly prisma: PrismaService,
     private readonly router: RouterService,
     private readonly groups: UserGroupService,
@@ -122,7 +126,7 @@ export class TaskWorkerService implements OnApplicationBootstrap {
     // Integration tests run against an isolated PostgreSQL schema and do not provide Redis.
     // Queue recovery is an operational concern; skipping it keeps HTTP contracts
     // deterministic without changing task execution in development/production.
-    if (process.env.NODE_ENV === 'test') return;
+    if (this.config.get('app.env') === 'test') return;
     await this.recoverStaleTasks().catch((error) =>
       this.log.error(`启动任务对账失败: ${(error as Error).message}`),
     );

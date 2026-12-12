@@ -72,6 +72,9 @@ const TASK_VIEW_SELECT = {
   outputAssetIds: true,
 } as const;
 
+/** 列表 / 详情共用的任务行投影；新增下发字段时改上面的 select，类型自动跟随。 */
+type TaskViewRow = Prisma.GenerationTaskGetPayload<{ select: typeof TASK_VIEW_SELECT }>;
+
 @Injectable()
 export class GenerateService {
   private readonly logger = new Logger(GenerateService.name);
@@ -414,18 +417,32 @@ export class GenerateService {
     return { id, removedAsset };
   }
 
-  async listTasks(ownerId: string, projectId?: string) {
+  /**
+   * 旧版任务列表：数组形状不变，但查询按页取，不再一次读回全部历史。
+   *
+   * 此前这里没有 `take`，任务攒到几百上千条后单次请求要把整行任务连同输入 /
+   * 产出素材全部读出并逐个签名。保留数组是为存量脚本与外部调用方；需要总数
+   * 的调用方用 `listTasksPage`。
+   */
+  async listTasks(
+    ownerId: string,
+    params: { projectId?: string; limit?: number; offset?: number } = {},
+  ) {
+    const take = Math.min(Math.max(Number(params.limit) || 50, 1), 100);
+    const skip = Math.max(Number(params.offset) || 0, 0);
     const where: Prisma.GenerationTaskWhereInput = {
       ownerId,
       project: { deletedAt: null },
     };
-    if (projectId) where.projectId = projectId;
+    if (params.projectId) where.projectId = params.projectId;
 
     // 产出素材由 serializeTasks 按 id 批量取回；再 include 关系等于把同一批
     // 素材先 JOIN 一次又丢掉，纯属重复读。
     const tasks = await this.prisma.generationTask.findMany({
       where,
       orderBy: { createdAt: 'desc' },
+      skip,
+      take,
       select: TASK_VIEW_SELECT,
     });
     return this.serializeTasks(tasks);
@@ -434,8 +451,8 @@ export class GenerateService {
   /**
    * 分页任务列表。
    *
-   * `/tasks` 旧接口保留全量数组（修图历史等小范围使用）；作品页和结果栏
-   * 改用这个分页接口，避免用户任务积累到几千条后每次进页面都拉全量。
+   * `/tasks` 旧接口保留数组形状，但已按同一套上限分页（默认 50、上限 100）；
+   * 需要 `total` 的调用方走这里。
    */
   async listTasksPage(
     ownerId: string,
@@ -477,7 +494,7 @@ export class GenerateService {
   }
 
   /** 把任务行及其输入/产出素材一次性组装成前端稳定形状 */
-  private async serializeTasks(tasks: any[]) {
+  private async serializeTasks(tasks: TaskViewRow[]) {
     const allOutputIds = Array.from(
       new Set(tasks.flatMap((task) => orderedOutputIds(task.outputAssetId, task.outputAssetIds))),
     );
@@ -501,6 +518,7 @@ export class GenerateService {
               status: 'visible',
               project: { deletedAt: null },
             },
+            select: ASSET_VIEW_SELECT,
           })
         : Promise.resolve([]),
     ]);

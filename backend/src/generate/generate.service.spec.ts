@@ -177,7 +177,19 @@ describe('GenerateService 任务读取与重试', () => {
         status: 'visible',
         project: { deletedAt: null },
       },
+      // 列表与详情同一投影：不把 sourcePageUrl / aigcLabeledAt 等展示无关列读出来
+      select: expect.objectContaining({ storageKey: true, status: true }),
     });
+  });
+
+  it('旧版任务列表同样有上限，不会把全部历史一次取回', async () => {
+    prisma.generationTask.findMany.mockResolvedValue([]);
+
+    await service.listTasks('user-1', { limit: 500, offset: -3 });
+
+    expect(prisma.generationTask.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ take: 100, skip: 0 }),
+    );
   });
 
   it('作品分页查询排除失败与取消任务，并让总数使用同一条件', async () => {

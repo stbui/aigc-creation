@@ -28,6 +28,7 @@ function setup(options: { existing?: unknown[]; createError?: unknown } = {}) {
     asset: {
       findFirst: vi.fn().mockResolvedValue(options.existing?.shift() ?? null),
       findUnique: vi.fn(),
+      findMany: vi.fn().mockResolvedValue([]),
       deleteMany: vi.fn().mockResolvedValue({ count: 1 }),
       create: options.createError
         ? vi.fn().mockRejectedValue(options.createError)
@@ -208,10 +209,13 @@ describe('TaskMediaService 产物落盘', () => {
   it('成功收口 CAS 失败后只清理本次新建且未被任务引用的素材', async () => {
     const { service, provider, prisma, storage } = setup();
     prisma.generationTask.findUnique.mockResolvedValue({ status: 'cancelled' });
-    prisma.asset.findUnique.mockResolvedValue({
-      storageBackend: 'local',
-      storageKey: 'generated/task/task-1/output-1.mp4',
-    });
+    prisma.asset.findMany.mockResolvedValue([
+      {
+        id: 'asset-1',
+        storageBackend: 'local',
+        storageKey: 'generated/task/task-1/output-1.mp4',
+      },
+    ]);
 
     await expect(
       service.discardCreated('task-1', [

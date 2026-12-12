@@ -68,6 +68,7 @@ function setup() {
     lastReadFailure: null as string | null,
   };
   const worker = new TaskWorkerService(
+    { get: () => 'test' } as never,
     prisma as never,
     {} as never,
     {} as never,

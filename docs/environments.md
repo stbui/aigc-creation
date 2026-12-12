@@ -46,16 +46,17 @@
 支付通道不再由单一 `PAYMENT_PROVIDER` 切换。当前支持站点内沙箱、支付宝、微信支付、
 PayPal、Stripe、易支付、ZPay。真实渠道凭据只在后台「支付配置 → 收款设置」中启用并保存版本化配置，
 不再从环境变量导入；环境变量只剩 `PAYMENT_SECRET_KEY`（加密密钥）与 `PAYMENT_NOTIFY_BASE`
-（回调基址兜底，未进 `ENV_SPECS`，直接读 `process.env`）。
+（回调基址兜底，经 `ConfigService` 读 `payment.notifyBase`）。
 
 | 变量 | 开发 | 测试 | 生产 | 说明 |
 |---|---|---|---|---|
 | `PAYMENT_SECRET_KEY` | 空 | 空 | **必填** | base64 编码的 32 字节密钥，AES-256-GCM 加密渠道凭据。开发留空会在 `data/.payment-secret-key` 生成持久化密钥；生产留空会拒绝加解密 |
+| `PAYMENT_NOTIFY_BASE` | 空 | 空 | 可选 | 回调基址兜底：渠道实例未填 `publicBaseUrl` 时用它拼回调地址；留空时这类实例发起支付返回 503 |
 | 支付后台任务 | 系统配置 `system.paymentWorkerEnabled` | `true` | `true` | 仅测试/排障时可关闭 |
 三条必须记住的规则（以及一条操作规则）：
 
 1. **凭据或真实回调地址缺失返回 503，绝不静默降级为沙箱**。否则「生产漏配」会表现为「支付一直成功但一分钱没收到」。
-2. **沙箱回调在生产环境拒收**（`SandboxPaymentProvider` 显式判 `NODE_ENV`），防止伪造支付。
+2. **沙箱回调在生产环境拒收**（`SandboxPaymentProvider` 经 `common/runtime-env.ts` 判环境），防止伪造支付。
 3. **多行 PEM 用字面 `\n` 写进 env**，`normalizePem()` 会还原。粘贴真实换行会让后续几行变成独立键值。
 4. 后台渠道列表会给出风险提示：缺少必填凭据、缺少回调公网地址、生产启用沙箱等都会直接标红。
 
@@ -361,6 +362,7 @@ OSS_REGION=cn-guangzhou OSS_BUCKET=<前端静态桶> \
 | `backend/src/config/env-files.ts` | 档位选择 + env 解析的唯一事实源（Nest 侧） |
 | `backend/src/config/env.validation.ts` | `ENV_SPECS` 变量事实源 + 生产门禁 |
 | `backend/src/config/config.module.ts` | 按 `NODE_ENV` 装配 `envFilePath` |
+| `backend/src/common/runtime-env.ts` | 拿不到 DI 的调用点（支付适配器 / 纯函数校验）判定环境的唯一读取点 |
 | `backend/scripts/db-url.js` | 脚本侧同款档位逻辑（seed/smoke 不经过 Nest） |
 | `backend/.env.development` / `.env.test` / `.env.production.example` | 三档配置 |
 | `frontend/.env.development` / `.env.test` / `.env.production.example` | 三档配置 |

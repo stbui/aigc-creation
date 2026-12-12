@@ -234,12 +234,15 @@ export class NotificationsService {
   /** C 端：我的消息（默认最近 30 条，可按未读过滤） */
   async list(userId: string, opts: { unreadOnly?: boolean; limit?: number } = {}) {
     const limit = Math.min(Math.max(opts.limit ?? 30, 1), 100);
-    const rows = await this.prisma.notification.findMany({
-      where: { userId, ...(opts.unreadOnly ? { readAt: null } : {}) },
-      orderBy: { createdAt: 'desc' },
-      take: limit,
-    });
-    const unread = await this.prisma.notification.count({ where: { userId, readAt: null } });
+    // 列表与未读数互不依赖，并行取回，少一次串行往返
+    const [rows, unread] = await Promise.all([
+      this.prisma.notification.findMany({
+        where: { userId, ...(opts.unreadOnly ? { readAt: null } : {}) },
+        orderBy: { createdAt: 'desc' },
+        take: limit,
+      }),
+      this.prisma.notification.count({ where: { userId, readAt: null } }),
+    ]);
     return { items: rows, unread };
   }
 

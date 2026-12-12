@@ -37,9 +37,8 @@ const REQUEST_TIME_EXCEPTIONS = [
   'RATE_LIMIT_RESET_TOKEN',
   'MODEL_PROXY_SYSTEM_RATE_LIMIT',
   'MODEL_PROXY_CUSTOM_RATE_LIMIT',
-  // 支付请求期直读：PAYMENT_NOTIFY_BASE（回调基址兜底，payment-intent /
-  // payment-config-warning）与 PAYMENT_WORKER_ENABLED（payment-worker）。
-  'PAYMENT_NOTIFY_BASE',
+  // 支付请求期直读：PAYMENT_WORKER_ENABLED（payment-worker）。
+  // 回调基址兜底 PAYMENT_NOTIFY_BASE 已进 ENV_SPECS（payment.notifyBase）。
   'PAYMENT_WORKER_ENABLED',
 ];
 

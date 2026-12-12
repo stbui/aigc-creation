@@ -73,7 +73,7 @@ async function main() {
   if (!input) throw new Error('没有可用的原始素材, 请先上传一张商品图');
 
   // 3. 已有成功任务的能力 (幂等)
-  const tasks = await req<Array<{ capability: string; status: string }>>('/api/v1/tasks', { headers: H });
+  const tasks = await req<Array<{ capability: string; status: string }>>('/api/v1/tasks?limit=100', { headers: H });
   const done = new Set(tasks.filter((t) => t.status === 'succeeded').map((t) => t.capability));
 
   // 5. 逐能力提交 (双输入能力传同一张图两次)

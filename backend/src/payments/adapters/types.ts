@@ -1,3 +1,5 @@
+import { isProductionEnv } from '../../common/runtime-env';
+
 /**
  * 支付适配器契约（2026-11 支付重构）。
  *
@@ -311,7 +313,7 @@ export function isAllowedPublicBase(url: string): boolean {
   try {
     const parsed = new URL(url);
     if (parsed.protocol === 'https:') return true;
-    if (process.env.NODE_ENV === 'production') return false;
+    if (isProductionEnv()) return false;
     return (
       parsed.protocol === 'http:' &&
       (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')

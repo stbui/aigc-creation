@@ -1,4 +1,5 @@
 import { createDecipheriv, createSign, createVerify, randomUUID } from 'node:crypto';
+import { isProductionEnv } from '../../common/runtime-env';
 import {
   BillRecord,
   CloseOrderInput,
@@ -535,7 +536,7 @@ function isAllowedApiBase(url: string): boolean {
   try {
     const u = new URL(url);
     if (u.protocol !== 'https:') return false;
-    return u.hostname === 'api.mch.weixin.qq.com' || (process.env.NODE_ENV !== 'production' && u.hostname === 'localhost');
+    return u.hostname === 'api.mch.weixin.qq.com' || (!isProductionEnv() && u.hostname === 'localhost');
   } catch {
     return false;
   }

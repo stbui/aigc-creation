@@ -327,7 +327,7 @@ export class TaskMediaService {
    * 成功收口 CAS 失败后的补偿清理。
    *
    * 只处理本次新建的素材；只要任务仍为 running，就可能已有接管者复用了
-   * 确定性 storageKey，绝不能删除。任务已进入终态时再逐个确认没有任务引用，
+   * 确定性 storageKey，绝不能删除。任务已进入终态时再确认没有任务引用，
    * 才删库并清理对象，避免误伤并发重试的产出。
    */
   async discardCreated(taskId: string, stored: StoredOutput[]): Promise<number> {
@@ -340,24 +340,27 @@ export class TaskMediaService {
     });
     if (!task || task.status === 'running') return 0;
 
+    /*
+     * 引用与素材行一次取回：补偿动辄涉及同一批多张产出，逐张查询会让每张素材
+     * 各扫一遍任务表（outputAssetIds 是 JSON 文本，只能 contains 粗筛）。粗筛
+     * 之后仍按 orderedOutputIds 精确配对，口径与删除素材一致。
+     */
+    const state = await this.captureDiscardState(created.map((item) => item.assetId)).catch(
+      (error) => {
+        this.log.error(
+          `成功收口失败后回收素材失败（批量查询）task=${taskId}: ${(error as Error).message}`,
+        );
+        return null;
+      },
+    );
+    if (!state) return 0;
+
     let removed = 0;
     for (const item of created) {
+      if (state.referencedIds.has(item.assetId)) continue;
+      const asset = state.assetsById.get(item.assetId);
+      if (!asset) continue;
       try {
-        const references = await this.prisma.generationTask.findMany({
-          where: taskOutputReferenceWhere(item.assetId),
-          select: { outputAssetId: true, outputAssetIds: true },
-        });
-        const referenced = references.some((task) =>
-          orderedOutputIds(task.outputAssetId, task.outputAssetIds).includes(item.assetId),
-        );
-        if (referenced) continue;
-
-        const asset = await this.prisma.asset.findUnique({
-          where: { id: item.assetId },
-          select: { storageBackend: true, storageKey: true },
-        });
-        if (!asset) continue;
-
         const deleted = await this.prisma.asset.deleteMany({ where: { id: item.assetId } });
         if (deleted.count !== 1) continue;
         removed += 1;
@@ -374,6 +377,34 @@ export class TaskMediaService {
       }
     }
     return removed;
+  }
+
+  /** 补偿清理的读快照：仍被任务引用的素材 id + 素材行的存储位置。 */
+  private async captureDiscardState(assetIds: string[]): Promise<{
+    referencedIds: Set<string>;
+    assetsById: Map<string, { storageBackend: string; storageKey: string | null }>;
+  }> {
+    const [references, assets] = await Promise.all([
+      this.prisma.generationTask.findMany({
+        where: { OR: assetIds.map((id) => taskOutputReferenceWhere(id)) },
+        select: { outputAssetId: true, outputAssetIds: true },
+      }),
+      this.prisma.asset.findMany({
+        where: { id: { in: assetIds } },
+        select: { id: true, storageBackend: true, storageKey: true },
+      }),
+    ]);
+
+    const referencedIds = new Set<string>();
+    for (const reference of references) {
+      for (const id of orderedOutputIds(reference.outputAssetId, reference.outputAssetIds)) {
+        referencedIds.add(id);
+      }
+    }
+    return {
+      referencedIds,
+      assetsById: new Map(assets.map((asset) => [asset.id, asset])),
+    };
   }
 
   private async deleteUnreferencedObject(

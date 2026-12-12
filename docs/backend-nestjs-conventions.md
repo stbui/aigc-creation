@@ -19,7 +19,9 @@
   参考 `src/payments/payment-core.module.ts`，不要用 `forwardRef()` 掩盖设计问题。
 - 不为 `src/**` 建统一 barrel `index.ts`。后端按具体文件导入，barrel 会放大循环依赖与加载顺序问题。
 - `@Global()` 只给真正横切且无业务归属的基础设施；新增全局模块必须在模块注释里说明原因。
-  当前先例：`PrismaModule`、`CommonModule`、`ChannelsModule`、`NotificationsModule`。
+  当前先例：`PrismaModule`、`CommonModule`、`ChannelsModule`、`NotificationsModule`、
+  `LoggerModule`、`StorageModule`；`CacheModule` 用 `register({ isGlobal: true })`
+  声明全局，不套 `@Global()`。
 - 运行时能力、权限、价格、环境变量、数据库结构必须写回各自单一事实源，不在业务代码里复制常量表。
 
 ## 2. Controller 职责
@@ -97,6 +99,8 @@
 
 - 业务代码只通过 `PrismaService` 访问数据库；禁止另建连接、绕过 Prisma Client 直连 PostgreSQL 或复制 Client 实例。
 - 查询只 `select` 需要的字段；列表接口避免整行 + 关联全量加载。新增过滤 / 排序字段时同步评估索引。
+- 互不依赖的读查询（列表 + 计数 / 分组 / 汇总、多后端探测）用 `Promise.all` 并行发起；
+  顺序 `await` 只留给后一步依赖前一步结果的场景。
 - 多表写入、积分扣减、订单状态与账单状态必须放在同一事务中；事务内不做网络请求、文件上传或长时间计算。
 - 并发写冲突：事务尽量短；遇到锁等待超时 / 死锁检测（`lock timeout` / `deadlock detected`）使用既有退避策略，不吞错、不无限重试。
 - 手写 SQL 只用于 Prisma 无法表达且经过评审的场景；必须参数化，并在同目录测试覆盖注入边界。
@@ -107,6 +111,9 @@
 
 - 业务代码通过 `ConfigService` 读配置，不直接读 `process.env`；新增环境变量必须补
   `src/config/env.validation.ts` 的 `ENV_SPECS`、`.env.example` 与 `docs/environments.md`。
+- 拿不到 DI 的两类调用点（模块导入期实例化的支付适配器、纯函数 URL 校验）判环境时统一走
+  `src/common/runtime-env.ts`（`readAppEnv()` / `isProductionEnv()`），口径与 `app.env` 一致；
+  不在调用点各写一份 `process.env.NODE_ENV === 'production'`。
 - 日志用注入的 `AppFileLogger`，并带稳定 context；禁止 `console.log` / `console.error`（`scripts/` 除外）。
 - 日志不得打印密码、令牌、支付密钥、完整请求体、用户隐私或上游凭证；需要关联时用 `requestId`。
 - 出站请求统一走现有 outbound / 代理基础设施，遵守 SSRF、超时、重试和响应体上限约束。

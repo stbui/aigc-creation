@@ -322,3 +322,75 @@ describe('TaskAdmissionService 商品主图自定义配置拆单', () => {
     expect(result.batchSize).toBe(20);
   });
 });
+
+describe('TaskAdmissionService 局部重绘参考图校验', () => {
+  function annotations(ids: string[]): string {
+    return JSON.stringify(
+      ids.map((id) => ({
+        instruction: '把背景换成蓝天',
+        referenceAssetId: id,
+        bounds: { x: 0, y: 0, width: 10, height: 10, sourceWidth: 100, sourceHeight: 100 },
+      })),
+    );
+  }
+
+  function setup(found: Array<{ id: string }>) {
+    const prisma = { asset: { findMany: vi.fn().mockResolvedValue(found) } };
+    const service = new TaskAdmissionService(
+      prisma as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+    return { service, prisma };
+  }
+
+  function dto(ids: string[]) {
+    return { capability: 'local_redraw', params: { annotations: annotations(ids) } } as never;
+  }
+
+  it('多张参考图合并成一次查询，缺失任意一张即拒绝', async () => {
+    const { service, prisma } = setup([{ id: 'ref-1' }]);
+
+    await expect(
+      (service as any).validateAnnotations('user-1', dto(['ref-1', 'ref-2']), undefined),
+    ).rejects.toThrow('局部重绘参考图素材不存在或无权限');
+
+    expect(prisma.asset.findMany).toHaveBeenCalledOnce();
+    expect(prisma.asset.findMany).toHaveBeenCalledWith({
+      where: {
+        id: { in: ['ref-1', 'ref-2'] },
+        ownerId: 'user-1',
+        kind: 'original',
+        status: 'visible',
+        project: { deletedAt: null },
+      },
+      select: { id: true },
+    });
+  });
+
+  it('全部命中时放行', async () => {
+    const { service } = setup([{ id: 'ref-1' }, { id: 'ref-2' }]);
+
+    await expect(
+      (service as any).validateAnnotations('user-1', dto(['ref-1', 'ref-2']), undefined),
+    ).resolves.toBeUndefined();
+  });
+
+  it('重复引用同一张参考图去重后不误判缺失', async () => {
+    const { service, prisma } = setup([{ id: 'ref-1' }]);
+
+    await expect(
+      (service as any).validateAnnotations('user-1', dto(['ref-1', 'ref-1']), undefined),
+    ).resolves.toBeUndefined();
+    expect(prisma.asset.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ id: { in: ['ref-1'] } }),
+      }),
+    );
+  });
+});

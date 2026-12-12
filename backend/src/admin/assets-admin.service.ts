@@ -206,14 +206,14 @@ export class AdminAssetsService {
 
   /** 素材统计: 按状态/后端/类型分组, 供列表页顶部展示 */
   async stats() {
-    const [total, byStatus, byBackend, byKind] = await Promise.all([
+    // 汇总与分组互不依赖，一次发完再拼装，避免统计面板串行等五个查询
+    const [total, byStatus, byBackend, byKind, bytes] = await Promise.all([
       this.prisma.asset.count(),
       this.prisma.asset.groupBy({ by: ['status'], _count: { _all: true } }),
       this.prisma.asset.groupBy({ by: ['storageBackend'], _count: { _all: true } }),
       this.prisma.asset.groupBy({ by: ['kind'], _count: { _all: true } }),
+      this.prisma.asset.aggregate({ _sum: { sizeBytes: true } }),
     ]);
-
-    const bytes = await this.prisma.asset.aggregate({ _sum: { sizeBytes: true } });
 
     return {
       total,

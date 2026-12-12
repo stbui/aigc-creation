@@ -1,4 +1,5 @@
 import { Logger } from '@nestjs/common';
+import { isProductionEnv } from '../../common/runtime-env';
 import {
   BillRecord,
   CloseOrderInput,
@@ -39,7 +40,7 @@ export class SandboxAdapter implements PaymentAdapter {
   };
 
   private get isProduction(): boolean {
-    return process.env.NODE_ENV === 'production';
+    return isProductionEnv();
   }
 
   validateConfig(): string[] {

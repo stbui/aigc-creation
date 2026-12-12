@@ -214,3 +214,43 @@ describe('NotificationsService.upsertTemplate', () => {
     expect(prisma.messageTemplate.upsert).not.toHaveBeenCalled();
   });
 });
+
+describe('NotificationsService.list', () => {
+  it('列表与未读数并行取回，未读数不受 unreadOnly 影响', async () => {
+    const prisma = {
+      notification: { findMany: vi.fn(), count: vi.fn() },
+    };
+    const service = new NotificationsService(prisma as never, {} as never, {} as never);
+
+    let releaseRows!: (rows: unknown[]) => void;
+    let releaseCount!: (count: number) => void;
+    prisma.notification.findMany.mockReturnValue(
+      new Promise<unknown[]>((resolve) => {
+        releaseRows = resolve;
+      }),
+    );
+    prisma.notification.count.mockReturnValue(
+      new Promise<number>((resolve) => {
+        releaseCount = resolve;
+      }),
+    );
+
+    const pending = service.list('user-1', { unreadOnly: true, limit: 5 });
+    // 两个查询都应在任一结果返回前发出
+    expect(prisma.notification.findMany).toHaveBeenCalledWith({
+      where: { userId: 'user-1', readAt: null },
+      orderBy: { createdAt: 'desc' },
+      take: 5,
+    });
+    expect(prisma.notification.count).toHaveBeenCalledWith({
+      where: { userId: 'user-1', readAt: null },
+    });
+
+    releaseRows([{ id: 'notification-1' }]);
+    releaseCount(3);
+    await expect(pending).resolves.toEqual({
+      items: [{ id: 'notification-1' }],
+      unread: 3,
+    });
+  });
+});
