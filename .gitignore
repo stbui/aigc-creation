@@ -38,6 +38,10 @@ _trash_*/
 /inspect-*.mjs
 /.tmp-task-detail.playwright.config.ts
 /frontend/e2e/local-redraw-audit/*.png
+# 本地临时脚本 / 格式化副本 / 采集探针（可随时重建，不入库）
+.scratch/
+.tmp-fmt/
+.tmp-*
 # ── 第三方参考快照 (仅本地分析，不随产品构建) ───────────────────────────────
 reference/ijihua/index.js
 reference/ijihua/index.css
