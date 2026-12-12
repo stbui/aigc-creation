@@ -123,20 +123,22 @@ export class NotificationsService {
     const code = input.templateCode ?? input.type;
     const templates = await this.loadTemplates(code);
 
-    try {
-      await this.writeInApp(input, templates.inapp);
-    } catch (error) {
+    // 站内消息与业务邮件互不依赖，并行发出；任一失败只记日志，互不牵连
+    const writeInApp = this.writeInApp(input, templates.inapp).catch((error: unknown) => {
       this.logger.warn(
         `站内通知写入失败 (${input.type} → ${input.userId}): ${(error as Error).message}`,
       );
+    });
+    if (!input.emailEvent) {
+      await writeInApp;
+      return;
     }
-
-    if (!input.emailEvent) return;
-    try {
-      await this.sendEmail(input, templates);
-    } catch (error) {
-      this.logger.warn(`业务邮件发送失败 (${input.type}): ${(error as Error).message}`);
-    }
+    await Promise.all([
+      writeInApp,
+      this.sendEmail(input, templates).catch((error: unknown) => {
+        this.logger.warn(`业务邮件发送失败 (${input.type}): ${(error as Error).message}`);
+      }),
+    ]);
   }
 
   private async writeInApp(input: NotifyInput, template?: MessageTemplate): Promise<void> {

@@ -101,7 +101,9 @@ export class AdminNotificationsController {
   @Get('channels')
   @RequirePermission(PERMISSIONS.messageWrite)
   async channels() {
-    return { email: await this.email.status(), sms: await this.sms.status() };
+    // 两个通道互不依赖，并行解析运行时配置
+    const [email, sms] = await Promise.all([this.email.status(), this.sms.status()]);
+    return { email, sms };
   }
 
   @Post('broadcast')

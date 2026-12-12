@@ -83,12 +83,15 @@ export class UserGroupAdminService {
       where: { deletedAt: null },
       orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
     });
-    const links = rows.length
-      ? await this.prisma.userGroupChannel.findMany({
-          where: { groupId: { in: rows.map((row) => row.id) } },
-        })
-      : [];
-    const counts = await this.userCountsByGroupCode();
+    // 渠道绑定与人数统计互不依赖，并行取回；人数统计本身已是五个并行查询
+    const [links, counts] = await Promise.all([
+      rows.length
+        ? this.prisma.userGroupChannel.findMany({
+            where: { groupId: { in: rows.map((row) => row.id) } },
+          })
+        : Promise.resolve([]),
+      this.userCountsByGroupCode(),
+    ]);
     return rows.map((row) => this.toView(row, links, counts));
   }
 

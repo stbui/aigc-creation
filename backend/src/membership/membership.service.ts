@@ -1164,14 +1164,16 @@ export class MembershipService {
 
   /** 我的会员详情 */
   async detailOf(userId: string) {
-    const resolved = await this.resolve(userId);
-    const history = await this.historyOf(userId, 10);
-
-    const usage = await this.prisma.membershipUsage.aggregate({
-      where: { userId },
-      _sum: { savedCents: true },
-      _count: { _all: true },
-    });
+    // 权益、周期历史与累计用量互不依赖，一次并行取回，少两轮串行往返
+    const [resolved, history, usage] = await Promise.all([
+      this.resolve(userId),
+      this.historyOf(userId, 10),
+      this.prisma.membershipUsage.aggregate({
+        where: { userId },
+        _sum: { savedCents: true },
+        _count: { _all: true },
+      }),
+    ]);
 
     return {
       ...resolved,

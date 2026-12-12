@@ -216,19 +216,22 @@ export class TemplateCatalogService {
   }
 
   async removeCategory(id: string) {
-    const category = await this.prisma.templateCategory.findUnique({
-      where: { id },
-      select: {
-        id: true,
-        name: true,
-        _count: { select: { groups: true } },
-      },
-    });
+    // 分类与条目数互不依赖，并行取回
+    const [category, itemCount] = await Promise.all([
+      this.prisma.templateCategory.findUnique({
+        where: { id },
+        select: {
+          id: true,
+          name: true,
+          _count: { select: { groups: true } },
+        },
+      }),
+      this.prisma.templateItem.count({
+        where: { group: { categoryId: id } },
+      }),
+    ]);
     if (!category) throw new AppError(40400, '模板分类不存在', 404);
     const groupCount = category._count.groups;
-    const itemCount = await this.prisma.templateItem.count({
-      where: { group: { categoryId: id } },
-    });
     await this.prisma.templateCategory.delete({ where: { id } });
     return { id, name: category.name, removedGroups: groupCount, removedItems: itemCount };
   }

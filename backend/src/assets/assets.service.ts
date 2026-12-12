@@ -298,17 +298,19 @@ export class AssetsService {
       throw new AppError(40001, '请选择要移动的素材', 400);
     }
 
-    const project = await this.prisma.project.findFirst({
-      where: { id: projectId, deletedAt: null },
-    });
+    // 目标项目归属与素材归属互不依赖，并行取回
+    const [project, owned] = await Promise.all([
+      this.prisma.project.findFirst({
+        where: { id: projectId, deletedAt: null },
+      }),
+      this.prisma.asset.findMany({
+        where: { id: { in: ids }, ownerId },
+        select: { id: true },
+      }),
+    ]);
     if (!project || project.ownerId !== ownerId) {
       throw new AppError(40001, '项目不存在或无权限', 403);
     }
-
-    const owned = await this.prisma.asset.findMany({
-      where: { id: { in: ids }, ownerId },
-      select: { id: true },
-    });
     const movable = owned.map((a) => a.id);
     const ownedSet = new Set(movable);
     const missing = ids.filter((id) => !ownedSet.has(id));

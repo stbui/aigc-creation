@@ -320,14 +320,17 @@ export class PaymentIntentService {
         });
       } catch (e) {
         const message = truncate((e as Error).message || String(e), 200);
-        await this.prisma.payment.updateMany({
-          where: { id: payment.id, status: 'pending' },
-          data: { status: 'failed', lastError: message, message },
-        });
-        await this.prisma.order.updateMany({
-          where: { id: order.id, status: 'pending' },
-          data: { lastError: message, checkoutValue: '' },
-        });
+        // 支付单与订单落在不同表，失败收尾可以并行，尽快把 503 返回给用户
+        await Promise.all([
+          this.prisma.payment.updateMany({
+            where: { id: payment.id, status: 'pending' },
+            data: { status: 'failed', lastError: message, message },
+          }),
+          this.prisma.order.updateMany({
+            where: { id: order.id, status: 'pending' },
+            data: { lastError: message, checkoutValue: '' },
+          }),
+        ]);
         this.logger.error(`发起支付失败 (${providerId}) 订单 ${order.orderNo}: ${message}`);
         throw new AppError(50302, '发起支付失败，请稍后重试', 503);
       }

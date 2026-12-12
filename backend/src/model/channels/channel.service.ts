@@ -395,12 +395,16 @@ export class ChannelService {
       });
       return rows.map((row) => ({ id: row.id, name: row.name, enabled: row.enabled }));
     }
-    const channel = await this.requireChannel(channelId);
-    const rows = await this.prisma.channelModel.findMany({
-      where: { channelId: channel.id, deletedAt: null },
-      orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
-      select: { id: true, modelKey: true, displayName: true, enabled: true },
-    });
+    const id = String(channelId ?? '').trim();
+    // 渠道校验与模型列表互不依赖，并行取回；渠道不存在时仍由 requireChannel 抛错
+    const [, rows] = await Promise.all([
+      this.requireChannel(id),
+      this.prisma.channelModel.findMany({
+        where: { channelId: id, deletedAt: null },
+        orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
+        select: { id: true, modelKey: true, displayName: true, enabled: true },
+      }),
+    ]);
     return rows.map((row) => ({
       id: row.id,
       name: String(row.displayName ?? '').trim() || row.modelKey,

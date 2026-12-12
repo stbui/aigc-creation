@@ -101,23 +101,26 @@ export class TicketsService {
   async create(userId: string, input: CreateTicketInput) {
     // 关联的订单 / 素材必须属于本人: 否则用户可以把别人的订单号挂到自己工单上,
     // 客服在处理页就会看到与工单无关的他人订单
-    if (input.orderId) {
-      const order = await this.prisma.order.findUnique({
-        where: { id: input.orderId },
-        select: { userId: true },
-      });
-      if (!order || order.userId !== userId) {
-        throw new AppError(40400, '关联的订单不存在', 404);
-      }
+    // 订单与素材归属互不依赖，并行校验；两条都没传时不发查询
+    const [order, asset] = await Promise.all([
+      input.orderId
+        ? this.prisma.order.findUnique({
+            where: { id: input.orderId },
+            select: { userId: true },
+          })
+        : Promise.resolve(null),
+      input.assetId
+        ? this.prisma.asset.findUnique({
+            where: { id: input.assetId },
+            select: { ownerId: true },
+          })
+        : Promise.resolve(null),
+    ]);
+    if (input.orderId && (!order || order.userId !== userId)) {
+      throw new AppError(40400, '关联的订单不存在', 404);
     }
-    if (input.assetId) {
-      const asset = await this.prisma.asset.findUnique({
-        where: { id: input.assetId },
-        select: { ownerId: true },
-      });
-      if (!asset || asset.ownerId !== userId) {
-        throw new AppError(40400, '关联的素材不存在', 404);
-      }
+    if (input.assetId && (!asset || asset.ownerId !== userId)) {
+      throw new AppError(40400, '关联的素材不存在', 404);
     }
 
     const subject = input.subject.trim().slice(0, 80);
@@ -196,7 +199,14 @@ export class TicketsService {
   }
 
   async replyAsUser(userId: string, id: string, content: string) {
-    const ticket = await this.prisma.ticket.findFirst({ where: { id, userId } });
+    // 工单归属与作者昵称互不依赖，并行取回
+    const [ticket, user] = await Promise.all([
+      this.prisma.ticket.findFirst({ where: { id, userId } }),
+      this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { name: true },
+      }),
+    ]);
     if (!ticket) throw new AppError(40400, '工单不存在', 404);
     if (ticket.status === 'closed') {
       throw new AppError(40001, '工单已关闭，如需继续请新建工单', 400);
@@ -204,11 +214,6 @@ export class TicketsService {
 
     const text = content.trim().slice(0, 2000);
     if (!text) throw new AppError(40001, '回复内容不能为空', 400);
-
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { name: true },
-    });
 
     await this.prisma.ticketReply.create({
       data: {
@@ -409,16 +414,18 @@ export class TicketsService {
     assigneeId: string,
     note?: string,
   ) {
-    const ticket = await this.prisma.ticket.findUnique({ where: { id } });
+    // 工单状态与接收人资格互不依赖，并行取回
+    const [ticket, assignee] = await Promise.all([
+      this.prisma.ticket.findUnique({ where: { id } }),
+      this.prisma.user.findUnique({
+        where: { id: assigneeId },
+        select: { id: true, role: true, status: true, email: true },
+      }),
+    ]);
     if (!ticket) throw new AppError(40400, '工单不存在', 404);
     if (ticket.status !== 'open' && ticket.status !== 'processing') {
       throw new AppError(40001, '已解决或已关闭的工单不能转交，请先重新打开', 400);
     }
-
-    const assignee = await this.prisma.user.findUnique({
-      where: { id: assigneeId },
-      select: { id: true, role: true, status: true, email: true },
-    });
     if (!assignee || assignee.role === 'user' || assignee.status !== 'active') {
       throw new AppError(40001, '只能转交给启用中的后台账号', 400);
     }

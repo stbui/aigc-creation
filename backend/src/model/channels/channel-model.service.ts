@@ -94,7 +94,9 @@ export class ChannelModelService {
             orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
           })
         : [];
-    return rows.map((row) => channelModelView(row, tiers.filter((tier) => tier.channelModelId === row.id)));
+    // 按模型分组后取档位：逐行 filter 在「数百模型 × 多档位」时是平方级扫描
+    const tiersByModel = groupTiersByModel(tiers);
+    return rows.map((row) => channelModelView(row, tiersByModel.get(row.id) ?? []));
   }
 
   /**
@@ -119,19 +121,23 @@ export class ChannelModelService {
       orderBy: [{ channelId: 'asc' }, { sortOrder: 'asc' }, { createdAt: 'asc' }],
     });
     if (rows.length === 0) return [];
-    const channels = await this.prisma.modelChannel.findMany({
-      where: { id: { in: [...new Set(rows.map((row) => row.channelId))] } },
-      select: { id: true, name: true, enabled: true },
-    });
+    // 渠道名与价格档都只依赖 rows，并行取回，少一次串行往返
+    const [channels, tiers] = await Promise.all([
+      this.prisma.modelChannel.findMany({
+        where: { id: { in: [...new Set(rows.map((row) => row.channelId))] } },
+        select: { id: true, name: true, enabled: true },
+      }),
+      this.prisma.channelModelPriceTier.findMany({
+        where: { channelModelId: { in: rows.map((row) => row.id) }, deletedAt: null },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      }),
+    ]);
     const channelById = new Map(channels.map((row) => [row.id, row]));
-    const tiers = await this.prisma.channelModelPriceTier.findMany({
-      where: { channelModelId: { in: rows.map((row) => row.id) }, deletedAt: null },
-      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-    });
+    const tiersByModel = groupTiersByModel(tiers);
     return rows.map((row) => {
       const channel = channelById.get(row.channelId);
       return {
-        ...channelModelView(row, tiers.filter((tier) => tier.channelModelId === row.id)),
+        ...channelModelView(row, tiersByModel.get(row.id) ?? []),
         channelName: channel?.name ?? '',
         channelEnabled: channel?.enabled ?? false,
       };
@@ -268,11 +274,14 @@ export class ChannelModelService {
     });
     await this.catalogVersion.invalidate();
 
-    const row = await this.prisma.channelModel.findUnique({ where: { id: savedId } });
-    const tierRows = await this.prisma.channelModelPriceTier.findMany({
-      where: { channelModelId: savedId, deletedAt: null },
-      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-    });
+    // 回读模型与价格档都只依赖 savedId，并行取回
+    const [row, tierRows] = await Promise.all([
+      this.prisma.channelModel.findUnique({ where: { id: savedId } }),
+      this.prisma.channelModelPriceTier.findMany({
+        where: { channelModelId: savedId, deletedAt: null },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      }),
+    ]);
     return channelModelView(row!, tierRows);
   }
 
@@ -361,16 +370,20 @@ export class ChannelModelService {
     await this.requireChannel(channelId);
     const selected = normalizeRepriceRequests(requests);
     const ids = [...selected.keys()];
-    const rows = await this.prisma.channelModel.findMany({
-      where: { channelId, id: { in: ids }, deletedAt: null },
-    });
+    // 模型行与价格档都只依赖 ids，并行取回；档位按模型分组，循环内不再逐行过滤
+    const [rows, tiers] = await Promise.all([
+      this.prisma.channelModel.findMany({
+        where: { channelId, id: { in: ids }, deletedAt: null },
+      }),
+      this.prisma.channelModelPriceTier.findMany({
+        where: { channelModelId: { in: ids }, deletedAt: null },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      }),
+    ]);
     if (rows.length !== ids.length) {
       throw badRequest('所选模型已删除或不属于当前渠道，请刷新后重试；本次未修改任何价格');
     }
-    const tiers = await this.prisma.channelModelPriceTier.findMany({
-      where: { channelModelId: { in: ids }, deletedAt: null },
-      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-    });
+    const tiersByModel = groupTiersByModel(tiers);
 
     const updates: RepriceUpdate[] = [];
     // 固定加锁顺序：并发批量请求按同一顺序更新，避免互相等待
@@ -379,7 +392,7 @@ export class ChannelModelService {
       if (request.priceVersion !== row.priceVersion) {
         throw badRequest('模型价格已变化，请刷新后重新调价；本次未修改任何价格');
       }
-      const active = tiers.filter((tier) => tier.channelModelId === row.id && tier.enabled);
+      const active = (tiersByModel.get(row.id) ?? []).filter((tier) => tier.enabled);
       if (active.length === 0) throw badRequest(`模型 ${row.modelKey} 没有已启用的价格档，无法调价`);
       if (request.tiers.size !== active.length) {
         throw badRequest(`模型 ${row.modelKey} 的规格提交不完整或包含无效规格；本次未修改任何价格`);
@@ -836,4 +849,15 @@ function decodeNameList(raw: string): string[] {
   } catch {
     return [];
   }
+}
+
+/** 价格档按模型 id 分组：列表投影只分一次，避免每行重复过滤整张档位表 */
+function groupTiersByModel<T extends { channelModelId: string }>(tiers: T[]): Map<string, T[]> {
+  const grouped = new Map<string, T[]>();
+  for (const tier of tiers) {
+    const list = grouped.get(tier.channelModelId);
+    if (list) list.push(tier);
+    else grouped.set(tier.channelModelId, [tier]);
+  }
+  return grouped;
 }

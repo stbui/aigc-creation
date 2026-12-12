@@ -1169,14 +1169,17 @@ export class BillingService {
   ): Promise<boolean> {
     if (!billingOrderId) return false;
     if (billingFailureUncertain(error)) return true;
-    const order = await this.prisma.billingOrder.findUnique({
-      where: { id: billingOrderId },
-      select: { status: true },
-    });
+    // 订单状态与「是否已有可计费成功调用」互不依赖，并行取回
+    const [order, success] = await Promise.all([
+      this.prisma.billingOrder.findUnique({
+        where: { id: billingOrderId },
+        select: { status: true },
+      }),
+      this.prisma.apiCallLog.count({
+        where: { taskId, status: 'success', billable: true },
+      }),
+    ]);
     if (!order || order.status === 'uncertain') return true;
-    const success = await this.prisma.apiCallLog.count({
-      where: { taskId, status: 'success', billable: true },
-    });
     return success > 0;
   }
 
