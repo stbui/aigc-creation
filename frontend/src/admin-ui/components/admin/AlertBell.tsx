@@ -6,11 +6,11 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuTrigger,
-  Button,
-  cn,
-} from '../../admin-ui/components/admin';
+} from '../ui/dropdown-menu';
+import { Button } from '../ui/button';
+import { cn } from '../../lib/cn';
 import { ALERT_SEVERITY_META } from './AlertCenter';
-import { useAdminAlerts } from '../../hooks';
+import { useAdminAlerts } from '../../../hooks';
 
 /**
  * 顶栏告警铃铛。

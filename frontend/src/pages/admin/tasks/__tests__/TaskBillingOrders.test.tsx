@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BillingOrderListResult, BillingOrderView } from '../types';
+import { TestQueryProvider } from '~/test/TestQueryProvider';
 
 const { listMock } = vi.hoisted(() => ({ listMock: vi.fn() }));
 
@@ -66,9 +67,11 @@ function result(items: BillingOrderView[]): BillingOrderListResult {
 
 function renderBilling(canRead = true) {
   return render(
-    <MemoryRouter>
-      <TaskBillingOrders taskId="task-1" canRead={canRead} />
-    </MemoryRouter>,
+    <TestQueryProvider>
+      <MemoryRouter>
+        <TaskBillingOrders taskId="task-1" canRead={canRead} />
+      </MemoryRouter>
+    </TestQueryProvider>,
   );
 }
 

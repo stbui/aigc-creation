@@ -7,14 +7,14 @@
 
 import { request, toQuery } from '../../../lib/api';
 import type {
-  AdminUserDetail,
-  AdminUserListResult,
-  AdminUserStats,
   AdminLoginLogResult,
   AdminPasswordReset,
+  AdminUserDetail,
+  AdminUserImpact,
+  AdminUserListResult,
+  AdminUserStats,
   BatchSummary,
-} from '../../../types/api';
-import type { AdminUserImpact } from '../../../types/admin-users';
+} from './types';
 
 export const adminUsersApi = {
   list: (
@@ -53,31 +53,28 @@ export const adminUsersApi = {
   /** 删除前的连带影响预览, 供确认弹窗展示具体数量 */
   impact: (id: string) => request<AdminUserImpact>(`/admin/users/${id}/impact`),
 
-  changeStatus: (id: string, status: "active" | "disabled") =>
+  changeStatus: (id: string, status: 'active' | 'disabled') =>
     request<{ id: string; status: string }>(`/admin/users/${id}/status`, {
-      method: "PATCH",
+      method: 'PATCH',
       body: { status },
     }),
 
   changeRole: (id: string, role: string) =>
-    request<{ id: string; role: string; roleLabel: string }>(
-      `/admin/users/${id}/role`,
-      {
-        method: "PATCH",
-        body: { role },
-      },
-    ),
+    request<{ id: string; role: string; roleLabel: string }>(`/admin/users/${id}/role`, {
+      method: 'PATCH',
+      body: { role },
+    }),
 
   /** 强制下线：保留账号可用性，只让已签发 token 立即失效 */
   logoutAll: (id: string) =>
     request<{ id: string; revoked: boolean }>(`/admin/users/${id}/logout-all`, {
-      method: "POST",
+      method: 'POST',
     }),
 
   /** 返回一次性临时密码明文 —— 关闭后不可再次查看 */
   resetPassword: (id: string) =>
     request<AdminPasswordReset>(`/admin/users/${id}/password`, {
-      method: "POST",
+      method: 'POST',
     }),
 
   /** 默认软注销; hard=true 物理删除, 仅限无资金记录的账号 */
@@ -88,27 +85,21 @@ export const adminUsersApi = {
       deleted?: { projects: number; tasks: number; assets: number };
       removedFiles?: number;
       failedFiles?: number;
-    }>(`/admin/users/${id}${hard ? "?hard=true" : ""}`, {
-      method: "DELETE",
+    }>(`/admin/users/${id}${hard ? '?hard=true' : ''}`, {
+      method: 'DELETE',
       body: { confirm },
     }),
 
   /**
-   * 批量启用/禁用/注销。逐条结果 —— 一条失败不影响其余。
+   * 批量启用/禁用/注销/清除。逐条结果 —— 一条失败不影响其余。
    *
-   * `action=delete` 固定走软注销，必须带确认词（服务端校验），单次上限 20 条。
+   * `action=delete` 固定走软注销，`action=purge` 直接物理清除已注销账号；
+   * 两者都必须带确认词（服务端校验），单次上限 20 条。
    * 确认词由调用方固定传 `BATCH_DELETE_CONFIRM`，界面不再要求运营手工键入。
    */
-  batch: (
-    ids: string[],
-    action: "disable" | "enable" | "delete",
-    confirm?: string,
-  ) =>
-    request<BatchSummary<{ id: string; status?: string; hard?: boolean }>>(
-      "/admin/users/batch",
-      {
-        method: "POST",
-        body: { ids, action, confirm },
-      },
-    ),
+  batch: (ids: string[], action: 'disable' | 'enable' | 'delete' | 'purge', confirm?: string) =>
+    request<BatchSummary<{ id: string; status?: string; hard?: boolean }>>('/admin/users/batch', {
+      method: 'POST',
+      body: { ids, action, confirm },
+    }),
 };

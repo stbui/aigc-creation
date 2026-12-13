@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { ApiError } from '../utils';
+import { ApiError } from '../api';
 import { isRefundRuleRejection, refundRuleHint } from '../refundRuleHint';
 
 /**

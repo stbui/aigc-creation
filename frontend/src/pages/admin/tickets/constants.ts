@@ -8,6 +8,9 @@
 import type { TagTone } from './components';
 import type { TicketPriority, TicketStatus, TicketType } from './types';
 
+/** 本页缓存的键根。 */
+export const TICKETS_QUERY_KEY = 'admin-tickets';
+
 export const TYPE_LABELS: Record<TicketType, string> = {
   bug: '功能异常',
   complaint: '投诉',

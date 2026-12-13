@@ -1,10 +1,12 @@
 import { useCallback, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AppliedFilter } from './components';
 import { marketingApi } from './api';
-import { EFFECTIVE_META, TYPE_LABEL } from './constants';
-import { useAdminList, useAdminUrlFilterSync } from './hooks';
+import { CAMPAIGNS_QUERY_KEY, EFFECTIVE_META, TYPE_LABEL } from './constants';
+import { useAdminUrlFilterSync } from './hooks';
 import type { AdminCampaign, CampaignType } from './types';
+import { queryErrorMessage } from './utils';
 
 type Effective = AdminCampaign['effective'];
 
@@ -34,8 +36,33 @@ export function useList() {
   const [from, setFrom] = useState(initialFrom);
   const [to, setTo] = useState(initialTo);
 
-  const fetcher = useCallback(
-    (params: Record<string, unknown>) =>
+  const [params, setParams] = useState<Record<string, unknown>>({
+    page: 1,
+    pageSize: 20,
+    keyword: initialKeyword || undefined,
+    type: initialType,
+    effective: initialEffective,
+    from: initialFrom || undefined,
+    to: initialTo || undefined,
+  });
+
+  /** 更新查询参数。筛选变更必须重置页码，否则停在越界页码显示空表。 */
+  const setQuery = useCallback((patch: Record<string, unknown>, resetPage = true) => {
+    setParams((p) => ({ ...p, ...patch, ...(resetPage ? { page: 1 } : {}) }));
+  }, []);
+
+  const setPage = useCallback((page: number, pageSize?: number) => {
+    setParams((p) => ({ ...p, page, ...(pageSize ? { pageSize } : {}) }));
+  }, []);
+
+  const queryClient = useQueryClient();
+  const {
+    data,
+    isFetching: loading,
+    error: queryError,
+  } = useQuery({
+    queryKey: [CAMPAIGNS_QUERY_KEY, 'list', params],
+    queryFn: () =>
       marketingApi.campaigns({
         page: params.page as number,
         pageSize: params.pageSize as number,
@@ -45,21 +72,15 @@ export function useList() {
         from: params.from as string | undefined,
         to: params.to as string | undefined,
       }),
-    [],
-  );
-
-  const { data, loading, error, params, setQuery, setPage, reload } = useAdminList<{
-    items: AdminCampaign[];
-    total: number;
-    page: number;
-    pageSize: number;
-  }>(fetcher, {
-    keyword: initialKeyword || undefined,
-    type: initialType,
-    effective: initialEffective,
-    from: initialFrom || undefined,
-    to: initialTo || undefined,
+    placeholderData: keepPreviousData,
   });
+
+  /** 新建 / 编辑 / 启停 / 删除后失效本域：列表立即重取。 */
+  const reload = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: [CAMPAIGNS_QUERY_KEY] });
+  }, [queryClient]);
+
+  const error = queryErrorMessage(queryError, '列表加载失败，请稍后刷新');
 
   // 只同步已生效的筛选, 不同步分页 —— 分页是瞬时状态, 不进 URL
   useAdminUrlFilterSync({

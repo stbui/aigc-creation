@@ -1,10 +1,49 @@
 /**
- * 存储配置的接口入口 —— 目录内文件的唯一外部接口来源。
+ * 存储配置的接口入口 —— 目录内文件的唯一取数来源。
  *
- * `adminStorageApi` / `adminAssetsApi` 定义在 `lib/api-admin-assets`，由本页与
- * 素材管理页共用，这里只转出、不重复定义，避免两处契约分叉；业务文件一律从
- * `./api` 取用，调用形式保持 `adminStorageApi.xxx()` / `adminAssetsApi.xxx()`。
- * 需要新的后端接口时先在这里补齐转出或封装。
+ * 约定：`storage/` 下的文件不直接引用 `src/lib/api`，取数一律经由本文件。
  */
 
-export { adminAssetsApi, adminStorageApi } from '../../../lib/api';
+import { request } from '../../../lib/api';
+import type {
+  AdminStorageProbeResult,
+  AdminStorageSaveConfigResult,
+  AdminStorageStatus,
+  StorageBackendId,
+} from './types';
+
+/** 素材统计（存储页顶部的占用概览）由素材页属主，从其 `api.ts` 转入后转出。 */
+export { adminAssetsApi } from '../assets/api';
+
+/** 存储后端管理 (B-62/B-63)。2026-11 起凭据支持页面编辑（加密落库） */
+export const adminStorageApi = {
+  status: () => request<AdminStorageStatus>('/admin/storage/status'),
+
+  /** 保存后端配置，即时生效；密钥留空表示沿用旧值（local 只保存公开访问地址） */
+  saveConfig: (backend: StorageBackendId, values: Record<string, string>) =>
+    request<AdminStorageSaveConfigResult>(`/admin/storage/config/${backend}`, {
+      method: 'PUT',
+      body: { values },
+    }),
+
+  /**
+   * 连通性测试。传 values = 用页面草稿测（不落库、不切换默认后端）；不传则探测
+   * 已保存的 provider。两者都会真实读写 1 字节探针。
+   */
+  probe: (backend?: string, values?: Record<string, string>) =>
+    request<AdminStorageProbeResult>(
+      `/admin/storage/probe${backend ? `?backend=${backend}` : ''}`,
+      {
+        method: 'POST',
+        ...(values ? { body: { values } } : {}),
+      },
+    ),
+
+  setActive: (backend: StorageBackendId) =>
+    request<{ active: StorageBackendId; note: string }>(
+      `/admin/storage/active?backend=${backend}`,
+      {
+        method: 'POST',
+      },
+    ),
+};

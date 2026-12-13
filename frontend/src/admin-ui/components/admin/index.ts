@@ -177,3 +177,18 @@ export {
   Skeleton,
 } from './skeleton';
 export { Skeleton as SkeletonBar } from '../ui/skeleton';
+
+/* ── 共享业务块 ──
+ * 顶栏告警铃铛 / 告警元数据 / 测试发信 / 角色工作台数据源 / 批量删除确认，
+ * 由多个后台页面共用。放在本层而不是 `components/admin`：后者只保留
+ * `adminNav`（菜单）与 `statusMeta`（状态映射）这类纯数据。
+ */
+export { AdminAlertBell } from './AlertBell';
+export { ALERT_SEVERITY_META, alertTime, AlertRefreshButton } from './AlertCenter';
+export { TestEmailPanel } from './TestEmailPanel';
+export { AdminWorkbenchProvider, useAdminWorkbench } from './WorkbenchContext';
+export {
+  BatchDeleteUsersDialog,
+  BATCH_DELETE_CONFIRM,
+  BATCH_DELETE_LIMIT,
+} from './BatchDeleteUsersDialog';

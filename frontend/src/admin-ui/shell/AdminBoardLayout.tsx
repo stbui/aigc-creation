@@ -31,7 +31,7 @@ import {
   findAdminMenuItem,
 } from '../../components/admin/adminNav';
 import { APP_ENV, IS_PROD } from '../../lib/constants';
-import { AdminAlertBell } from '../../components/admin/AlertBell';
+import { AdminAlertBell } from '../components/admin/AlertBell';
 
 const SIDEBAR_GROUPS_KEY = 'huojue.admin.sidebar-groups';
 

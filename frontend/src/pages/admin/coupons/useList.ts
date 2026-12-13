@@ -1,10 +1,12 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AppliedFilter } from './components';
 import { marketingApi } from './api';
-import { TYPE_LABEL } from './constants';
-import { useAdminList, useAdminUrlFilterSync } from './hooks';
-import type { AdminCoupon, CouponType } from './types';
+import { COUPONS_QUERY_KEY, TYPE_LABEL } from './constants';
+import { useAdminUrlFilterSync } from './hooks';
+import type { CouponType } from './types';
+import { queryErrorMessage } from './utils';
 
 function stringValue(value: unknown): string | undefined {
   return typeof value === 'string' && value !== '' ? value : undefined;
@@ -37,9 +39,10 @@ export function useList() {
     | CouponType
     | undefined;
   const rawStatus = searchParams.get('status');
-  const initialStatus = (rawStatus === 'on' || rawStatus === 'off'
-    ? rawStatus
-    : undefined) as 'on' | 'off' | undefined;
+  const initialStatus = (rawStatus === 'on' || rawStatus === 'off' ? rawStatus : undefined) as
+    | 'on'
+    | 'off'
+    | undefined;
   const initialFrom = searchParams.get('from') ?? '';
   const initialTo = searchParams.get('to') ?? '';
 
@@ -50,27 +53,9 @@ export function useList() {
   const [from, setFrom] = useState(initialFrom);
   const [to, setTo] = useState(initialTo);
 
-  const fetcher = useCallback(
-    (raw: Record<string, unknown>) =>
-      marketingApi.coupons({
-        page: numberValue(raw.page, 1),
-        pageSize: numberValue(raw.pageSize, 20),
-        code: stringValue(raw.code),
-        name: stringValue(raw.name),
-        type: stringValue(raw.type),
-        status: stringValue(raw.status),
-        from: stringValue(raw.from),
-        to: stringValue(raw.to),
-      }),
-    [],
-  );
-
-  const { data, loading, error, params, setQuery, setPage, reload } = useAdminList<{
-    items: AdminCoupon[];
-    total: number;
-    page: number;
-    pageSize: number;
-  }>(fetcher, {
+  const [params, setParams] = useState<Record<string, unknown>>({
+    page: 1,
+    pageSize: 20,
     ...(initialCode ? { code: initialCode } : {}),
     ...(initialName ? { name: initialName } : {}),
     ...(initialType ? { type: initialType } : {}),
@@ -78,6 +63,43 @@ export function useList() {
     ...(initialFrom ? { from: initialFrom } : {}),
     ...(initialTo ? { to: initialTo } : {}),
   });
+
+  /** 更新查询参数。筛选变更必须重置页码，否则停在越界页码显示空表。 */
+  const setQuery = useCallback((patch: Record<string, unknown>, resetPage = true) => {
+    setParams((p) => ({ ...p, ...patch, ...(resetPage ? { page: 1 } : {}) }));
+  }, []);
+
+  const setPage = useCallback((page: number, pageSize?: number) => {
+    setParams((p) => ({ ...p, page, ...(pageSize ? { pageSize } : {}) }));
+  }, []);
+
+  const queryClient = useQueryClient();
+  const {
+    data,
+    isFetching: loading,
+    error: queryError,
+  } = useQuery({
+    queryKey: [COUPONS_QUERY_KEY, 'list', params],
+    queryFn: () =>
+      marketingApi.coupons({
+        page: numberValue(params.page, 1),
+        pageSize: numberValue(params.pageSize, 20),
+        code: stringValue(params.code),
+        name: stringValue(params.name),
+        type: stringValue(params.type),
+        status: stringValue(params.status),
+        from: stringValue(params.from),
+        to: stringValue(params.to),
+      }),
+    placeholderData: keepPreviousData,
+  });
+
+  /** 新建 / 编辑 / 启停 / 删除后失效本域：列表立即重取。 */
+  const reload = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: [COUPONS_QUERY_KEY] });
+  }, [queryClient]);
+
+  const error = queryErrorMessage(queryError, '列表加载失败，请稍后刷新');
 
   // 只同步已生效的筛选，不同步分页 —— 分页是瞬时状态，不进 URL。
   useAdminUrlFilterSync({
@@ -137,7 +159,14 @@ export function useList() {
     setStatus(undefined);
     setFrom('');
     setTo('');
-    setQuery({ code: undefined, name: undefined, type: undefined, status: undefined, from: undefined, to: undefined });
+    setQuery({
+      code: undefined,
+      name: undefined,
+      type: undefined,
+      status: undefined,
+      from: undefined,
+      to: undefined,
+    });
   };
 
   const clearKey = (key: keyof CouponListValues) => {
@@ -145,7 +174,10 @@ export function useList() {
     else if (key === 'name') setName('');
     else if (key === 'type') setType(undefined);
     else if (key === 'status') setStatus(undefined);
-    else if (key === 'from') { setFrom(''); setTo(''); }
+    else if (key === 'from') {
+      setFrom('');
+      setTo('');
+    }
     setQuery({ [key]: undefined });
   };
 
@@ -173,13 +205,19 @@ export function useList() {
         }
       : null,
     applied.from || applied.to
-      ? { key: 'date', label: `有效期：${applied.from || '不限'} 至 ${applied.to || '不限'}`, onClear: () => clearKey('from') }
+      ? {
+          key: 'date',
+          label: `有效期：${applied.from || '不限'} 至 ${applied.to || '不限'}`,
+          onClear: () => clearKey('from'),
+        }
       : null,
   ];
   const appliedChips = chipCandidates.filter((item): item is AppliedFilter => item !== null);
 
   const rows = useMemo(() => data?.items ?? [], [data]);
-  const hasFilter = Boolean(appliedCode || appliedName || applied.type || applied.status || applied.from || applied.to);
+  const hasFilter = Boolean(
+    appliedCode || appliedName || applied.type || applied.status || applied.from || applied.to,
+  );
 
   return {
     code,

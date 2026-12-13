@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { TestQueryProvider } from '~/test/TestQueryProvider';
 import type { AdminInviteListResult } from '../types';
 import type { InviteRow } from '../constants';
 
@@ -65,7 +66,9 @@ function listResult(items: InviteRow[]): AdminInviteListResult {
 function renderTab() {
   return render(
     <MemoryRouter>
-      <InviteRelationsTab />
+      <TestQueryProvider>
+        <InviteRelationsTab />
+      </TestQueryProvider>
     </MemoryRouter>,
   );
 }
@@ -96,16 +99,15 @@ describe('InviteRelationsTab', () => {
     renderTab();
 
     expect(await screen.findByText('ABCD1234')).toBeInTheDocument();
-    expect(invitesMock).toHaveBeenCalledWith(expect.objectContaining({ from: undefined, to: undefined }));
+    expect(invitesMock).toHaveBeenCalledWith(
+      expect.objectContaining({ from: undefined, to: undefined }),
+    );
     expect(screen.getByText('WXYZ9876')).toBeInTheDocument();
     // 人这一列是两行：姓名 + 可点的邮箱（跳用户页）
     const [inviterLink] = screen.getAllByRole('link', {
       name: 'inviter@example.com',
     });
-    expect(inviterLink).toHaveAttribute(
-      'href',
-      '/admin/users?q=inviter%40example.com',
-    );
+    expect(inviterLink).toHaveAttribute('href', '/admin/users?q=inviter%40example.com');
     expect(inviterLink.closest('td')).toHaveTextContent('邀请人');
     expect(screen.getAllByText('待发放')).toHaveLength(2);
     expect(screen.getAllByText('已发放')).toHaveLength(2);

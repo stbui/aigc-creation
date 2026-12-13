@@ -14,7 +14,8 @@ import type {
   PaymentSource,
   PaymentStatusResult,
 } from "../types/payment";
-import { downloadCsv, request, toQuery } from "./api";
+import { request } from "./api-core";
+import { downloadCsv, toQuery } from "./api-io";
 
 /**
  * 支付通道 (B3, 需登录)。

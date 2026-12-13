@@ -1,11 +1,11 @@
 import { useCallback, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AppliedFilter } from './components';
 import { adminPromptsApi } from './api';
-import { DEFAULT_SORT, MODALITY_LABEL } from './constants';
-import { modalityLabel, parseSort } from './utils';
-import { useAdminList, useAdminUrlFilterSync } from './hooks';
-import type { AdminPrompt, AdminPromptListResult } from './types';
+import { DEFAULT_SORT, MODALITY_LABEL, PROMPTS_QUERY_KEY } from './constants';
+import { modalityLabel, parseSort, queryErrorMessage } from './utils';
+import { useAdminUrlFilterSync } from './hooks';
 
 /**
  * 提示词库列表：服务端分页 + 草稿筛选 + URL 同步 + 已生效条件回显。
@@ -19,11 +19,9 @@ export function useList() {
   const initialKeyword = searchParams.get('keyword') ?? '';
   const initialCategory = searchParams.get('category') || undefined;
   const rawModality = searchParams.get('modality');
-  const initialModality =
-    rawModality && rawModality in MODALITY_LABEL ? rawModality : undefined;
+  const initialModality = rawModality && rawModality in MODALITY_LABEL ? rawModality : undefined;
   const rawEnabled = searchParams.get('enabled');
-  const initialEnabled =
-    rawEnabled === 'true' || rawEnabled === 'false' ? rawEnabled : undefined;
+  const initialEnabled = rawEnabled === 'true' || rawEnabled === 'false' ? rawEnabled : undefined;
   const initialSort = parseSort(searchParams.get('sort'));
 
   const [keyword, setKeyword] = useState(initialKeyword);
@@ -31,8 +29,33 @@ export function useList() {
   const [modality, setModality] = useState<string | undefined>(initialModality);
   const [enabled, setEnabled] = useState<string | undefined>(initialEnabled);
 
-  const fetcher = useCallback(
-    (params: Record<string, unknown>) =>
+  const [params, setParams] = useState<Record<string, unknown>>({
+    page: 1,
+    pageSize: 20,
+    keyword: initialKeyword || undefined,
+    category: initialCategory,
+    modality: initialModality,
+    enabled: initialEnabled === undefined ? undefined : initialEnabled === 'true',
+    sort: initialSort,
+  });
+
+  /** 更新查询参数。筛选变更必须重置页码，否则停在越界页码显示空表。 */
+  const setQuery = useCallback((patch: Record<string, unknown>, resetPage = true) => {
+    setParams((p) => ({ ...p, ...patch, ...(resetPage ? { page: 1 } : {}) }));
+  }, []);
+
+  const setPage = useCallback((page: number, pageSize?: number) => {
+    setParams((p) => ({ ...p, page, ...(pageSize ? { pageSize } : {}) }));
+  }, []);
+
+  const queryClient = useQueryClient();
+  const {
+    data,
+    isFetching: loading,
+    error: queryError,
+  } = useQuery({
+    queryKey: [PROMPTS_QUERY_KEY, 'list', params],
+    queryFn: () =>
       adminPromptsApi.list({
         page: params.page as number,
         pageSize: params.pageSize as number,
@@ -43,17 +66,15 @@ export function useList() {
         // 取消排序时 AdminDataTable 给 null；不能让它变成 `sort=null` 发出去
         sort: typeof params.sort === 'string' ? params.sort : undefined,
       }),
-    [],
-  );
+    placeholderData: keepPreviousData,
+  });
 
-  const { data, loading, error, params, setQuery, setPage, reload } =
-    useAdminList<AdminPromptListResult>(fetcher, {
-      keyword: initialKeyword || undefined,
-      category: initialCategory,
-      modality: initialModality,
-      enabled: initialEnabled === undefined ? undefined : initialEnabled === 'true',
-      sort: initialSort,
-    });
+  /** 新建 / 编辑 / 删除后失效本域：列表与分类分面一起重取。 */
+  const reload = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: [PROMPTS_QUERY_KEY] });
+  }, [queryClient]);
+
+  const error = queryErrorMessage(queryError, '列表加载失败，请稍后刷新');
 
   const appliedSort = parseSort(typeof params.sort === 'string' ? params.sort : null);
 

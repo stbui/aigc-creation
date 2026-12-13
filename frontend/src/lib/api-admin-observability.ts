@@ -4,7 +4,8 @@
  * 从 `api.ts` 拆出 —— 两者都是只读聚合（调用日志 / 实收-已退-净收入），
  * 与用户、商品、渠道这些写接口不同类。`api.ts` 仍聚合转出，调用方无需改 import。
  */
-import { downloadCsv, request, toQuery } from './api';
+import { request } from './api-core';
+import { downloadCsv, toQuery } from './api-io';
 import type { ApiLogDetailView, ApiLogListResult, FinanceAnalyticsView } from '../types/model';
 
 /** 调用记录的筛选条件：列表与导出共用（导出忽略分页） */

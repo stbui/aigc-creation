@@ -1,4 +1,5 @@
-import { request, toQuery, downloadCsv, openHtmlDocument } from "./api";
+import { request } from "./api-core";
+import { downloadCsv, openHtmlDocument, toQuery } from "./api-io";
 import type { AdminBatchAdjustResult, AdminCampaign, AdminCheckinListResult, AdminCleanupLog, AdminCoupon, AdminCreditLedgerRow, AdminCreditListResult, AdminCreditLotRow, AdminInviteListResult, AdminMembershipPlan, AdminMembershipPlanList, AdminMembershipPlanPayload, AdminOrderDetail, AdminOrderListResult, AdminProduct, AdminRetentionTarget, AdminSchedulerStatus, BatchSummary, CheckinRule, CheckinStatus, CreateAdminMembershipPlanPayload, CreateProductPayload, InviteRule, MarketingQuote, MyInvites, Order, PopupCampaign, PromoCampaign, UpdateProductPayload, UpsertCampaignPayload, UpsertCouponPayload } from "../types/api";
 import type { AdminInvoice, InvoiceStatus } from "../types/payment";
 

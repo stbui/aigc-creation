@@ -1,10 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AppliedFilter, SelectFieldOption } from './components';
 import { adminAssetsApi } from './api';
-import { BACKEND_LABEL, BACKEND_OPTIONS, GRID_PAGE_SIZE, TABLE_PAGE_SIZE } from './constants';
-import { useAdminList, useAdminUrlFilterSync, useCapabilities } from './hooks';
-import type { AdminAssetListResult } from './types';
+import {
+  ASSETS_QUERY_KEY,
+  BACKEND_LABEL,
+  BACKEND_OPTIONS,
+  GRID_PAGE_SIZE,
+  TABLE_PAGE_SIZE,
+} from './constants';
+import { useAdminUrlFilterSync, useCapabilities } from './hooks';
+import { queryErrorMessage } from './utils';
 
 interface UseListOptions {
   /** 已生效查询变化时通知页面清理跨页选择。 */
@@ -68,8 +75,36 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
     onQueryChangeRef.current?.();
   }, []);
 
-  const fetcher = useCallback(
-    (params: Record<string, unknown>) =>
+  const [params, setParams] = useState<Record<string, unknown>>({
+    page: 1,
+    pageSize: initialView === 'grid' ? GRID_PAGE_SIZE : TABLE_PAGE_SIZE,
+    ...(initialKeyword ? { keyword: initialKeyword } : {}),
+    ...(initialKind ? { kind: initialKind } : {}),
+    ...(initialStatus ? { status: initialStatus } : {}),
+    ...(initialBackend ? { backend: initialBackend } : {}),
+    ...(initialCapability ? { capability: initialCapability } : {}),
+    ...(initialEmail ? { email: initialEmail } : {}),
+    ...(initialFrom ? { from: initialFrom } : {}),
+    ...(initialTo ? { to: initialTo } : {}),
+  });
+
+  /** 更新查询参数。筛选变更必须重置页码，否则停在越界页码显示空表。 */
+  const setQuery = useCallback((patch: Record<string, unknown>, resetPage = true) => {
+    setParams((p) => ({ ...p, ...patch, ...(resetPage ? { page: 1 } : {}) }));
+  }, []);
+
+  const setPage = useCallback((page: number, pageSize?: number) => {
+    setParams((p) => ({ ...p, page, ...(pageSize ? { pageSize } : {}) }));
+  }, []);
+
+  const queryClient = useQueryClient();
+  const {
+    data,
+    isFetching: loading,
+    error: queryError,
+  } = useQuery({
+    queryKey: [ASSETS_QUERY_KEY, 'list', params],
+    queryFn: () =>
       adminAssetsApi.list({
         page: params.page as number,
         pageSize: params.pageSize as number,
@@ -82,21 +117,15 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
         from: dayStart(params.from as string | undefined),
         to: dayEnd(params.to as string | undefined),
       }),
-    [],
-  );
+    placeholderData: keepPreviousData,
+  });
 
-  const { data, loading, error, params, setQuery, setPage, reload } =
-    useAdminList<AdminAssetListResult>(fetcher, {
-      pageSize: initialView === 'grid' ? GRID_PAGE_SIZE : TABLE_PAGE_SIZE,
-      ...(initialKeyword ? { keyword: initialKeyword } : {}),
-      ...(initialKind ? { kind: initialKind } : {}),
-      ...(initialStatus ? { status: initialStatus } : {}),
-      ...(initialBackend ? { backend: initialBackend } : {}),
-      ...(initialCapability ? { capability: initialCapability } : {}),
-      ...(initialEmail ? { email: initialEmail } : {}),
-      ...(initialFrom ? { from: initialFrom } : {}),
-      ...(initialTo ? { to: initialTo } : {}),
-    });
+  /** 删除 / 上下架 / 补传缩略图后失效本域：列表立即重取。 */
+  const reload = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: [ASSETS_QUERY_KEY] });
+  }, [queryClient]);
+
+  const error = queryErrorMessage(queryError, '列表加载失败，请稍后刷新');
 
   /** 浏览器前进/后退时，URL 是新的事实源；回读所有筛选并同步草稿。 */
   useEffect(() => {
@@ -110,7 +139,9 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
       from: searchParams.get('from') || undefined,
       to: searchParams.get('to') || undefined,
     };
-    const changed = Object.entries(next).some(([key, value]) => (params as Record<string, unknown>)[key] !== value);
+    const changed = Object.entries(next).some(
+      ([key, value]) => (params as Record<string, unknown>)[key] !== value,
+    );
     if (!changed) return;
     appliedQ.current = next.keyword ?? '';
     setKeyword(next.keyword ?? '');

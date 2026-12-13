@@ -1,4 +1,4 @@
-import { ApiError } from './api';
+import { ApiError } from './api-core';
 
 /**
  * `POST /generate` 的失败是否「结果不明」。

@@ -14,6 +14,7 @@ export type {
   StorageConfigField,
   StorageConfigView,
   AdminStorageSaveConfigResult,
+  AdminStorageProbeResult,
 } from '../../../types/api';
 
 /** 单个存储后端的状态行（凭据、连通性、是否默认）。 */

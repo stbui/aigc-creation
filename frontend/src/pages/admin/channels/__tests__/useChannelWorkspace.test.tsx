@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import type { PropsWithChildren } from 'react';
 import { BrowserRouter, MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
+import { TestQueryProvider } from '~/test/TestQueryProvider';
 
 import type { AdminChannelView } from '../types';
 import {
@@ -62,7 +63,11 @@ function useSelectionHarness({
 
 function selectionWrapper(initialEntry: string) {
   return function Wrapper({ children }: PropsWithChildren) {
-    return <MemoryRouter initialEntries={[initialEntry]}>{children}</MemoryRouter>;
+    return (
+      <MemoryRouter initialEntries={[initialEntry]}>
+        <TestQueryProvider>{children}</TestQueryProvider>
+      </MemoryRouter>
+    );
   };
 }
 
@@ -242,7 +247,7 @@ describe('useChannelList', () => {
           }),
       );
 
-    const { result } = renderHook(() => useChannelList());
+    const { result } = renderHook(() => useChannelList(), { wrapper: TestQueryProvider });
     await waitFor(() => expect(channelApi.fetchAllChannels).toHaveBeenCalledTimes(1));
 
     let reload: Promise<void>;

@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { adminTasksApi } from './api';
+import { batchTasks, cancelTask, removeTask, retryTask } from './api';
 import { useToast } from './hooks';
 import type { AdminTaskRow, TaskActionKind } from './types';
 import { shortId } from './utils';
@@ -58,13 +58,13 @@ export function useTaskActions({
     if (!confirm || !begin()) return;
     try {
       if (confirm.kind === 'retry') {
-        const result = await adminTasksApi.retry(confirm.task.id);
+        const result = await retryTask(confirm.task.id);
         toast.success(`已用原参数新建任务 ${shortId(result.taskId)}`);
       } else if (confirm.kind === 'cancel') {
-        await adminTasksApi.cancel(confirm.task.id);
-      toast.success('任务已取消');
+        await cancelTask(confirm.task.id);
+        toast.success('任务已取消');
       } else {
-        await adminTasksApi.remove(confirm.task.id);
+        await removeTask(confirm.task.id);
         toast.success('任务及其产出已删除');
       }
       setConfirm(null);
@@ -81,7 +81,7 @@ export function useTaskActions({
     async (kind: TaskActionKind) => {
       if (selected.length === 0 || !begin()) return;
       try {
-        const summary = await adminTasksApi.batch(selected, kind);
+        const summary = await batchTasks(selected, kind);
         setBatchKind(null);
         onSelectionChange([]);
         reload();

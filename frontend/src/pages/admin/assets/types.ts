@@ -6,9 +6,11 @@
 
 export type {
   AdminAssetListResult,
+  AdminAssetStats,
   AdminProject,
   AdminProjectListResult,
   AdminUserListResult,
   AssetStatus,
+  BatchSummary,
   Project,
 } from '../../../types/api';

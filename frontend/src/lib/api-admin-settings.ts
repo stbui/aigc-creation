@@ -1,4 +1,4 @@
-import { request } from "./api";
+import { request } from "./api-core";
 import { formDataWithFile } from "./http";
 
 import type { AdminSystemPerformance } from "../types/admin-performance";

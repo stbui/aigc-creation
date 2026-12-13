@@ -5,6 +5,9 @@
 import { z } from 'zod';
 import type { PromptImage, PromptModality } from './types';
 
+/** 本页缓存的键根。 */
+export const PROMPTS_QUERY_KEY = 'admin-prompts';
+
 /**
  * 默认排序，与后端 `buildPage(..., 'sortOrder:asc')` 同口径。
  *

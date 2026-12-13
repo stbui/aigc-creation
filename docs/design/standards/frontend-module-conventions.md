@@ -125,10 +125,55 @@ pages/admin/channels/
   字段」的写操作，保留领域名 hook（如 `useBillingActions.ts`），因为把它们叫
   `useUpdate` 会误导后来者以为可以改金额字段。CRUD 语义的表单写作用上表的 scheme 名。
 
-存量目录（`tasks/` 的 `Filters` / `List` / `Detail` + `useFilters`，及各页自定义
-hook 名）**在轮到它迁移前保持原样**，不批量改名 —— 目录内文件被 `__tests__` 与
-兄弟模块按名引用，一次性改名会把回归面铺满整个后台。迁移随单次任务发生：改哪个
-目录，就把那个目录收敛到本表，并同步其测试的 import 路径。
+存量目录（各页自定义 hook 名）**在轮到它迁移前保持原样**，不批量改名 —— 目录内
+文件被 `__tests__` 与兄弟模块按名引用，一次性改名会把回归面铺满整个后台。迁移随
+单次任务发生：改哪个目录，就把那个目录收敛到本表，并同步其测试的 import 路径。
+
+`tasks/`、`model-calls/`、`notifications/`、`invoices/`、`products/`、
+`prompts/`、`tickets/`、`assets/`、`credits/`、`coupons/`、`campaigns/`
+自 2026-12-12 起取数改由 `@tanstack/react-query` 承担，作为迁移试点：`useList`
+用 `useQuery` 直接持有取数（`constants.ts` 的 `*_QUERY_KEY` 是键根，已生效筛选
+与页码进 key，草稿输入不进），详情与列表下挂的跨域取数同挂该键根，写操作后统一
+`invalidateQueries` 失效；详情经 `queryClient.query()` 走缓存（`fetchQuery` 在 5.x
+已弃用）。
+
+未单独迁移的目录走 `admin-ui/hooks/useAdminList.ts` 的两个共享 hook，它们自同一
+日起也由 react-query 承载：`useAdminList` 用 `useQuery` + `keepPreviousData`，已生效
+参数与实例 id 进 key（草稿输入不进，参数相同的两个页面不共享缓存），`reload` 用
+`invalidateQueries` 失效本实例；`useAdminResource` 的 `cacheKey` 成为缓存键的一部分、
+`ttlMs` 落成 `staleTime`，`reload({ silent: true })` 期间不点亮加载态。两者返回形状
+未变，页面无需改动；渲染到它们的测试要套 `TestQueryProvider`。
+
+`api.ts` 是目录内唯一的取数来源，业务文件（含 `__tests__` 的 `vi.mock`）不直接
+引用 `src/lib/*`。按「端点属于谁的域」分两类：
+
+- **本页自己的域** → 在 `api.ts` 内用 `request`（文件下载用 `downloadFile`）落路径与
+  查询串，不再套一层同名 `adminXxxApi`。已收口：`capabilities/`、`tickets/`、
+  `finance/`、`projects/`、`roles/`、`templates/`、`performance/`、`aigc-label/`、
+  `scheduler/`、`membership-plans/`、`credits/`、`storage/`、`plugins/`、
+  `prompts/`、`backups/`、`oauth/`、`assets/`、`billing-orders/`、`notifications/`、
+  `products/`、`retention/`、`settings/`、`user-groups/`、`users/`、`orders/`、
+  `invoices/`、`payments/`、`tasks/`、`model-calls/`。
+- **借用其他域的端点** → 属主页面已按上一条收口时，从**属主页面的 `api.ts`** 转入后
+  原样转出（相对路径 `../<属主>/api`）；属主尚未收口或没有属主时才从 `src/lib/api`
+  转入（如三页共用的 `marketingApi`）。两种情形都不在本页复写请求实现 —— 两页共用
+  一个端点时，各自的页实现必然会漂移。
+
+已知代价：`src/lib/api` 里的同名对象仍然保留（C 端、未迁移目录与旧测试还在用），
+属主端点因此在 `lib` 与属主页面 `api.ts` 各有一份。除属主页面自己外，借用页一律经
+属主页面转入：`tasks/` 取调用记录与生成账单（`model-calls/`、`billing-orders/`）、
+`email/` `sms/` 取通知与系统设置、`payment-rules/` `scheduler/` 取系统设置、
+`campaigns/` `coupons/` 取商品、`prompts/` `storage/` 取素材、`backups/` 取保留期
+清理、`membership-plans/` 取用户分组、`user-groups/` 取渠道、`assets/` `credits/`
+`projects/` 取用户。属主的导出名与本页语义不同时，在转出处用 `as` 改名
+（`tasks/` 的 `getList as listModelCalls`），不改属主页的命名。仍直接从
+`src/lib/api` 转入的只剩没有单一属主的：`marketingApi`（`campaigns/` `coupons/`
+`marketing-rules/` 三页共用）、`adminApi`（后台核心，`dashboard/` `roles/` 用）、
+`adminCapabilityModelsApi`（`capabilities/` 与 `channels/` 共用），以及
+`channels/` 自己的渠道组接口（`adminChannelsApi` / `adminChannelModelsApi` /
+`adminModelCommerceApi`，渠道域的实现尚未落进页面）。改这类端点时以**属主页面的
+`api.ts`** 为准，并同步核对 `src/lib/api` 里那份；等端点只剩一个消费方、且属主已
+本地化时，再从 `lib` 删掉重复定义。
 
 
 ### 页面 CSS 归属
@@ -190,7 +235,7 @@ hook 名）**在轮到它迁移前保持原样**，不批量改名 —— 目录
 | `index.ts` | 目录对外导出 | 业务逻辑；内部文件互链 |
 | `page.tsx` | 页面编排、路由级状态、写操作触发（提交 / 删除 / 启停的具体实现可按域落到本目录 hook 或独立 `useXxx.ts`） | 可复用的取数与纯函数 |
 | `components.ts` | 从 `src/admin-ui` / `src/components` / `src/vendor` 转出的共享控件与类型 | 本目录自己的业务组件（会形成循环引用） |
-| `api.ts` | 从 `src/lib/api` 转出的接口对象；只服务本目录的分页 / 聚合取数 | 组件、hook、纯函数 |
+| `api.ts` | 本目录取数的唯一入口：只被本目录消费的端点直接用 `request` 实现；跨页共用的端点对象与跨域接口从 `src/lib/api` 转入转出 | 组件、hook、纯函数 |
 | `hooks.ts` | 从 `src/admin-ui/providers` / `src/context` / `src/hooks` / `src/components` 转出的 hook；本目录自有的数据 hook | 组件、接口实现 |
 | `utils.ts` | 从 `src/lib/*` 转出的工具；本目录纯函数（不依赖 React） | 组件、hook、状态 |
 | `constants.ts` | 选项表、默认值、草稿类型、健康汇总等结构类型 | 函数、请求、组件 |
@@ -237,7 +282,7 @@ import type { AdminChannelView } from './types';           // 跨模块类型（
 | --- | --- |
 | 只在本目录用的展示 / 交互 | 新建 `PascalCase.tsx` |
 | 需要新的外部 UI 控件 | 先在 `components.ts` 补 re-export |
-| 需要新的后端接口 | 先在 `api.ts` 补转出或封装 |
+| 需要新的后端接口 | 先在 `api.ts` 实现（本目录独占）或补转出（跨页共用） |
 | 需要新的外部 hook / provider | 先在 `hooks.ts` 补 re-export |
 | 需要新的 `src/lib/*` 工具 | 先在 `utils.ts` 补 re-export |
 | 新的常量、选项表、默认值、结构类型 | `constants.ts` |

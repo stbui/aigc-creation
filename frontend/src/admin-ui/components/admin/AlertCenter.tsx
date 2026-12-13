@@ -1,4 +1,5 @@
-import { Button, formatMonthDayTime } from '../../admin-ui/components/admin';
+import { Button } from '../ui/button';
+import { formatMonthDayTime } from '../../lib/format';
 import {
   AlertOctagon,
   AlertTriangle,
@@ -6,7 +7,7 @@ import {
   RefreshCw,
   type LucideIcon,
 } from 'lucide-react';
-import type { AdminAlertSeverity } from '../../types/api';
+import type { AdminAlertSeverity } from '../../../types/api';
 
 export const ALERT_SEVERITY_META: Record<
   AdminAlertSeverity,

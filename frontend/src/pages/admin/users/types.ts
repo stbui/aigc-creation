@@ -13,6 +13,8 @@ export type {
   AdminLoginLogResult,
   AdminUserDetail,
   AdminPasswordReset,
+  AdminUserStats,
+  BatchSummary,
 } from '../../../types/api';
 export type {
   AdminUserMembership,

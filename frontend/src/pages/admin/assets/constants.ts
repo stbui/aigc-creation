@@ -15,7 +15,10 @@ export const BACKEND_LABEL: Record<string, string> = {
   minio: 'MinIO（已下线）',
 };
 
-export const BACKEND_OPTIONS = ['local', 's3'].map((value) => ({ value, label: BACKEND_LABEL[value] }));
+export const BACKEND_OPTIONS = ['local', 's3'].map((value) => ({
+  value,
+  label: BACKEND_LABEL[value],
+}));
 
 export const KIND_OPTIONS = [
   { value: 'original', label: '原始素材' },
@@ -48,3 +51,10 @@ export const TABLE_PAGE_SIZE = 20;
 export type AssetDeleteTarget =
   | { kind: 'single'; row: AssetRow }
   | { kind: 'batch'; count: number };
+
+/**
+ * 素材取数的查询键根。
+ *
+ * 列表按已生效条件分段缓存；网格 / 表格是两套页大小，各自一段结果。
+ */
+export const ASSETS_QUERY_KEY = 'admin-assets';

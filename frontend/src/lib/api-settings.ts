@@ -1,4 +1,4 @@
-import { request } from './api';
+import { request } from './api-core';
 
 /** 与后端 `SettingsService.uploadLimits()` 对齐的公开上传限制。 */
 export interface PublicUploadLimits {

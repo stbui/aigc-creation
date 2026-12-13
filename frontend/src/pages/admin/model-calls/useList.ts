@@ -1,11 +1,24 @@
 import { useCallback, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { adminApiLogsApi } from './api';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import { getList } from './api';
 import type { AppliedFilter } from './components';
-import { OPERATION_LABELS, REQUEST_KIND_LABELS, SOURCE_LABELS, STATUS_LABELS } from './constants';
-import { useAdminList, useAdminUrlFilterSync } from './hooks';
-import type { ApiLogListResult, ModelCallFilterValues } from './types';
-import { dateChipLabel, hasAnyFilter, readAppliedFilters, readInitialFilters } from './utils';
+import {
+  MODEL_CALLS_QUERY_KEY,
+  OPERATION_LABELS,
+  REQUEST_KIND_LABELS,
+  SOURCE_LABELS,
+  STATUS_LABELS,
+} from './constants';
+import { useAdminUrlFilterSync } from './hooks';
+import type { ModelCallFilterValues } from './types';
+import {
+  dateChipLabel,
+  hasAnyFilter,
+  queryErrorMessage,
+  readAppliedFilters,
+  readInitialFilters,
+} from './utils';
 
 /** 重置后的空筛选：下拉项 `undefined`、文本项空串，与地址栏初值同形。 */
 const EMPTY_FILTERS: ModelCallFilterValues = {
@@ -25,10 +38,10 @@ const EMPTY_FILTERS: ModelCallFilterValues = {
 /**
  * 已生效条件 → 请求参数：原样透传。
  *
- * 不做「空串按未填处理」的归一。首屏无筛选时 `useAdminList` 会把 11 个键一起
- * 放进 `params`（空串），归一与否只影响 URL 上多不多几个空参数，后端对这些
- * 条件本就按 falsy 判空。保持透传是为了让屏幕、地址栏与导出文件三者的口径能
- * 逐字对上，出问题时不必再猜哪一层做过清洗。
+ * 不做「空串按未填处理」的归一。首屏无筛选时 11 个键会一起进 `params`（空串），
+ * 归一与否只影响 URL 上多不多几个空参数，后端对这些条件本就按 falsy 判空。保持
+ * 透传是为了让屏幕、地址栏与导出文件三者的口径能逐字对上，出问题时不必再猜哪一层
+ * 做过清洗。空串最终由 `api.ts` 的 `queryOf` 在拼查询串时丢掉。
  */
 function passThrough(params: Record<string, unknown>): ModelCallFilterValues {
   return {
@@ -50,25 +63,54 @@ function passThrough(params: Record<string, unknown>): ModelCallFilterValues {
  * 调用记录的列表取数（scheme 名 `useList`）：筛选草稿、已生效条件与 URL 同步。
  *
  * 草稿（`draft`）与已生效（`params`）分开：只在「查询」或回车时提交，避免每键
- * 一次请求。详情 id 不在这里 —— 它与筛选共用同一份地址栏，塞进同一个 hook
- * 会让「写 URL」变成两处竞态（由页面的 `useAdminDetailParam` 维护）。
+ * 一次请求。已生效条件即缓存键，草稿输入不进 key；`keepPreviousData` 让新条件
+ * 加载期间仍显示上一份结果，表格不整块闪空。
+ *
+ * 详情 id 不在这里 —— 它与筛选共用同一份地址栏，塞进同一个 hook 会让「写 URL」
+ * 变成两处竞态（由页面的 `useAdminDetailParam` 维护）。
  */
 export function useList() {
   const [searchParams] = useSearchParams();
-  const [draft, setDraft] = useState<ModelCallFilterValues>(() => readInitialFilters(searchParams));
+  const initial = readInitialFilters(searchParams);
+  const [draft, setDraft] = useState<ModelCallFilterValues>(initial);
+  const [params, setParams] = useState<Record<string, unknown>>(() => ({
+    page: 1,
+    pageSize: 20,
+    ...initial,
+  }));
 
-  const fetcher = useCallback(
-    (params: Record<string, unknown>) =>
-      adminApiLogsApi.list({
+  /** 更新查询参数。筛选变更必须重置页码，否则停在越界页码显示空表。 */
+  const setQuery = useCallback((patch: Record<string, unknown>, resetPage = true) => {
+    setParams((p) => ({ ...p, ...patch, ...(resetPage ? { page: 1 } : {}) }));
+  }, []);
+
+  const setPage = useCallback((page: number, pageSize?: number) => {
+    setParams((p) => ({ ...p, page, ...(pageSize ? { pageSize } : {}) }));
+  }, []);
+
+  const queryClient = useQueryClient();
+  const {
+    data: result,
+    isFetching: loading,
+    error: queryError,
+  } = useQuery({
+    queryKey: [MODEL_CALLS_QUERY_KEY, 'list', params],
+    queryFn: () =>
+      getList({
         ...passThrough(params),
         page: params.page as number,
         pageSize: params.pageSize as number,
       }),
-    [],
-  );
+    placeholderData: keepPreviousData,
+  });
 
-  const { data, loading, error, params, setQuery, setPage, reload } =
-    useAdminList<ApiLogListResult>(fetcher, draft);
+  const data = result ?? null;
+  const error = queryErrorMessage(queryError, '列表加载失败，请稍后刷新');
+
+  /** 页面「刷新」按钮：只失效列表，详情抽屉的缓存另按 id 保留。 */
+  const reload = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: [MODEL_CALLS_QUERY_KEY, 'list'] });
+  }, [queryClient]);
 
   /** 页面内改筛选后回写地址栏；`id`（详情抽屉）由 `useAdminDetailParam` 自己维护 */
   useAdminUrlFilterSync(passThrough(params));

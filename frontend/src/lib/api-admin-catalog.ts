@@ -1,4 +1,5 @@
-import { request, toQuery } from "./api";
+import { request } from "./api-core";
+import { toQuery } from "./api-io";
 import { formDataWithFile } from "./http";
 
 import type {

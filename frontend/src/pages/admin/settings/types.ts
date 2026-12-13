@@ -8,7 +8,13 @@ import type { LucideIcon } from 'lucide-react';
 
 import type { AdminSettings } from '../../../types/api';
 
-export type { AdminSettings, AdminSettingValue } from '../../../types/api';
+export type {
+  AdminSettings,
+  AdminSettingsUpdatePayload,
+  AdminSettingsUpdateResult,
+  AdminSettingImageUpload,
+  AdminSettingValue,
+} from '../../../types/api';
 
 /** 一个配置分组（含其全部配置项）。 */
 export type AdminSettingGroup = AdminSettings['groups'][number];
@@ -17,13 +23,7 @@ export type AdminSettingGroup = AdminSettings['groups'][number];
 export type SettingItem = AdminSettingGroup['items'][number];
 
 /** 本页承载的运行时配置分区。 */
-export type SettingSectionKey =
-  | 'brand'
-  | 'system'
-  | 'upload'
-  | 'model'
-  | 'generate'
-  | 'backup';
+export type SettingSectionKey = 'brand' | 'system' | 'upload' | 'model' | 'generate' | 'backup';
 
 /** 分类导航与内容区共用的一份分区元数据。 */
 export interface SettingsSectionMeta {

@@ -1,5 +1,8 @@
 /**
  * 支付规则管理的接口入口 —— 目录内文件的唯一外部接口来源。
+ *
+ * 支付规则的读写就是系统设置里的支付相关键，属「系统设置」域；
+ * 按属主页面的 `api.ts` 转入，不在本目录复写请求实现。
  */
 
-export { adminSettingsApi } from '../../../lib/api';
+export { adminSettingsApi } from '../settings/api';

@@ -1,4 +1,5 @@
-import { request, toQuery } from "./api";
+import { request } from "./api-core";
+import { toQuery } from "./api-io";
 import type { AdminCapabilityModelListView, AdminChannelModelListItem, AdminChannelModelView, AdminChannelView, BillingBatchResolveResult, BillingOrderListResult, BillingOrderView, CapabilityPricingView, ChannelHealthRowView, ChannelModelFetchResultView, ChannelModelHealthRowView, ChannelModelRepriceInput, ChannelOrderItemView, ChannelPageResult, ModelCommerceOverviewView, ModelIntentPayload, PluginListResult, PluginVerifyResultView, PluginView, ProtocolCatalogEntryView, ProtocolTestResultView, ProviderCatalogView, ProviderVerifyResult, SystemChannelExportView, SystemChannelImportResultView, UpstreamModelPreview, UserGroupView } from "../types/model";
 
 /* ══════════════════════ 渠道与模型域（`src/model/**`） ══════════════════════ */

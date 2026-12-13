@@ -55,3 +55,10 @@ export interface BatchAdjustResult {
   idempotentHits: number;
   results: BatchAdjustRow[];
 }
+
+/**
+ * 积分账本取数的查询键根。
+ *
+ * 列表按已生效条件分段缓存；详情按用户各存一份。
+ */
+export const CREDITS_QUERY_KEY = 'admin-credits';

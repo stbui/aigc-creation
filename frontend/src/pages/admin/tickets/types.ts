@@ -4,7 +4,16 @@
  * 外部类型在此统一 re-export，业务文件一律从 `./types` 取。
  */
 
-export type { AdminTicketAssignee, AdminTicketDetail, AdminTicketListResult, AdminTicketRow, TicketPriority, TicketStatus, TicketType } from '../../../types/api';
+export type {
+  AdminTicketAssignee,
+  AdminTicketDetail,
+  AdminTicketListResult,
+  AdminTicketRow,
+  TicketPriority,
+  TicketStats,
+  TicketStatus,
+  TicketType,
+} from '../../../types/api';
 
 /**
  * 筛选条草稿。所有条件均未提交，点「查询」或回车才写进查询条件。

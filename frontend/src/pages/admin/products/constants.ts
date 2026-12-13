@@ -8,6 +8,9 @@
 import { z } from 'zod';
 import type { AdminProduct } from './types';
 
+/** 本页缓存的键根。 */
+export const PRODUCTS_QUERY_KEY = 'admin-products';
+
 export type ProductCurrency = 'CNY' | 'USD';
 export type ProductSaleStrategy = 'unlimited' | 'periodic' | 'inventory' | 'timed';
 

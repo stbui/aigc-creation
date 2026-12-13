@@ -1,87 +1,121 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryClient as appQueryClient } from '../../lib/query-client';
 
 /**
  * 后台列表 / 单资源数据 hook。
  *
  * 数据逻辑与渲染无关，只保留一份 —— 各页面各存一套的话，「失败不清空数据」
- * 「筛选变更重置页码」这类行为迟早会分叉。
+ * 「筛选变更重置页码」这类行为迟早会分叉。取数本身由 react-query 承担，
+ * 这里只保留页面语义（页码重置、静默刷新、URL 同步）。
  */
 
+/** 缓存键根：列表与单资源分开，页面之间的参数即使相同也不复用同一份结果。 */
+const ADMIN_LIST_KEY = 'admin-list';
+const ADMIN_RESOURCE_KEY = 'admin-resource';
+
+/** react-query 的错误是 `unknown`；页面只要一段可展示的文案。 */
+function toErrorMessage(error: unknown, fallback: string): string | null {
+  if (!error) return null;
+  return error instanceof Error ? error.message : fallback;
+}
+
 /**
- * 服务端分页列表。
+ * 服务端分页列表（react-query 承载）。
  *
- * 处理三件容易出错的事：
- *   1. 请求竞态 —— 慢响应不得覆盖新响应（请求序号校验）；
- *   2. 失败不清空 —— 保留上一次数据，翻页失败时页面不会整块变空；
- *   3. 筛选变更重置页码 —— 否则会停在第 5 页而新筛选只有 2 页，显示空表。
+ * 取数交给 `useQuery`：请求竞态、失败保留上一份数据、页面切换复用缓存都由它保证，
+ * 不再各页手写序号与 loading。已生效参数即缓存键 —— 草稿输入不进键，每种筛选 /
+ * 页码各留一份结果；`keepPreviousData` 让新条件加载期间仍显示上一份数据，表格
+ * 不整块闪空。实例 id 也进键：两个页面出现同样的参数时不得互相复用缓存。
+ *
+ * 「筛选变更重置页码」仍由本 hook 负责，否则会停在第 5 页而新筛选只有 2 页，
+ * 显示空表。
  *
  * `TParams` 供页面声明本页查询参数的形状：声明后 `params.status` 等取值自带类型，
  * 不必再逐个 `as string | undefined`。默认仍是宽松字典，既有调用方无需改动；
  * 收紧 `initialParams` 与逐页删断言属后续批次。
  */
-export function useAdminList<
-  T,
-  TParams extends Record<string, unknown> = Record<string, unknown>,
->(
+export function useAdminList<T, TParams extends Record<string, unknown> = Record<string, unknown>>(
   fetcher: (params: TParams) => Promise<T>,
   initialParams: Record<string, unknown> = {},
 ) {
-  const [data, setData] = useState<T | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [params, setParams] = useState<Record<string, unknown>>({
     page: 1,
     pageSize: 20,
     ...initialParams,
   });
 
-  const seq = useRef(0);
-  const fetcherRef = useRef(fetcher);
-  fetcherRef.current = fetcher;
+  const instanceId = useId();
+  const queryClient = useQueryClient();
+  const paramsRef = useRef(params);
+  paramsRef.current = params;
 
-  const load = useCallback(() => {
-    const current = ++seq.current;
-    setLoading(true);
-    fetcherRef
-      .current(params as TParams)
-      .then((d) => {
-        if (current !== seq.current) return; // 已有更新的请求在飞
-        setData(d);
-        setError(null);
-      })
-      .catch((e: unknown) => {
-        if (current !== seq.current) return;
-        setError(e instanceof Error ? e.message : '列表加载失败，请稍后刷新');
-      })
-      .finally(() => {
-        if (current === seq.current) setLoading(false);
-      });
-  }, [params]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
+  /** 重新取当前条件：条件没变时键也不变，只能显式失效，否则「再点一次查询」没反应。 */
+  const refetchIfUnchanged = useCallback(
+    (next: Record<string, unknown>) => {
+      if (JSON.stringify(next) !== JSON.stringify(paramsRef.current)) return;
+      void queryClient.invalidateQueries({ queryKey: [ADMIN_LIST_KEY, instanceId] });
+    },
+    [queryClient, instanceId],
+  );
 
   /** 更新查询参数。筛选变更必须重置页码，否则停在越界页码显示空表。 */
-  const setQuery = useCallback((patch: Record<string, unknown>, resetPage = true) => {
-    setParams((p) => ({ ...p, ...patch, ...(resetPage ? { page: 1 } : {}) }));
-  }, []);
+  const setQuery = useCallback(
+    (patch: Record<string, unknown>, resetPage = true) => {
+      const next = { ...paramsRef.current, ...patch, ...(resetPage ? { page: 1 } : {}) };
+      refetchIfUnchanged(next);
+      setParams(next);
+    },
+    [refetchIfUnchanged],
+  );
 
-  const setPage = useCallback((page: number, pageSize?: number) => {
-    setParams((p) => ({ ...p, page, ...(pageSize ? { pageSize } : {}) }));
-  }, []);
+  const setPage = useCallback(
+    (page: number, pageSize?: number) => {
+      const next = { ...paramsRef.current, page, ...(pageSize ? { pageSize } : {}) };
+      refetchIfUnchanged(next);
+      setParams(next);
+    },
+    [refetchIfUnchanged],
+  );
+  const {
+    data: result,
+    isFetching,
+    error: queryError,
+  } = useQuery({
+    queryKey: [ADMIN_LIST_KEY, instanceId, params],
+    queryFn: () => fetcher(params as TParams),
+    placeholderData: keepPreviousData,
+  });
 
-  return { data, loading, error, params: params as TParams, setQuery, setPage, reload: load };
+  /** 写操作后失效本实例全部参数组合：当前筛选立即重取，其余留在缓存里按需再取。 */
+  const reload = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: [ADMIN_LIST_KEY, instanceId] });
+  }, [queryClient, instanceId]);
+
+  return {
+    data: result ?? null,
+    loading: isFetching,
+    error: toErrorMessage(queryError, '列表加载失败，请稍后刷新'),
+    params: params as TParams,
+    setQuery,
+    setPage,
+    reload,
+  };
 }
 
 /**
- * 单对象 / 整表数据。
+ * 单对象 / 整表数据（react-query 承载）。
  *
- * 面向没有分页的「拉一份配置 / 一整个清单」，同样需要三件事：竞态保护、
- * 失败不清空、`silent` 轮询（定时任务页 30s 轮询时按钮不该每 30 秒闪一次转圈）。
+ * 面向没有分页的「拉一份配置 / 一整个清单」：竞态保护与失败保留上一份数据由
+ * `useQuery` 保证；`cacheKey` 给定时同一份资源在组件间共用缓存，不给则按实例
+ * 隔离。`ttlMs` 落成 `staleTime`，窗口内重复挂载直接读缓存。
  *
- * `deps` 变化即重新拉取，语义与 `useEffect` 依赖数组一致，必须传**定长**数组。
+ * `deps` 变化即换缓存键并重取，语义与原 `useEffect` 依赖数组一致，必须传**定长**
+ * 且可序列化的值。
+ *
+ * `reload({ silent: true })` 用于 30 秒轮询与写后刷新：期间不点亮加载态，按钮不会
+ * 每隔半分钟闪一次转圈。
  */
 export interface AdminResourceOptions {
   /** 只有显式提供 key 才启用跨组件缓存，避免把带参数资源串在一起。 */
@@ -90,14 +124,11 @@ export interface AdminResourceOptions {
   ttlMs?: number;
 }
 
-type ResourceCacheEntry = { data: unknown; expiresAt: number };
-const resourceCache = new Map<string, ResourceCacheEntry>();
-const resourceInflight = new Map<string, Promise<unknown>>();
-
 /** 写操作完成后可按领域清除缓存；不传 key 则清空所有后台资源缓存。 */
 export function invalidateAdminResourceCache(cacheKey?: string) {
-  if (cacheKey) resourceCache.delete(cacheKey);
-  else resourceCache.clear();
+  void appQueryClient.invalidateQueries({
+    queryKey: cacheKey ? [ADMIN_RESOURCE_KEY, cacheKey] : [ADMIN_RESOURCE_KEY],
+  });
 }
 
 export function useAdminResource<T>(
@@ -105,58 +136,40 @@ export function useAdminResource<T>(
   deps: readonly unknown[] = [],
   options: AdminResourceOptions = {},
 ) {
-  const [data, setData] = useState<T | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const seq = useRef(0);
-  const fetcherRef = useRef(fetcher);
-  fetcherRef.current = fetcher;
-
-  const cacheKey = options.cacheKey;
+  const instanceId = useId();
+  const cacheKey = options.cacheKey ?? instanceId;
   const ttlMs = options.ttlMs ?? 30_000;
 
-  const load = useCallback(async (opts?: { silent?: boolean; force?: boolean }) => {
-    const current = ++seq.current;
-    if (!opts?.silent) setLoading(true);
-    try {
-      let next: T;
-      const cached = cacheKey ? resourceCache.get(cacheKey) : undefined;
-      if (cached && !opts?.force && cached.expiresAt > Date.now()) {
-        next = cached.data as T;
-      } else {
-        let request = cacheKey ? resourceInflight.get(cacheKey) : undefined;
-        if (!request) {
-          request = fetcherRef.current();
-          if (cacheKey) resourceInflight.set(cacheKey, request);
-        }
-        try {
-          next = (await request) as T;
-        } finally {
-          if (cacheKey && resourceInflight.get(cacheKey) === request) {
-            resourceInflight.delete(cacheKey);
-          }
-        }
-        if (cacheKey) resourceCache.set(cacheKey, { data: next, expiresAt: Date.now() + ttlMs });
+  const {
+    data: result,
+    isFetching,
+    error: queryError,
+    refetch,
+  } = useQuery({
+    queryKey: [ADMIN_RESOURCE_KEY, cacheKey, ...deps],
+    queryFn: () => fetcher(),
+    staleTime: ttlMs,
+  });
+
+  const silent = useRef(false);
+  const reload = useCallback(
+    async (opts?: { silent?: boolean; force?: boolean }) => {
+      silent.current = Boolean(opts?.silent);
+      try {
+        await refetch();
+      } finally {
+        silent.current = false;
       }
-      if (current !== seq.current) return;
-      setData(next);
-      setError(null);
-    } catch (e) {
-      if (current !== seq.current) return;
-      // 保留上一次数据：刷新失败时页面仍可读，只是上方给提示
-      setError(e instanceof Error ? e.message : '资源加载失败，请稍后刷新');
-    } finally {
-      if (current === seq.current && !opts?.silent) setLoading(false);
-    }
-  }, [cacheKey, ttlMs]);
+    },
+    [refetch],
+  );
 
-  useEffect(() => {
-    void load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [load, ...deps]);
-
-  return { data, loading, error, reload: load };
+  return {
+    data: result ?? null,
+    loading: isFetching && !silent.current,
+    error: toErrorMessage(queryError, '资源加载失败，请稍后刷新'),
+    reload,
+  };
 }
 
 type UrlFilterValue = string | number | boolean | undefined | null;
@@ -193,9 +206,7 @@ export function useAdminUrlFilterSync(applied: Record<string, UrlFilterValue>) {
   setSearchParamsRef.current = setSearchParams;
 
   // undefined 也要占位，否则「重置」时 JSON 会丢掉该键，URL 上的旧筛选清不掉
-  const serialized = JSON.stringify(applied, (_key, value) =>
-    value === undefined ? null : value,
-  );
+  const serialized = JSON.stringify(applied, (_key, value) => (value === undefined ? null : value));
 
   useEffect(() => {
     const values = JSON.parse(serialized) as Record<string, UrlFilterValue>;

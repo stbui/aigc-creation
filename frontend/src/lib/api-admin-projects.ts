@@ -1,4 +1,4 @@
-import { request } from "./api";
+import { request } from "./api-core";
 
 import type { AdminProjectListResult, BatchSummary, Project } from "../types/api";
 

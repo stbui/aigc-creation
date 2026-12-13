@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AppliedFilter } from './components';
 import { adminProductsApi } from './api';
-import { GRANT_TYPE_LABELS, STATUS_LABELS } from './constants';
-import { useAdminResource, useAdminUrlFilterSync } from './hooks';
+import { GRANT_TYPE_LABELS, PRODUCTS_QUERY_KEY, STATUS_LABELS } from './constants';
+import { useAdminUrlFilterSync } from './hooks';
+import { queryErrorMessage } from './utils';
 
 type ProductStatus = 'active' | 'offline';
 type GrantType = 'immediate' | 'manual';
@@ -23,8 +25,7 @@ function readGrantType(searchParams: URLSearchParams): GrantType | undefined {
  *
  * 商品是运营维护的小数据集（几十条），全量拉取比服务端分页更符合「一眼看全卖
  * 什么」的心智 —— 统计卡也始终基于完整目录计算，不受筛选影响。分页只解决渲染
- * 长度，不改变数据口径。故用 `useAdminResource` 整表拉取，不用 `useAdminList`
- * 的服务端分页契约。
+ * 长度，不改变数据口径。故整表一次拉取挂 `PRODUCTS_QUERY_KEY`，不做服务端分页。
  *
  * 草稿输入与已生效查询分离：改条件即时筛选（无需等请求），但只有已生效值回写
  * URL —— 分享链接与同事看到的是同一份数据。筛选把结果缩到当前页之外时回落到
@@ -46,7 +47,22 @@ export function useList() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
 
-  const { data, loading, error, reload } = useAdminResource(() => adminProductsApi.list());
+  const queryClient = useQueryClient();
+  const {
+    data,
+    isFetching: loading,
+    error: queryError,
+  } = useQuery({
+    queryKey: [PRODUCTS_QUERY_KEY, 'catalog'],
+    queryFn: () => adminProductsApi.list(),
+  });
+
+  /** 新建 / 改价 / 上下架后失效本域：目录与统计卡一起重取。 */
+  const reload = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: [PRODUCTS_QUERY_KEY] });
+  }, [queryClient]);
+
+  const error = queryErrorMessage(queryError, '商品加载失败，请稍后刷新');
   const rows = useMemo(() => data ?? [], [data]);
 
   const filteredRows = useMemo(() => {
@@ -106,11 +122,13 @@ export function useList() {
 
   const appliedChips: AppliedFilter[] = useMemo(() => {
     const candidates: Array<AppliedFilter | null> = [
-      q.trim()
-        ? { key: 'q', label: `关键词：${q.trim()}`, onClear: () => changeQ('') }
-        : null,
+      q.trim() ? { key: 'q', label: `关键词：${q.trim()}`, onClear: () => changeQ('') } : null,
       status
-        ? { key: 'status', label: `状态：${STATUS_LABELS[status]}`, onClear: () => changeStatus(undefined) }
+        ? {
+            key: 'status',
+            label: `状态：${STATUS_LABELS[status]}`,
+            onClear: () => changeStatus(undefined),
+          }
         : null,
       grantType
         ? {

@@ -16,5 +16,3 @@ export {
 } from '~/admin-ui/components/admin';
 
 export { useToast } from '~/admin-ui/providers/ToastProvider';
-
-export { useAdminResource } from '~/admin-ui/components/admin';

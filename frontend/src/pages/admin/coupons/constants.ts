@@ -158,3 +158,10 @@ export function couponFormSchema({ creating }: { creating: boolean }) {
       }
     });
 }
+
+/**
+ * 优惠券取数的查询键根。
+ *
+ * 列表按已生效条件分段缓存；新建 / 启停 / 删除后整域失效。
+ */
+export const COUPONS_QUERY_KEY = 'admin-coupons';

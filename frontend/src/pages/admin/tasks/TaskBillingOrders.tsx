@@ -1,26 +1,13 @@
 import { AlertTriangle, ExternalLink, ShieldCheck } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { buildAdminContextLink } from './utils';
-import {
-  Notice,
-  SkeletonBody,
-  StaleError,
-  StatusTag,
-  type TagTone,
-} from './components';
-import {
-  REFUND_REASON_LABELS,
-  STATUS_LABELS,
-  STATUS_TONES,
-} from '../billing-orders/shared';
-import type { BillingOrderListResult, BillingOrderView } from './types';
+import { Notice, SkeletonBody, StaleError, StatusTag, type TagTone } from './components';
+import { REFUND_REASON_LABELS, STATUS_LABELS, STATUS_TONES } from '../billing-orders/shared';
+import { useQuery } from '@tanstack/react-query';
+import type { BillingOrderView } from './types';
 import { adminBillingOrdersApi } from './api';
-import { useAdminResource } from './hooks';
-import {
-  adminBillingOrdersHref,
-  formatDateTime,
-  toCredits,
-} from './utils';
+import { TASKS_QUERY_KEY } from './constants';
+import { adminBillingOrdersHref, formatDateTime, queryErrorMessage, toCredits } from './utils';
 
 type ReviewMeta = {
   label: string;
@@ -163,7 +150,8 @@ function BillingOrderItem({ order, index }: { order: BillingOrderView; index: nu
         <div className="min-w-0">
           <span className="text-muted-foreground">处理时间：</span>
           <span className="text-foreground tabular-nums">
-            {formatDateTime(order.startedAt)} → {formatDateTime(order.settledAt ?? order.refundedAt)}
+            {formatDateTime(order.startedAt)} →{' '}
+            {formatDateTime(order.settledAt ?? order.refundedAt)}
           </span>
         </div>
         {order.refundReason && (
@@ -219,10 +207,16 @@ function BillingOrderItem({ order, index }: { order: BillingOrderView; index: nu
 }
 
 function TaskBillingOrdersContent({ taskId }: { taskId: string }) {
-  const { data, loading, error, reload } = useAdminResource<BillingOrderListResult>(
-    () => adminBillingOrdersApi.list({ taskId, page: 1, pageSize: 100 }),
-    [taskId],
-  );
+  const {
+    data,
+    isFetching: loading,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey: [TASKS_QUERY_KEY, 'billing-orders', taskId],
+    queryFn: () => adminBillingOrdersApi.list({ taskId, page: 1, pageSize: 100 }),
+  });
+  const errorText = queryErrorMessage(error, '生成账单加载失败');
   const orders = data?.items ?? [];
   const pendingReview = orders.filter((order) => order.reviewable).length;
   const allTerminal =
@@ -258,10 +252,10 @@ function TaskBillingOrdersContent({ taskId }: { taskId: string }) {
         </Link>
       </div>
 
-      {error && data && <StaleError error={error} onRetry={() => void reload()} />}
-      {error && !data && (
+      {errorText && data && <StaleError error={errorText} onRetry={() => void refetch()} />}
+      {errorText && !data && (
         <Notice tone="warn" title="生成账单加载失败" className="mb-0">
-          {error}
+          {errorText}
         </Notice>
       )}
       {loading && !data && (

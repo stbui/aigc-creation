@@ -1,22 +1,19 @@
 import { useId, useState } from 'react';
 import { Send, ShieldCheck } from 'lucide-react';
 
-import {
-  ActionButton,
-  FormField,
-  Notice,
-  Panel,
-  TextField,
-} from '~/admin-ui/components/admin';
-import type { DeliveryChannelStatus, EmailTestResult } from '../../types/api';
-import { deliveryProviderLabel, emailErrorText } from '../../lib/email-status';
+import { ActionButton } from './action-bits';
+import { FormField, TextField } from './forms';
+import { Notice } from './feedback';
+import { Panel } from './blocks';
+import type { DeliveryChannelStatus, EmailTestResult } from '../../../types/api';
+import { deliveryProviderLabel, emailErrorText } from '../../../lib/email-status';
 
 /**
  * 测试发信 —— 「消息通知」与「邮箱配置」两页共用。
  *
  * 两页此前各写一份，文案与禁用条件很快分叉（一处说“会被拒绝”、一处说
- * “不会送达”，一处有权限提示、一处没有）。放在 `components/admin` 而不是
- * 任一页面目录：两页都是同一个后端端点，只是入口不同，页面目录会造成反向依赖。
+ * “不会送达”，一处有权限提示、一处没有）。放在后台共享组件层而不是任一页面目录：
+ * 两页都是同一个后端端点，只是入口不同，页面目录会造成反向依赖。
  *
  * 发送前就把「这次发出去会发生什么」讲清楚（无权限 / 总开关关闭 / 只记本地 /
  * 配置不完整），发送后按三种结果分别给结论：服务商受理、仅本地记录、失败。

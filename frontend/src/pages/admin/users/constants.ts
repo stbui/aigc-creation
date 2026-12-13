@@ -57,7 +57,7 @@ export const DEFAULT_SORT = 'createdAt:desc';
 /**
  * 批量启停单次上限，与后端 `BATCH_LIMIT` 一致。
  *
- * 批量删除的固定确认词与单次上限不在这里：它由 `components/admin/BatchDeleteUsersDialog`
+ * 批量删除的固定确认词与单次上限不在这里：它由 `admin-ui/components/admin/BatchDeleteUsersDialog`
  * 与积分账本页共用，写在那边避免两处口径分叉。
  */
 export const BATCH_STATUS_LIMIT = 100;

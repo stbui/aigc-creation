@@ -8,10 +8,11 @@ import {
   type AdminColumn,
   type TagTone,
 } from './components';
-import type { ApiLogListResult, ApiLogView } from './types';
-import { adminApiLogsApi } from './api';
-import { useAdminResource } from './hooks';
-import { adminModelCallsHref, formatDateTime, formatDuration } from './utils';
+import { useQuery } from '@tanstack/react-query';
+import type { ApiLogView } from './types';
+import { listModelCalls } from './api';
+import { TASKS_QUERY_KEY } from './constants';
+import { adminModelCallsHref, formatDateTime, formatDuration, queryErrorMessage } from './utils';
 
 const STATUS_META: Record<string, { label: string; tone: TagTone }> = {
   success: { label: '成功', tone: 'success' },
@@ -56,7 +57,10 @@ const COLUMNS: Array<AdminColumn<ApiLogView>> = [
     title: '模型通道',
     width: 140,
     render: (row) => (
-      <span className="block truncate text-[12px] text-foreground" title={row.channelName || row.channelId}>
+      <span
+        className="block truncate text-[12px] text-foreground"
+        title={row.channelName || row.channelId}
+      >
         {row.channelName || row.channelId || '—'}
       </span>
     ),
@@ -66,7 +70,10 @@ const COLUMNS: Array<AdminColumn<ApiLogView>> = [
     title: '通道模型',
     width: 140,
     render: (row) => (
-      <span className="block truncate font-mono text-[12px] text-muted-foreground" title={row.model}>
+      <span
+        className="block truncate font-mono text-[12px] text-muted-foreground"
+        title={row.model}
+      >
         {row.model || '—'}
       </span>
     ),
@@ -103,10 +110,16 @@ const COLUMNS: Array<AdminColumn<ApiLogView>> = [
 ];
 
 function TaskModelCallsContent({ taskId }: { taskId: string }) {
-  const { data, loading, error, reload } = useAdminResource<ApiLogListResult>(
-    () => adminApiLogsApi.list({ taskId, page: 1, pageSize: 20 }),
-    [taskId],
-  );
+  const {
+    data,
+    isFetching: loading,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey: [TASKS_QUERY_KEY, 'model-calls', taskId],
+    queryFn: () => listModelCalls({ taskId, page: 1, pageSize: 20 }),
+  });
+  const errorText = queryErrorMessage(error, '模型调用加载失败');
   const summary = data?.summary;
 
   return (
@@ -131,15 +144,15 @@ function TaskModelCallsContent({ taskId }: { taskId: string }) {
       }
     >
       <div className="flex flex-col gap-2">
-        {error && data && <StaleError error={error} onRetry={() => void reload()} />}
+        {errorText && data && <StaleError error={errorText} onRetry={() => void refetch()} />}
         <AdminDataTable<ApiLogView>
           rows={data?.items ?? []}
           columns={COLUMNS}
           rowKey={(row) => row.id}
           loading={loading}
-          error={data ? null : error}
-          onRetry={() => void reload()}
-            emptyText="该任务尚无模型服务调用"
+          error={data ? null : errorText}
+          onRetry={() => void refetch()}
+          emptyText="该任务尚无模型服务调用"
           minWidth={840}
         />
       </div>

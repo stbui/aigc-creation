@@ -6,7 +6,7 @@ import { AdminUIProvider } from '../../admin-ui/providers/AdminUIProvider';
 import { AdminBoardLayout } from '../../admin-ui/shell/AdminBoardLayout';
 import '../../styles/admin.css';
 import { ErrorBoundary } from '../../components/ErrorBoundary';
-import { AdminWorkbenchProvider } from '../../components/admin/WorkbenchContext';
+import { AdminWorkbenchProvider } from '~/admin-ui/components/admin';
 import { AdminDashboardContent } from './dashboard/DashboardContent';
 import {
   AdminAlertsPage,

@@ -12,12 +12,10 @@ const { batchMock, removeMock, reloadMock } = vi.hoisted(() => ({
 }));
 
 vi.mock('../api', () => ({
-  adminTasksApi: {
-    retry: vi.fn(),
-    cancel: vi.fn(),
-    remove: removeMock,
-    batch: batchMock,
-  },
+  retryTask: vi.fn(),
+  cancelTask: vi.fn(),
+  removeTask: removeMock,
+  batchTasks: batchMock,
 }));
 
 import { useTaskActions } from '../useTaskActions';

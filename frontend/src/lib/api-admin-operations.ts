@@ -1,4 +1,5 @@
-import { downloadCsv, request, toQuery } from "./api";
+import { request } from "./api-core";
+import { downloadCsv, toQuery } from "./api-io";
 import { getToken } from "./auth";
 import { API_ROOT, extractErrorMessage } from "./http";
 

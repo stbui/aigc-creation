@@ -4,8 +4,4 @@
 
 export { useToast } from '~/admin-ui/providers/ToastProvider';
 
-export {
-  useAdminDetailParam,
-  useAdminList,
-  useAdminUrlFilterSync,
-} from '~/admin-ui/components/admin';
+export { useAdminDetailParam, useAdminUrlFilterSync } from '~/admin-ui/components/admin';

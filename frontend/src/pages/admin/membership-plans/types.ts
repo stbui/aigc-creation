@@ -4,6 +4,11 @@
  * 外部类型在此统一 re-export，业务文件一律从 `./types` 取。
  */
 
-export type { AdminMembershipPlan, AdminMembershipPlanPayload, CreateAdminMembershipPlanPayload } from '../../../types/api';
+export type {
+  AdminMembershipPlan,
+  AdminMembershipPlanList,
+  AdminMembershipPlanPayload,
+  CreateAdminMembershipPlanPayload,
+} from '../../../types/api';
 
 export type { UserGroupView } from '../../../types/model';

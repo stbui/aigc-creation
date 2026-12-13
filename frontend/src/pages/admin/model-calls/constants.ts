@@ -85,3 +85,11 @@ export const BILLABLE_OPTIONS: SelectOption[] = [
   { value: 'true', label: '计费' },
   { value: 'false', label: '不计费' },
 ];
+
+/**
+ * 调用记录取数的查询键根。
+ *
+ * 列表按已生效条件分段缓存；详情按 id 各存一份。页面「刷新」只失效列表，
+ * 详情抽屉在 `staleTime` 内重复打开复用上次结果。
+ */
+export const MODEL_CALLS_QUERY_KEY = 'admin-model-calls';

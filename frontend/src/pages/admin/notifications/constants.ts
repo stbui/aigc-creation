@@ -8,6 +8,9 @@
 
 import { z } from 'zod';
 
+/** 本页缓存的键根：模板列表、通道状态与广播结果都挂在它下面按需失效。 */
+export const NOTIFICATIONS_QUERY_KEY = 'admin-notifications';
+
 export const CHANNEL_LABEL: Record<string, string> = {
   inapp: '站内消息',
   email: '邮件',

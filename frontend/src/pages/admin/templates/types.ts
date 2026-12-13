@@ -4,4 +4,9 @@
  * 外部类型在此统一 re-export，业务文件一律从 `./types` 取。
  */
 
-export type { AdminTemplateCategory, AdminTemplateGroup, AdminTemplateItem } from '../../../types/api';
+export type {
+  AdminTemplateCatalog,
+  AdminTemplateCategory,
+  AdminTemplateGroup,
+  AdminTemplateItem,
+} from '../../../types/api';

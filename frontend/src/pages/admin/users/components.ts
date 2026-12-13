@@ -60,4 +60,4 @@ export {
   BATCH_DELETE_CONFIRM,
   BATCH_DELETE_LIMIT,
   BatchDeleteUsersDialog,
-} from '~/components/admin/BatchDeleteUsersDialog';
+} from '~/admin-ui/components/admin';

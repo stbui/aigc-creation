@@ -161,3 +161,10 @@ export function parseCampaignTime(typed: string, raw: string): Date {
   }
   return new Date(typed);
 }
+
+/**
+ * 限时活动取数的查询键根。
+ *
+ * 列表按已生效条件分段缓存；新建 / 启停 / 删除后整域失效。
+ */
+export const CAMPAIGNS_QUERY_KEY = 'admin-campaigns';

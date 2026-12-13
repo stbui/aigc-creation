@@ -1,22 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { adminTicketsApi } from './api';
 import type { AppliedFilter } from './components';
 import {
   PRIORITY_LABELS,
   STATUS_LABELS,
+  TICKETS_QUERY_KEY,
   TICKET_STATUSES,
   TYPE_LABELS,
 } from './constants';
-import { useAdminList, useAdminUrlFilterSync } from './hooks';
-import type {
-  AdminTicketListResult,
-  TicketFilterDraft,
-  TicketPriority,
-  TicketStatus,
-  TicketType,
-} from './types';
-import { dateChipLabel } from './utils';
+import { useAdminUrlFilterSync } from './hooks';
+import type { TicketFilterDraft, TicketPriority, TicketStatus, TicketType } from './types';
+import { dateChipLabel, queryErrorMessage } from './utils';
 
 /** 重置后的空筛选：下拉 `undefined`、文本 / 日期空串，与地址栏初值同形。 */
 const EMPTY_DRAFT: TicketFilterDraft = {
@@ -77,34 +73,57 @@ export function useList() {
   const [keyword, setKeyword] = useState(initialKeyword);
   const appliedUrlStatus = useRef(readStatus(searchParams));
 
-  const fetcher = useCallback(
-    (raw: Record<string, unknown>) =>
-      adminTicketsApi.list({
-        status: stringValue(raw.status),
-        type: stringValue(raw.type),
-        priority: stringValue(raw.priority),
-        assigneeId: stringValue(raw.assigneeId),
-        userEmail: stringValue(raw.userEmail),
-        from: stringValue(raw.from),
-        to: stringValue(raw.to),
-        q: stringValue(raw.q),
-        limit: (raw.pageSize as number) || 20,
-        offset: (((raw.page as number) || 1) - 1) * ((raw.pageSize as number) || 20),
-      }),
-    [],
-  );
+  const [params, setParams] = useState<Record<string, unknown>>({
+    page: 1,
+    pageSize: 20,
+    ...(initial.status ? { status: initial.status } : {}),
+    ...(initial.type ? { type: initial.type } : {}),
+    ...(initial.priority ? { priority: initial.priority } : {}),
+    ...(initial.assigneeId ? { assigneeId: initial.assigneeId } : {}),
+    ...(initial.userEmail ? { userEmail: initial.userEmail } : {}),
+    ...(initial.from ? { from: initial.from } : {}),
+    ...(initial.to ? { to: initial.to } : {}),
+    ...(initialKeyword ? { q: initialKeyword } : {}),
+  });
 
-  const { data, loading, error, params, setQuery, setPage, reload } =
-    useAdminList<AdminTicketListResult>(fetcher, {
-      ...(initial.status ? { status: initial.status } : {}),
-      ...(initial.type ? { type: initial.type } : {}),
-      ...(initial.priority ? { priority: initial.priority } : {}),
-      ...(initial.assigneeId ? { assigneeId: initial.assigneeId } : {}),
-      ...(initial.userEmail ? { userEmail: initial.userEmail } : {}),
-      ...(initial.from ? { from: initial.from } : {}),
-      ...(initial.to ? { to: initial.to } : {}),
-      ...(initialKeyword ? { q: initialKeyword } : {}),
-    });
+  /** 更新查询参数。筛选变更必须重置页码，否则停在越界页码显示空表。 */
+  const setQuery = useCallback((patch: Record<string, unknown>, resetPage = true) => {
+    setParams((p) => ({ ...p, ...patch, ...(resetPage ? { page: 1 } : {}) }));
+  }, []);
+
+  const setPage = useCallback((page: number, pageSize?: number) => {
+    setParams((p) => ({ ...p, page, ...(pageSize ? { pageSize } : {}) }));
+  }, []);
+
+  const queryClient = useQueryClient();
+  const {
+    data,
+    isFetching: loading,
+    error: queryError,
+  } = useQuery({
+    queryKey: [TICKETS_QUERY_KEY, 'list', params],
+    queryFn: () =>
+      adminTicketsApi.list({
+        status: stringValue(params.status),
+        type: stringValue(params.type),
+        priority: stringValue(params.priority),
+        assigneeId: stringValue(params.assigneeId),
+        userEmail: stringValue(params.userEmail),
+        from: stringValue(params.from),
+        to: stringValue(params.to),
+        q: stringValue(params.q),
+        limit: (params.pageSize as number) || 20,
+        offset: (((params.page as number) || 1) - 1) * ((params.pageSize as number) || 20),
+      }),
+    placeholderData: keepPreviousData,
+  });
+
+  /** 回复 / 改状态 / 指派后失效本域：列表与统计卡一起重取。 */
+  const reload = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: [TICKETS_QUERY_KEY] });
+  }, [queryClient]);
+
+  const error = queryErrorMessage(queryError, '列表加载失败，请稍后刷新');
 
   /* 告警中心链接 `?status=open`：已在本页时也要把筛选同步过去 */
   useEffect(() => {

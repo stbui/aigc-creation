@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AppliedFilter, SelectFieldOption } from './components';
-import { adminTasksApi } from './api';
-import { STATUS_OPTIONS } from './constants';
-import { taskCapabilityLabel } from './utils';
-import { useAdminList, useAdminUrlFilterSync, useToast } from './hooks';
-import type { AdminTaskListResult } from './types';
+import { getList } from './api';
+import { STATUS_OPTIONS, TASKS_QUERY_KEY, type TaskListParams } from './constants';
+import { queryErrorMessage, taskCapabilityLabel } from './utils';
+import { useAdminUrlFilterSync } from './hooks';
 
 const STATUS_VALUES = new Set(STATUS_OPTIONS.map((option) => option.value));
 
@@ -22,6 +22,21 @@ function readStatus(params: URLSearchParams): string | undefined {
   return value && STATUS_VALUES.has(value) ? value : undefined;
 }
 
+function toListParams(raw: Record<string, unknown>): TaskListParams {
+  return {
+    page: numberValue(raw.page, 1),
+    pageSize: numberValue(raw.pageSize, 20),
+    status: stringValue(raw.status),
+    capability: stringValue(raw.capability),
+    email: stringValue(raw.email),
+    projectId: stringValue(raw.projectId),
+    errorCode: stringValue(raw.errorCode),
+    from: stringValue(raw.from),
+    to: stringValue(raw.to),
+    sort: stringValue(raw.sort),
+  };
+}
+
 interface UseListOptions {
   /** 已生效查询变化时通知页面清理跨页选择。 */
   onQueryChange?: () => void;
@@ -34,7 +49,6 @@ interface UseListOptions {
  * 或回车才提交。URL 只同步已生效条件，刷新、深链和浏览器前进后退都能恢复。
  */
 export function useList({ onQueryChange }: UseListOptions = {}) {
-  const toast = useToast();
   const [searchParams] = useSearchParams();
 
   const initialStatus = readStatus(searchParams);
@@ -62,32 +76,51 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
     onQueryChangeRef.current?.();
   }, []);
 
-  const fetcher = useCallback((raw: Record<string, unknown>) => {
-    return adminTasksApi.list({
-      page: numberValue(raw.page, 1),
-      pageSize: numberValue(raw.pageSize, 20),
-      status: stringValue(raw.status),
-      capability: stringValue(raw.capability),
-      email: stringValue(raw.email),
-      projectId: stringValue(raw.projectId),
-      errorCode: stringValue(raw.errorCode),
-      from: stringValue(raw.from),
-      to: stringValue(raw.to),
-      sort: stringValue(raw.sort),
-    });
+  const [params, setParams] = useState<Record<string, unknown>>({
+    page: 1,
+    pageSize: 20,
+    sort: 'createdAt:desc',
+    ...(initialStatus ? { status: initialStatus } : {}),
+    ...(initialCapability ? { capability: initialCapability } : {}),
+    ...(initialOwner ? { email: initialOwner } : {}),
+    ...(initialProject ? { projectId: initialProject } : {}),
+    ...(initialErrorCode ? { errorCode: initialErrorCode } : {}),
+    ...(initialFrom ? { from: initialFrom } : {}),
+    ...(initialTo ? { to: initialTo } : {}),
+  });
+
+  /** 更新查询参数。筛选变更必须重置页码，否则停在越界页码显示空表。 */
+  const setQuery = useCallback((patch: Record<string, unknown>, resetPage = true) => {
+    setParams((p) => ({ ...p, ...patch, ...(resetPage ? { page: 1 } : {}) }));
   }, []);
 
-  const { data, loading, error, params, setQuery, setPage, reload } =
-    useAdminList<AdminTaskListResult>(fetcher, {
-      sort: 'createdAt:desc',
-      ...(initialStatus ? { status: initialStatus } : {}),
-      ...(initialCapability ? { capability: initialCapability } : {}),
-      ...(initialOwner ? { email: initialOwner } : {}),
-      ...(initialProject ? { projectId: initialProject } : {}),
-      ...(initialErrorCode ? { errorCode: initialErrorCode } : {}),
-      ...(initialFrom ? { from: initialFrom } : {}),
-      ...(initialTo ? { to: initialTo } : {}),
-    });
+  const setPage = useCallback((page: number, pageSize?: number) => {
+    setParams((p) => ({ ...p, page, ...(pageSize ? { pageSize } : {}) }));
+  }, []);
+
+  /*
+   * 已生效查询即缓存键：草稿输入不进 key，每种筛选 / 页码各留一份结果；
+   * `keepPreviousData` 让新条件加载期间仍显示上一份数据，表格不整块闪空。
+   */
+  const queryClient = useQueryClient();
+  const {
+    data: result,
+    isFetching,
+    error: queryError,
+  } = useQuery({
+    queryKey: [TASKS_QUERY_KEY, 'list', params],
+    queryFn: () => getList(toListParams(params)),
+    placeholderData: keepPreviousData,
+  });
+
+  const data = result ?? null;
+  const loading = isFetching;
+  const error = queryErrorMessage(queryError, '列表加载失败，请稍后刷新');
+
+  /** 写操作后失效本域全部取数：列表、详情与详情内的模型调用 / 生成账单。 */
+  const reload = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: [TASKS_QUERY_KEY] });
+  }, [queryClient]);
 
   /* 告警中心链接只改 URL 时，已在本页也要把筛选同步过去。 */
   useEffect(() => {
@@ -291,9 +324,7 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
         }
       : null,
   ];
-  const appliedChips = appliedChipCandidates.filter(
-    (item): item is AppliedFilter => item !== null,
-  );
+  const appliedChips = appliedChipCandidates.filter((item): item is AppliedFilter => item !== null);
 
   return {
     status,

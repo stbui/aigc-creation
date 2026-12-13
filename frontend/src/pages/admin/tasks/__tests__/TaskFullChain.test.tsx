@@ -15,10 +15,11 @@ const { billingListMock, apiLogListMock } = vi.hoisted(() => ({
 
 vi.mock('../api', () => ({
   adminBillingOrdersApi: { list: billingListMock },
-  adminApiLogsApi: { list: apiLogListMock },
+  listModelCalls: apiLogListMock,
 }));
 
 import { TaskFullChain } from '../TaskFullChain';
+import { TestQueryProvider } from '~/test/TestQueryProvider';
 
 function attempt(overrides: Partial<AdminTaskRouteAttempt> = {}): AdminTaskRouteAttempt {
   return {
@@ -116,9 +117,11 @@ function billingResult(items: BillingOrderView[]): BillingOrderListResult {
 
 function renderChain(detail: AdminTaskDetail) {
   return render(
-    <MemoryRouter>
-      <TaskFullChain task={detail} canReadBilling canReadModelCalls={false} />
-    </MemoryRouter>,
+    <TestQueryProvider>
+      <MemoryRouter>
+        <TaskFullChain task={detail} canReadBilling canReadModelCalls={false} />
+      </MemoryRouter>
+    </TestQueryProvider>,
   );
 }
 

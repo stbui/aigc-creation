@@ -4,4 +4,11 @@
  * 外部类型在此统一 re-export，业务文件一律从 `./types` 取。
  */
 
-export type { PluginListResult, PluginView, ProviderCatalogEntry, ProviderCatalogView } from '../../../types/model';
+export type {
+  PluginListResult,
+  PluginVerifyResultView,
+  PluginView,
+  ProviderCatalogEntry,
+  ProviderCatalogView,
+  ProviderVerifyResult,
+} from '../../../types/model';

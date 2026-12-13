@@ -5,7 +5,8 @@ import { API_BASE, API_PREFIX } from './constants';
  *
  * 后端 ResponseInterceptor 把所有成功响应包成 `{ code: 0, data, message: '' }`
  * (拦截器见 backend/src/common/response.interceptor.ts), 前端必须在唯一入口剥壳,
- * 否则每个调用点都要重复判断信封、迟早漂移 —— api.ts 与 capabilities.ts 共用此模块。
+ * 否则每个调用点都要重复判断信封、迟早漂移 —— api-core / api-io 与
+ * capabilities.ts 共用此模块。
  */
 export const API_ROOT = `${API_BASE}${API_PREFIX}`;
 

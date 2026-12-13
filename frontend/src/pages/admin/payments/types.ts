@@ -16,6 +16,7 @@ export type {
   AdminReconciliationRun,
   PaymentConfigField,
   PaymentCurrency,
+  PaymentProviderInstanceCreate,
   PaymentExceptionStatus,
   PaymentProviderConfigUpdate,
   PaymentProviderId,

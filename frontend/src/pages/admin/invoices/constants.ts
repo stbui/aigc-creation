@@ -4,6 +4,9 @@
 
 import type { InvoiceStatus } from '../../../types/payment';
 
+/** 本页缓存的键根。 */
+export const INVOICES_QUERY_KEY = 'admin-invoices';
+
 export const STATUS_OPTIONS: Array<{ value: InvoiceStatus; label: string }> = [
   { value: 'pending', label: '待开具' },
   { value: 'issued', label: '已开具' },

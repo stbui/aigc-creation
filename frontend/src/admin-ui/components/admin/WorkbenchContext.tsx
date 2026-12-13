@@ -8,9 +8,9 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { adminApi } from '../../lib/api';
-import { useAdmin } from '../../context/AdminContext';
-import type { AdminWorkbench, AdminWorkbenchRoleView } from '../../types/api';
+import { adminApi } from '../../../lib/api';
+import { useAdmin } from '../../../context/AdminContext';
+import type { AdminWorkbench, AdminWorkbenchRoleView } from '../../../types/api';
 
 const VIEW_STORAGE_PREFIX = 'huojue.admin.view.';
 const POLL_MS = 60_000;

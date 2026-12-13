@@ -4,5 +4,6 @@ export type {
   AdminProject,
   AdminProjectListResult,
   AdminUserListResult,
+  BatchSummary,
   Project,
 } from '../../../types/api';

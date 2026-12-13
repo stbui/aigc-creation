@@ -5,13 +5,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { AdminTaskListResult } from '../types';
 import { ToastProvider } from '../components';
+import { TestQueryProvider } from '~/test/TestQueryProvider';
 
 const listMock = vi.hoisted(() => vi.fn());
 
 vi.mock('../api', () => ({
-  adminTasksApi: {
-    list: listMock,
-  },
+  getList: listMock,
 }));
 
 import { useList } from '../useList';
@@ -25,9 +24,11 @@ const EMPTY_RESULT: AdminTaskListResult = {
 
 function TestWrapper({ children }: PropsWithChildren) {
   return (
-    <MemoryRouter initialEntries={['/admin/tasks']}>
-      <ToastProvider>{children}</ToastProvider>
-    </MemoryRouter>
+    <TestQueryProvider>
+      <MemoryRouter initialEntries={['/admin/tasks']}>
+        <ToastProvider>{children}</ToastProvider>
+      </MemoryRouter>
+    </TestQueryProvider>
   );
 }
 
@@ -91,11 +92,13 @@ describe('useList', () => {
   it('深链筛选会进入首次请求', async () => {
     function DeepLinkWrapper({ children }: PropsWithChildren) {
       return (
-        <MemoryRouter
-          initialEntries={['/admin/tasks?status=running&projectId=project-2&capability=video']}
-        >
-          <ToastProvider>{children}</ToastProvider>
-        </MemoryRouter>
+        <TestQueryProvider>
+          <MemoryRouter
+            initialEntries={['/admin/tasks?status=running&projectId=project-2&capability=video']}
+          >
+            <ToastProvider>{children}</ToastProvider>
+          </MemoryRouter>
+        </TestQueryProvider>
       );
     }
 
@@ -112,5 +115,4 @@ describe('useList', () => {
     expect(result.current.status).toBe('running');
     expect(result.current.project).toBe('project-2');
   });
-
 });

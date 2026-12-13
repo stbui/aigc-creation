@@ -4,4 +4,11 @@
  * 外部类型在此统一 re-export，业务文件一律从 `./types` 取。
  */
 
-export type { AdminOrderDetail, AdminOrderListResult, AdminOrderRefund, AdminOrderRow } from '../../../types/api';
+export type {
+  AdminOrderDetail,
+  AdminOrderListResult,
+  AdminOrderRefund,
+  AdminOrderRow,
+  BatchSummary,
+  Order,
+} from '../../../types/api';

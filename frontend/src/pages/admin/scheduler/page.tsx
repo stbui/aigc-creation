@@ -4,8 +4,7 @@ import { since, freshness } from './utils';
 import { useAdmin, useToast, useAdminResource } from './hooks';
 import { AlertTriangle, CheckCircle2, CircleDashed, Play, Save } from 'lucide-react';
 
-import { adminSchedulerApi } from './api';
-import { adminSettingsApi } from '../../../lib/api-admin-settings';
+import { adminSchedulerApi, adminSettingsApi } from './api';
 
 import {
   AdminPage,
@@ -60,7 +59,10 @@ export function AdminSchedulerPage() {
 
   useEffect(() => {
     const items = settings?.groups.find((group) => group.key === 'scheduler')?.items ?? [];
-    if (items.length) setConfig(Object.fromEntries(items.map((item) => [item.key, item.value as boolean | number])));
+    if (items.length)
+      setConfig(
+        Object.fromEntries(items.map((item) => [item.key, item.value as boolean | number])),
+      );
   }, [settings]);
 
   const saveConfig = async () => {
@@ -139,7 +141,6 @@ export function AdminSchedulerPage() {
       description="订单超时关闭、积分到期回收、备份与保留期清理的统一调度"
       actions={<RefreshButton loading={loading} onRefresh={reload} />}
     >
-
       {/*
        * 刷新失败但手上有旧数据：保留内容，但必须明说「这是上次的」——
        * 静默展示过期状态正是本页最需要防的事。
@@ -150,19 +151,27 @@ export function AdminSchedulerPage() {
         <Panel title="正常运行" note="最近一次执行成功">
           <div className="flex items-center gap-2 text-2xl font-semibold text-success-text">
             <CheckCircle2 className="size-5" aria-hidden />
-            {succeededCount}<span className="text-sm font-normal text-muted-foreground">个任务</span>
+            {succeededCount}
+            <span className="text-sm font-normal text-muted-foreground">个任务</span>
           </div>
         </Panel>
         <Panel title="需要关注" note="存在连续失败">
-          <div className={cn('flex items-center gap-2 text-2xl font-semibold', failedCount > 0 ? 'text-danger-text' : 'text-foreground')}>
+          <div
+            className={cn(
+              'flex items-center gap-2 text-2xl font-semibold',
+              failedCount > 0 ? 'text-danger-text' : 'text-foreground',
+            )}
+          >
             <AlertTriangle className="size-5" aria-hidden />
-            {failedCount}<span className="text-sm font-normal text-muted-foreground">个任务</span>
+            {failedCount}
+            <span className="text-sm font-normal text-muted-foreground">个任务</span>
           </div>
         </Panel>
         <Panel title="尚未执行" note="通常发生在服务刚启动时">
           <div className="flex items-center gap-2 text-2xl font-semibold text-muted-foreground">
             <CircleDashed className="size-5" aria-hidden />
-            {pendingCount}<span className="text-sm font-normal text-muted-foreground">个任务</span>
+            {pendingCount}
+            <span className="text-sm font-normal text-muted-foreground">个任务</span>
           </div>
         </Panel>
       </div>
@@ -182,7 +191,13 @@ export function AdminSchedulerPage() {
       <Panel
         title="任务列表"
         note="调度器每分钟检查一次，各任务按自身间隔执行；单个任务失败不影响其它任务"
-        extra={writable ? <ActionButton icon={Save} disabled={configBusy} onClick={() => void saveConfig()}>保存配置</ActionButton> : undefined}
+        extra={
+          writable ? (
+            <ActionButton icon={Save} disabled={configBusy} onClick={() => void saveConfig()}>
+              保存配置
+            </ActionButton>
+          ) : undefined
+        }
       >
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {data.tasks.map((task) => {
@@ -193,7 +208,10 @@ export function AdminSchedulerPage() {
                 key={task.name}
                 data-testid="admin-task-row"
                 data-task={task.name}
-                className={cn('flex min-h-48 flex-col gap-4 rounded-xl border p-4 shadow-sm', style.row)}
+                className={cn(
+                  'flex min-h-48 flex-col gap-4 rounded-xl border p-4 shadow-sm',
+                  style.row,
+                )}
               >
                 <div className="flex items-start gap-3">
                   <span className={cn('mt-0.5 shrink-0', style.icon)}>
@@ -201,9 +219,13 @@ export function AdminSchedulerPage() {
                   </span>
                   <div className="min-w-0 flex-1">
                     <span className="text-sm font-medium text-foreground">{task.label}</span>
-                    <code className="mt-1 block font-mono text-[12px] text-muted-foreground">{task.name}</code>
+                    <code className="mt-1 block font-mono text-[12px] text-muted-foreground">
+                      {task.name}
+                    </code>
                   </div>
-                  {task.consecutiveFailures > 0 && <ToneBadge tone="danger">连续失败 {task.consecutiveFailures}</ToneBadge>}
+                  {task.consecutiveFailures > 0 && (
+                    <ToneBadge tone="danger">连续失败 {task.consecutiveFailures}</ToneBadge>
+                  )}
                 </div>
 
                 <div className="min-w-0 text-[12px] leading-4 text-muted-foreground">
@@ -213,7 +235,10 @@ export function AdminSchedulerPage() {
                   </div>
                   {task.totalRuns > 0 && <div className="mt-1">累计执行：{task.totalRuns} 次</div>}
                   {task.lastError && (
-                    <div className="mt-2 break-words rounded-md bg-danger-soft px-2 py-1.5 font-mono text-danger-text" title={task.lastError}>
+                    <div
+                      className="mt-2 break-words rounded-md bg-danger-soft px-2 py-1.5 font-mono text-danger-text"
+                      title={task.lastError}
+                    >
                       {task.lastError}
                     </div>
                   )}
@@ -221,19 +246,24 @@ export function AdminSchedulerPage() {
 
                 <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-3">
                   <div className="flex items-center gap-2">
-                  {/*
-                   * 有些任务按设计不可手动触发（备份 / 清理会写库）。什么都不显示
-                   * 会让人以为「按钮丢了」，补一句「定时执行」把空位说明白。
-                   */}
-                  {!data.manuallyRunnable.includes(task.name) ? (
-                    <span className="text-[12px] text-muted-foreground">定时执行</span>
-                  ) : writable ? (
-                    <ActionButton variant="secondary" icon={Play} disabled={busy} onClick={() => void runNow(task)}>
-                      立即执行
-                    </ActionButton>
-                  ) : (
-                    <span className="text-[12px] text-muted-foreground">仅查看</span>
-                  )}
+                    {/*
+                     * 有些任务按设计不可手动触发（备份 / 清理会写库）。什么都不显示
+                     * 会让人以为「按钮丢了」，补一句「定时执行」把空位说明白。
+                     */}
+                    {!data.manuallyRunnable.includes(task.name) ? (
+                      <span className="text-[12px] text-muted-foreground">定时执行</span>
+                    ) : writable ? (
+                      <ActionButton
+                        variant="secondary"
+                        icon={Play}
+                        disabled={busy}
+                        onClick={() => void runNow(task)}
+                      >
+                        立即执行
+                      </ActionButton>
+                    ) : (
+                      <span className="text-[12px] text-muted-foreground">仅查看</span>
+                    )}
                   </div>
                 </div>
 
@@ -241,15 +271,28 @@ export function AdminSchedulerPage() {
                   <SwitchField
                     checked={config[`scheduler.${task.name}.enabled`] !== false}
                     disabled={!writable || config[`scheduler.${task.name}.enabled`] === undefined}
-                    onChange={(value) => setConfig((current) => ({ ...current, [`scheduler.${task.name}.enabled`]: value }))}
+                    onChange={(value) =>
+                      setConfig((current) => ({
+                        ...current,
+                        [`scheduler.${task.name}.enabled`]: value,
+                      }))
+                    }
                     ariaLabel={`${task.label}自动执行`}
                   />
                   <NumberField
                     value={config[`scheduler.${task.name}.intervalMinutes`] as number | undefined}
                     min={1}
                     max={10080}
-                    disabled={!writable || config[`scheduler.${task.name}.intervalMinutes`] === undefined}
-                    onChange={(value) => value !== undefined && setConfig((current) => ({ ...current, [`scheduler.${task.name}.intervalMinutes`]: value }))}
+                    disabled={
+                      !writable || config[`scheduler.${task.name}.intervalMinutes`] === undefined
+                    }
+                    onChange={(value) =>
+                      value !== undefined &&
+                      setConfig((current) => ({
+                        ...current,
+                        [`scheduler.${task.name}.intervalMinutes`]: value,
+                      }))
+                    }
                     ariaLabel={`${task.label}执行间隔（分钟）`}
                     className="w-24"
                   />
@@ -272,12 +315,13 @@ export function AdminSchedulerPage() {
             它们会写文件或删数据，被随意触发可能覆盖可用备份或误删未到期数据。
           </li>
           <li>
-            <strong className="text-foreground">失败隔离</strong>：每个任务独立捕获异常。 早期版本用一个大 try
-            包住全部任务，结果备份一抛错，订单超时关闭就被跳过 —— 订单不关闭会直接影响用户看到的可用金额。
+            <strong className="text-foreground">失败隔离</strong>：每个任务独立捕获异常。
+            早期版本用一个大 try 包住全部任务，结果备份一抛错，订单超时关闭就被跳过 ——
+            订单不关闭会直接影响用户看到的可用金额。
           </li>
           <li>
-            <strong className="text-foreground">节流</strong>：订单关闭最短间隔 5 分钟、积分回收 10 分钟。订单超时是 30
-            分钟粒度，再密也没意义，而回收涉及多次写库。
+            <strong className="text-foreground">节流</strong>：订单关闭最短间隔 5 分钟、积分回收 10
+            分钟。订单超时是 30 分钟粒度，再密也没意义，而回收涉及多次写库。
           </li>
         </ul>
       </Panel>

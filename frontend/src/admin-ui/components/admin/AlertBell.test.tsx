@@ -1,12 +1,13 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { TestQueryProvider } from '~/test/TestQueryProvider';
 
-import type { AdminAlertsResult } from '../../types/api';
+import type { AdminAlertsResult } from '../../../types/api';
 
 const { alertsMock } = vi.hoisted(() => ({ alertsMock: vi.fn() }));
 
-vi.mock('../../lib/api', () => ({
+vi.mock('../../../lib/api', () => ({
   adminApi: { alerts: alertsMock },
 }));
 
@@ -37,7 +38,11 @@ describe('AdminAlertBell', () => {
     const user = userEvent.setup();
     const onNavigate = vi.fn();
     alertsMock.mockResolvedValue(makeAlerts(120));
-    render(<AdminAlertBell onNavigate={onNavigate} />);
+    render(
+      <TestQueryProvider>
+        <AdminAlertBell onNavigate={onNavigate} />
+      </TestQueryProvider>,
+    );
 
     expect(await screen.findByTestId('admin-alert-badge')).toHaveTextContent('99+');
     await user.click(screen.getByTestId('admin-alert-trigger'));
@@ -53,9 +58,15 @@ describe('AdminAlertBell', () => {
   it('没有待处理项时不显示 0 角标', async () => {
     const user = userEvent.setup();
     alertsMock.mockResolvedValue(makeAlerts(0, 0));
-    render(<AdminAlertBell onNavigate={vi.fn()} />);
+    render(
+      <TestQueryProvider>
+        <AdminAlertBell onNavigate={vi.fn()} />
+      </TestQueryProvider>,
+    );
 
-    await waitFor(() => expect(screen.getByTestId('admin-alert-trigger')).toHaveAttribute('aria-label', '告警中心'));
+    await waitFor(() =>
+      expect(screen.getByTestId('admin-alert-trigger')).toHaveAttribute('aria-label', '告警中心'),
+    );
     expect(screen.queryByTestId('admin-alert-badge')).not.toBeInTheDocument();
 
     await user.click(screen.getByTestId('admin-alert-trigger'));
@@ -64,10 +75,12 @@ describe('AdminAlertBell', () => {
 
   it('首次加载失败后可在下拉菜单内重试', async () => {
     const user = userEvent.setup();
-    alertsMock
-      .mockRejectedValueOnce(new Error('网络错误'))
-      .mockResolvedValueOnce(makeAlerts(2, 2));
-    render(<AdminAlertBell onNavigate={vi.fn()} />);
+    alertsMock.mockRejectedValueOnce(new Error('网络错误')).mockResolvedValueOnce(makeAlerts(2, 2));
+    render(
+      <TestQueryProvider>
+        <AdminAlertBell onNavigate={vi.fn()} />
+      </TestQueryProvider>,
+    );
 
     await waitFor(() => expect(alertsMock).toHaveBeenCalledTimes(1));
     await user.click(screen.getByTestId('admin-alert-trigger'));

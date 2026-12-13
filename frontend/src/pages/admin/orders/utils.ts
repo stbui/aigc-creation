@@ -30,7 +30,6 @@ export {
 } from '~/admin-ui/components/admin';
 
 /** 元输入 → 分。非法返回 null, 不做静默兜底 */
-export { ApiError } from '../../../lib/api';
 export function yuanToCents(text: string): number | null {
   const trimmed = text.trim();
   if (!/^\d+(\.\d{1,2})?$/.test(trimmed)) return null;

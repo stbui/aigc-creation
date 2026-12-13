@@ -2,11 +2,12 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ApiLogListResult, ApiLogView } from '../types';
+import { TestQueryProvider } from '~/test/TestQueryProvider';
 
 const { listMock } = vi.hoisted(() => ({ listMock: vi.fn() }));
 
 vi.mock('../api', () => ({
-  adminApiLogsApi: { list: listMock },
+  listModelCalls: listMock,
 }));
 
 import { TaskModelCalls } from '../TaskModelCalls';
@@ -51,9 +52,11 @@ function apiLog(overrides: Partial<ApiLogView> = {}): ApiLogView {
 
 function renderCalls(canRead: boolean) {
   return render(
-    <MemoryRouter>
-      <TaskModelCalls taskId="task-1" canRead={canRead} />
-    </MemoryRouter>,
+    <TestQueryProvider>
+      <MemoryRouter>
+        <TaskModelCalls taskId="task-1" canRead={canRead} />
+      </MemoryRouter>
+    </TestQueryProvider>,
   );
 }
 

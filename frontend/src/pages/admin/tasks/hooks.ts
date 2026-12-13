@@ -6,8 +6,6 @@ export { useToast } from '~/admin-ui/providers/ToastProvider';
 export { useAdmin } from '../../../context/AdminContext';
 export {
   useAdminDetailParam,
-  useAdminList,
-  useAdminResource,
   useAdminUrlFilterSync,
   useSelectionPrune,
 } from '~/admin-ui/components/admin';

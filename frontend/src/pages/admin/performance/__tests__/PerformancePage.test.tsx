@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { TestQueryProvider } from '~/test/TestQueryProvider';
 
 const { readMock } = vi.hoisted(() => ({ readMock: vi.fn() }));
 
@@ -88,7 +89,9 @@ function makeSnapshot(overrides: Partial<AdminSystemPerformance> = {}): AdminSys
 function renderPage() {
   return render(
     <MemoryRouter initialEntries={['/admin/performance']}>
-      <AdminPerformancePage />
+      <TestQueryProvider>
+        <AdminPerformancePage />
+      </TestQueryProvider>
     </MemoryRouter>,
   );
 }

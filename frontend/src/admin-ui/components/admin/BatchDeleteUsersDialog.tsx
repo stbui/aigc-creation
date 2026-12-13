@@ -1,4 +1,4 @@
-import { BatchDeleteDialog } from '~/admin-ui/components/admin';
+import { BatchDeleteDialog } from './confirm-dialog';
 
 /** 服务端约定的确认词与单次上限。 */
 export const BATCH_DELETE_CONFIRM = '删除';

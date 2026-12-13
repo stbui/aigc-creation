@@ -1,9 +1,28 @@
 /**
- * 系统设置的接口入口 —— 目录内文件的唯一外部接口来源。
+ * 系统设置的接口入口 —— 目录内文件的唯一取数来源。
  *
- * `adminSettingsApi` 定义在 `lib/api-admin-settings`、经 `lib/api` 统一转出，
- * 这里只转出、不重复定义，避免两处契约分叉；业务文件一律从 `./api` 取用，
- * 调用形式保持 `adminSettingsApi.xxx()`。需要新的后端接口时先在这里补齐转出或封装。
+ * 约定：`settings/` 下的文件不直接引用 `src/lib/api`，取数一律经由本文件。
+ * 设置的读写是本页自己的域，端点在这里直接落到 `request`。
  */
 
-export { adminSettingsApi } from '../../../lib/api';
+import { formDataWithFile, request } from '../../../lib/api';
+import type {
+  AdminSettings,
+  AdminSettingsUpdatePayload,
+  AdminSettingsUpdateResult,
+  AdminSettingImageUpload,
+} from './types';
+
+/** 系统设置 (扁平结构提交, 字段名见后端 FIELD_TO_SETTING_KEY) */
+export const adminSettingsApi = {
+  read: () => request<AdminSettings>('/admin/settings'),
+
+  uploadImage: (file: File) =>
+    request<AdminSettingImageUpload>('/admin/settings/upload', {
+      method: 'POST',
+      body: formDataWithFile('file', file),
+    }),
+
+  update: (payload: AdminSettingsUpdatePayload) =>
+    request<AdminSettingsUpdateResult>('/admin/settings', { method: 'PATCH', body: payload }),
+};

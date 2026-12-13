@@ -8,4 +8,4 @@ export {
 
 export { useAdminAlerts } from '../../../hooks';
 
-export { useAdminWorkbench } from '../../../components/admin/WorkbenchContext';
+export { useAdminWorkbench } from '~/admin-ui/components/admin';
