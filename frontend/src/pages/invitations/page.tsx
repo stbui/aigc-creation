@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { myMarketingApi } from './api';
 import { PersonalPage, StateSkeleton } from './components';
 import { notifyCreditsChanged, useApp, useAuth, useDocumentMeta } from './hooks';
+import { copyText } from '../../lib/clipboard';
 import { RELATION_PAGE_SIZE, type CheckinStatus, type MyInvites } from './constants';
 import {
   buildInvitePoster,
@@ -178,10 +179,9 @@ export function InvitationsPage() {
 
   const copyLink = async () => {
     if (!data?.inviteCode) return;
-    try {
-      await navigator.clipboard.writeText(inviteUrl);
+    if (await copyText(inviteUrl)) {
       message.success('邀请链接已复制到剪贴板');
-    } catch {
+    } else {
       message.info(`复制失败，请手动复制：${inviteUrl}`);
     }
   };

@@ -8,6 +8,12 @@ import type { FormState } from './constants';
 
 /** 分 → 元（统一实现在 admin-ui/lib/format.ts） */
 export { formatDate } from '~/admin-ui/components/admin';
+export {
+  ALL_DATE_VALUE,
+  DATE_PRESET_OPTIONS,
+  activeDatePreset,
+  dateRangeForPreset,
+} from '~/admin-ui/components/admin';
 export const yuan = formatYuanPlain;
 
 // 大写字母去掉 O/I，数字去掉 0/1：避免人工核对时把券码看错。

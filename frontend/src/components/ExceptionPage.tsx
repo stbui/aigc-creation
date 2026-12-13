@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronDown, Copy, Home, RotateCcw } from 'lucide-react';
+import { copyText } from '../lib/clipboard';
 import { StateIllustration } from './illustrations';
 import {
   EXC,
@@ -100,13 +101,10 @@ function DetailPanel({ detail, footnote }: { detail: string; footnote?: string }
   const [copied, setCopied] = useState(false);
 
   async function copy(): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(detail);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // 剪贴板不可用 (非 https / 无权限) —— 详情文本本身仍可手动选中, 不额外打扰用户
-    }
+    // 剪贴板不可用 (非 https / 无权限) —— 详情文本本身仍可手动选中, 不额外打扰用户
+    if (!(await copyText(detail))) return;
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   }
 
   return (

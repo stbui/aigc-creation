@@ -1,12 +1,14 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { getAsset } = vi.hoisted(() => ({ getAsset: vi.fn() }));
+const { getAsset, copyText } = vi.hoisted(() => ({ getAsset: vi.fn(), copyText: vi.fn() }));
 
 vi.mock('../../lib/api', () => ({
   assetsApi: { get: getAsset },
   toAbsoluteUrl: (url?: string | null) => url ?? null,
 }));
+
+vi.mock('../../lib/clipboard', () => ({ copyText }));
 
 import { ImageLightbox } from '../ImageLightbox';
 
@@ -34,8 +36,7 @@ function renderLightbox(prompt?: string) {
 
 describe('ImageLightbox 提示词', () => {
   it('展开完整提示词并支持复制', async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    copyText.mockResolvedValue(true);
     renderLightbox(PROMPT);
 
     fireEvent.click(screen.getByRole('button', { name: '查看提示词' }));
@@ -43,7 +44,7 @@ describe('ImageLightbox 提示词', () => {
     expect(screen.getByText(PROMPT)).toBeVisible();
 
     fireEvent.click(screen.getByRole('button', { name: '复制' }));
-    await waitFor(() => expect(writeText).toHaveBeenCalledWith(PROMPT));
+    await waitFor(() => expect(copyText).toHaveBeenCalledWith(PROMPT));
     expect(screen.getByRole('button', { name: '已复制' })).toBeVisible();
   });
 

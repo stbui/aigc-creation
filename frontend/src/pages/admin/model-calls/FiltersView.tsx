@@ -1,4 +1,3 @@
-import { format, subDays } from 'date-fns';
 import {
   ActionButton,
   AppliedFilters,
@@ -15,29 +14,14 @@ import {
   SOURCE_OPTIONS,
   STATUS_OPTIONS,
 } from './constants';
+import {
+  ALL_DATE_VALUE,
+  DATE_PRESET_OPTIONS,
+  activeDatePreset,
+  dateRangeForPreset,
+} from './utils';
 import type { ModelCallFilterValues } from './types';
 
-const ALL_DATE_VALUE = '__all_dates__';
-const DATE_PRESET_OPTIONS = [
-  { value: ALL_DATE_VALUE, label: '全部日期' },
-  { value: 'today', label: '今天' },
-  { value: 'yesterday', label: '昨天' },
-  { value: 'last7', label: '近 7 天' },
-  { value: 'last30', label: '近 30 天' },
-];
-const dateValue = (date: Date) => format(date, 'yyyy-MM-dd');
-const dateRangeForPreset = (value: string, now = new Date()) => {
-  const today = dateValue(now);
-  if (value === 'today') return { from: today, to: today };
-  if (value === 'yesterday') { const day = dateValue(subDays(now, 1)); return { from: day, to: day }; }
-  if (value === 'last7') return { from: dateValue(subDays(now, 6)), to: today };
-  if (value === 'last30') return { from: dateValue(subDays(now, 29)), to: today };
-  return null;
-};
-const activeDatePreset = (from: string, to: string) => {
-  if (!from && !to) return ALL_DATE_VALUE;
-  return DATE_PRESET_OPTIONS.find((option) => { const range = dateRangeForPreset(option.value); return range?.from === from && range.to === to; })?.value ?? '';
-};
 
 /**
  * 筛选条：条件平铺在一屏内，点「查询」或回车才提交。

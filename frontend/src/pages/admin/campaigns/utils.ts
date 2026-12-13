@@ -10,6 +10,12 @@ import { parseCampaignTime, type FormState } from './constants';
 
 /** 分 → 元（统一实现在 admin-ui/lib/format.ts） */
 export { formatDate } from '~/admin-ui/components/admin';
+export {
+  ALL_DATE_VALUE,
+  DATE_PRESET_OPTIONS,
+  activeDatePreset,
+  dateRangeForPreset,
+} from '~/admin-ui/components/admin';
 export const yuan = formatYuanPlain;
 
 export function toLocalInput(iso: string): string {

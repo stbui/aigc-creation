@@ -42,6 +42,8 @@ export {
   SegmentedGroup,
   SelectField,
   SkeletonCards,
+  SortableList,
+  SortableRow,
   StaleError,
   StatusTag,
   SwitchField,

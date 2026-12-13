@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
+import { copyText } from '../lib/clipboard';
 import { downloadAsset, triggerDownload } from '../lib/download';
 import { safeFileSegment, urlExtension } from '../domain/media';
 import { MAX_ZOOM, MIN_ZOOM, ZOOM_STEP } from '../lib/lightboxViewport';
@@ -218,12 +219,7 @@ export function ImageLightbox({
 
   const copyPrompt = async () => {
     if (!item.prompt) return;
-    try {
-      await navigator.clipboard.writeText(item.prompt);
-      setPromptCopied(true);
-    } catch {
-      setPromptCopied(false);
-    }
+    setPromptCopied(await copyText(item.prompt));
   };
 
   return (

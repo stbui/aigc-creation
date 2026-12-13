@@ -118,7 +118,7 @@ export default defineConfig(({ mode }) => {
              * recharts 的独占依赖一并归入 charts: 只被打包一次, 且不会
              * 因为散落在 vendor 而重新回到首屏。
              * `immer` / `reselect` / `use-sync-external-store` 看似是 recharts
-             * 依赖, 但同时被 zustand / @base-ui 使用, 留在 vendor 避免重复。
+             * 依赖, 但同时被 react-table 等使用, 留在 vendor 避免重复。
              */
             if (
               /[\\/]node_modules[\\/](recharts|react-redux|@reduxjs[\\/]toolkit|redux|redux-thunk|victory-vendor|decimal\.js-light|es-toolkit|eventemitter3|tiny-invariant)[\\/]/.test(

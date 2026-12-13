@@ -5,6 +5,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { AdminTaskRow } from '../types';
 
+const { copyText } = vi.hoisted(() => ({ copyText: vi.fn() }));
+
+vi.mock('../../../../lib/clipboard', () => ({ copyText }));
+
 vi.mock('../api', () => ({
   assetThumbUrl: (url: string) => url,
 }));
@@ -107,9 +111,9 @@ describe('任务表格操作列', () => {
     const user = userEvent.setup();
     renderOps(BASE_TASK, () => true);
 
-    const writeText = vi.spyOn(navigator.clipboard, 'writeText');
+    copyText.mockResolvedValue(true);
     await user.click(screen.getByRole('button', { name: '复制任务 ID task-1' }));
-    expect(writeText).toHaveBeenCalledWith('task-1');
+    expect(copyText).toHaveBeenCalledWith('task-1');
 
     expect(screen.getByRole('link', { name: 'user@example.com' })).toHaveAttribute(
       'href',

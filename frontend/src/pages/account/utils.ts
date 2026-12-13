@@ -6,6 +6,7 @@
  */
 
 import { formatCompactDateTime, formatDateTime } from '../../lib/format';
+import { shanghaiDateStamp } from '../../lib/shanghaiTime';
 
 /**
  * 金额一律由后端下发整数分，前端只做展示格式化 —— 不在这一层做任何汇率或折扣计算。
@@ -30,7 +31,7 @@ export function fmtDateTime(iso: string | null | undefined, short = false): stri
 
 /** 个人数据导出的文件名: 账号 + 导出日期 */
 export function exportFilenameOf(profileId: string | undefined): string {
-  return `huojue-account-${profileId ?? 'me'}-${new Date().toISOString().slice(0, 10)}.json`;
+  return `huojue-account-${profileId ?? 'me'}-${shanghaiDateStamp()}.json`;
 }
 
 /** JSON 下载不是账户页专属能力，统一由 `lib/download.ts` 提供；此处保留出口，调用方路径不变。 */

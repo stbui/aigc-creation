@@ -13,34 +13,11 @@
  * 2. **分隔符**。`en` 系 locale 下是 `11/3/2026`，`zh-CN` 下是 `2026/11/3`
  *    —— 同一个字段在两张表里长得不像，扫读时得先做心理转换。
  *
- * 后台口径是北京时间，所以这里不依赖 `Intl` 的时区推导，直接对 UTC 时间戳
- * 加固定偏移。当前无夏令时，偏移可视为常量。
+ * 后台口径是北京时间：数值取自 `lib/shanghaiTime` 的显式 `Asia/Shanghai`
+ * 分区，既不受浏览器时区影响，也不用 locale 拼串，分隔符不会被环境改写。
  */
 
-/** 固定东八区偏移。 */
-const SHANGHAI_OFFSET_MS = 8 * 60 * 60 * 1000;
-
-function pad(value: number): string {
-  return String(value).padStart(2, '0');
-}
-
-/**
- * ISO → 东八区的年/月/日/时/分/秒（已补零）。
- * 无法解析返回 `null`，由各格式化函数决定兜底文案。
- */
-function shanghaiParts(iso: string): [string, string, string, string, string, string] | null {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return null;
-  const shifted = new Date(date.getTime() + SHANGHAI_OFFSET_MS);
-  return [
-    String(shifted.getUTCFullYear()),
-    pad(shifted.getUTCMonth() + 1),
-    pad(shifted.getUTCDate()),
-    pad(shifted.getUTCHours()),
-    pad(shifted.getUTCMinutes()),
-    pad(shifted.getUTCSeconds()),
-  ];
-}
+import { shanghaiParts } from '../../lib/shanghaiTime';
 
 /**
  * ISO 字符串 → `2026-11-03 10:20:25`（固定东八区）。
@@ -180,4 +157,3 @@ export function formatNumber(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—';
   return value.toLocaleString('zh-CN');
 }
-

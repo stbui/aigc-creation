@@ -1,4 +1,9 @@
-import { formatBytes, formatDateTime, formatDuration, formatNumber } from '~/admin-ui/components/admin';
+import {
+  formatBytes,
+  formatDateTime,
+  formatDuration,
+  formatNumber,
+} from '~/admin-ui/components/admin';
 import type { ModelCallFilterValues } from './types';
 
 /**
@@ -6,6 +11,12 @@ import type { ModelCallFilterValues } from './types';
  */
 
 export { formatBytes, formatDateTime, formatDuration, formatNumber };
+export {
+  ALL_DATE_VALUE,
+  DATE_PRESET_OPTIONS,
+  activeDatePreset,
+  dateRangeForPreset,
+} from '~/admin-ui/components/admin';
 
 /** 回环地址：开发态与「同机反代」下最常见，直接标成「本机」比一串数字好读 */
 const LOOPBACK_IPS = new Set(['127.0.0.1', '::1', '0.0.0.0']);
@@ -47,9 +58,7 @@ export function formatPayloadBytes(bytes: number): string {
  * 会忽略，前端若静默改写用户分享出来的链接（下拉显示变了、地址栏没变），
  * 反而更难解释。
  */
-export function readInitialFilters(
-  searchParams: URLSearchParams,
-): ModelCallFilterValues {
+export function readInitialFilters(searchParams: URLSearchParams): ModelCallFilterValues {
   return {
     status: searchParams.get('status') ?? undefined,
     requestKind: searchParams.get('requestKind') ?? undefined,
@@ -74,14 +83,12 @@ function text(value: unknown): string {
 }
 
 /**
- * 已生效条件（`useAdminList` 的 `params`）→ 与草稿同形的展示值。
+ * 已生效条件（`useList` 的 `params`）→ 与草稿同形的展示值。
  *
  * chip 文案与空态判断都读这里，不直接读 `params`：`params` 里还混着
  * `page` / `pageSize`，逐字段取值容易漏掉一个条件却看不出来。
  */
-export function readAppliedFilters(
-  params: Record<string, unknown>,
-): ModelCallFilterValues {
+export function readAppliedFilters(params: Record<string, unknown>): ModelCallFilterValues {
   return {
     status: optionalText(params.status),
     requestKind: optionalText(params.requestKind),

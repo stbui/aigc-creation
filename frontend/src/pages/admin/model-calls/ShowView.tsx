@@ -8,6 +8,7 @@ import {
   STATUS_LABELS,
 } from './constants';
 import { useToast } from './hooks';
+import { copyText as copyToClipboard } from '../../../lib/clipboard';
 import { useOne } from './useOne';
 import type { ApiLogDetailView } from './types';
 import { formatClientIp, formatDateTime, formatDuration, formatPayloadBytes } from './utils';
@@ -24,12 +25,8 @@ export function ShowView({ detailId, onClose }: { detailId: string | null; onClo
   const fetcher = useOne(detailId);
 
   const copyText = async (label: string, value: string) => {
-    try {
-      await navigator.clipboard.writeText(value);
-      toast.success(`${label}已复制`);
-    } catch {
-      toast.error('复制失败', '浏览器未授权剪贴板访问，请手动选择文本复制。');
-    }
+    if (await copyToClipboard(value)) toast.success(`${label}已复制`);
+    else toast.error('复制失败', '浏览器未授权剪贴板访问，请手动选择文本复制。');
   };
 
   return (

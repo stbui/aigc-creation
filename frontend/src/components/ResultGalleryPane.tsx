@@ -21,6 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import { toAbsoluteUrl } from '../lib/api';
+import { copyText } from '../lib/clipboard';
 import { downloadAsset } from '../lib/download';
 import { buildDownloadName } from '../domain/media';
 import { ImageLightbox } from './ImageLightbox';
@@ -338,11 +339,10 @@ export function ResultGalleryPane({
   const copyImageUrl = async (item: GalleryItem) => {
     // 复制绝对地址: 站内的相对路径 (/uploads/...) 贴到别处打不开
     const url = toAbsoluteUrl(item.url) || item.url;
-    try {
-      await navigator.clipboard.writeText(url);
+    if (await copyText(url)) {
       message.success('图片地址已复制');
-    } catch {
-      // 非安全上下文 (局域网 http) 或用户拒绝授权时 clipboard 会失败
+    } else {
+      // 非安全上下文 (局域网 http) 或用户拒绝授权时复制会失败
       message.warning(`复制失败，请手动复制：${url}`);
     }
   };
@@ -359,10 +359,9 @@ export function ResultGalleryPane({
 
   const copyPrompt = async (item: GalleryItem) => {
     if (!item.prompt) return;
-    try {
-      await navigator.clipboard.writeText(item.prompt);
+    if (await copyText(item.prompt)) {
       message.success('提示词已复制');
-    } catch {
+    } else {
       message.warning('复制失败，请使用「查看提示词」手动复制');
     }
   };

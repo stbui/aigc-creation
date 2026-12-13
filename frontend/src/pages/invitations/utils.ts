@@ -7,6 +7,7 @@
 
 import { DEFAULT_CUSTOM_COLOR, qrColors, tokenColor } from '../../lib/colorPalette';
 import { formatDate } from '../../lib/format';
+import { loadImage } from '../../lib/loadImage';
 import { POSTER_HEIGHT, POSTER_WIDTH } from './constants';
 import type { MyInvites } from '../../types/api';
 
@@ -136,7 +137,7 @@ export async function buildInvitePoster(opts: {
   ctx.fillText(opts.claim, W / 2, 246);
 
   // 二维码 (520px 源图缩到 260, 保证高清屏不糊)
-  const img = await loadImage(opts.qrDataUrl);
+  const img = await loadImage(opts.qrDataUrl, { errorMessage: '二维码图片加载失败' });
   const qrSize = 260;
   ctx.drawImage(img, (W - qrSize) / 2, 292, qrSize, qrSize);
 
@@ -178,11 +179,3 @@ function roundRect(
   ctx.closePath();
 }
 
-function loadImage(src: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error('二维码图片加载失败'));
-    img.src = src;
-  });
-}

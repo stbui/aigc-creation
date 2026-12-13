@@ -1,4 +1,5 @@
-import { COLOR_HEX, DEFAULT_CUSTOM_COLOR, normalizeHexColor } from './colorPalette';
+import { COLOR_HEX, DEFAULT_CUSTOM_COLOR, hexToRgba, normalizeHexColor } from './colorPalette';
+import { loadImage } from './loadImage';
 
 /**
  * 一键抠图结果编辑器的数据模型、像素操作与图片载入。
@@ -53,15 +54,6 @@ function normalizeHex(value: string): string {
   return normalizeHexColor(value) ?? DEFAULT_CUSTOM_COLOR;
 }
 
-function hexToRgba(hex: string, alpha: number): string {
-  const normalized = normalizeHex(hex);
-  const value = Number.parseInt(normalized.slice(1), 16);
-  const r = (value >> 16) & 255;
-  const g = (value >> 8) & 255;
-  const b = value & 255;
-  return `rgba(${r}, ${g}, ${b}, ${clamp(alpha, 0, 100) / 100})`;
-}
-
 /** 结果底衬色；`null` 表示透明（棋盘格由 CSS 提供）。 */
 export function backdropOf(selectedColor: string, customColor: string, customAlpha: number): string | null {
   if (selectedColor === 'transparent') return null;
@@ -79,17 +71,6 @@ export function ratioValue(ratio: string, naturalRatio: number): number {
   return w / h;
 }
 
-function loadImage(url: string, crossOrigin = false): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const image = new Image();
-    if (crossOrigin) image.crossOrigin = 'anonymous';
-    image.decoding = 'async';
-    image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error('结果图片加载失败'));
-    image.src = url;
-  });
-}
-
 /**
  * 优先用 fetch 取回 Blob，再把 Blob URL 画进 canvas。
  *
@@ -103,17 +84,23 @@ export async function loadCanvasSource(url: string): Promise<{ image: HTMLImageE
     const blob = await response.blob();
     const objectUrl = URL.createObjectURL(blob);
     try {
-      return { image: await loadImage(objectUrl), release: () => URL.revokeObjectURL(objectUrl) };
+      return {
+        image: await loadImage(objectUrl, { errorMessage: '结果图片加载失败' }),
+        release: () => URL.revokeObjectURL(objectUrl),
+      };
     } catch (error) {
       URL.revokeObjectURL(objectUrl);
       throw error;
     }
   } catch {
     try {
-      const image = await loadImage(url, true);
+      const image = await loadImage(url, {
+        crossOrigin: true,
+        errorMessage: '结果图片加载失败',
+      });
       return { image, release: () => undefined };
     } catch {
-      const image = await loadImage(url);
+      const image = await loadImage(url, { errorMessage: '结果图片加载失败' });
       return { image, release: () => undefined };
     }
   }

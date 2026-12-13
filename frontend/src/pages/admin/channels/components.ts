@@ -52,6 +52,8 @@ export {
   SegmentedGroup,
   SelectField,
   SkeletonBody,
+  SortableList,
+  SortableRow,
   StaleError,
   StatCards,
   StatusTag,

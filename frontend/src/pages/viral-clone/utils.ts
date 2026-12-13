@@ -25,6 +25,8 @@ export { taskErrorText } from '../../lib/constants';
 export { languageOptions, platformOptions, platformSpec, ratioOptions, resolutionOptions };
 /** 多图打包下载（与商品主图 / 商品详情结果栏同源） */
 export { downloadUrlsAsZip } from '../../lib/zip';
+/** 东八区日期戳：打包文件名用它，跨 UTC 日界不会写成前一天 */
+export { shanghaiDateStamp } from '../../lib/shanghaiTime';
 /** 单张下载：带 assetId 时签名过期会刷新一次再拉 */
 export { downloadAsset, resolveDownloadUrl, triggerDownload } from '../../lib/download';
 /** 任务轮询到终态; `PolledResult` 是本页「本次提交结果」的类型 */

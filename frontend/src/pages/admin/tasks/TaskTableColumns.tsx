@@ -14,6 +14,7 @@ import {
   taskCapabilityLabel,
   taskErrorLabel,
 } from './utils';
+import { copyText } from '../../../lib/clipboard';
 import { useToast } from './hooks';
 import type { AdminTaskRow, TaskActionKind } from './types';
 
@@ -32,12 +33,8 @@ export function useTaskTableColumns({
   const toast = useToast();
 
   const copyTaskId = useCallback(async (id: string) => {
-    try {
-      await navigator.clipboard.writeText(id);
-      toast.success('任务 ID 已复制');
-    } catch {
-      toast.error('复制失败', '浏览器未授权剪贴板访问，请手动选择文本复制。');
-    }
+    if (await copyText(id)) toast.success('任务 ID 已复制');
+    else toast.error('复制失败', '浏览器未授权剪贴板访问，请手动选择文本复制。');
   }, [toast]);
 
   return useMemo<Array<AdminColumn<AdminTaskRow>>>(

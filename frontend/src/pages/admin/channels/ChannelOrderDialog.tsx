@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, GripVertical } from 'lucide-react';
+import { ArrowDown, ArrowUp } from 'lucide-react';
 import { adminChannelsApi } from './api';
 import {
   ActionButton,
@@ -8,6 +8,8 @@ import {
   ModalDialog,
   NumberField,
   SelectField,
+  SortableList,
+  SortableRow,
 } from './components';
 import { useToast } from './hooks';
 import { moveOrderItem, orderChanged, type OrderItem } from './utils';
@@ -51,7 +53,6 @@ export function ChannelOrderDialog({
   const [targetId, setTargetId] = useState<string | undefined>(undefined);
   const [targetPosition, setTargetPosition] = useState<number | undefined>(undefined);
 
-  const draggedId = useRef<string | null>(null);
   /** 防重复提交：并发两次保存会发两次同样的 CAS 请求 */
   const pending = useRef(false);
 
@@ -207,34 +208,22 @@ export function ChannelOrderDialog({
         ) : items.length === 0 ? (
           <EmptyState title="暂无可排序条目" />
         ) : (
-          <div className="flex max-h-[50vh] flex-col gap-1.5 overflow-y-auto" role="list">
+          <SortableList
+            ids={items.map((item) => item.id)}
+            onMove={move}
+            className="flex max-h-[50vh] flex-col gap-1.5 overflow-y-auto"
+          >
             {items.map((item, index) => (
-              <div
+              <SortableRow
                 key={item.id}
-                role="listitem"
-                draggable={!saving}
-                onDragStart={(event) => {
-                  event.dataTransfer.setData('text/plain', item.id);
-                  draggedId.current = item.id;
-                }}
-                onDragEnd={() => {
-                  draggedId.current = null;
-                }}
-                onDragOver={(event) => {
-                  if (!saving) event.preventDefault();
-                }}
-                onDrop={(event) => {
-                  event.preventDefault();
-                  const source = draggedId.current;
-                  if (!saving && source) move(source, index);
-                  draggedId.current = null;
-                }}
-                className="flex items-center gap-2.5 rounded-lg border border-border bg-card px-3 py-2"
+                id={item.id}
+                index={index}
+                handleLabel={`拖动调整 ${item.name} 的顺序`}
+                disabled={saving}
+                className="border-border py-2"
               >
-                <GripVertical aria-hidden className="shrink-0 cursor-grab text-muted-foreground" size={14} />
-                <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{index + 1}</span>
                 <span className="min-w-0 flex-1 truncate text-sm text-foreground">{item.name}</span>
-                {!item.enabled && <span className="shrink-0 text-[12px] text-muted-foreground">已停用</span>}
+                {!item.enabled && <span className="shrink-0 text-xs text-muted-foreground">已停用</span>}
                 <IconButton
                   icon={ArrowUp}
                   size="sm"
@@ -249,9 +238,9 @@ export function ChannelOrderDialog({
                   disabled={saving || index === items.length - 1}
                   onClick={() => move(item.id, index + 1)}
                 />
-              </div>
+              </SortableRow>
             ))}
-          </div>
+          </SortableList>
         )}
       </div>
     </ModalDialog>

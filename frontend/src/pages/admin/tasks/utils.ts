@@ -8,7 +8,13 @@ import type { AdminTaskRow } from './types';
 
 /* 外部工具转出：目录内文件不直接引 `src/lib/*` */
 export { cn } from '~/admin-ui/components/admin';
-export { formatDateTime, formatDuration } from '~/admin-ui/components/admin';
+export { formatBytes, formatDateTime, formatDuration } from '~/admin-ui/components/admin';
+export {
+  ALL_DATE_VALUE,
+  DATE_PRESET_OPTIONS,
+  activeDatePreset,
+  dateRangeForPreset,
+} from '~/admin-ui/components/admin';
 export { taskErrorLabel } from '../../../lib/admin-error-codes';
 export { toCredits } from '../../../lib/microcredits';
 export {
@@ -59,14 +65,6 @@ const CAPABILITY_LABELS: Record<string, string> = {
 
 export function taskCapabilityLabel(capability: string, fallback?: string): string {
   return CAPABILITY_LABELS[capability] ?? fallback ?? capability;
-}
-
-/** 文件大小展示；未知或 0 显示破折号 */
-export function fmtBytes(n: number): string {
-  if (n <= 0) return '—';
-  if (n < 1024) return `${n}B`;
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)}KB`;
-  return `${(n / 1024 / 1024).toFixed(2)}MB`;
 }
 
 /** 结果不明错误码（后端 TASK_ERROR.uncertain），与重试阻断口径一致。 */

@@ -23,6 +23,7 @@ import {
   downloadUrlsAsZip,
   resolveDownloadUrl,
   splitCloneAssetIds,
+  shanghaiDateStamp,
   splitCloneInputs,
   taskErrorText,
   triggerDownload,
@@ -258,7 +259,7 @@ function ResultListImpl({
     setDownloadingRow(row.key);
     try {
       const outcome = await downloadUrlsAsZip(
-        `viral-clone-${new Date().toISOString().slice(0, 10)}.zip`,
+        `viral-clone-${shanghaiDateStamp()}.zip`,
         files.map((file) => ({ name: file.name, url: absolute(file.url), assetId: file.assetId })),
       );
       if (outcome.failed.length > 0) {

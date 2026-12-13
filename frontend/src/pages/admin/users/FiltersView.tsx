@@ -1,4 +1,3 @@
-import { format, subDays } from 'date-fns';
 import {
   ActionButton,
   AppliedFilters,
@@ -10,6 +9,12 @@ import {
   type AppliedFilter,
 } from './components';
 import { MEMBERSHIP_OPTIONS, ROLE_OPTIONS, SEGMENT_OPTIONS, STATUS_OPTIONS } from './constants';
+import {
+  ALL_DATE_VALUE,
+  DATE_PRESET_OPTIONS,
+  activeDatePreset,
+  dateRangeForPreset,
+} from './utils';
 import type {
   AdminUserMembershipFilter,
   AdminUserRole,
@@ -21,41 +26,6 @@ const ALL_ROLE_VALUE = '__all_roles__';
 const ALL_STATUS_VALUE = '__all_status__';
 const ALL_SEGMENT_VALUE = '__all_segments__';
 const ALL_MEMBERSHIP_VALUE = '__all_memberships__';
-const ALL_DATE_VALUE = '__all_dates__';
-
-const DATE_PRESET_OPTIONS = [
-  { value: ALL_DATE_VALUE, label: '全部日期' },
-  { value: 'today', label: '今天' },
-  { value: 'yesterday', label: '昨天' },
-  { value: 'last7', label: '近 7 天' },
-  { value: 'last30', label: '近 30 天' },
-];
-
-function dateValue(date: Date): string {
-  return format(date, 'yyyy-MM-dd');
-}
-
-function dateRangeForPreset(value: string, now = new Date()): { from: string; to: string } | null {
-  const today = dateValue(now);
-  if (value === 'today') return { from: today, to: today };
-  if (value === 'yesterday') {
-    const yesterday = dateValue(subDays(now, 1));
-    return { from: yesterday, to: yesterday };
-  }
-  if (value === 'last7') return { from: dateValue(subDays(now, 6)), to: today };
-  if (value === 'last30') return { from: dateValue(subDays(now, 29)), to: today };
-  return null;
-}
-
-function activeDatePreset(from: string, to: string): string {
-  if (!from && !to) return ALL_DATE_VALUE;
-  const active = DATE_PRESET_OPTIONS.find((option) => {
-    const range = dateRangeForPreset(option.value);
-    return range?.from === from && range.to === to;
-  });
-  return active?.value ?? '';
-}
-
 interface FiltersViewProps {
   keyword: string;
   onKeywordChange: (value: string) => void;

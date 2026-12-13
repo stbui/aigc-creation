@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, GripVertical, Plus } from 'lucide-react';
+import { ArrowDown, ArrowUp, Plus } from 'lucide-react';
 
 import {
   ActionButton,
@@ -7,6 +7,8 @@ import {
   EmptyState,
   IconButton,
   Notice,
+  SortableList,
+  SortableRow,
   StatusTag,
 } from './components';
 import { moveOrderItem, orderChanged, type OrderItem } from './utils';
@@ -29,6 +31,7 @@ import {
 } from './PaymentsProviderInstanceEditor';
 import { PAYMENT_METHOD_LABELS, PAYMENT_PROVIDER_STATE_META } from './constants';
 import {
+  cn,
   instanceLabel,
   instanceState,
   providerWithInstances,
@@ -103,7 +106,6 @@ export function PaymentsProviderInstancesDrawer({
   const [saving, setSaving] = useState(false);
   const [creating, setCreating] = useState(false);
   const [sorting, setSorting] = useState(false);
-  const draggedId = useRef<string | null>(null);
   const pendingDraftDiscard = useRef<() => void>(() => {});
 
   const busy = saving || creating || sorting;
@@ -337,49 +339,31 @@ export function PaymentsProviderInstancesDrawer({
             description={writable ? '添加一条通道并补齐接入参数后即可启用。' : undefined}
           />
         ) : (
-          <div className="flex flex-col gap-2" role="list" aria-label="收款通道">
+          <SortableList
+            ids={instances.map((instance) => instance.instanceId)}
+            onMove={move}
+            ariaLabel="收款通道"
+            className="flex flex-col gap-2"
+          >
             {instances.map((instance, index) => {
               const state = instanceState(instance);
               const meta = PAYMENT_PROVIDER_STATE_META[state];
               const selected = instance.instanceId === selectedId;
               return (
-                <div
+                <SortableRow
                   key={instance.instanceId}
-                  role="listitem"
-                  draggable={writable && !busy}
-                  onDragStart={(event) => {
-                    if (!writable || busy) return;
-                    event.dataTransfer.setData('text/plain', instance.instanceId);
-                    draggedId.current = instance.instanceId;
-                  }}
-                  onDragEnd={() => {
-                    draggedId.current = null;
-                  }}
-                  onDragOver={(event) => {
-                    if (writable && !busy) event.preventDefault();
-                  }}
-                  onDrop={(event) => {
-                    event.preventDefault();
-                    const source = draggedId.current;
-                    if (source) move(source, index);
-                    draggedId.current = null;
-                  }}
-                  aria-current={selected ? 'true' : undefined}
-                  className={[
-                    'flex items-center gap-2.5 rounded-lg border bg-card px-3 py-2.5 transition-colors',
+                  id={instance.instanceId}
+                  index={index}
+                  current={selected}
+                  handleLabel={`拖动调整 ${instanceLabel(instance)} 的顺序`}
+                  disabled={!writable || busy}
+                  className={cn(
+                    'py-2.5 transition-colors',
                     selected
                       ? 'border-primary/35 bg-primary/5'
                       : 'border-border hover:border-primary/20',
-                  ].join(' ')}
+                  )}
                 >
-                  <GripVertical
-                    aria-hidden
-                    className="shrink-0 cursor-grab text-muted-foreground"
-                    size={15}
-                  />
-                  <span className="w-5 shrink-0 text-center text-[12px] tabular-nums text-muted-foreground">
-                    {index + 1}
-                  </span>
                   <button
                     type="button"
                     onClick={() => requestSelect(instance.instanceId)}
@@ -419,10 +403,10 @@ export function PaymentsProviderInstancesDrawer({
                     disabled={!writable || busy || index === instances.length - 1}
                     onClick={() => move(instance.instanceId, index + 1)}
                   />
-                </div>
+                </SortableRow>
               );
             })}
-          </div>
+          </SortableList>
         )}
 
         {selectedInstance && draft && baseline ? (

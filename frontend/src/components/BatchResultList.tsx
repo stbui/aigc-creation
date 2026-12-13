@@ -5,6 +5,7 @@ import { ImageLightbox, type LightboxItem } from './ImageLightbox';
 import { ToolEmptyState } from './ToolEmptyState';
 import { Spinner, useApp } from '../ui';
 import { assetThumbUrl } from '../lib/api';
+import { shanghaiDateStamp } from '../lib/shanghaiTime';
 import { downloadUrlsAsZip } from '../lib/zip';
 import { downloadAsset, resolveDownloadUrl } from '../lib/download';
 import { buildDownloadName, mediaExtension, safeFileSegment } from '../domain/media';
@@ -237,7 +238,7 @@ function BatchResultListImpl<Row extends BatchRow>({
         assetId: file.assetId,
       })));
       const outcome = await downloadUrlsAsZip(
-        `${downloadNamePrefix}-${new Date().toISOString().slice(0, 10)}.zip`,
+        `${downloadNamePrefix}-${shanghaiDateStamp()}.zip`,
         refreshedFiles,
       );
       if (outcome.failed.length > 0) {

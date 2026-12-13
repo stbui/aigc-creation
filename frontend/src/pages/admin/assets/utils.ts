@@ -7,13 +7,14 @@ import type { AssetRow } from './constants';
 
 export { cn } from '~/admin-ui/components/admin';
 
-/** 字节 → 人类可读 */
-export { formatDateTime } from '~/admin-ui/components/admin';
-export function fmtBytes(b: number): string {
-  if (b < 1024) return `${b} B`;
-  if (b < 1024 * 1024) return `${(b / 1024).toFixed(0)} KB`;
-  return `${(b / 1024 / 1024).toFixed(1)} MB`;
-}
+/** 字节 → 人类可读；实现与后台其余页面同源 */
+export { formatDateTime, formatBytes as fmtBytes } from '~/admin-ui/components/admin';
+export {
+  ALL_DATE_VALUE,
+  DATE_PRESET_OPTIONS,
+  activeDatePreset,
+  dateRangeForPreset,
+} from '~/admin-ui/components/admin';
 
 /** MIME → 展示用格式缩写 */
 export function fmtFormat(format: string): string {

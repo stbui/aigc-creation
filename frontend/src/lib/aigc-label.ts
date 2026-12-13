@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { hexToRgba as toRgba } from './colorPalette';
 import { API_ROOT, unwrapEnvelope } from './http';
 import type { PublicAigcLabel } from '../types/api';
 
@@ -49,12 +50,13 @@ export async function loadAigcLabel(force = false): Promise<PublicAigcLabel> {
   }
 }
 
-/** #rrggbb + 不透明度（0-100）→ rgba() */
+/**
+ * #rrggbb + 不透明度（0-100）→ rgba()。
+ *
+ * 换算在 `lib/colorPalette`；这里的兜底色沿用角标的历史口径 `#171A2B`。
+ */
 export function hexToRgba(hex: string, opacity: number): string {
-  const m = /^#([0-9a-f]{6})$/i.exec(hex);
-  if (!m) return `rgba(23, 26, 43, ${opacity / 100})`;
-  const n = parseInt(m[1], 16);
-  return `rgba(${(n >> 16) & 0xff}, ${(n >> 8) & 0xff}, ${n & 0xff}, ${opacity / 100})`;
+  return toRgba(hex, opacity, '#171A2B');
 }
 
 /**

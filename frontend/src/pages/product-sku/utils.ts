@@ -2,6 +2,7 @@ import type { SkuBatchGroup } from '../../lib/skuBatches';
 import type { SkuRegion, SkuResultItem, ToolAsset } from './components';
 import type { GalleryItem } from './hooks';
 import { downloadAsset } from '../../lib/download';
+import { shanghaiDateStamp } from '../../lib/shanghaiTime';
 import {
   MAX_REGIONS,
   type SkuItem,
@@ -265,7 +266,7 @@ export function safeFilename(value: string): string {
 
 /** 批次打包文件名；按自然日命名，同一天多次下载不会互相覆盖目录结构。 */
 export function skuZipFilename(): string {
-  return `sku-batch-${new Date().toISOString().slice(0, 10)}.zip`;
+  return `sku-batch-${shanghaiDateStamp()}.zip`;
 }
 
 /** 单张结果直接下载 */

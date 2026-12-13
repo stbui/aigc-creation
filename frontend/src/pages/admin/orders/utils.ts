@@ -5,7 +5,11 @@
 export { cn } from '~/admin-ui/components/admin';
 
 /** 跨模块上下文链接（回跳带 context / done 标记） */
-export { readAdminActionContext, readAdminDone, withAdminDone } from '../../../lib/admin-context-link';
+export {
+  readAdminActionContext,
+  readAdminDone,
+  withAdminDone,
+} from '../../../lib/admin-context-link';
 export {
   adminCreditHref,
   adminOrderDetailHref,
@@ -18,6 +22,12 @@ export { formatYuanPlain as yuan } from '~/admin-ui/components/admin';
 
 /** 后台统一的时间展示；空值显示破折号，不用空白单元格 */
 export { formatDateTime as fmtTime } from '~/admin-ui/components/admin';
+export {
+  ALL_DATE_VALUE,
+  DATE_PRESET_OPTIONS,
+  activeDatePreset,
+  dateRangeForPreset,
+} from '~/admin-ui/components/admin';
 
 /** 元输入 → 分。非法返回 null, 不做静默兜底 */
 export { ApiError } from '../../../lib/api';

@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { ActionButton, Button, StatusTag } from './components';
 import { formatDateTime } from './utils';
+import { copyText } from '../../../lib/clipboard';
 import { useBodyScrollLock } from './hooks';
 import { ASSET_STATUS_META, BACKEND_LABEL, type AssetRow } from './constants';
 import { assetLabel, fmtBytes, fmtFormat, thumbOf } from './utils';
@@ -89,12 +90,7 @@ export function AssetPreview({
 
   const copyPrompt = async () => {
     if (!generation?.prompt) return;
-    try {
-      await navigator.clipboard.writeText(generation.prompt);
-      setPromptCopied(true);
-    } catch {
-      setPromptCopied(false);
-    }
+    setPromptCopied(await copyText(generation.prompt));
   };
 
   return (

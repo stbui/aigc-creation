@@ -7,6 +7,7 @@ import {
   InputGroupInput,
   ModalDialog,
 } from './components';
+import { copyText } from '../../../lib/clipboard';
 import { useToast } from './hooks';
 import { formatDateTime } from './utils';
 
@@ -26,12 +27,8 @@ export function TempPasswordDialog({
 }) {
   const toast = useToast();
   const copyPassword = async () => {
-    try {
-      await navigator.clipboard.writeText(password);
-      toast.success('已复制');
-    } catch {
-      // 剪贴板不可用时仍可手动选中输入框内容。
-    }
+    // 剪贴板不可用时仍可手动选中输入框内容。
+    if (await copyText(password)) toast.success('已复制');
   };
 
   return (

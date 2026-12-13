@@ -16,6 +16,7 @@ import {
 } from './components';
 import { assetThumbUrl, toAbsoluteUrl } from './api';
 import { useToast } from './hooks';
+import { copyText as copyToClipboard } from '../../../lib/clipboard';
 import { useOne } from './useOne';
 import { TaskFullChain } from './TaskFullChain';
 import { TaskTimeline, type StepState } from './TaskTimeline';
@@ -26,7 +27,7 @@ import {
   adminTaskHref,
   adminTasksHref,
   adminUserDetailHref,
-  fmtBytes,
+  formatBytes,
   formatDateTime,
   formatDuration,
   isActiveStatus,
@@ -130,12 +131,8 @@ export function ShowView({
   const rowById = useMemo(() => new Map(rows.map((row) => [row.id, row])), [rows]);
 
   const copyText = async (label: string, value: string) => {
-    try {
-      await navigator.clipboard.writeText(value);
-      toast.success(`${label}已复制`);
-    } catch {
-      toast.error('复制失败', '浏览器未授权剪贴板访问，请手动选择文本复制。');
-    }
+    if (await copyToClipboard(value)) toast.success(`${label}已复制`);
+    else toast.error('复制失败', '浏览器未授权剪贴板访问，请手动选择文本复制。');
   };
 
   const renderFooter = (d: AdminTaskDetail) => {
@@ -374,7 +371,7 @@ export function ShowView({
                         {
                           label: '文件大小',
                           value: (
-                            <span className="tabular-nums">{fmtBytes(d.outputAsset.sizeBytes)}</span>
+                            <span className="tabular-nums">{formatBytes(d.outputAsset.sizeBytes)}</span>
                           ),
                         },
                       ]}

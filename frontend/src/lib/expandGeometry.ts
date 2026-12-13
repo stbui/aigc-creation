@@ -102,17 +102,5 @@ export function computeExpandPlacement(
   };
 }
 
-export function loadImageSize(url: string): Promise<{ width: number; height: number }> {
-  return new Promise((resolve, reject) => {
-    const image = new Image();
-    image.onload = () => {
-      if (image.naturalWidth > 0 && image.naturalHeight > 0) {
-        resolve({ width: image.naturalWidth, height: image.naturalHeight });
-      } else {
-        reject(new Error('无法读取原图尺寸'));
-      }
-    };
-    image.onerror = () => reject(new Error('无法读取原图尺寸，请重新上传后再试'));
-    image.src = url;
-  });
-}
+/** 原图尺寸；实现与抠图 / 邀请海报同源（见 `lib/loadImage`）。 */
+export { loadImageSize } from './loadImage';

@@ -7,30 +7,12 @@
  * 无法解析的输入不回显 `Invalid Date`，统一回落到调用方给的 fallback。
  */
 
+import { shanghaiParts } from './shanghaiTime';
+
 export { formatYuan } from './money';
 
-const SHANGHAI_OFFSET_MS = 8 * 60 * 60 * 1000;
-
-function shanghaiParts(iso: string): [string, string, string, string, string, string] | null {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return null;
-  const shifted = new Date(date.getTime() + SHANGHAI_OFFSET_MS);
-  const pad = (value: number) => String(value).padStart(2, '0');
-  return [
-    String(shifted.getUTCFullYear()),
-    pad(shifted.getUTCMonth() + 1),
-    pad(shifted.getUTCDate()),
-    pad(shifted.getUTCHours()),
-    pad(shifted.getUTCMinutes()),
-    pad(shifted.getUTCSeconds()),
-  ];
-}
-
 /** ISO 字符串 → 北京时间 `2026-11-03 14:30`。 */
-export function formatDateTime(
-  iso: string | null | undefined,
-  fallback = '—',
-): string {
+export function formatDateTime(iso: string | null | undefined, fallback = '—'): string {
   if (!iso) return fallback;
   const parts = shanghaiParts(iso);
   return parts ? `${parts[0]}-${parts[1]}-${parts[2]} ${parts[3]}:${parts[4]}` : fallback;
@@ -88,10 +70,7 @@ export function formatRelativeTime(
 }
 
 /** ISO → `2026年11月03日`（北京时间）。会员到期这类只到日的长格式用它。 */
-export function formatLongDate(
-  iso: string | null | undefined,
-  fallback = '—',
-): string {
+export function formatLongDate(iso: string | null | undefined, fallback = '—'): string {
   if (!iso) return fallback;
   const parts = shanghaiParts(iso);
   return parts ? `${parts[0]}年${parts[1]}月${parts[2]}日` : fallback;

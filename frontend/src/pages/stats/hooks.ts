@@ -5,6 +5,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { StatsOverview } from '../../types/api';
 import { statsApi } from './api';
@@ -14,63 +15,53 @@ export { useAuth } from '../../context/AuthContext';
 /** 路由级 SEO 元信息 */
 export { useDocumentMeta } from '../../hooks/useDocumentMeta';
 
+const STATS_KEY = ['stats-overview'] as const;
+
 /**
  * 创作数据总览。
  *
  * 加载失败与「没有统计数据」分开：失败时给出错误文案并保留重试入口；
- * 刷新失败保留上次已加载的数据，不让整页突然消失。
- * 有生成中的创作时每 15 秒后台刷新一次（仅页面可见时）。
+ * 刷新失败保留上次已加载的数据，不让整页突然消失 —— 这两条都由 react-query
+ * 的「失败保留上一份数据」保证，不再手写 loading / error / lastUpdated。
+ *
+ * 有生成中的创作时每 15 秒后台刷新一次，全部完成后自动停；页面隐藏时不发请求。
  */
 export function useStatsOverview(token: string | null) {
-  const [stats, setStats] = useState<StatsOverview | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+  const { data, error, isLoading, isFetching, dataUpdatedAt, refetch } = useQuery<StatsOverview>({
+    queryKey: STATS_KEY,
+    queryFn: () => statsApi.overview(),
+    enabled: Boolean(token),
+    refetchInterval: (query) => (query.state.data?.totals.running ? 15_000 : false),
+    refetchIntervalInBackground: false,
+  });
 
-  const load = useCallback((mode: 'initial' | 'refresh' = 'initial') => {
-    if (mode === 'initial') setLoading(true);
-    else setRefreshing(true);
-    setError(null);
-    statsApi
-      .overview()
-      .then((overview) => {
-        setStats(overview);
-        setLastUpdated(new Date());
-      })
-      .catch((cause: unknown) => {
-        console.warn('[stats] 创作数据加载失败', cause);
-        setError(cause instanceof Error ? cause.message : '创作数据加载失败');
-        if (mode === 'initial') setStats(null);
-      })
-      .finally(() => {
-        setLoading(false);
-        setRefreshing(false);
-      });
-  }, []);
-
-  // 依赖 token: 登录成功 / 退出都会触发重新拉取。
+  /* 缓存键不区分账号：退出登录必须清掉上一账号的快照，避免换号后先看到别人的数 */
   useEffect(() => {
-    if (!token) {
-      setStats(null);
-      setLastUpdated(null);
-      setLoading(false);
-      return;
+    if (!token) queryClient.removeQueries({ queryKey: STATS_KEY });
+  }, [token, queryClient]);
+
+  /* 重试走整页骨架，手动刷新只转局部圈 —— 两种反馈不能共用一个 loading */
+  const [retrying, setRetrying] = useState(false);
+  const reload = useCallback(async () => {
+    setRetrying(true);
+    try {
+      await refetch();
+    } finally {
+      setRetrying(false);
     }
-    load();
-  }, [token, load]);
+  }, [refetch]);
+  const refresh = useCallback(() => {
+    void refetch();
+  }, [refetch]);
 
-  // 有生成中的创作时后台刷新，完成后自动显示最新作品。
-  useEffect(() => {
-    if (!token || !stats?.totals.running) return;
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') load('refresh');
-    }, 15_000);
-    return () => window.clearInterval(timer);
-  }, [load, stats?.totals.running, token]);
-
-  const refresh = useCallback(() => load('refresh'), [load]);
-  const reload = useCallback(() => load('initial'), [load]);
-
-  return { stats, loading, refreshing, lastUpdated, error, refresh, reload };
+  return {
+    stats: token ? (data ?? null) : null,
+    loading: Boolean(token) && (isLoading || retrying),
+    refreshing: isFetching && !isLoading && !retrying,
+    lastUpdated: dataUpdatedAt ? new Date(dataUpdatedAt) : null,
+    error: error ? (error instanceof Error ? error.message : '创作数据加载失败') : null,
+    refresh,
+    reload,
+  };
 }
