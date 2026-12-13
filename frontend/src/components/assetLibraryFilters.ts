@@ -1,3 +1,4 @@
+import { startOfDay, addHours, subHours } from 'date-fns';
 import type { Asset } from '../types/api';
 
 /**
@@ -56,15 +57,10 @@ export function dateFilterRange(
   filter: Exclude<DateFilter, 'all'>,
   now = new Date(),
 ): { from: number; to: number } {
-  const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  if (filter === 'yesterday') {
-    const day = new Date(midnight.getTime() - 86400000);
-    return { from: day.getTime(), to: day.getTime() + 86400000 - 1 };
-  }
-  if (filter === 'week') {
-    return { from: midnight.getTime() - 6 * 86400000, to: midnight.getTime() + 86400000 - 1 };
-  }
-  return { from: midnight.getTime(), to: midnight.getTime() + 86400000 - 1 };
+  const midnight = startOfDay(now);
+  const from = subHours(midnight, filter === 'week' ? 6 * 24 : filter === 'yesterday' ? 24 : 0);
+  const end = filter === 'yesterday' ? midnight : addHours(midnight, 24);
+  return { from: from.getTime(), to: end.getTime() - 1 };
 }
 
 /** capability id → 展示名。能力清单不可用时退回 id, 不隐藏真实分类。 */

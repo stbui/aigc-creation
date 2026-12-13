@@ -62,17 +62,26 @@ export function LibraryGrid({
         style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))` }}
       >
         {columns.map((column, columnIndex) => (
-          <div className="flex min-w-0 flex-col gap-2" key={columnIndex}>
+          <div
+            className="flex min-w-0 flex-col gap-2"
+            key={columnIndex}
+            style={{ containerType: 'inline-size' }}
+          >
             {column.map(({ asset, index }) => (
               <LibraryAssetCard
                 key={asset.id}
                 asset={asset}
+                style={{
+                  contentVisibility: 'auto',
+                  // 首次按列内宽扣除左右边框估算，渲染后 auto 复用实测高度。
+                  containIntrinsicSize: `none auto calc((100cqw - 2px) * ${estimateHeight({ asset, index })})`,
+                }}
                 selected={selectedIds.includes(asset.id)}
                 priority={index < 5}
                 lightboxIndex={
                   modalityOfFormat(asset.format) === 'video'
                     ? -1
-                    : lightboxIndexById.get(asset.id) ?? -1
+                    : (lightboxIndexById.get(asset.id) ?? -1)
                 }
                 onToggle={onToggle}
                 onPreview={onPreview}

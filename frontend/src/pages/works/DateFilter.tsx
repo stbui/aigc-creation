@@ -17,19 +17,15 @@ import {
  * 改任一日期输入框都隐式切到 `custom`，否则过滤分支永远读不到自定义区间。
  */
 export interface WorksDateFilterProps {
-  open: boolean;
   preset: DatePreset;
   range: [string, string];
-  onToggleOpen: () => void;
   onPresetChange: (preset: DatePreset) => void;
   onRangeChange: (range: [string, string]) => void;
 }
 
 export function WorksDateFilter({
-  open,
   preset,
   range,
-  onToggleOpen,
   onPresetChange,
   onRangeChange,
 }: WorksDateFilterProps) {
@@ -42,8 +38,6 @@ export function WorksDateFilter({
     <WorksFilterMenu
       label="日期"
       active={preset !== 'all'}
-      open={open}
-      onToggle={onToggleOpen}
       title="日期"
       hint="只精确到日期"
       popoverClassName={WS_DATE_POPOVER}

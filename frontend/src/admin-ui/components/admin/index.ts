@@ -154,6 +154,7 @@ export {
 } from './overlays';
 export { BatchDeleteDialog } from './confirm-dialog';
 export { FormDrawer } from './formDrawer';
+export { Dialog, DialogContent, DialogTitle } from '../ui/dialog';
 export { AdminDrawer, AdminModal } from './DetailDialog';
 
 /* ── 拖拽排序 ── */

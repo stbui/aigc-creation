@@ -1,4 +1,8 @@
-import { format, subDays } from 'date-fns';
+import {
+  activeDatePreset,
+  dateRangeForPreset,
+  DATE_PRESET_OPTIONS,
+} from '../../../admin-ui/lib/datePresets';
 import { useCallback, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
@@ -21,39 +25,6 @@ import { useAdminList, useAdminUrlFilterSync } from './hooks';
 import { checkinSummaryNote } from './utils';
 import type { CheckinRow } from './constants';
 import type { AdminCheckinListResult } from './types';
-
-const ALL_DATE_VALUE = '__all_dates__';
-const DATE_PRESET_OPTIONS = [
-  { value: ALL_DATE_VALUE, label: '全部日期' },
-  { value: 'today', label: '今天' },
-  { value: 'yesterday', label: '昨天' },
-  { value: 'last7', label: '近 7 天' },
-  { value: 'last30', label: '近 30 天' },
-];
-
-function dateValue(date: Date) {
-  return format(date, 'yyyy-MM-dd');
-}
-
-function dateRangeForPreset(value: string, now = new Date()) {
-  const today = dateValue(now);
-  if (value === 'today') return { from: today, to: today };
-  if (value === 'yesterday') {
-    const yesterday = dateValue(subDays(now, 1));
-    return { from: yesterday, to: yesterday };
-  }
-  if (value === 'last7') return { from: dateValue(subDays(now, 6)), to: today };
-  if (value === 'last30') return { from: dateValue(subDays(now, 29)), to: today };
-  return { from: '', to: '' };
-}
-
-function activeDatePreset(from: string, to: string) {
-  if (!from && !to) return ALL_DATE_VALUE;
-  return DATE_PRESET_OPTIONS.find((option) => {
-    const range = dateRangeForPreset(option.value);
-    return range.from === from && range.to === to;
-  })?.value ?? '';
-}
 
 /**
  * 签到记录流水（`?tab=checkins`）。
@@ -86,14 +57,23 @@ export function CheckinRecordsTab() {
   );
 
   const { data, loading, error, params, setQuery, setPage, reload } =
-    useAdminList<AdminCheckinListResult>(fetcher, { email: initialEmail || undefined, from: initialFrom || undefined, to: initialTo || undefined });
+    useAdminList<AdminCheckinListResult>(fetcher, {
+      email: initialEmail || undefined,
+      from: initialFrom || undefined,
+      to: initialTo || undefined,
+    });
 
-  useAdminUrlFilterSync({ email: params.email as string | undefined, from: params.from as string | undefined, to: params.to as string | undefined });
+  useAdminUrlFilterSync({
+    email: params.email as string | undefined,
+    from: params.from as string | undefined,
+    to: params.to as string | undefined,
+  });
 
   const rows = data?.items ?? [];
   const hasFilter = Boolean(params.email || params.from || params.to);
 
-  const applyFilters = () => setQuery({ email: email.trim() || undefined, from: from || undefined, to: to || undefined });
+  const applyFilters = () =>
+    setQuery({ email: email.trim() || undefined, from: from || undefined, to: to || undefined });
   const resetFilters = () => {
     setEmail('');
     setFrom('');
@@ -139,9 +119,7 @@ export function CheckinRecordsTab() {
       title: '记录时间',
       width: 160,
       render: (row) => (
-        <span className="tabular-nums text-muted-foreground">
-          {formatDateTime(row.createdAt)}
-        </span>
+        <span className="tabular-nums text-muted-foreground">{formatDateTime(row.createdAt)}</span>
       ),
     },
   ];
@@ -162,7 +140,7 @@ export function CheckinRecordsTab() {
             ariaLabel="签到日期快捷筛选"
             value={activeDatePreset(from, to)}
             onChange={(value) => {
-              const range = dateRangeForPreset(value);
+              const range = dateRangeForPreset(value) ?? { from: '', to: '' };
               setFrom(range.from);
               setTo(range.to);
             }}

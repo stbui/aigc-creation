@@ -1,4 +1,9 @@
-import { format, subDays } from 'date-fns';
+import {
+  ALL_DATE_VALUE,
+  activeDatePreset,
+  dateRangeForPreset,
+  DATE_PRESET_OPTIONS,
+} from '../../../admin-ui/lib/datePresets';
 import { useCallback, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
@@ -28,28 +33,6 @@ import {
 import { UserCell } from './UserCell';
 import { inviteSummaryNote, userLabel } from './utils';
 import type { AdminInviteListResult } from './types';
-
-const ALL_DATE_VALUE = '__all_dates__';
-const DATE_PRESET_OPTIONS = [
-  { value: ALL_DATE_VALUE, label: '全部日期' },
-  { value: 'today', label: '今天' },
-  { value: 'yesterday', label: '昨天' },
-  { value: 'last7', label: '近 7 天' },
-  { value: 'last30', label: '近 30 天' },
-];
-const dateValue = (date: Date) => format(date, 'yyyy-MM-dd');
-const dateRangeForPreset = (value: string, now = new Date()) => {
-  const today = dateValue(now);
-  if (value === 'today') return { from: today, to: today };
-  if (value === 'yesterday') { const day = dateValue(subDays(now, 1)); return { from: day, to: day }; }
-  if (value === 'last7') return { from: dateValue(subDays(now, 6)), to: today };
-  if (value === 'last30') return { from: dateValue(subDays(now, 29)), to: today };
-  return null;
-};
-const activeDatePreset = (from: string, to: string) => {
-  if (!from && !to) return ALL_DATE_VALUE;
-  return DATE_PRESET_OPTIONS.find((option) => { const range = dateRangeForPreset(option.value); return range?.from === from && range.to === to; })?.value ?? '';
-};
 
 /**
  * 邀请关系流水（`?tab=invites`）。
@@ -115,7 +98,13 @@ export function InviteRelationsTab() {
   const rows = data?.items ?? [];
   const hasFilter = Boolean(params.keyword || params.rewardStatus || params.from || params.to);
 
-  const applyFilters = () => setQuery({ keyword: keyword.trim() || undefined, rewardStatus, from: from || undefined, to: to || undefined });
+  const applyFilters = () =>
+    setQuery({
+      keyword: keyword.trim() || undefined,
+      rewardStatus,
+      from: from || undefined,
+      to: to || undefined,
+    });
   const resetFilters = () => {
     setKeyword('');
     setRewardStatus(undefined);
@@ -164,9 +153,7 @@ export function InviteRelationsTab() {
       title: '绑定时间',
       width: 160,
       render: (row) => (
-        <span className="tabular-nums text-muted-foreground">
-          {formatDateTime(row.boundAt)}
-        </span>
+        <span className="tabular-nums text-muted-foreground">{formatDateTime(row.boundAt)}</span>
       ),
     },
     {
@@ -225,19 +212,37 @@ export function InviteRelationsTab() {
         <SegmentedGroup
           ariaLabel="按奖励状态筛选"
           value={rewardStatus ?? '__all_reward_status__'}
-          onChange={(value) => setRewardStatus(value === '__all_reward_status__' ? undefined : (value as RewardStatus))}
-          options={[{ value: '__all_reward_status__', label: '全部状态' }, ...REWARD_STATUS_OPTIONS]}
+          onChange={(value) =>
+            setRewardStatus(value === '__all_reward_status__' ? undefined : (value as RewardStatus))
+          }
+          options={[
+            { value: '__all_reward_status__', label: '全部状态' },
+            ...REWARD_STATUS_OPTIONS,
+          ]}
         />
         <SegmentedGroup
           ariaLabel="绑定日期快捷筛选"
           value={activeDatePreset(from, to)}
           onChange={(value) => {
-            const range = value === ALL_DATE_VALUE ? { from: '', to: '' } : dateRangeForPreset(value);
-            if (range) { setFrom(range.from); setTo(range.to); }
+            const range =
+              value === ALL_DATE_VALUE ? { from: '', to: '' } : dateRangeForPreset(value);
+            if (range) {
+              setFrom(range.from);
+              setTo(range.to);
+            }
           }}
           options={DATE_PRESET_OPTIONS}
         />
-        <DateRangeField ariaLabel="按绑定日期筛选" from={from} to={to} onChange={({ from: nextFrom, to: nextTo }) => { setFrom(nextFrom); setTo(nextTo); }} className="w-60" />
+        <DateRangeField
+          ariaLabel="按绑定日期筛选"
+          from={from}
+          to={to}
+          onChange={({ from: nextFrom, to: nextTo }) => {
+            setFrom(nextFrom);
+            setTo(nextTo);
+          }}
+          className="w-60"
+        />
         <FilterActions>
           <ActionButton variant="default" onClick={applyFilters}>
             查询

@@ -4,7 +4,7 @@ import { membershipApi, myMarketingApi, notificationsApi } from '../lib/api';
 import { preloadRoute } from '../lib/routePreload';
 import { useAuth } from '../context/AuthContext';
 import { useLoginModalState } from '../context/AuthContext';
-import { useBodyScrollLock, useCampaignCountdown } from '../hooks';
+import { useCampaignCountdown } from '../hooks';
 import type { MyMembership, NotificationItem, PopupCampaign } from '../types/api';
 
 /* ───────── 本地存储与常量 ───────── */
@@ -238,7 +238,6 @@ export function useGuestPromoOffer() {
 
   const { parts, expired } = useCampaignCountdown(campaign);
   const open = !token && !dismissed && autoOpen && !loginOpen && !expired;
-  useBodyScrollLock(open);
 
   const dismiss = useCallback(() => {
     setDismissed(true);

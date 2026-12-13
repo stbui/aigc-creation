@@ -1,3 +1,4 @@
+import { shanghaiParts } from '../../../lib/shanghaiTime';
 /**
  * 商品的纯函数入口 —— 目录内文件的唯一纯函数来源。
  *
@@ -121,9 +122,10 @@ export function toDraft(p: AdminProduct): ProductDraft {
  */
 export function toDateTimeLocalText(iso: string | null): string {
   if (!iso) return '';
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '';
-  return new Date(date.getTime() + 8 * 3600 * 1000).toISOString().slice(0, 16);
+  const parts = shanghaiParts(iso);
+  if (!parts) return '';
+  const [year, month, day, hour, minute] = parts;
+  return `${year}-${month}-${day}T${hour}:${minute}`;
 }
 
 export interface ProductPayloads {

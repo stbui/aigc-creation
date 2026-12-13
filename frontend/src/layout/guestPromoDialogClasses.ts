@@ -13,7 +13,7 @@ export const GP_OVERLAY =
   'fixed inset-0 z-[1500] flex items-center justify-center bg-[var(--overlay-mask-strong)] p-4 animate-[guest-promo-fade_0.18s_ease-out] motion-reduce:animate-none max-[481px]:p-3';
 
 export const GP_DIALOG =
-  'relative w-[min(500px,100vw_-_24px)] animate-[guest-promo-enter_0.22s_ease-out] motion-reduce:animate-none';
+  'z-[1501] block max-w-none sm:max-w-none border-0 bg-transparent p-0 shadow-none w-[min(500px,100vw_-_24px)] animate-[guest-promo-enter_0.22s_ease-out] motion-reduce:animate-none';
 
 export const GP_ART = 'relative aspect-[500/427] w-full';
 
@@ -32,11 +32,9 @@ export const GP_OFFER =
 export const GP_COUNTDOWN =
   'mt-5 flex min-h-7 items-center gap-1.5 text-xs leading-none whitespace-nowrap text-[color:var(--on-brand)] [&_em]:font-medium [&_em]:not-italic [&_span]:inline-flex [&_span]:size-7 [&_span]:items-center [&_span]:justify-center [&_span]:rounded-[var(--radius-tag)] [&_span]:bg-[color-mix(in_srgb,var(--on-brand)_88%,transparent)] [&_span]:leading-none [&_span]:text-[color:var(--brand)] [&_span]:tabular-nums [&_.guest-promo-days]:mr-1';
 
-export const GP_NOTE =
-  'mt-5 mb-0 text-xs leading-5 text-[color:var(--on-brand)] opacity-[0.88]';
+export const GP_NOTE = 'mt-5 mb-0 text-xs leading-5 text-[color:var(--on-brand)] opacity-[0.88]';
 
-export const GP_SUBTITLE =
-  'mt-auto mb-3 text-xs leading-5 text-[color:var(--text-muted)]';
+export const GP_SUBTITLE = 'mt-auto mb-3 text-xs leading-5 text-[color:var(--text-muted)]';
 
 export const GP_BENEFITS =
   'grid list-none grid-cols-2 gap-x-4 gap-y-3 m-0 p-0 [&_li]:flex [&_li]:min-w-0 [&_li]:items-center [&_li]:gap-2 [&_li]:overflow-hidden [&_li]:text-xs [&_li]:leading-5 [&_li]:text-ellipsis [&_li]:whitespace-nowrap [&_li]:text-[color:var(--text-body)] max-[481px]:gap-x-2 max-[481px]:gap-y-2';

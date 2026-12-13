@@ -19,8 +19,9 @@ vi.mock('../../../lib/api-settings', () => ({
 
 const createObjectURL = vi.fn<(blob: Blob | MediaSource) => string>();
 const revokeObjectURL = vi.fn<(url: string) => void>();
-const createImageBitmapMock = vi.fn<(file: File) => Promise<{ width: number; height: number; close?: () => void }>>();
-
+vi.mock('browser-image-compression', () => ({
+  default: vi.fn().mockRejectedValue(new Error('decode failed')),
+}));
 let objectUrlSequence = 0;
 
 beforeEach(() => {
@@ -30,7 +31,7 @@ beforeEach(() => {
     return `blob:mobile-upload-${objectUrlSequence}`;
   });
   revokeObjectURL.mockReset();
-  createImageBitmapMock.mockReset();
+
   Object.defineProperty(URL, 'createObjectURL', {
     configurable: true,
     writable: true,
@@ -40,11 +41,6 @@ beforeEach(() => {
     configurable: true,
     writable: true,
     value: revokeObjectURL,
-  });
-  Object.defineProperty(globalThis, 'createImageBitmap', {
-    configurable: true,
-    writable: true,
-    value: createImageBitmapMock,
   });
 });
 

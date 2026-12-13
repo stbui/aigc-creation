@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import {
   WK_ACTION,
   WK_ACTION_DANGER,
@@ -32,6 +33,7 @@ import type { Task } from '../../types/api';
  */
 export interface WorkCardProps {
   task: Task;
+  style?: CSSProperties;
   selected: boolean;
   /** 首屏前两张：不懒加载 */
   priority?: boolean;
@@ -47,6 +49,7 @@ export interface WorkCardProps {
 
 export function WorkCard({
   task,
+  style,
   selected,
   priority,
   lightboxIndex,
@@ -61,7 +64,7 @@ export function WorkCard({
   const fullUrl = task.outputAsset ? assetSrc(task.outputAsset) : undefined;
   const isVideo = taskModality(task) === 'video';
   // 网格只显示缩略图；点开查看器 / 下载仍走完整地址 (lightboxItems / downloadSelected)
-  const src = isVideo ? fullUrl : assetThumbSrc(task.outputAsset, 640, true) ?? fullUrl;
+  const src = isVideo ? fullUrl : (assetThumbSrc(task.outputAsset, 640, true) ?? fullUrl);
   const hasOutput = Boolean(src);
   const canPreview = hasOutput && lightboxIndex >= 0;
   /** 图片卡按产出自然比例展示，与素材库一致；缺尺寸时回落到方形 */
@@ -72,6 +75,7 @@ export function WorkCard({
 
   return (
     <article
+      style={style}
       className={selected ? WK_CARD_SELECTED : WK_CARD}
       data-testid="work-card"
     >

@@ -57,14 +57,15 @@ export const WS_FILTER_BADGE =
   'h-[18px] min-w-[18px] rounded-[var(--radius-pill)] bg-[var(--brand)] px-[5px] text-center text-xs leading-[18px] text-[color:var(--on-brand)]';
 
 const WS_FILTER_POPOVER_BASE =
-  'absolute top-[calc(100%_+_8px)] left-0 z-30 flex flex-col gap-3 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--card-bg)] p-[14px] shadow-[var(--shadow-3)] max-[640px]:fixed max-[640px]:top-auto max-[640px]:right-auto max-[640px]:bottom-[calc(16px_+_env(safe-area-inset-bottom,0px))] max-[640px]:left-1/2 max-[640px]:max-h-[min(70vh,540px)] max-[640px]:w-[min(342px,calc(100vw_-_24px))] max-[640px]:-translate-x-1/2 max-[640px]:overflow-y-auto';
+  'z-30 flex flex-col gap-3 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--card-bg)] p-[14px] shadow-[var(--shadow-3)] max-h-[var(--radix-popover-content-available-height)] overflow-y-auto max-[640px]:max-h-[min(70vh,540px,var(--radix-popover-content-available-height))] max-[640px]:w-[min(342px,calc(100vw_-_24px))]';
 
 export const WS_BUSINESS_POPOVER = `${WS_FILTER_POPOVER_BASE} w-[330px]`;
 export const WS_DATE_POPOVER = `${WS_FILTER_POPOVER_BASE} w-[308px]`;
 export const WS_STATUS_POPOVER = `${WS_FILTER_POPOVER_BASE} w-[214px]`;
 export const WS_TASK_POPOVER = `${WS_FILTER_POPOVER_BASE} w-[318px]`;
 
-export const WS_POPOVER_HEAD = 'flex min-h-5 items-baseline justify-between gap-3 [&_strong]:text-[13px] [&_strong]:font-semibold [&_strong]:text-[color:var(--text-strong)] [&_span]:text-xs [&_span]:text-[color:var(--text-desc)]';
+export const WS_POPOVER_HEAD =
+  'flex min-h-5 items-baseline justify-between gap-3 [&_strong]:text-[13px] [&_strong]:font-semibold [&_strong]:text-[color:var(--text-strong)] [&_span]:text-xs [&_span]:text-[color:var(--text-desc)]';
 
 export const WS_BUSINESS_ALL =
   'flex min-h-8 w-full cursor-pointer items-center gap-2 rounded-[var(--radius-control)] border-0 bg-transparent px-2.5 text-[13px] text-[color:var(--text-body)]';
@@ -89,8 +90,7 @@ export const WS_OPTION_CHIP = `${WS_OPTION_CHIP_BASE} border-[var(--border)] bg-
 
 export const WS_OPTION_CHIP_SELECTED = `${WS_OPTION_CHIP_BASE} border-[var(--brand)] bg-[var(--brand-bg)] text-[color:var(--brand)]`;
 
-export const WS_CUSTOM_DATE =
-  'flex flex-col gap-2 border-t border-[var(--border-row)] pt-3';
+export const WS_CUSTOM_DATE = 'flex flex-col gap-2 border-t border-[var(--border-row)] pt-3';
 
 export const WS_CUSTOM_DATE_LABEL = 'text-xs text-[color:var(--text-body)]';
 
@@ -102,7 +102,8 @@ export const WS_CUSTOM_DATE_HINT = 'text-xs text-[color:var(--text-desc)]';
 export const WS_TASK_SEARCH =
   'flex h-8 items-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--border)] px-2.5 text-[color:var(--text-desc)] [&_input]:min-w-0 [&_input]:flex-1 [&_input]:border-0 [&_input]:bg-transparent [&_input]:font-[inherit] [&_input]:text-[13px] [&_input]:text-[color:var(--text-body)] [&_input]:outline-none';
 
-export const WS_TASK_LIST = 'flex max-h-[220px] flex-col gap-0.5 overflow-y-auto [&_small]:text-[color:var(--text-desc)]';
+export const WS_TASK_LIST =
+  'flex max-h-[220px] flex-col gap-0.5 overflow-y-auto [&_small]:text-[color:var(--text-desc)]';
 
 const WS_TASK_ITEM_BASE =
   'flex cursor-pointer items-center justify-between gap-2 rounded-[var(--radius-control)] border-0 bg-transparent px-2.5 py-[7px] text-xs leading-[1.4] text-[color:var(--text-body)] hover:bg-[var(--surface-tint)]';
@@ -159,7 +160,8 @@ export const WK_IMAGE_BUTTON_LOADED = 'bg-[var(--surface)]! animate-none!';
 
 export const WK_IMAGE_BUTTON_FAILED = 'cursor-pointer bg-[var(--surface)]! animate-none!';
 
-export const WK_IMAGE = 'block size-full object-contain opacity-0 transition-opacity duration-[220ms]';
+export const WK_IMAGE =
+  'block size-full object-contain opacity-0 transition-opacity duration-[220ms]';
 
 export const WK_IMAGE_LOADED = 'opacity-100!';
 

@@ -14,22 +14,18 @@ import type { Task } from '../../types/api';
 
 /** 所属任务筛选：支持创作工具名称检索，可多选 */
 export interface WorksTaskFilterProps {
-  open: boolean;
   query: string;
   selected: string[];
   matched: Task[];
-  onToggleOpen: () => void;
   onQueryChange: (query: string) => void;
   onClear: () => void;
   onToggle: (id: string) => void;
 }
 
 export function WorksTaskFilter({
-  open,
   query,
   selected,
   matched,
-  onToggleOpen,
   onQueryChange,
   onClear,
   onToggle,
@@ -38,8 +34,6 @@ export function WorksTaskFilter({
     <WorksFilterMenu
       label="创作任务"
       active={selected.length > 0}
-      open={open}
-      onToggle={onToggleOpen}
       title="创作任务"
       hint="按创作工具名称搜索"
       popoverClassName={WS_TASK_POPOVER}

@@ -15,8 +15,6 @@ import { WORKS_TOOLBAR_TEST_ID } from './constants';
  * 「下载所选」。筛选状态由 `useWorksFilters` 持有，每个筛选器只接收自己那一
  * 片状态与语义化动作，不再把 20 多个字段摊进一个组件。
  *
- * 浮层关闭依赖两处：`onMouseLeave`（桌面端移出工具栏）与 document 上的
- * pointerdown / Escape（移动端没有 mouseleave），后者在 `useWorksFilters` 里。
  */
 export interface WorksToolbarProps {
   /** 筛选状态全集（`useWorksFilters` 的返回值） */
@@ -37,72 +35,46 @@ export function WorksToolbar({
   const {
     selectedCapabilities,
     setSelectedCapabilities,
-    capabilityOpen,
-    setCapabilityOpen,
     capabilityGroups,
     datePreset,
     setDatePreset,
-    dateOpen,
-    setDateOpen,
     customRange,
     setCustomRange,
     selectedStatuses,
-    statusOpen,
-    setStatusOpen,
     taskQuery,
     setTaskQuery,
-    taskOpen,
-    setTaskOpen,
     selectedTaskIds,
     setSelectedTaskIds,
     matchedTasks,
     activeFilterCount,
-    closeAll,
     clearAll,
     toggleCapability,
     toggleStatus,
     toggleTask,
   } = filters;
 
-  /** 打开某个浮层前先关掉其它三个；再次点击当前项则收起。 */
-  const toggleMenu = (open: boolean, setOpen: (open: boolean) => void) => () => {
-    closeAll();
-    setOpen(!open);
-  };
-
   return (
-    <div className={WS_TOOLBAR} data-testid={WORKS_TOOLBAR_TEST_ID} onMouseLeave={closeAll}>
+    <div className={WS_TOOLBAR} data-testid={WORKS_TOOLBAR_TEST_ID}>
       <WorksCapabilityFilter
-        open={capabilityOpen}
         selected={selectedCapabilities}
         groups={capabilityGroups}
-        onToggleOpen={toggleMenu(capabilityOpen, setCapabilityOpen)}
         onClear={() => setSelectedCapabilities([])}
         onToggle={toggleCapability}
       />
 
       <WorksDateFilter
-        open={dateOpen}
         preset={datePreset}
         range={customRange}
-        onToggleOpen={toggleMenu(dateOpen, setDateOpen)}
         onPresetChange={setDatePreset}
         onRangeChange={setCustomRange}
       />
 
-      <WorksStatusFilter
-        open={statusOpen}
-        selected={selectedStatuses}
-        onToggleOpen={toggleMenu(statusOpen, setStatusOpen)}
-        onToggle={toggleStatus}
-      />
+      <WorksStatusFilter selected={selectedStatuses} onToggle={toggleStatus} />
 
       <WorksTaskFilter
-        open={taskOpen}
         query={taskQuery}
         selected={selectedTaskIds}
         matched={matchedTasks}
-        onToggleOpen={toggleMenu(taskOpen, setTaskOpen)}
         onQueryChange={setTaskQuery}
         onClear={() => setSelectedTaskIds([])}
         onToggle={toggleTask}

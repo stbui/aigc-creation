@@ -1,7 +1,7 @@
 import { ChevronDown, X } from 'lucide-react';
-import { type ReactNode, useEffect, useRef } from 'react';
+import type { ReactNode } from 'react';
 import { ratioOptions, resolutionOptions } from '../lib/optionSets';
-import { Button, cn } from '../ui';
+import { Button, cn, Popover, PopoverTrigger, PopoverContent } from '../ui';
 import {
   SETTINGS_GROUP,
   SETTINGS_GROUP_LABEL,
@@ -91,71 +91,53 @@ export function ToolSettingsPopover({
   onClose,
   modelPicker,
 }: ToolSettingsPopoverProps) {
-  const shellRef = useRef<HTMLDivElement>(null);
-
-  // 浮层是绝对定位的展开面板，不是 Modal；补上用户对浮层的通用预期：
-  // 点面板外或按 Esc 都能收起，避免移动端只能再点一次「高级设置」。
-  useEffect(() => {
-    if (!open) return;
-    const close = () => (onClose ?? onToggle)();
-    const onPointerDown = (event: PointerEvent) => {
-      if (shellRef.current?.contains(event.target as Node)) return;
-      close();
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') close();
-    };
-    document.addEventListener('pointerdown', onPointerDown, true);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown, true);
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [onClose, onToggle, open]);
-
   if (!showRatio && !showResolution && !modelPicker) return null;
 
   return (
-    <div data-slot="tool-settings" className="relative" ref={shellRef}>
-      <Button
-        variant="ghost"
-        data-testid="tool-settings-trigger"
-        className={SETTINGS_SUMMARY}
-        aria-expanded={open}
-        onClick={onToggle}
-      >
-        <span data-slot="tool-settings-label" className={SETTINGS_LABEL}>
-          高级设置
-        </span>
-        {showRatio && ratio && (
-          <span
-            data-slot="tool-settings-chip"
-            data-testid="tool-settings-ratio"
-            className={SETTINGS_CHIP}
+    <div data-slot="tool-settings" className="relative">
+      <Popover open={open} onOpenChange={(next) => (next ? onToggle() : (onClose ?? onToggle)())}>
+        <PopoverTrigger asChild>
+          <Button
+            variant="ghost"
+            data-testid="tool-settings-trigger"
+            className={SETTINGS_SUMMARY}
+            aria-expanded={open}
           >
-            比例 {ratioLabel(ratio)}
-          </span>
-        )}
-        {showResolution && (
-          <span data-slot="tool-settings-chip" className={SETTINGS_CHIP}>
-            画质 {resolution.toUpperCase()}
-          </span>
-        )}
-        <ChevronDown
-          size={15}
-          data-slot="tool-settings-chevron"
-          className={cn(
-            'size-[15px] shrink-0 text-[color:var(--text-muted)] transition-transform duration-150',
-            open && 'rotate-180',
-          )}
-        />
-      </Button>
-
-      {open && (
-        <div
+            <span data-slot="tool-settings-label" className={SETTINGS_LABEL}>
+              高级设置
+            </span>
+            {showRatio && ratio && (
+              <span
+                data-slot="tool-settings-chip"
+                data-testid="tool-settings-ratio"
+                className={SETTINGS_CHIP}
+              >
+                比例 {ratioLabel(ratio)}
+              </span>
+            )}
+            {showResolution && (
+              <span data-slot="tool-settings-chip" className={SETTINGS_CHIP}>
+                画质 {resolution.toUpperCase()}
+              </span>
+            )}
+            <ChevronDown
+              size={15}
+              data-slot="tool-settings-chevron"
+              className={cn(
+                'size-[15px] shrink-0 text-[color:var(--text-muted)] transition-transform duration-150',
+                open && 'rotate-180',
+              )}
+            />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent
+          side="top"
+          align="start"
+          sideOffset={8}
+          collisionPadding={12}
           data-slot="tool-settings-popover"
           className={cn(
-            'absolute bottom-[calc(100%+8px)] left-0 z-40 grid w-full max-w-full rounded-[var(--radius-panel)] bg-card px-4 py-[17px] shadow-[var(--shadow-tool-popover)] [@media(max-width:640px)]:max-h-[calc(100dvh-140px)] [@media(max-width:640px)]:w-[min(400px,calc(100vw-48px))] [@media(max-width:640px)]:overflow-y-auto [@media(max-width:640px)]:px-3',
+            'z-40 grid w-[var(--radix-popover-trigger-width)] max-w-[var(--radix-popover-content-available-width)] rounded-[var(--radius-panel)] bg-card px-4 py-[17px] shadow-[var(--shadow-tool-popover)] [@media(max-width:640px)]:max-h-[calc(100dvh-140px)] [@media(max-width:640px)]:w-[min(400px,calc(100vw-48px))] [@media(max-width:640px)]:overflow-y-auto [@media(max-width:640px)]:px-3',
             popoverClassName,
           )}
           {...(popoverRole ? { role: popoverRole } : {})}
@@ -243,8 +225,8 @@ export function ToolSettingsPopover({
               </div>
             )}
           </div>
-        </div>
-      )}
+        </PopoverContent>
+      </Popover>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { useCallback } from 'react';
 import { assetSrc, assetThumbSrc } from './api';
 import {
@@ -31,6 +32,7 @@ import type { Asset } from '../../types/api';
  */
 export interface LibraryAssetCardProps {
   asset: Asset;
+  style?: CSSProperties;
   selected: boolean;
   /** 首屏前 5 张优先加载 */
   priority: boolean;
@@ -44,6 +46,7 @@ export interface LibraryAssetCardProps {
 
 export function LibraryAssetCard({
   asset,
+  style,
   selected,
   priority,
   lightboxIndex,
@@ -61,14 +64,13 @@ export function LibraryAssetCard({
    */
   const [coverRef, near] = useNearViewport<HTMLDivElement>();
   const shouldLoad = priority || near;
-  const coverRatio =
-    asset.width && asset.height ? `${asset.width} / ${asset.height}` : undefined;
+  const coverRatio = asset.width && asset.height ? `${asset.width} / ${asset.height}` : undefined;
   /*
    * 网格只加载缩略图; 视频没有缩略图管线, 直接用原文件 (卡片是懒加载)。
    * 缩略图只限宽、保留原图比例 (preserveAspect), 封面高度随图而异,
    * 网格行内的卡片顶端对齐, 不裁切图片。
    */
-  const previewUrl = isVideo ? url : assetThumbSrc(asset, 640, true) ?? url;
+  const previewUrl = isVideo ? url : (assetThumbSrc(asset, 640, true) ?? url);
   const canPreview = lightboxIndex >= 0;
 
   /** 整屏查看器：封面点开或右键「查看大图」走这里 */
@@ -95,6 +97,7 @@ export function LibraryAssetCard({
     <ContextMenu>
       <ContextMenuTrigger asChild>
         <Card
+          style={style}
           className={cn(
             'group relative block overflow-hidden rounded-none border border-border-soft bg-card p-0 shadow-none',
             selected && 'border-brand ring-1 ring-brand',
@@ -106,33 +109,37 @@ export function LibraryAssetCard({
               ref={coverRef}
               style={coverRatio ? { aspectRatio: coverRatio } : undefined}
             >
-              {shouldLoad && previewUrl && (isVideo ? (
-                <ResultMedia
-                  url={previewUrl}
-                  assetId={asset.id}
-                  modality="video"
-                  alt={`${capabilityName(asset.capability)} 素材`}
-                  priority={priority}
-                  aigc={asset.aigc}
-                />
-              ) : (
-                <Button
-                  variant="ghost"
-                  className="block h-auto w-full cursor-zoom-in rounded-none border-0 bg-transparent p-0 hover:bg-transparent focus-visible:outline-1 focus-visible:-outline-offset-[3px] focus-visible:outline-brand"
-                  aria-label={`查看${capabilityName(asset.capability)}素材大图`}
-                  title="点击查看大图"
-                  onClick={openPreview}
-                >
+              {shouldLoad &&
+                previewUrl &&
+                (isVideo ? (
                   <ResultMedia
                     url={previewUrl}
                     assetId={asset.id}
-                    modality="image"
+                    modality="video"
                     alt={`${capabilityName(asset.capability)} 素材`}
                     priority={priority}
+                    aigc={asset.aigc}
                   />
-                </Button>
-              ))}
-              {!shouldLoad && <div className="h-full min-h-[160px] animate-pulse bg-muted" aria-hidden="true" />}
+                ) : (
+                  <Button
+                    variant="ghost"
+                    className="block h-auto w-full cursor-zoom-in rounded-none border-0 bg-transparent p-0 hover:bg-transparent focus-visible:outline-1 focus-visible:-outline-offset-[3px] focus-visible:outline-brand"
+                    aria-label={`查看${capabilityName(asset.capability)}素材大图`}
+                    title="点击查看大图"
+                    onClick={openPreview}
+                  >
+                    <ResultMedia
+                      url={previewUrl}
+                      assetId={asset.id}
+                      modality="image"
+                      alt={`${capabilityName(asset.capability)} 素材`}
+                      priority={priority}
+                    />
+                  </Button>
+                ))}
+              {!shouldLoad && (
+                <div className="h-full min-h-[160px] animate-pulse bg-muted" aria-hidden="true" />
+              )}
               <Checkbox
                 checked={selected}
                 onCheckedChange={() => onToggle(asset.id)}

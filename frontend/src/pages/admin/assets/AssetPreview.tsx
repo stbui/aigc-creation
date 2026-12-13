@@ -10,10 +10,10 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { ActionButton, Button, StatusTag } from './components';
+import { ActionButton, Button, StatusTag, Dialog, DialogContent, DialogTitle } from './components';
 import { formatDateTime } from './utils';
 import { copyText } from '../../../lib/clipboard';
-import { useBodyScrollLock } from './hooks';
+
 import { ASSET_STATUS_META, BACKEND_LABEL, type AssetRow } from './constants';
 import { assetLabel, fmtBytes, fmtFormat, thumbOf } from './utils';
 import type { AssetStatus } from './types';
@@ -55,29 +55,10 @@ export function AssetPreview({
   const asset = assets[index];
   const [promptCopied, setPromptCopied] = useState(false);
 
-  useBodyScrollLock(true);
-
   // 换图时复位复制状态，否则会显示「已复制」但剪贴板里还是上一张的提示词
   useEffect(() => {
     setPromptCopied(false);
   }, [asset?.id]);
-
-  // Esc 关闭；←/→ 翻页。挂在 window 上，焦点在任意按钮里都能生效
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        onClose();
-        return;
-      }
-      if (assets.length < 2 || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
-      event.preventDefault();
-      const direction = event.key === 'ArrowLeft' ? -1 : 1;
-      onIndexChange((index + direction + assets.length) % assets.length);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [assets.length, index, onClose, onIndexChange]);
 
   if (!asset) return null;
 
@@ -94,217 +75,232 @@ export function AssetPreview({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-[900] flex"
-      role="dialog"
-      aria-modal="true"
-      aria-label="素材预览"
-      data-testid="admin-asset-preview"
+    <Dialog
+      open
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
     >
-      {/* 左：媒体舞台。点击黑色背景关闭，图片/视频本身不关闭 */}
-      <div
-        className="relative flex min-w-0 flex-1 items-center justify-center bg-primary/95 p-6"
-        onClick={(event) => {
-          if (event.target === event.currentTarget) onClose();
+      <DialogContent
+        showCloseButton={false}
+        aria-describedby={undefined}
+        className="z-[900] flex h-dvh max-w-none sm:max-w-none gap-0 rounded-none border-0 p-0"
+        onKeyDown={(event) => {
+          if (assets.length < 2 || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight'))
+            return;
+          event.preventDefault();
+          go(event.key === 'ArrowLeft' ? -1 : 1);
         }}
+        aria-modal="true"
+        aria-label="素材预览"
+        data-testid="admin-asset-preview"
       >
-        {isVideo ? (
-          <video
-            key={asset.id}
-            data-viewer-video="1"
-            className="max-h-full max-w-full rounded-md bg-black"
-            src={mediaUrl}
-            aria-label={`${assetLabel(asset)}视频预览`}
-            controls
-            autoPlay
-            muted
-            playsInline
-            preload="metadata"
-          >
-            你的浏览器不支持视频播放
-          </video>
-        ) : (
-          <img
-            key={asset.id}
-            className="max-h-full max-w-full object-contain"
-            src={mediaUrl}
-            alt={`${assetLabel(asset)}素材预览`}
-          />
-        )}
-
-        {assets.length > 1 && (
-          <>
-            <Button
-              type="button"
-              variant="secondary"
-              size="icon"
-              className="absolute top-1/2 left-4 -translate-y-1/2 bg-white/15 text-white hover:bg-white/25"
-              aria-label="上一个素材"
-              title="上一个素材（←）"
-              onClick={() => go(-1)}
+        <DialogTitle className="sr-only">素材预览</DialogTitle>
+        {/* 左：媒体舞台。点击黑色背景关闭，图片/视频本身不关闭 */}
+        <div
+          className="relative flex min-w-0 flex-1 items-center justify-center bg-primary/95 p-6"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) onClose();
+          }}
+        >
+          {isVideo ? (
+            <video
+              key={asset.id}
+              data-viewer-video="1"
+              className="max-h-full max-w-full rounded-md bg-black"
+              src={mediaUrl}
+              aria-label={`${assetLabel(asset)}视频预览`}
+              controls
+              autoPlay
+              muted
+              playsInline
+              preload="metadata"
             >
-              <ChevronLeft className="size-5" />
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              size="icon"
-              className="absolute top-1/2 right-4 -translate-y-1/2 bg-white/15 text-white hover:bg-white/25"
-              aria-label="下一个素材"
-              title="下一个素材（→）"
-              onClick={() => go(1)}
-            >
-              <ChevronRight className="size-5" />
-            </Button>
-          </>
-        )}
+              你的浏览器不支持视频播放
+            </video>
+          ) : (
+            <img
+              key={asset.id}
+              className="max-h-full max-w-full object-contain"
+              src={mediaUrl}
+              alt={`${assetLabel(asset)}素材预览`}
+            />
+          )}
 
-        <span className="absolute bottom-4 left-4 rounded-full bg-black/50 px-2.5 py-0.5 text-[12px] leading-5 text-white/80 tabular-nums">
-          {index + 1} / {assets.length}
-        </span>
-      </div>
-
-      {/* 右：提示词 + 素材信息 + 业务动作。栏内独立滚动，长提示词不会顶掉动作区 */}
-      <aside
-        className="flex w-[400px] shrink-0 flex-col border-l border-border-row bg-card text-foreground"
-        aria-label="素材详情"
-      >
-        <header className="flex items-start gap-3 border-b border-border-row px-4 py-3">
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2
-                className="min-w-0 truncate text-base leading-6 font-semibold"
-                title={assetLabel(asset)}
+          {assets.length > 1 && (
+            <>
+              <Button
+                type="button"
+                variant="secondary"
+                size="icon"
+                className="absolute top-1/2 left-4 -translate-y-1/2 bg-white/15 text-white hover:bg-white/25"
+                aria-label="上一个素材"
+                title="上一个素材（←）"
+                onClick={() => go(-1)}
               >
-                {assetLabel(asset)}
-              </h2>
-              <StatusTag
-                status={asset.status}
-                label={ASSET_STATUS_META[asset.status].label}
-                tone={ASSET_STATUS_META[asset.status].tone}
-              />
+                <ChevronLeft className="size-5" />
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="icon"
+                className="absolute top-1/2 right-4 -translate-y-1/2 bg-white/15 text-white hover:bg-white/25"
+                aria-label="下一个素材"
+                title="下一个素材（→）"
+                onClick={() => go(1)}
+              >
+                <ChevronRight className="size-5" />
+              </Button>
+            </>
+          )}
+
+          <span className="absolute bottom-4 left-4 rounded-full bg-black/50 px-2.5 py-0.5 text-[12px] leading-5 text-white/80 tabular-nums">
+            {index + 1} / {assets.length}
+          </span>
+        </div>
+
+        {/* 右：提示词 + 素材信息 + 业务动作。栏内独立滚动，长提示词不会顶掉动作区 */}
+        <aside
+          className="flex w-[400px] shrink-0 flex-col border-l border-border-row bg-card text-foreground"
+          aria-label="素材详情"
+        >
+          <header className="flex items-start gap-3 border-b border-border-row px-4 py-3">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2
+                  className="min-w-0 truncate text-base leading-6 font-semibold"
+                  title={assetLabel(asset)}
+                >
+                  {assetLabel(asset)}
+                </h2>
+                <StatusTag
+                  status={asset.status}
+                  label={ASSET_STATUS_META[asset.status].label}
+                  tone={ASSET_STATUS_META[asset.status].tone}
+                />
+              </div>
+              <p className="mt-0.5 text-[12px] leading-5 text-muted-foreground">
+                {asset.kind === 'original' ? '原始素材' : '生成图片'} ·{' '}
+                {formatDateTime(asset.createdAt)}
+              </p>
             </div>
-            <p className="mt-0.5 text-[12px] leading-5 text-muted-foreground">
-              {asset.kind === 'original' ? '原始素材' : '生成图片'} ·{' '}
-              {formatDateTime(asset.createdAt)}
-            </p>
-          </div>
-          <ActionButton variant="ghost" size="sm" ariaLabel="关闭预览" onClick={onClose}>
-            <X className="size-4" />
-          </ActionButton>
-        </header>
+            <ActionButton variant="ghost" size="sm" ariaLabel="关闭预览" onClick={onClose}>
+              <X className="size-4" />
+            </ActionButton>
+          </header>
 
-        <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-4 py-4">
-          {generation && (
-            <section aria-labelledby="asset-generation-heading">
-              <h3
-                id="asset-generation-heading"
-                className="mb-2 text-sm font-medium text-foreground"
-              >
-                生成信息
+          <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-4 py-4">
+            {generation && (
+              <section aria-labelledby="asset-generation-heading">
+                <h3
+                  id="asset-generation-heading"
+                  className="mb-2 text-sm font-medium text-foreground"
+                >
+                  生成信息
+                </h3>
+                <InfoList
+                  items={[
+                    { label: '模型', value: generation.modelName },
+                    { label: '画面比例', value: generation.ratio ?? '—' },
+                    { label: '画质', value: generation.quality ?? '—' },
+                    {
+                      label: '任务 ID',
+                      value: (
+                        <code className="font-mono text-[12px] break-all text-muted-foreground">
+                          {generation.taskId}
+                        </code>
+                      ),
+                    },
+                  ]}
+                />
+              </section>
+            )}
+
+            <section aria-labelledby="asset-meta-heading">
+              <h3 id="asset-meta-heading" className="mb-2 text-sm font-medium text-foreground">
+                素材信息
               </h3>
               <InfoList
                 items={[
-                  { label: '模型', value: generation.modelName },
-                  { label: '画面比例', value: generation.ratio ?? '—' },
-                  { label: '画质', value: generation.quality ?? '—' },
                   {
-                    label: '任务 ID',
-                    value: (
-                      <code className="font-mono text-[12px] break-all text-muted-foreground">
-                        {generation.taskId}
-                      </code>
-                    ),
+                    label: '尺寸',
+                    value: asset.width && asset.height ? `${asset.width} × ${asset.height}` : '—',
                   },
+                  { label: '格式', value: fmtFormat(asset.format) },
+                  { label: '大小', value: fmtBytes(asset.sizeBytes) },
+                  {
+                    label: '存储',
+                    value: BACKEND_LABEL[asset.storageBackend] ?? asset.storageBackend,
+                  },
+                  { label: '所属用户', value: asset.ownerEmail },
+                  { label: '项目分类', value: asset.projectName },
                 ]}
               />
             </section>
-          )}
 
-          <section aria-labelledby="asset-meta-heading">
-            <h3 id="asset-meta-heading" className="mb-2 text-sm font-medium text-foreground">
-              素材信息
-            </h3>
-            <InfoList
-              items={[
-                {
-                  label: '尺寸',
-                  value: asset.width && asset.height ? `${asset.width} × ${asset.height}` : '—',
-                },
-                { label: '格式', value: fmtFormat(asset.format) },
-                { label: '大小', value: fmtBytes(asset.sizeBytes) },
-                {
-                  label: '存储',
-                  value: BACKEND_LABEL[asset.storageBackend] ?? asset.storageBackend,
-                },
-                { label: '所属用户', value: asset.ownerEmail },
-                { label: '项目分类', value: asset.projectName },
-              ]}
-            />
-          </section>
-
-          <section aria-labelledby="asset-prompt-heading">
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <h3 id="asset-prompt-heading" className="text-sm font-medium text-foreground">
-                提示词
-              </h3>
-              {generation?.prompt && (
-                <ActionButton
-                  variant="ghost"
-                  size="xs"
-                  icon={promptCopied ? Check : Copy}
-                  onClick={() => void copyPrompt()}
-                >
-                  {promptCopied ? '已复制' : '复制'}
-                </ActionButton>
+            <section aria-labelledby="asset-prompt-heading">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <h3 id="asset-prompt-heading" className="text-sm font-medium text-foreground">
+                  提示词
+                </h3>
+                {generation?.prompt && (
+                  <ActionButton
+                    variant="ghost"
+                    size="xs"
+                    icon={promptCopied ? Check : Copy}
+                    onClick={() => void copyPrompt()}
+                  >
+                    {promptCopied ? '已复制' : '复制'}
+                  </ActionButton>
+                )}
+              </div>
+              {generation?.prompt ? (
+                <p className="rounded-md border border-border bg-surface-muted p-3 text-[12px] leading-5 whitespace-pre-wrap break-words text-foreground">
+                  {generation.prompt}
+                </p>
+              ) : (
+                <p className="text-[12px] leading-5 text-muted-foreground">
+                  原始素材没有生成提示词。
+                </p>
               )}
-            </div>
-            {generation?.prompt ? (
-              <p className="rounded-md border border-border bg-surface-muted p-3 text-[12px] leading-5 whitespace-pre-wrap break-words text-foreground">
-                {generation.prompt}
-              </p>
-            ) : (
-              <p className="text-[12px] leading-5 text-muted-foreground">
-                原始素材没有生成提示词。
-              </p>
-            )}
-          </section>
-        </div>
+            </section>
+          </div>
 
-        <footer className="flex flex-wrap items-center gap-2 border-t border-border-row px-4 py-3">
-          <Button asChild variant="outline" size="sm">
-            <a href={mediaUrl} download target="_blank" rel="noreferrer">
-              <Download className="size-4" />
-              {isVideo ? '下载原视频' : '下载原始素材'}
-            </a>
-          </Button>
-          {canHide && (
-            <ActionButton
-              variant="outline"
-              size="sm"
-              icon={asset.status === 'visible' ? EyeOff : Eye}
-              disabled={statusBusyId === asset.id}
-              onClick={() => {
-                onClose();
-                onToggleStatus(asset, asset.status === 'visible' ? 'hidden' : 'visible');
-              }}
-            >
-              {asset.status === 'visible' ? '下架' : '恢复'}
-            </ActionButton>
-          )}
-          {canDelete && (
-            <ActionButton
-              variant="destructive"
-              size="sm"
-              icon={Trash2}
-              onClick={() => onDelete(asset)}
-            >
-              删除
-            </ActionButton>
-          )}
-        </footer>
-      </aside>
-    </div>
+          <footer className="flex flex-wrap items-center gap-2 border-t border-border-row px-4 py-3">
+            <Button asChild variant="outline" size="sm">
+              <a href={mediaUrl} download target="_blank" rel="noreferrer">
+                <Download className="size-4" />
+                {isVideo ? '下载原视频' : '下载原始素材'}
+              </a>
+            </Button>
+            {canHide && (
+              <ActionButton
+                variant="outline"
+                size="sm"
+                icon={asset.status === 'visible' ? EyeOff : Eye}
+                disabled={statusBusyId === asset.id}
+                onClick={() => {
+                  onClose();
+                  onToggleStatus(asset, asset.status === 'visible' ? 'hidden' : 'visible');
+                }}
+              >
+                {asset.status === 'visible' ? '下架' : '恢复'}
+              </ActionButton>
+            )}
+            {canDelete && (
+              <ActionButton
+                variant="destructive"
+                size="sm"
+                icon={Trash2}
+                onClick={() => onDelete(asset)}
+              >
+                删除
+              </ActionButton>
+            )}
+          </footer>
+        </aside>
+      </DialogContent>
+    </Dialog>
   );
 }
 

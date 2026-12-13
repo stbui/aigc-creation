@@ -1,3 +1,4 @@
+import userEvent from '@testing-library/user-event';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
@@ -8,10 +9,7 @@ import type { Task } from '../../../types/api';
 /**
  * 工具栏筛选浮层的鼠标点击回归（Item 87）。
  *
- * 真实浏览器里一次点击会先派发 `pointerdown` 再派发 `click`；`useWorksFilters`
- * 在 document 上监听 `pointerdown` 关闭浮层。判据若与工具栏真实挂载点不一致，
- * 工具栏内的每次按下都会被当成「点空白」，浮层先被卸载，随后的 click 落空。
- * 这里按同样的顺序派发两个事件，断言筛选真的生效、浮层还在。
+ * 浮层通过 Portal 挂载，按下筛选项时应保持打开，让随后的 click 生效。
  */
 
 const DAY_MS = 86400000;
@@ -82,20 +80,22 @@ describe('我的作品工具栏筛选的鼠标点击', () => {
     expect(screen.getByTestId('matching-count')).toHaveTextContent('1');
   });
 
-  it('在工具栏内、浮层外按下不关闭已打开的浮层', () => {
+  it('在工具栏内、浮层外按下不关闭已打开的浮层', async () => {
+    const user = userEvent.setup();
     render(<Harness tasks={[todayTask, oldTask]} />);
     openDateFilter();
 
-    fireEvent.pointerDown(screen.getByTestId('works-download'));
+    await user.pointer({ keys: '[MouseLeft>]', target: screen.getByTestId('works-download') });
 
     expect(screen.getByTestId('works-date-popover')).toBeInTheDocument();
   });
 
-  it('点工具栏外部关闭浮层（对照）', () => {
+  it('点工具栏外部关闭浮层（对照）', async () => {
+    const user = userEvent.setup();
     render(<Harness tasks={[todayTask, oldTask]} />);
     openDateFilter();
 
-    mouseClick(screen.getByTestId('outside'));
+    await user.click(screen.getByTestId('outside'));
 
     expect(screen.queryByTestId('works-date-popover')).not.toBeInTheDocument();
   });

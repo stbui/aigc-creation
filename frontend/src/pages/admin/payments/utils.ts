@@ -1,3 +1,5 @@
+import { subHours } from 'date-fns';
+import { shanghaiDateStamp } from '../../../lib/shanghaiTime';
 import { formatYuanPlain } from '~/admin-ui/components/admin';
 import {
   PAYMENTS_TABS,
@@ -36,16 +38,12 @@ export function isPaymentsTab(value: string | null): value is PaymentsTabValue {
  * 必须按上海时区切日：用 `toISOString` 会在东八区 00:00–08:00 默认成前天。
  */
 export function yesterday(): string {
-  const shifted = new Date(Date.now() + 8 * 3600 * 1000);
-  shifted.setUTCDate(shifted.getUTCDate() - 1);
-  return shifted.toISOString().slice(0, 10);
+  return shanghaiDateStamp(subHours(new Date(), 1 * 24));
 }
 
 /** 90 天前（`YYYY-MM-DD`，上海时区），对账最早回溯范围。 */
 export function ninetyDaysAgo(): string {
-  const shifted = new Date(Date.now() + 8 * 3600 * 1000);
-  shifted.setUTCDate(shifted.getUTCDate() - 90);
-  return shifted.toISOString().slice(0, 10);
+  return shanghaiDateStamp(subHours(new Date(), 90 * 24));
 }
 
 /** 对账账单日：必须是真实存在的日期，且位于最早 90 天前到昨天之间。 */
@@ -159,16 +157,11 @@ export function paymentWarningText(message: string): string {
  * 字段是否必填、如何取值仍由后端适配器定义；这里只把环境变量名、内部接口路径
  * 等实现细节换成运营能理解的配置结果，不改动任何校验或提交值。
  */
-export function paymentConfigDescription(
-  description: string | undefined,
-): string | undefined {
+export function paymentConfigDescription(description: string | undefined): string | undefined {
   if (!description) return undefined;
   return description
     .replace(/留空使用 PAYMENT_NOTIFY_BASE/g, '留空使用系统统一的回调地址')
-    .replace(
-      /适配器自动拼接 \/mapi\.php 与 \/api\.php/g,
-      '系统会自动拼接支付接口路径',
-    )
+    .replace(/适配器自动拼接 \/mapi\.php 与 \/api\.php/g, '系统会自动拼接支付接口路径')
     .replace(
       /会自动拼接 \/api\/createOrder 与 \/api\/getOrder/g,
       '系统会自动拼接下单与查单接口路径',
@@ -192,10 +185,7 @@ export function instanceBlockingIssues(
  * 后端 `configured` 已综合必填项校验，前端不再从 values 重推。
  */
 export function instanceState(
-  instance: Pick<
-    AdminPaymentProviderInstanceView,
-    'enabled' | 'configured' | 'warnings'
-  >,
+  instance: Pick<AdminPaymentProviderInstanceView, 'enabled' | 'configured' | 'warnings'>,
 ): PaymentProviderState {
   if (instance.enabled) {
     return instanceBlockingIssues(instance).length > 0 || !instance.configured
@@ -212,9 +202,7 @@ export function instanceState(
  *   · 全部停用，且至少一个配置完整 → disabled
  *   · 其余 → unconfigured
  */
-export function providerState(
-  provider: AdminPaymentProviderView,
-): PaymentProviderState {
+export function providerState(provider: AdminPaymentProviderView): PaymentProviderState {
   const states = provider.instances.map(instanceState);
   if (states.includes('usable')) return 'usable';
   if (states.includes('misconfigured')) return 'misconfigured';
@@ -223,17 +211,13 @@ export function providerState(
 }
 
 /** 渠道下所有通道的 danger 告警（去重，使用运营口径）。 */
-export function providerBlockingIssues(
-  provider: AdminPaymentProviderView,
-): string[] {
+export function providerBlockingIssues(provider: AdminPaymentProviderView): string[] {
   return [...new Set(provider.instances.flatMap(instanceBlockingIssues))];
 }
 
 /** 渠道中真正可收款的实例数量。 */
 export function usableInstanceCount(provider: AdminPaymentProviderView): number {
-  return provider.instances.filter(
-    (instance) => instanceState(instance) === 'usable',
-  ).length;
+  return provider.instances.filter((instance) => instanceState(instance) === 'usable').length;
 }
 
 /** 渠道中已启用的实例数量。 */
@@ -308,18 +292,13 @@ export function sourceAvailability(
   if (configured.length === 0) {
     return { ok: false, reason: `${provider.name}的收款通道尚未准备完成` };
   }
-  const danger = configured
-    .flatMap(instanceBlockingIssues)
-    .find((message) => Boolean(message));
+  const danger = configured.flatMap(instanceBlockingIssues).find((message) => Boolean(message));
   if (danger) return { ok: false, reason: danger };
   return { ok: true, reason: '' };
 }
 
-
 /** 某渠道允许配置的可见支付方式，与后端 `defaultMethods` 保持一致。 */
-export function allowedPaymentMethods(
-  providerId: string,
-): VisiblePaymentMethod[] {
+export function allowedPaymentMethods(providerId: string): VisiblePaymentMethod[] {
   if (providerId === 'alipay') return ['alipay'];
   if (providerId === 'wechat') return ['wechat'];
   return ['alipay', 'wechat'];

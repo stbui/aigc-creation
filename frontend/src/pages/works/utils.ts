@@ -49,11 +49,6 @@ export function isPresignedUrl(url: string | null | undefined): boolean {
   return Boolean(url && /[?&]X-Amz-Signature=/i.test(url));
 }
 
-export function startOfDay(d: Date): number {
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-}
-
-/** 切换数组里的某一项：已选则移除，未选则追加。 */
 export function toggleInArray<T>(list: readonly T[], value: T): T[] {
   return list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
 }

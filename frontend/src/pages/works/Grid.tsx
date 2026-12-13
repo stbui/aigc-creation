@@ -69,11 +69,16 @@ export function WorksGrid({
         style={{ ['--works-columns' as string]: columns.length } as CSSProperties}
       >
         {columns.map((column, columnIndex) => (
-          <div className={WS_COLUMN} key={columnIndex}>
+          <div className={WS_COLUMN} key={columnIndex} style={{ containerType: 'inline-size' }}>
             {column.map(({ task, index }) => (
               <WorkCard
                 key={task.id}
                 task={task}
+                style={{
+                  contentVisibility: 'auto',
+                  // 首次按列内宽扣除左右边框估算，渲染后 auto 复用实测高度。作品标题区含分隔线共 54px。
+                  containIntrinsicSize: `none auto calc((100cqw - 2px) * ${estimateHeight({ task, index })} + 54px)`,
+                }}
                 selected={selectedIds.includes(task.id)}
                 priority={index < 2}
                 lightboxIndex={lightboxIndexById.get(task.id) ?? -1}

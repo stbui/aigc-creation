@@ -17,19 +17,15 @@ import type { WorksCapabilityGroup } from './useFilters';
 
 /** 业务类型筛选：按能力分组多选，选中后立即生效 */
 export interface WorksCapabilityFilterProps {
-  open: boolean;
   selected: string[];
   groups: WorksCapabilityGroup[];
-  onToggleOpen: () => void;
   onClear: () => void;
   onToggle: (capabilityId: string) => void;
 }
 
 export function WorksCapabilityFilter({
-  open,
   selected,
   groups,
-  onToggleOpen,
   onClear,
   onToggle,
 }: WorksCapabilityFilterProps) {
@@ -38,8 +34,6 @@ export function WorksCapabilityFilter({
     <WorksFilterMenu
       label="创作类型"
       active={selected.length > 0}
-      open={open}
-      onToggle={onToggleOpen}
       title="创作类型"
       hint="可多选 · 选择后立即生效"
       popoverClassName={WS_BUSINESS_POPOVER}
@@ -49,6 +43,8 @@ export function WorksCapabilityFilter({
       <button
         type="button"
         className={`${WS_BUSINESS_ALL}${allSelected ? ` ${WS_BUSINESS_ALL_SELECTED}` : ''}`}
+        role="checkbox"
+        aria-checked={allSelected}
         onClick={onClear}
       >
         <span className={`${WS_CHECKBOX}${allSelected ? ` ${WS_CHECKBOX_ON}` : ''}`}>
@@ -63,10 +59,10 @@ export function WorksCapabilityFilter({
             {group.items.map((item) => (
               <button
                 key={item.id}
+                role="checkbox"
+                aria-checked={selected.includes(item.id)}
                 type="button"
-                className={
-                  selected.includes(item.id) ? WS_OPTION_CHIP_SELECTED : WS_OPTION_CHIP
-                }
+                className={selected.includes(item.id) ? WS_OPTION_CHIP_SELECTED : WS_OPTION_CHIP}
                 onClick={() => onToggle(item.id)}
               >
                 {item.name}
