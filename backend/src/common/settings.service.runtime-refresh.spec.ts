@@ -12,6 +12,14 @@ function build(findMany: ReturnType<typeof vi.fn>): SettingsService {
 }
 
 /**
+ * 定时器本身由 `@nestjs/schedule` 的 `@Interval` 在应用 bootstrap 时挂载，
+ * 单测不复制调度器：直接驱动一轮刷新，验证快照更新与失败隔离。
+ */
+function tick(service: SettingsService): Promise<void> {
+  return (service as unknown as { refreshRuntime(): Promise<void> }).refreshRuntime();
+}
+
+/**
  * `runtime()` 是同步读取静态快照，只有 `refresh()` 会更新它。
  * 刷新若只挂在请求路径的 `get()` 上，没有流量时后台开关不会按承诺的 3 秒生效。
  */
@@ -19,12 +27,10 @@ describe('SettingsService 运行时快照刷新', () => {
   const key = 'system.rateLimitEnabled';
 
   afterEach(() => {
-    vi.useRealTimers();
     runtimeStore().delete(key);
   });
 
-  it('没有任何业务读取时也按周期刷新 runtime()', async () => {
-    vi.useFakeTimers();
+  it('周期刷新在没有业务读取时也会更新 runtime()', async () => {
     const findMany = vi
       .fn()
       .mockResolvedValueOnce([])
@@ -34,15 +40,13 @@ describe('SettingsService 运行时快照刷新', () => {
     await service.onModuleInit();
     expect(SettingsService.runtime(key, true)).toBe(true);
 
-    await vi.advanceTimersByTimeAsync(3000);
+    await tick(service);
 
     expect(findMany).toHaveBeenCalledTimes(2);
     expect(SettingsService.runtime(key, true)).toBe(false);
-    service.onModuleDestroy();
   });
 
-  it('单轮刷新失败沿用上一份快照，定时器继续工作', async () => {
-    vi.useFakeTimers();
+  it('单轮刷新失败沿用上一份快照，下一轮继续刷新', async () => {
     const findMany = vi
       .fn()
       .mockResolvedValueOnce([])
@@ -51,11 +55,10 @@ describe('SettingsService 运行时快照刷新', () => {
     const service = build(findMany);
 
     await service.onModuleInit();
-    await vi.advanceTimersByTimeAsync(3000);
+    await tick(service);
     expect(SettingsService.runtime(key, true)).toBe(true);
 
-    await vi.advanceTimersByTimeAsync(3000);
+    await tick(service);
     expect(findMany).toHaveBeenCalledTimes(3);
-    service.onModuleDestroy();
   });
 });

@@ -165,7 +165,7 @@
 | 补充：`app/admin.go`（`ChannelRequest`/`publicChannel`） | `src/model/channels/channel.presentation.ts`（`publicChannel`） | ⚠️ | 前台投影上游只改写 `apiKey='system'` 与 `baseUrl=/api/ai/system/:id`，仍下发真实 `name`、`concurrencyLimit`、`hasApiKey/hasSecretKey`（`admin.go:239-295`）；本仓额外把非管理员的 `name`（固定空串）、`userId`、`concurrencyLimit`、`hasApiKey/hasSecretKey`、`catalogProviderId` 全部脱敏（`channel.presentation.ts:299-318`），属有意收紧。另：上游 `modelCosts.capabilityConfig` 会做一次 `NormalizeModelCapabilityConfigForModel`（`admin.go:250`），本仓只 `decodeCapabilityConfig`（`channel.presentation.ts:278`），旧能力配置对外形态可能不同。 |
 | 补充：`app/model_capability.go` | `src/model/domain/capability-config.ts` | ⚠️ | 基础 text/image/video 归一与校验一致；未移植：① 协议声明 `ImageParameters` 时的自动解析/注入（上游 `model_capability.go:241-248`；本仓 `channel-model.service.ts:165-171` 未传 `imageParameterDefinitions`，因此该分支不生效）；② `fillMissingImageSizePresets` 旧图片尺寸预设补齐与 `imageSizePresetReadyError` 写路径/运行期完整度校验（`model_capability_validate.go:852-894`，本仓 grep 无对应实现）；③ `applyModelSpecificVideoCapability`（`model_capability.go:353-390`，agnes-video-2.5/flash 的参考素材/时长/比例/分辨率默认）；④ Gemini 图片 `ResolutionUsesQuality=true`（上游 `model_capability.go:256`，本仓 `capability-config.ts` 只写 false，`595`）。 |
 | 补充：`repository/finance_channel_models.go` | `src/model/channels/channel-model.repository.ts` | 🔀 | 价格档按 selectorKey 幂等更新、移除档位软删、删除前校验线路/任务占用、刷新 modelsJson 均对齐。未移植：① `channelModelPriceTierKey` 对空 selectorKey 用 resolution/videoSeconds 推导旧键（`finance_channel_models.go:165-177`），本仓只用 selectorKey（`channel-model.repository.ts:105-150`），旧档位会被当成新档重建；② `attachChannelModelPriceTiers` 在 `priceConfigured=true` 但无档位时合成一个默认档（`finance_channel_models.go:203-211`），本仓无此兜底，列表会显示空 priceTiers、调价会因无启用档被拒。 |
-| 补充：`app/provider_catalog.go` | `src/model/plugins/provider-catalog.service.ts`、`provider-catalog.controller.ts` | ❌/⚠️ | 同名路由但功能不同：上游是“服务商推荐目录 + 用 API Key 校验 + 按加价率生成渠道/模型/价格档一键接入”，返回创建出的渠道（`provider_catalog.go:234-317`，含 `buildCatalogChannelModel` 的成本/售价换算与 `CatalogProviderID`）；本仓是“插件包目录”，条目只有 packageUrl/protocols，install 走 `PluginAdminService.install` 返回 PluginView（`provider-catalog.service.ts:30-56,146-159`），不创建渠道、不生成模型/价格档。 |
+| 补充：`app/provider_catalog.go` | `src/model/plugins/provider-catalog.service.ts`、`provider-catalog-admin.controller.ts` | ❌/⚠️ | 同名路由但功能不同：上游是“服务商推荐目录 + 用 API Key 校验 + 按加价率生成渠道/模型/价格档一键接入”，返回创建出的渠道（`provider_catalog.go:234-317`，含 `buildCatalogChannelModel` 的成本/售价换算与 `CatalogProviderID`）；本仓是“插件包目录”，条目只有 packageUrl/protocols，install 走 `PluginAdminService.install` 返回 PluginView（`provider-catalog.service.ts:30-56,146-159`），不创建渠道、不生成模型/价格档。 |
 | 补充：`handler/auth.go`（`GET /channels/system`） | `src/model/channels/public-channels.controller.ts` | ⚠️ | 上游要求管理员且始终返回 `PublicSystemChannels()`（非管理员投影，`handler/auth.go:201-217`）；本仓允许匿名，管理员额外拿真实渠道名/地址/并发（`public-channels.controller.ts:33-42`），属有意扩张。 |
 
 ### 表B 上游有、本仓无的功能点
@@ -241,7 +241,7 @@
 | `GET/PUT /admin/channels/order` | 同 | PUT 上游 `{saved:true}`；本仓 `{ok:true}`。 |
 | `GET/PUT /admin/channels/:id/models/order` | 同 | 同上。 |
 | `GET /channels/system` | 同 | 上游必须管理员 + 公开投影（`handler/auth.go:201-217`）；本仓可选登录，管理员拿后台投影。 |
-| `GET/POST /admin/provider-catalog*` | 同 | 路径相同、语义不同：上游是服务商目录+校验 Key+一键建渠道（`provider_catalog.go:108-317`）；本仓是插件包目录+安装插件（`plugins/provider-catalog.controller.ts:19-48`）。 |
+| `GET/POST /admin/provider-catalog*` | 同 | 路径相同、语义不同：上游是服务商目录+校验 Key+一键建渠道（`provider_catalog.go:108-317`）；本仓是插件包目录+安装插件（`plugins/provider-catalog-admin.controller.ts:19-48`）。 |
 | `POST /ai/models` | 同 | 均返回 `{models: 目录项[]}`；本仓限流/出站/代理更完整。 |
 
 ### 测试文件汇总
@@ -454,7 +454,7 @@
 | `app/plugin_management.go` | `plugins/plugin.admin.service.ts` | 部分覆盖（非模型部分排除） | 上游按 `officialApplicationPolicies`/`systemPaymentPolicies`/`systemSMSPolicies` 计算 Origin/Kind/ActivationScope/ConfigurationScope，并有平台可用 + 用户启停两套状态；本仓只有平台级 `enabled` + `verifyJson`，`pluginAvailability()` 靠 backend 字符串推断原因；Prisma 的 `UserPluginState` 模型存在但**全仓无任何引用**。 |
 | `app/protocol_plugins.go` | `plugins/plugin-manifest.store.ts` + `plugin.admin.service.ts` | 部分覆盖 | 上游有 `plugin_registry.json`、官方包扫描、SHA256、`PluginView{source,fileName,package,sha256,installedAt,status,error}`、invalid 状态、内置/系统/上传来源、支付 rpc/wasm 物化、包缓存硬链接；本仓只扫描两个目录并解析 manifest，没有 registry/hash/status/包缓存/来源细分。 |
 | `app/protocol_registry.go`（同域补充） | `plugin.admin.service.ts` + `plugin-manifest.store.ts` + `protocol-catalog.service.ts` | 部分覆盖 | 上游 `PluginProviderCatalog` 返回 id/version/name/vendor/categories/scopes/kind/create/poll/contentType/baseUrl/enabled/unavailableReason/parameters/imageParameters/workflows；本仓 `ProtocolCatalogEntry` 只有 id/label/capabilities/kind/async/requiresSecretKey/source/pluginId/selectable/surfaces。上游还有插件包下载 `PluginPackage(id)`、保留 ID 检查、支付订单依赖检查；本仓无下载端点、无保留 ID。 |
-| `app/provider_catalog.go` | `plugins/provider-catalog.service.ts` + `provider-catalog.controller.ts` | 不同域 | 上游 `AdminProviderCatalog/VerifyProviderCatalogKey/InstallProviderCatalog` 是“读取厂商推广目录 → 校验管理员 Key 能访问哪些推荐模型 → 按加价率建系统渠道 + 渠道模型 + 价格档，同一事务落库”；本仓是“列插件包 → 字段完整性 verify → 下载 zip 安装插件”，没有模型、价格、Key 验证、渠道创建。 |
+| `app/provider_catalog.go` | `plugins/provider-catalog.service.ts` + `provider-catalog-admin.controller.ts` | 不同域 | 上游 `AdminProviderCatalog/VerifyProviderCatalogKey/InstallProviderCatalog` 是“读取厂商推广目录 → 校验管理员 Key 能访问哪些推荐模型 → 按加价率建系统渠道 + 渠道模型 + 价格档，同一事务落库”；本仓是“列插件包 → 字段完整性 verify → 下载 zip 安装插件”，没有模型、价格、Key 验证、渠道创建。 |
 | `app/provider.go` | `tasks/task-worker.service.ts`、`task-request.service.ts`、`task-admission.service.ts`、`text/text-tool.service.ts` | 部分覆盖 | 编排主链路存在（建任务→选路→create/poll→落盘→结算）；差异：①`GenerationRequest` 只填 images，`videos/audios` 恒空；②不填 `providerOptions`（客户端/元数据下发无法到达模板）；③不填 `extra.audioVoice/audioFormat/audioSpeed/audioInstructions/audioLanguage/audioDialect`、`extra.max_tokens`、`extra.videoSeconds`、`extra.idempotencyKey`；④不应用风格档案、方舟私有素材、上游进度；⑤`request.output` 完全未设置（width/height/format 丢失）。 |
 | `app/provider_protocol.go` | `tasks/task-executor.service.ts`、`task-worker.service.ts` | 部分覆盖 | create→poll→finalize 存在；差异：①无 `extractProviderTaskID()` 兜底（manifest 未映射 taskId 但响应顶层有 id 时，本仓拿不到任务号）；②无 `detached` 分支与 48h 上限；③无 `uploadProtocolMedia`；④无 `recordingProviderTask` 语义（本仓 `providerRequestId` 落账但恢复能力弱）；⑤`idempotentCreate` 未参与。 |
 | `app/provider_protocol_async.go` | **无对应实现**（只有 manifest 元数据） | 缺失 | `uploadProtocolMedia`（按 kind 上传、按 URL/dataUrl 去重、写 `metadata.uploadId`）、`executeIdempotentProtocolCreate`（3 次、429/5xx/传输错误、`Retry-After`）、`detachedProtocolPending`/`detachedPollDelay`（15s/30s/1min/2min 按 queueAhead）都没有。 |
@@ -487,7 +487,7 @@
 | `app/provider_task_recovery.go`（同域补充） | `task-worker.service.ts:recoverExpiredLeases` | 部分覆盖 | 有租约过期回收与 `uncertain`；差异：无人工“按上游任务号查询失败任务/批量恢复”的 admin 能力，无对 provider 的只读回查入口。 |
 | `app/video_processing.go`（同域补充） | 无 | 缺失 | 上游处理类 provider（`kind=processing`）以源视频为主体，校验时长/尺寸/帧率档、重算处理参数、按源时长预扣；本仓 `protocol-catalog.service.ts:81-83` 直接拒绝 processing 协议绑定渠道模型，`volcengine-mediakit` 不可用。 |
 | `app/channel_model_catalog_plugin.go`（同域补充） | `catalog/discovery/bailian.ts` + `model-catalog.discovery.ts` | 基本一致 | 百炼 `*.dashscope.aliyuncs.com`/`*.maas.aliyuncs.com` 补充 20 个视频/图像模型，仅补目录不定价；与上游 provider 插件机制等价（本仓用静态模块）。 |
-| `handler/plugin.go` | `plugins/plugin.controller.ts`、`provider-catalog.controller.ts` | 部分覆盖 | 本仓只有 admin：list/get/PATCH/toggle/verify/install/uninstall + 目录 list/refresh/verify/install；上游还有用户侧 `/plugins/status`、`/plugins`（含 per-user states）、`/plugins/:id/package` 下载、`/plugins/:id/activation` 用户启停、`/plugins/catalog`（scope+capability）、`/admin/plugins/:id/availability`。 |
+| `handler/plugin.go` | `plugins/plugin.controller.ts`、`provider-catalog-admin.controller.ts` | 部分覆盖 | 本仓只有 admin：list/get/PATCH/toggle/verify/install/uninstall + 目录 list/refresh/verify/install；上游还有用户侧 `/plugins/status`、`/plugins`（含 per-user states）、`/plugins/:id/package` 下载、`/plugins/:id/activation` 用户启停、`/plugins/catalog`（scope+capability）、`/admin/plugins/:id/availability`。 |
 | `repository/plugin_states.go` + `model/models_plugin.go` | Prisma `PluginPlatformState`（+ 未被引用的 `UserPluginState`） | 部分覆盖 | 上游两张表：平台 `Available`（管理员）+ 用户 `Enabled`（用户激活）；本仓 `PluginPlatformState` 只有 `source/enabled/verifyJson/updatedBy`，把“是否安装/是否可用”合并成一个 `enabled`；`UserPluginState` 有 schema 无 service/controller。 |
 | `app/workflow_plugins.go`、`workflow_provider*.go` | 无（工作流域排除） | 排除 | 非模型域，见“排除项”。 |
 
@@ -567,7 +567,7 @@
 
 | # | 功能点 | 证据 | 价值/说明 |
 |---|---|---|---|
-| D1 | 远端“插件包目录” + 下载安装 | `provider-catalog.service.ts`、`provider-catalog.controller.ts` | 上游是本地 `plugin-packages` 随镜像发布；本仓可由运维 URL 下发新插件包并一键安装，扩展性更好 |
+| D1 | 远端“插件包目录” + 下载安装 | `provider-catalog.service.ts`、`provider-catalog-admin.controller.ts` | 上游是本地 `plugin-packages` 随镜像发布；本仓可由运维 URL 下发新插件包并一键安装，扩展性更好 |
 | D2 | 协议契约校验结果持久化到 `PluginPlatformState.verifyJson` | `plugin.admin.service.ts:268-284` | 上游无等价的“按 provider 记录 verify 结果”页面字段 |
 | D3 | 内置/上传双目录分离（`plugins/` 只读、`plugins-installed/` 可写） | `plugin-manifest.store.ts:63-71` | 避免上传包污染源码目录；上游用单一 `plugin_registry.json` + 包目录 |
 | D4 | 卸载前检查渠道模型引用 | `plugin.admin.service.ts:245-255` | 上游 `uninstall` 无该检查；本仓避免“删插件后部分路由静默失效” |
@@ -749,7 +749,7 @@
 | `app/billing_auto_refund.go` (138) | 无 | ❌ | “冻结积分自动退回”开关（SystemSetting `billing_auto_refund`）+ 每分钟批量退回 + 排除“已有作品检查点/结果保存失败”的订单 + 写 `RecordBillingResolution`（`billing_auto_refund.go:106-137`）。本仓无任何任务账单自动退款。 |
 | `app/billing_review.go` (48) | 无 | ❌ | 每小时只读巡检 `StaleBillingReviewStats`（reserved/running/uncertain 超 15 分钟），打日志提醒（`billing_review.go:13-47`）。本仓无。 |
 | `app/finance.go` (914) | `billing.service.ts` + `credit.service.ts` + `admin/commerce-admin.service.ts` | 🔀 | 账单构造/Token 估算/分组价/成本快照基本等价（`billing.service.ts:164-370`）；差异见下表：无兑换码体系、无 `ModelPricing`、账单幂等键策略不同、视频 Token 明确不支持、无 `RestoreRefundedBilling` 入口。 |
-| `app/analytics.go` (253) | `analytics.controller.ts` + `finance-analytics.service.ts` | ❌ | 上游是运营总览：KPI（DAU/WAU/MAU、任务/请求量、成功率、P95、排队数、总余额）、趋势、模型榜、用户榜、失败榜 + `ModelPricing` CRUD（`analytics.go:20-253`）。本仓只有财务汇总一个接口。 |
+| `app/analytics.go` (253) | `analytics-admin.controller.ts` + `finance-analytics.service.ts` | ❌ | 上游是运营总览：KPI（DAU/WAU/MAU、任务/请求量、成功率、P95、排队数、总余额）、趋势、模型榜、用户榜、失败榜 + `ModelPricing` CRUD（`analytics.go:20-253`）。本仓只有财务汇总一个接口。 |
 | `app/analytics_api_logs.go` (307) | `billing-admin.service.ts:listApiLogs/exportApiLogsCsv` | 🔀 | 列表/CSV 有；缺：详情（原始请求/响应体）、媒体预览路由（`/admin/api-logs/:id/media`）、`query-task`、`recover-url`、`recover-media`（charge/waive）、批量查询、按选中 id 导出（`analytics_api_logs.go:19-307`）。另外上游会给轮询/下载日志做渠道名/用户/任务/账单/媒体预览装饰，本仓用一次 `apiLogRelations` 关联投影（不含媒体）。 |
 | `app/analytics_build.go` (453) | 无 | ❌ | 纯函数式 KPI/趋势/榜单构建（含 rolling 30 天活跃、P50/P95、可空成功率）。本仓无等价实现。 |
 | `app/analytics_enrich.go` (275) | 无 | ❌ | 任务↔请求日志 enrichment、渠道维度过滤、失败分类。本仓无。 |
@@ -773,7 +773,7 @@
 | `model/credit_cost.go` (19) | `BillingOrder.cost*` + `cost-amount.ts` | ✅ | 成本快照独立于售价、换线更新、`costConfigured=false` 表示未配置；`billingCreditCost` 返回 null 而不写 0（`cost-amount.ts:36-63`）。 |
 | `model/models_finance.go` (137) | `prisma/schema.prisma:1798-1936` | 🔀 | BillingOrder 字段基本一一对应（含 `usageSource/videoFormulaTokens/chargeLimit*`），并新增 8 个成本列；CreditAccount 增加批次维度；BillingOrder 增加 `promotionId`。无 `ModelPricing`、`RedeemBatch/RedeemCode`。 |
 | `handler/finance.go` (613) | `credits.controller.ts` + `admin/commerce.controller.ts` + `billing-admin.controller.ts` | 🔀 | 见接口表 E。 |
-| `handler/admin_analytics.go` (124) | `analytics.controller.ts` | ❌ | 只有 `/admin/analytics/finance`；缺 overview/models/users/export.csv + model-pricings CRUD。 |
+| `handler/admin_analytics.go` (124) | `analytics-admin.controller.ts` | ❌ | 只有 `/admin/analytics/finance`；缺 overview/models/users/export.csv + model-pricings CRUD。 |
 | `handler/admin_api_log_routes.go` (169) | `billing-admin.controller.ts:87-109` | ❌ | 只有列表 + CSV；缺详情、媒体、query-task、recover-url、recover-media、批量恢复。 |
 
 ---

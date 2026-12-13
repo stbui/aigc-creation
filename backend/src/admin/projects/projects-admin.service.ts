@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AppError } from '../../common/app.exception';
 import { runBatch } from '../../common/batch';
-import { buildPage, paginate, type PageQueryInput } from '../dto/page-query.dto';
+import { buildPage, paginate, type PageQueryInput } from '../../common/dto/page-query.dto';
 import type { ProjectListQueryDto } from './dto/projects.dto';
 
 export interface ProjectListQueryInput extends PageQueryInput {

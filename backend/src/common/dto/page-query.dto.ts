@@ -1,4 +1,4 @@
-import { IsIn, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
+import { IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
 import { Transform } from 'class-transformer';
 
 /**
@@ -30,7 +30,7 @@ export class PageQueryDto {
 /**
  * 分页查询的服务层入参。
  *
- * HTTP 层传 `PageQueryDto` 实例（结构兼容）；Service 只认这份接口，
+ * HTTP 层传 `PageQueryDto` 实例（结构兼容）；Service 只认这份接口,
  * 不感知 class-validator，便于单测直接传字面量。
  */
 export interface PageQueryInput {
@@ -94,10 +94,4 @@ export function paginate<T>(
     page: page.page,
     pageSize: page.pageSize,
   };
-}
-
-/** 账号状态白名单 (与 User.status 取值一致) */
-export class UserStatusDto {
-  @IsIn(['active', 'disabled', 'deleted'], { message: 'status 取值非法' })
-  status!: 'active' | 'disabled' | 'deleted';
 }

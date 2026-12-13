@@ -8,7 +8,7 @@ const { adapterMock } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock('./adapters', () => ({
+vi.mock('./adapters/registry', () => ({
   getAdapter: () => adapterMock,
 }));
 

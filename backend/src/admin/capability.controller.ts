@@ -1,14 +1,8 @@
 import { Body, Controller, Get, Param, Put } from '@nestjs/common';
-import { IsBoolean, IsOptional, IsString, MaxLength } from 'class-validator';
 import { AdminUser, RequireAnyPermissions, RequirePermission } from './admin.decorator';
 import { PERMISSIONS } from './permissions';
 import { CapabilityAvailabilityService } from '../capabilities/capability-availability.service';
-
-/** 上下线入参。下架时 reason 必填（service 侧校验，这里只限长度） */
-export class CapabilityToggleDto {
-  @IsBoolean() enabled!: boolean;
-  @IsOptional() @IsString() @MaxLength(200) reason?: string;
-}
+import { CapabilityToggleDto } from './dto/capability.dto';
 
 /**
  * 能力上下线（后台「能力管控」页）。

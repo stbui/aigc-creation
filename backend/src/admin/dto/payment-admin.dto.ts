@@ -13,7 +13,7 @@ import {
   Min,
   MinLength,
 } from "class-validator";
-import { PageQueryDto } from "./page-query.dto";
+import { PageQueryDto } from "../../common/dto/page-query.dto";
 import {
   PAYMENT_PROVIDER_IDS,
   PAYMENT_SOURCES,

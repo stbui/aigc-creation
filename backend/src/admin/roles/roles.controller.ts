@@ -1,29 +1,15 @@
-import {
-  Body,
-  Controller,
-  Get,
-  Patch,
-  Post,
-  Query,
-  UploadedFile,
-  UseInterceptors,
-} from "@nestjs/common";
-import { FileInterceptor } from "@nestjs/platform-express";
-import { memoryStorage } from "multer";
-import { deploymentUploadMaxBytes } from "../common/image-formats";
-import { RequirePermission, AdminUser } from "./admin.decorator";
-import { AdminRoleService } from "./admin-role.service";
-import { AdminSettingsService } from "./settings.service";
-import { PERMISSIONS, ROLE_LABELS, isAdminRole } from "./permissions";
+import { Body, Controller, Get, Patch, Query } from '@nestjs/common';
+import { RequirePermission } from '../admin.decorator';
+import { AdminRoleService } from '../admin-role.service';
+import { PERMISSIONS, ROLE_LABELS, isAdminRole } from '../permissions';
 // ⚠️ DTO 必须用值导入 (不能用 `import type`)。
 // `import type` 会在编译期抹掉类的运行时值, 使 design:paramtypes 退化成 Function,
 // ValidationPipe 因此无法识别类型 —— @Body 拿到的是未校验的原始 body,
 // 结果是「请求 200 但 DTO 上一个字段都没生效」, 比直接报错更难排查。
-import { RoleListQueryDto, UpdateRolePermissionsDto } from "./dto/roles.dto";
-import { UpdateSettingsDto } from "./settings.dto";
+import { RoleListQueryDto, UpdateRolePermissionsDto } from '../dto/roles.dto';
 
 /** 角色权限管理 */
-@Controller("admin/roles")
+@Controller('admin/roles')
 export class AdminRolesController {
   constructor(private readonly roles: AdminRoleService) {}
 
@@ -75,47 +61,5 @@ export class AdminRolesController {
         permissions: change.after,
       })),
     };
-  }
-}
-
-/** 系统设置 */
-@Controller("admin/settings")
-export class AdminSettingsController {
-  constructor(private readonly settings: AdminSettingsService) {}
-
-  /** 分组读取全部设置 */
-  @Get()
-  @RequirePermission(PERMISSIONS.settingRead)
-  read() {
-    return this.settings.readAll();
-  }
-
-  /** 上传帮助图片；返回稳定引用与签名预览地址，不直接修改设置值。 */
-  @Post("upload")
-  @RequirePermission(PERMISSIONS.settingWrite)
-  @UseInterceptors(
-    FileInterceptor("file", {
-      storage: memoryStorage(),
-      limits: { fileSize: deploymentUploadMaxBytes(), files: 1 },
-    }),
-  )
-  async upload(@UploadedFile() file: Express.Multer.File | undefined) {
-    return this.settings.uploadImage(file);
-  }
-
-  /**
-   * 写入系统设置 / 恢复默认。
-   *
-   * kv 结构提交：`{ settings: { 'upload.maxSizeMb': 20 }, clears: ['refund.windowDays'] }`。
-   * 键的合法性与取值范围由 `SETTING_DEFS` 校验，未知键直接 400。
-   */
-  @Patch()
-  @RequirePermission(PERMISSIONS.settingWrite)
-  async update(@Body() dto: UpdateSettingsDto, @AdminUser() user: AdminUser) {
-    return this.settings.updateAll(
-      dto?.settings ?? {},
-      dto?.clears ?? [],
-      user?.email ?? "admin",
-    );
   }
 }

@@ -9,7 +9,6 @@ import {
   Res,
 } from "@nestjs/common";
 import type { Response } from "express";
-import { ArrayMaxSize, IsArray, IsIn, IsString } from "class-validator";
 import { AdminUser, RequireAllPermissions, RequirePermission, type AdminUser as AdminUserType } from "./admin.decorator";
 import { AdminRoleService } from "./admin-role.service";
 import { TasksAdminService } from "./tasks-admin.service";
@@ -17,7 +16,7 @@ import { PERMISSIONS } from "./permissions";
 import { AppError } from "../common/app.exception";
 import { sendCsv } from "../common/csv-response";
 // 值导入: DTO 依赖 design:paramtypes 做实例化与白名单剥离
-import { TaskListQueryDto } from "./dto/task.dto";
+import { TaskBatchDto, TaskListQueryDto } from "./dto/task.dto";
 
 /**
  * 任务监控 (admin-prd.md §3.5 B-28~B-33)。
@@ -30,19 +29,6 @@ import { TaskListQueryDto } from "./dto/task.dto";
  * 路由顺序: 字面量路径 (`stats` / `capabilities`) 须在 `:id` 之前,
  * 否则被参数路由抢占。
  */
-/** 批量重试 / 终止 / 删除 */
-export class TaskBatchDto {
-  @IsArray()
-  @ArrayMaxSize(100, { message: "单次批量最多 100 条" })
-  @IsString({ each: true })
-  ids!: string[];
-
-  @IsIn(["retry", "cancel", "delete"], {
-    message: "action 只能是 retry、cancel 或 delete",
-  })
-  action!: "retry" | "cancel" | "delete";
-}
-
 @Controller("admin/tasks")
 export class AdminTasksController {
   constructor(

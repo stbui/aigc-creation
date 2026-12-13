@@ -25,19 +25,24 @@ interface Harness {
   host: ArgumentsHost;
   captured: { status: number; body: Record<string, unknown> };
   logger: { error: ReturnType<typeof vi.fn> };
+  response: {
+    status: ReturnType<typeof vi.fn>;
+    json: ReturnType<typeof vi.fn>;
+  };
 }
 
-function build(): Harness {
+function build(options: { headersSent?: boolean } = {}): Harness {
   const captured = { status: 0, body: {} as Record<string, unknown> };
   const response = {
-    status(code: number) {
+    headersSent: options.headersSent ?? false,
+    status: vi.fn(function status(this: unknown, code: number) {
       captured.status = code;
       return this;
-    },
-    json(body: Record<string, unknown>) {
+    }),
+    json: vi.fn(function json(this: unknown, body: Record<string, unknown>) {
       captured.body = body;
       return this;
-    },
+    }),
   };
   const host = {
     switchToHttp: () => ({
@@ -46,7 +51,7 @@ function build(): Harness {
     }),
   } as unknown as ArgumentsHost;
   const { filter, logger } = buildFilter();
-  return { filter, host, captured, logger };
+  return { filter, host, captured, logger, response };
 }
 
 describe('AllExceptionsFilter', () => {
@@ -91,6 +96,20 @@ describe('AllExceptionsFilter', () => {
     expect(captured.body).toMatchObject({ code: 50001, message: '服务暂时不可用，请稍后再试' });
     expect(JSON.stringify(captured.body)).not.toContain('db.sock');
     expect(logger.error).toHaveBeenCalledTimes(1);
+  });
+
+  it('响应已发出时不再写 JSON，避免 ERR_HTTP_HEADERS_SENT', () => {
+    const { filter, host, response, logger } = build({ headersSent: true });
+
+    filter.catch(new AppError(50002, '上游连接已中断', 500), host);
+
+    expect(response.status).not.toHaveBeenCalled();
+    expect(response.json).not.toHaveBeenCalled();
+    expect(logger.error).toHaveBeenCalledWith(
+      '[ResponseAlreadySent] 500 50002 上游连接已中断',
+      expect.anything(),
+      'AllExceptionsFilter',
+    );
   });
 
   /*
@@ -162,6 +181,35 @@ describe('AllExceptionsFilter', () => {
 
       expect(res.status).toBe(201);
       expect(res.body).toEqual({ size: 4 });
+    });
+  });
+
+  /*
+   * 真链路：控制器用 `@Res()` 先写出响应头，随后再抛异常。
+   * 过滤器若继续 status().json()，Express 会抛 ERR_HTTP_HEADERS_SENT，
+   * 客户端拿到的是一个连接中断而不是原响应。这里断言原响应完整保留。
+   */
+  describe('响应已发出的真实链路', () => {
+    function buildStreamingApp() {
+      const { filter } = buildFilter();
+      const app = express();
+
+      app.get('/stream', (req: express.Request, res: express.Response) => {
+        res.status(200).json({ partial: true });
+        const host = {
+          switchToHttp: () => ({ getRequest: () => req, getResponse: () => res }),
+        } as unknown as ArgumentsHost;
+        filter.catch(new AppError(50002, '上游连接已中断', 500), host);
+      });
+
+      return app;
+    }
+
+    it('已写出的响应保持原样，且不触发二次写头', async () => {
+      const res = await request(buildStreamingApp()).get('/stream').timeout(5000);
+
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ partial: true });
     });
   });
 });

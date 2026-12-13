@@ -15,4 +15,4 @@ import { TemplateCatalogService } from './template-catalog.service';
   providers: [TemplateCatalogService],
   exports: [TemplateCatalogService],
 })
-export class TemplateCatalogModule {}
+export class TemplatesModule {}

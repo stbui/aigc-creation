@@ -7,23 +7,25 @@ import { PricingModule } from '../credits/pricing.module';
 import { MembershipModule } from '../membership/membership.module';
 import { AdminController } from './admin.controller';
 import { AdminUsersController } from './users.controller';
-import { AdminRolesController, AdminSettingsController } from './roles.controller';
+import { AdminRolesController } from './roles/roles.controller';
+import { AdminSettingsController } from './settings/settings.controller';
 import { AdminBackupController } from './backup.controller';
 import { AdminAssetsController } from './assets-admin.controller';
 import { ProjectsAdminController } from './projects/projects-admin.controller';
 import { AdminStorageController } from './storage.controller';
-import { AdminCommerceController } from './commerce.controller';
+import { AdminCommerceProductsController } from './commerce/products.controller';
+import { AdminCommerceOrdersController } from './commerce/orders.controller';
+import { AdminCommercePaymentsController } from './commerce/payments.controller';
+import { AdminCommerceCreditsController } from './commerce/credits.controller';
 import { AdminMembershipPlansController } from './membership-plans.controller';
 import { AdminMembershipPlansService } from './membership-plans.service';
 import { AdminRetentionController } from './retention.controller';
 import { AdminRetentionService } from './retention.service';
 import { AdminInvoicesController } from './invoices-admin.controller';
-import {
-  AdminPaymentConfigController,
-  AdminPaymentExceptionsController,
-  AdminPaymentOrdersController,
-  AdminPaymentReconciliationController,
-} from './payments/payment-admin.controller';
+import { AdminPaymentConfigController } from './payments/payment-config.controller';
+import { AdminPaymentOrdersController } from './payments/payment-orders.controller';
+import { AdminPaymentReconciliationController } from './payments/payment-reconciliation.controller';
+import { AdminPaymentExceptionsController } from './payments/payment-exceptions.controller';
 import { AdminPaymentsService } from './payments/payment-admin.service';
 import { PaymentsModule } from '../payments/payments.module';
 import { InvoicesModule } from '../invoices/invoices.module';
@@ -45,12 +47,10 @@ import { AdminWorkbenchController } from './workbench.controller';
 import { AdminWorkbenchService } from './workbench.service';
 import { AdminCapabilitiesController } from './capability.controller';
 import { CapabilitiesModule } from '../capabilities/capabilities.module';
-import {
-  AdminCampaignsController,
-  AdminCheckinController,
-  AdminCouponsController,
-  AdminInvitesController,
-} from './marketing.controller';
+import { AdminCouponsController } from './marketing/coupons.controller';
+import { AdminCampaignsController } from './marketing/campaigns.controller';
+import { AdminInvitesController } from './marketing/invites.controller';
+import { AdminCheckinController } from './marketing/checkin.controller';
 import { AdminGuard } from './admin.guard';
 import { PermissionGuard } from './permission.guard';
 import { AdminRoleService } from './admin-role.service';
@@ -124,7 +124,10 @@ import { OAuthAdminService } from './oauth-admin.service';
     AdminAssetsController,
     ProjectsAdminController,
     AdminStorageController,
-    AdminCommerceController,
+    AdminCommerceProductsController,
+    AdminCommerceOrdersController,
+    AdminCommercePaymentsController,
+    AdminCommerceCreditsController,
     // 会员套餐：C 端价目表的唯一写入入口
     AdminMembershipPlansController,
     // 保留期清理 (B-96)

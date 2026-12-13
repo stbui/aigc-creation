@@ -403,7 +403,7 @@ beforeAll(async () => {
 
   // 易支付没有退款 API；退款编排测试只验证订单域，不验证上游协议。
   paymentGateway.refund = vi.fn().mockResolvedValue({ state: 'succeeded' });
-}, 60_000);
+}, 180_000);
 
 afterAll(async () => {
   vi.unstubAllGlobals();

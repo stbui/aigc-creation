@@ -12,48 +12,16 @@
  */
 
 import { Body, Controller, Get, Param, Post, Put } from '@nestjs/common';
-import { Allow, IsArray, IsBoolean, IsNumber, IsOptional, IsString } from 'class-validator';
 import { AdminUser, RequirePermission } from '../../admin/admin.decorator';
 import { PERMISSIONS } from '../../admin/permissions';
 import { UserGroupService } from '../user-groups/user-group.service';
+import { CapabilityModelAdminService } from './capability-model.admin.service';
 import {
-  CapabilityModelAdminService,
-  type BindingInput,
-  type PricingInput,
-} from './capability-model.admin.service';
-
-export class ReplaceBindingsDto {
-  @IsArray()
-  bindings!: BindingInput[];
-
-  @IsOptional() @IsString() reason?: string;
-}
-
-export class CapabilityPricingDto implements PricingInput {
-  @IsOptional() @IsString() billingMode?: string;
-  @IsOptional() @IsNumber() unitPriceMicrocredits?: number | string;
-  @IsOptional() @IsNumber() inputTokenPriceMicrocredits?: number | string;
-  @IsOptional() @IsNumber() outputTokenPriceMicrocredits?: number | string;
-  @IsOptional() @IsNumber() cachedTokenPriceMicrocredits?: number | string;
-}
-
-export class SimulateDto {
-  @IsOptional() @IsString() modelKey?: string;
-  @IsOptional() @Allow() inputs?: unknown;
-  @IsOptional() @Allow() options?: unknown;
-}
-
-export class PublishDto {
-  @IsArray() capabilities!: string[];
-  @IsOptional() @IsString() reason?: string;
-}
-
-export class BindingItemDto implements BindingInput {
-  @IsString() channelModelId!: string;
-  @IsOptional() @IsBoolean() enabled?: boolean;
-  @IsOptional() @IsNumber() priority?: number;
-  @IsOptional() @IsNumber() weight?: number;
-}
+  CapabilityPricingDto,
+  PublishDto,
+  ReplaceBindingsDto,
+  SimulateDto,
+} from './dto';
 
 @Controller('admin')
 export class AdminCapabilityModelsController {

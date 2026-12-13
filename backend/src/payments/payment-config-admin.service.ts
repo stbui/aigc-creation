@@ -4,7 +4,7 @@ import type { AppConfigValues } from '../config/env.validation';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { AppError } from '../common/app.exception';
-import { requireAdapter, allAdapters, getAdapter } from './adapters';
+import { requireAdapter, allAdapters, getAdapter } from './adapters/registry';
 import {
   VISIBLE_PAYMENT_METHODS,
   type PaymentAdapterDescriptor,

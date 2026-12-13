@@ -4,7 +4,7 @@ import { PERMISSIONS } from '../../admin/permissions';
 import { ModelCommerceService } from './model-commerce.service';
 
 @Controller('admin/model-commerce')
-export class ModelCommerceController {
+export class ModelCommerceAdminController {
   constructor(private readonly commerce: ModelCommerceService) {}
 
   /** 商品经营总览：调用、净收入、成本、毛利、退款与运营待办计数 */

@@ -9,7 +9,7 @@ import {
 } from '../common/batch';
 import { StorageService } from '../storage/storage.service';
 import { SignedUrlService } from '../common/signed-url.service';
-import { buildPage, paginate, type PageQueryInput, type PageResult } from './dto/page-query.dto';
+import { buildPage, paginate, type PageQueryInput, type PageResult } from '../common/dto/page-query.dto';
 import type { StorageBackend } from '../storage/storage.contract';
 
 /** 素材列表查询入参（HTTP 层传 AssetListQueryInput，结构兼容） */

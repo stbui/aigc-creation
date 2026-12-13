@@ -18,7 +18,7 @@ import { AuthUserCacheService } from "../common/auth-user-cache.service";
 import { DAY_MS, shanghaiDateKey, toDbDateTime } from "../common/datetime";
 import { Prisma } from "../generated/prisma/client";
 import { ROLE_LABELS, USER_STATUS_LABELS, type UserRole } from "./permissions";
-import { buildPage, paginate, type PageQueryInput, type PageResult } from "./dto/page-query.dto";
+import { buildPage, paginate, type PageQueryInput, type PageResult } from "../common/dto/page-query.dto";
 
 /** 用户列表查询入参（HTTP 层传 UserListQueryDto，结构兼容） */
 export interface UserListQueryInput extends PageQueryInput {

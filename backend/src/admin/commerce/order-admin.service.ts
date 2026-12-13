@@ -4,7 +4,7 @@ import { PrismaService } from "../../prisma/prisma.service";
 import { OrderService } from "../../orders/order.service";
 import { AppError } from "../../common/app.exception";
 import { runBatch } from "../../common/batch";
-import { buildPage, paginate } from "../dto/page-query.dto";
+import { buildPage, paginate } from "../../common/dto/page-query.dto";
 import { ORDER_STATUSES, REFUND_STATES, type OrderListQuery } from "./commerce-admin.types";
 import {
   dateRange,

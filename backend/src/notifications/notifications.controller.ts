@@ -1,23 +1,8 @@
 import { Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
-import { Type } from 'class-transformer';
-import { IsBoolean, IsInt, IsOptional, Max, Min } from 'class-validator';
 import { JwtAuthGuard } from '../common/jwt-auth.guard';
 import { CurrentUser, type AuthUser } from '../common/current-user.decorator';
 import { NotificationsService } from './notifications.service';
-
-class ListQueryDto {
-  @IsOptional()
-  @Type(() => Boolean)
-  @IsBoolean()
-  unreadOnly?: boolean;
-
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(100)
-  limit?: number;
-}
+import { ListQueryDto } from './dto';
 
 /**
  * C 端站内消息。

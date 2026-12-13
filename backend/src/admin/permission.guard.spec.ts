@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Reflector } from '@nestjs/core';
 
 import { AppError } from '../common/app.exception';
-import { AdminCapabilityModelsController } from '../model/catalog/capability-model.admin.controller';
+import { AdminCapabilityModelsController } from '../model/catalog/capability-model-admin.controller';
 import { ANY_PERMISSION_KEY, IDENTITY_ONLY_KEY, PERMISSION_KEY } from './admin.decorator';
 import { PermissionGuard } from './permission.guard';
 import { PERMISSIONS, ROLE_PERMISSIONS } from './permissions';

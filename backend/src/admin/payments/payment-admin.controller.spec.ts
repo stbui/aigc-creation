@@ -2,11 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 
 import { PERMISSION_KEY } from "../admin.decorator";
 import { PERMISSIONS } from "../permissions";
-import {
-  AdminPaymentConfigController,
-  AdminPaymentExceptionsController,
-  AdminPaymentOrdersController,
-} from "./payment-admin.controller";
+import { AdminPaymentConfigController } from "./payment-config.controller";
+import { AdminPaymentExceptionsController } from "./payment-exceptions.controller";
+import { AdminPaymentOrdersController } from "./payment-orders.controller";
 
 describe("AdminPaymentConfigController 支付设置保存", () => {
   it("只写入请求实际提交的字段，避免覆盖未提交的来源", async () => {

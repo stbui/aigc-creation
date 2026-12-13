@@ -54,13 +54,30 @@ const LEVEL_RANK: Record<LogLevel, number> = {
  * 双保险，避免将来有人调换顺序时重新引入泄漏。
  */
 const BEARER_RE = /\b(Bearer|Basic)\s+([A-Za-z0-9._~+/=-]{8,})/gi;
+/**
+ * URL 内嵌凭据：形如 `scheme://用户:口令@主机`，口令必须在落盘前替换。
+ *
+ * 启动日志会打印数据库连接目标，而 `DATABASE_URL` 通常带口令。
+ * 键值脱敏规则只认 `token=` / `secret:` 这类键值形态，识别不了 URL 里的 userinfo，
+ * 直接落盘等于把数据库口令写进日志。这里保留用户名与主机，只替换口令，
+ * 既能排错又不泄露凭据。
+ */
+const URL_CREDENTIALS_RE = /\b([a-z][a-z0-9+.-]*:\/\/)([^/\s:@]*):([^/\s@]+)@/gi;
 // 捕获组顺序: 1=键 2=分隔符 3=开引号 4=值 5=闭引号 —— 改本正则时同步核对回调形参
 // 值字符类必须排除引号, 否则贪婪匹配会把闭引号吞掉, 替换后 JSON 结构引号失配
 const SECRET_KV_RE =
   /\b((?:[a-z0-9_-]*)(?:token|secret|password|passwd|api[_-]?key|authorization|credential)s?)("?\s*[:=]\s*)(["']?)(?!(?:Bearer|Basic)\s)([^\s"',;)}\]]{4,})(["']?)/gi;
 
+/** 脱敏 URL 中的 userinfo 口令，保留 `scheme://user:***@host` 便于定位连接目标。 */
+export function redactUrlCredentials(text: string): string {
+  return text.replace(
+    URL_CREDENTIALS_RE,
+    (_m, scheme: string, user: string) => `${scheme}${user}:***@`,
+  );
+}
+
 export function maskSecrets(text: string): string {
-  return text
+  return redactUrlCredentials(text)
     .replace(BEARER_RE, (_m, scheme: string) => `${scheme} ***`)
     // q = 值前的开引号, qc = 值后的闭引号; 两者各自补回, JSON 结构的引号才配得平
     .replace(SECRET_KV_RE, (_m, key: string, sep: string, q: string, _val: string, qc: string) => `${key}${sep}${q}***${qc}`);

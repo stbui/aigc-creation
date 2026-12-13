@@ -23,7 +23,8 @@ import { ProxyCallLogService } from './proxy-call-log.service';
 import { SystemProxyService } from './system-proxy.service';
 import { CustomRelaySlotService } from './custom-relay-slot.service';
 import { CustomRelayService } from './custom-relay.service';
-import { ShortProxyController, SystemProxyController } from './system-proxy.controller';
+import { ShortProxyController } from './short-proxy.controller';
+import { SystemProxyController } from './system-proxy.controller';
 import { CustomRelayController } from './custom-relay.controller';
 
 @Module({

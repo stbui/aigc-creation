@@ -11,7 +11,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 
-import { PageQueryDto } from '../admin/dto/page-query.dto';
+import { PageQueryDto } from '../common/dto/page-query.dto';
 
 /** 提示词适用模态，与 `common/modality.ts` 的 Modality 同口径。 */
 export const PROMPT_MODALITIES = ['image', 'video', 'text'] as const;

@@ -5,7 +5,7 @@ import { SettingsService } from '../common/settings.service';
 import type { AppConfigValues } from '../config/env.validation';
 import { OrderService } from '../orders/order.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { getAdapter } from './adapters';
+import { getAdapter } from './adapters/registry';
 import {
   type CheckoutPaymentMethod,
   isVisiblePaymentMethod,

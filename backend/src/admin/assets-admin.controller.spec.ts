@@ -3,7 +3,7 @@ import { plainToInstance } from "class-transformer";
 import { validate } from "class-validator";
 import { describe, expect, it } from "vitest";
 
-import { AssetBatchStatusDto } from "./assets-admin.controller";
+import { AssetBatchStatusDto } from "./dto/asset.dto";
 
 async function validateBatchStatus(body: unknown) {
   return validate(plainToInstance(AssetBatchStatusDto, body));

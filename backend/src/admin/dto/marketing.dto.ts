@@ -3,6 +3,7 @@ import {
   ArrayMaxSize,
   IsArray,
   IsBoolean,
+  IsEmail,
   IsIn,
   IsInt,
   IsISO8601,
@@ -17,7 +18,7 @@ import {
   ValidateNested,
   ValidationOptions,
 } from 'class-validator';
-import { PageQueryDto } from './page-query.dto';
+import { PageQueryDto } from '../../common/dto/page-query.dto';
 
 /**
  * 营销中心 DTO (M11 · admin-detailed-design.md §12.5)。
@@ -340,6 +341,48 @@ export class UpdateCheckinRuleDto {
   @IsOptional()
   @IsBoolean()
   enabled?: boolean;
+}
+
+/** 邀请关系列表查询 */
+export class InviteListQueryDto extends PageQueryDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(16)
+  rewardStatus?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  keyword?: string;
+
+  @IsOptional()
+  @IsValidISODate({ message: '开始日期格式非法' })
+  from?: string;
+
+  @IsOptional()
+  @IsValidISODate({ message: '结束日期格式非法' })
+  to?: string;
+}
+
+/** 签到记录列表查询 */
+export class CheckinListQueryDto extends PageQueryDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  userId?: string;
+
+  @IsOptional()
+  @IsEmail()
+  @MaxLength(254)
+  email?: string;
+
+  @IsOptional()
+  @IsValidISODate({ message: '开始日期格式非法' })
+  from?: string;
+
+  @IsOptional()
+  @IsValidISODate({ message: '结束日期格式非法' })
+  to?: string;
 }
 
 /** C 端下单选券 */

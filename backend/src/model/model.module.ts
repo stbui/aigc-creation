@@ -32,7 +32,9 @@ import { ChannelService } from './channels/channel.service';
 import { ChannelModelService } from './channels/channel-model.service';
 import { ChannelRuntimeService } from './channels/channel-runtime.service';
 import { TextToolService } from './text/text-tool.service';
-import { AdminChannelModelsController, AdminChannelsController } from './channels/channel.controller';
+import { AdminChannelsController } from './channels/channel-admin.controller';
+import { AdminChannelModelsController } from './channels/channel-model-admin.controller';
+import { AdminChannelNestedModelsController } from './channels/channel-nested-models-admin.controller';
 import { PublicChannelsController } from './channels/public-channels.controller';
 import { PublicChannelsService } from './channels/public-channels.service';
 import { CapabilityCatalogService } from './catalog/capability-catalog.service';
@@ -41,7 +43,7 @@ import { QuoteService } from './catalog/quote.service';
 import { ModelsController } from './catalog/models.controller';
 import { ModelCatalogController } from './catalog/model-catalog.controller';
 import { PublicModelCatalogService } from './catalog/public-model-catalog.service';
-import { AdminCapabilityModelsController } from './catalog/capability-model.admin.controller';
+import { AdminCapabilityModelsController } from './catalog/capability-model-admin.controller';
 import { CapabilityModelAdminService } from './catalog/capability-model.admin.service';
 import { RouteHealthService } from './routing/route-health.service';
 import { PriceTierService } from './routing/price-tier.service';
@@ -52,16 +54,17 @@ import { UserGroupAdminService } from './user-groups/user-group.admin.service';
 import { AdminUserGroupsController } from './user-groups/user-group.controller';
 import { PluginAdminService } from './plugins/plugin.admin.service';
 import { AdminPluginsController } from './plugins/plugin.controller';
-import { AdminProviderCatalogController } from './plugins/provider-catalog.controller';
+import { AdminProviderCatalogController } from './plugins/provider-catalog-admin.controller';
 import { ProviderCatalogService } from './plugins/provider-catalog.service';
 import { CreditWalletService } from './billing/credit-wallet.service';
 import { BillingService } from './billing/billing.service';
 import { PricingModule } from '../credits/pricing.module';
 import { BillingAdminService } from './billing/billing-admin.service';
-import { AdminApiLogsController, AdminBillingOrdersController } from './billing/billing-admin.controller';
-import { AdminAnalyticsController } from './billing/analytics.controller';
+import { AdminBillingOrdersController } from './billing/billing-orders-admin.controller';
+import { AdminApiLogsController } from './billing/api-logs-admin.controller';
+import { AdminAnalyticsController } from './billing/analytics-admin.controller';
 import { FinanceAnalyticsService } from './billing/finance-analytics.service';
-import { ModelCommerceController } from './billing/model-commerce.controller';
+import { ModelCommerceAdminController } from './billing/model-commerce-admin.controller';
 import { ModelCommerceService } from './billing/model-commerce.service';
 import { BillingSweeperService } from './billing/billing-sweeper.service';
 import { SettingsService } from '../common/settings.service';
@@ -99,6 +102,7 @@ export class ModelBootstrapService implements OnModuleInit {
   imports: [PricingModule],
   controllers: [
     AdminChannelsController,
+    AdminChannelNestedModelsController,
     AdminChannelModelsController,
     PublicChannelsController,
     AdminCapabilityModelsController,
@@ -108,7 +112,7 @@ export class ModelBootstrapService implements OnModuleInit {
     AdminBillingOrdersController,
     AdminApiLogsController,
     AdminAnalyticsController,
-    ModelCommerceController,
+    ModelCommerceAdminController,
     ModelsController,
     ModelCatalogController,
   ],

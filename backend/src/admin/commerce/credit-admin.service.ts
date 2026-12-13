@@ -9,7 +9,7 @@ import {
   projectEntry,
 } from "../../credits/credit.service";
 import { AppError } from "../../common/app.exception";
-import { buildPage, paginate } from "../dto/page-query.dto";
+import { buildPage, paginate } from "../../common/dto/page-query.dto";
 import { parseCsv, toCsv, type CsvColumn } from "../../common/csv";
 import {
   EXPORT_LIMIT,

@@ -5,7 +5,7 @@ import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AppError } from '../common/app.exception';
 import { SettingsService } from '../common/settings.service';
-import { allAdapters, getAdapter, requireAdapter } from './adapters';
+import { allAdapters, getAdapter, requireAdapter } from './adapters/registry';
 import {
   PAYMENT_CURRENCIES,
   VISIBLE_PAYMENT_METHODS,

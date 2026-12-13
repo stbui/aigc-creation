@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Get, Param, Put } from '@nestjs/common';
 import { RequirePermission } from './admin.decorator';
 import { PERMISSIONS } from './permissions';
 import { OAuthAdminProvider, OAuthAdminService } from './oauth-admin.service';
-import { OAuthProviderConfigDto } from './oauth-admin.dto';
+import { OAuthProviderConfigDto } from './dto/oauth-admin.dto';
 
 @Controller('admin/oauth')
 export class OAuthAdminController {

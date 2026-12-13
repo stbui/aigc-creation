@@ -102,7 +102,7 @@ export function requestContextMiddleware(req: Request, res: Response, next: Next
 /**
  * 规范化客户端地址：剥掉 IPv4-mapped IPv6 前缀，非 IP 一律丢弃。
  *
- * 与支付链路（`payments.controller.ts` 的 `normalizeClientIp`）同一口径：
+ * 与支付链路（`payments/controllers/payments.controller.ts` 的 `normalizeClientIp`）同一口径：
  * `::ffff:127.0.0.1` 与 `127.0.0.1` 是同一条记录，存两种写法只会让检索变麻烦；
  * 拿不到合法地址时返回 undefined，由调用方写空串。
  */

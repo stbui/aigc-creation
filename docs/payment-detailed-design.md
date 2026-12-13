@@ -296,7 +296,7 @@ model PaymentReconciliationItem {
 
 > **以下为拆分前（2026-11）的计划布局，后续服务已按职责拆分。当前实际布局以代码为准：**
 > `backend/src/payments/` 下 `payment-{intent,close,lifecycle,query,settlement,attempt,routing,exception,config-admin}.service.ts` 等，
-> 后台控制器合并为 `backend/src/admin/payments/payment-admin.controller.ts` + `payment-admin.service.ts`；不再有独立的 `payment-products.controller.ts`。
+> 后台控制器拆到 `backend/src/admin/payments/payment-{config,orders,reconciliation,exceptions}.controller.ts` + `payment-admin.service.ts`；不再有独立的 `payment-products.controller.ts`。
 
 ```text
 backend/src/
@@ -328,8 +328,8 @@ backend/src/
 │   ├── payment-worker.service.ts            # 15s worker
 │   ├── payment-reconciliation.service.ts    # 账单比对、二次查单、补发
 │   ├── payments.service.ts                  # C 端门面（归属校验、0 元单）
-│   ├── payments.controller.ts               # C 端 providers/intent/status/query/callback
-│   ├── order-cancel.controller.ts           # 保持 /orders/:id/cancel URL
+│   ├── controllers/payments.controller.ts   # C 端 providers/intent/status/query/callback
+│   ├── controllers/order-cancel.controller.ts # 保持 /orders/:id/cancel URL
 │   ├── payment-core.module.ts               # registry + config，无订单依赖
 │   └── payments.module.ts                   # 编排 + worker + 对账
 └── admin/
@@ -369,8 +369,8 @@ backend/src/
 | `payments/payment-worker.service.ts` | `PaymentWorkerService` | 15s 循环：收件箱、过期关单、pending 查单、每日对账 | 2/3 |
 | `payments/payment-reconciliation.service.ts` | `PaymentReconciliationService` | 运行锁、账单导入、比对、二次查单、补发、重跑 | 3 |
 | `payments/payments.service.ts` | `PaymentsService` | C 端门面：所有权校验、0 元单、按可用渠道选择、响应映射 | 2 |
-| `payments/payments.controller.ts` | `PaymentsController` | `GET providers/settings`、`POST intent`、`GET status`、`POST query`、回调新旧两版 | 1/2 |
-| `payments/order-cancel.controller.ts` | `OrderCancelController` | `@Controller('orders') @Post(':orderId/cancel')`；先查单再关单 | 2 |
+| `payments/controllers/payments.controller.ts` | `PaymentsController` | `GET providers/settings`、`POST intent`、`GET status`、`POST query`、回调新旧两版 | 1/2 |
+| `payments/controllers/order-cancel.controller.ts` | `OrderCancelController` | `@Controller('orders') @Post(':orderId/cancel')`；先查单再关单 | 2 |
 | `payments/payment-core.module.ts` | `PaymentCoreModule` | `PrismaModule + ConfigModule + SecretCipherModule + registry + config`，不依赖 `OrdersModule` | 0 |
 | `payments/payments.module.ts` | `PaymentsModule` | 编排服务、C 端控制器、worker；导入 `OrdersModule + PaymentCoreModule`；导出支付域服务 | 2 |
 
@@ -390,7 +390,7 @@ backend/src/
 | --- | --- | --- | --- |
 | `payment-providers.controller.ts` | `GET /admin/payments/providers`、`PUT /admin/payments/providers/:id/config` | `payment.read` / `payment.write` | 渠道列表、动态字段、保存新版本 |
 | `payment-settings.controller.ts` | `GET/PUT /admin/payments/settings` | `payment.read` / `payment.write` | 默认充值币种，写入现有 settings 服务 |
-| `admin/commerce.controller.ts` | `/admin/products*` | `product.read` / `product.write` | 充值商品已回到商品管理；支付域不再提供商品接口 |
+| `admin/commerce/products.controller.ts` | `/admin/products*` | `product.read` / `product.write` | 充值商品已回到商品管理；支付域不再提供商品接口 |
 | `payment-orders.controller.ts` | `GET /admin/payments/orders`、`GET /admin/payments/orders/export.csv`、`GET /admin/payments/orders/:id`、`POST .../:id/query`、`POST .../:id/close` | `payment.read` / `payment.read + data.export` / `payment.operate` | 列表、详情、导出、查单、关单 |
 | `payment-reconciliation.controller.ts` | `POST/GET /admin/payments/reconciliations`、`GET .../:id/items`、两个 CSV、`POST .../import` | `finance.reconcile` / `payment.read` / `payment.read + data.export` | 执行、列表、明细、导出、CSV 兜底导入 |
 
@@ -1428,7 +1428,7 @@ interface AdminPaymentProviderView {
 
 #### 商品接口（已迁回 `/admin/products`）
 
-> 拆分前契约中的 `GET/POST /admin/payments/products` 已删除，商品统一由 `admin/commerce.controller.ts` 的 `/admin/products*` 提供；以下仅保留字段语义供对照。
+> 拆分前契约中的 `GET/POST /admin/payments/products` 已删除，商品统一由 `admin/commerce/products.controller.ts` 的 `/admin/products*` 提供；以下仅保留字段语义供对照。
 
 权限 `product.read`。响应 `PageResult<AdminPaymentProductView>`。默认按 `sortOrder asc, createdAt desc`，一次最多返回 500 条；页面不显示分页（与参考页一致），超过 500 条说明商品配置方式需要治理。
 

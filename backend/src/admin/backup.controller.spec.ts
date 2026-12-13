@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { describe, expect, it } from 'vitest';
-import { PruneBackupDto } from './backup.controller';
+import { PruneBackupDto } from './dto/backup.dto';
 
 async function hasError(dto: object, property: string): Promise<boolean> {
   const errors = await validate(dto);

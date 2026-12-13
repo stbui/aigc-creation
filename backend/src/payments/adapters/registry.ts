@@ -35,5 +35,3 @@ export function requireAdapter(providerId: string): PaymentAdapter {
 export function allAdapters(): PaymentAdapter[] {
   return PAYMENT_PROVIDER_IDS.map((id) => ADAPTERS[id]);
 }
-
-export * from './types';

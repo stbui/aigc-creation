@@ -6,7 +6,7 @@
  * 仍由 service 的 where/paging 归一化兜底。
  */
 import { IsIn, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
-import { PageQueryDto } from '../../../admin/dto/page-query.dto';
+import { PageQueryDto } from '../../../common/dto/page-query.dto';
 
 /** 生成账单列表查询 (GET /admin/billing-orders) */
 export class BillingOrderListQueryDto extends PageQueryDto {

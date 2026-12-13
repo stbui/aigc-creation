@@ -14,7 +14,7 @@ import {
   type ResolvedCanonicalCallback,
 } from './payment-notification-locator';
 import { PaymentOrderService } from './payment-order.service';
-import { getAdapter } from './adapters';
+import { getAdapter } from './adapters/registry';
 import {
   NotificationResult,
   PaymentAck,

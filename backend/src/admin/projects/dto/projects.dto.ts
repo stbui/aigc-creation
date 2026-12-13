@@ -8,7 +8,7 @@ import {
   IsString,
   MaxLength,
 } from 'class-validator';
-import { PageQueryDto } from '../../dto/page-query.dto';
+import { PageQueryDto } from '../../../common/dto/page-query.dto';
 
 export class ProjectListQueryDto extends PageQueryDto {
   @IsOptional()

@@ -19,26 +19,10 @@ import { JwtAuthGuard } from '../common/jwt-auth.guard';
 import { CurrentUser, AuthUser } from '../common/current-user.decorator';
 import { MobileUploadService } from './mobile-upload.service';
 import { AppError } from '../common/app.exception';
-import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
 import { deploymentUploadMaxBytes } from '../common/image-formats';
+import { CreateSessionDto, ReceiveUploadDto } from './dto';
 
 const MOBILE_UPLOAD_TMP_DIR = join(tmpdir(), 'huojue-mobile-upload');
-
-/** 手机端上传的请求体 (令牌) */
-class ReceiveUploadDto {
-  @IsString()
-  @IsNotEmpty({ message: '上传令牌不能为空' })
-  @MaxLength(128)
-  token: string;
-}
-
-/** 电脑端创建会话入参 */
-class CreateSessionDto {
-  @IsString()
-  @IsNotEmpty({ message: 'projectId 必传' })
-  @MaxLength(64)
-  projectId!: string;
-}
 
 /**
  * 手机上传接口。

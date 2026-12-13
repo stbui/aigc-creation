@@ -107,6 +107,20 @@ export class AllExceptionsFilter implements ExceptionFilter {
       });
     }
 
+    /*
+     * 中转、SSE 与 CSV 这类入口可能已经通过 `@Res()` 写出响应头。
+     * 此时再 status().json() 会抛 ERR_HTTP_HEADERS_SENT，把真正的上游异常
+     * 覆盖成错误处理里的错误。已发出就只落日志，响应由原入口负责收尾。
+     */
+    if (response.headersSent) {
+      this.logger.error(
+        `[ResponseAlreadySent] ${status} ${code} ${message}`,
+        (exception as Error)?.stack?.split('\n').slice(1, 4).join('\n'),
+        'AllExceptionsFilter',
+      );
+      return;
+    }
+
     response.status(status).json({ code, data: null, message, requestId: requestId ?? null });
   }
 

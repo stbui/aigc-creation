@@ -11,11 +11,9 @@ import { PaymentQueryService } from './payment-query.service';
 import { PaymentReconciliationService } from './payment-reconciliation.service';
 import { PaymentSettlementService } from './payment-settlement.service';
 import { PaymentWorkerService } from './payment-worker.service';
-import {
-  OrderCancelController,
-  PaymentsController,
-  PaymentWebhookController,
-} from './payments.controller';
+import { PaymentsController } from './controllers/payments.controller';
+import { PaymentWebhookController } from './controllers/payment-webhook.controller';
+import { OrderCancelController } from './controllers/order-cancel.controller';
 
 /**
  * 支付模块。

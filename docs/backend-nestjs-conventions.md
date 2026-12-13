@@ -12,7 +12,8 @@
 - 按业务域建目录，不按 `controllers/`、`services/`、`repositories/` 做全局横切。
 - 一个域至少包含 `<domain>.module.ts`；HTTP 入口用 `<domain>.controller.ts`，业务实现用
   `<domain>.service.ts`。后台接口放 `src/admin/**` 或域内 `<domain>-admin.controller.ts`，
-  不得与 C 端控制器共用一个类，避免鉴权链和权限装饰器串线。
+  不得与 C 端控制器共用一个类，避免鉴权链和权限装饰器串线。域内后台控制器必须落在
+  独立文件，文件名统一 `<domain>-admin.controller.ts`；同一资源的 C 端与后台接口不放在同一文件。
 - 依赖方向只能指向更底层：`controller → service → Prisma / 其他域的导出 service`。
   Controller 不直接注入 `PrismaService`，Service 不接收 `Request` / `Response`。
 - 跨域复用走模块 `exports`，不深引对方内部文件；出现循环依赖时拆叶子 `core` 模块，
@@ -64,8 +65,11 @@
 - 数字查询参数优先用 DTO + `@Type(() => Number)`；手工 `Number()` 只允许出现在兼容旧接口的最小改动中。
 - 分页参数必须有服务端上限：`limit` 默认 20、最大 100；`offset` 不得为负。前端传值不是可信边界。
 - 二选一、互斥、跨字段条件必须在服务端校验；不能只靠前端表单或按钮禁用。
-- DTO 默认与使用它的 Controller 同文件；被多个控制器复用时移到本域 `dto.ts`。
+- DTO 默认与使用它的 Controller 同文件；被多个控制器复用时放到本域 `dto.ts`，
+  资源较多时可用本域 `dto/` 目录按资源拆分。DTO 只从 `dto.ts` / `dto/` 导入，
   禁止从另一个 controller 文件导入 DTO。
+- 跨域共享的分页参数与 `buildPage` / `paginate` helper 统一放在
+  `common/dto/page-query.dto.ts`；各域只 import 这一份，不在域内复制，也不从其他域反向引用。
 
 ## 4. Service 与领域规则
 
@@ -188,3 +192,11 @@ npm test
   `src/model/proxy/custom-relay.service.ts`）：上游 SSE / 流式 body 必须边读边写，
   控制器无法先拿到完整响应再返回，这是 §1「Service 不接收 Request / Response」的唯一例外。
   新增非中转代码不得照搬；普通接口仍由 Controller 持有响应对象。
+- 支付回调（`payments/controllers/payment-webhook.controller.ts` 的 webhook 端点）用
+  `@Body() body: Record<string, unknown>` 接收第三方裸报文：渠道协议不保证字段集合，
+  DTO 白名单会剥离验签所需字段。新增回调沿用该例外，并在方法注释说明原因。
+- 部分内部不变量仍抛 `Error` 而非 `AppError`（存储 key 校验、PNG / JPEG 解析、支付密文、
+  对账 worker 的不可达状态）。它们不映射客户端错误码，按改动触达收敛；面向用户的新错误必须用 `AppError`。
+- `model/channels/public-channels.service.ts` 直接 import `admin/permissions.ts` 的 `isAdminRole`：
+  角色清单与权限点是同一份单一事实源，拆到 `common/` 会产生第二份。跨域只允许引用这类纯常量 /
+  纯函数，不复制清单，也不 import 后台权限矩阵的其他内容。

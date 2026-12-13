@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { AppError } from '../common/app.exception';
-import { getAdapter } from './adapters';
+import { getAdapter } from './adapters/registry';
 import { isVisiblePaymentMethod, type ProviderPaymentResult } from './adapters/types';
 import { PaymentConfigService } from './payment-config.service';
 import type { AttemptContext, PaymentLease } from './payment-order.types';

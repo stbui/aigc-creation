@@ -7,7 +7,7 @@ import { runBatch } from '../common/batch';
 import { CSV_EXPORT_MAX_ROWS, toCsv } from '../common/csv';
 import { safeJsonOr } from '../common/text';
 import { CAPABILITIES, getCapability } from '../capabilities/capability.registry';
-import { buildPage, paginate, type PageQueryInput, type PageResult } from './dto/page-query.dto';
+import { buildPage, paginate, type PageQueryInput, type PageResult } from '../common/dto/page-query.dto';
 import { SignedUrlService } from '../common/signed-url.service';
 import { retryBlockOf } from '../model/tasks/task-lifecycle.service';
 

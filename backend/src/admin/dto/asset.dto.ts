@@ -1,7 +1,7 @@
 import { Transform } from 'class-transformer';
-import { IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
 import { STORAGE_BACKENDS, type StorageBackend } from '../../storage/storage.contract';
-import { PageQueryDto } from './page-query.dto';
+import { PageQueryDto } from '../../common/dto/page-query.dto';
 
 /**
  * 素材/项目列表查询。
@@ -55,4 +55,33 @@ export class AssetListQueryDto extends PageQueryDto {
   @IsOptional()
   @Transform(({ value }) => (value === undefined ? undefined : new Date(value)))
   to?: Date;
+}
+
+/** 下架/恢复 */
+export class AssetStatusDto {
+  @IsIn(["visible", "hidden"], { message: "status 取值非法" })
+  status!: "visible" | "hidden";
+}
+
+/** 批量下架 */
+export class AssetBatchStatusDto {
+  @IsArray()
+  @ArrayMaxSize(100, { message: "单次批量最多 100 条" })
+  @IsString({ each: true })
+  ids!: string[];
+  @IsIn(["visible", "hidden"])
+  status!: "visible" | "hidden";
+}
+
+/** 批量动作 */
+export class AssetBatchDto {
+  @IsArray()
+  @ArrayMaxSize(100, { message: "单次批量最多 100 条" })
+  @IsString({ each: true })
+  ids!: string[];
+
+  @IsIn(["hide", "show", "delete"], {
+    message: "action 只能是 hide / show / delete",
+  })
+  action!: "hide" | "show" | "delete";
 }

@@ -8,12 +8,6 @@ import {
   Post,
   Query,
 } from "@nestjs/common";
-import {
-  ArrayMaxSize,
-  IsArray,
-  IsIn,
-  IsString,
-} from "class-validator";
 import { AdminUser, RequirePermission, type AdminUser as AdminUserType } from "./admin.decorator";
 import { AdminRoleService } from "./admin-role.service";
 import { AdminAssetsService } from "./assets-admin.service";
@@ -22,37 +16,11 @@ import { AppError } from "../common/app.exception";
 // 必须用运行时导入: `import type` 会让 Nest 的 design:paramtypes 退化成
 // Object/Function, ValidationPipe 无法转换 pageSize, 分页会静默退回默认 20。
 import {
+  AssetBatchDto,
+  AssetBatchStatusDto,
   AssetListQueryDto,
+  AssetStatusDto,
 } from "./dto/asset.dto";
-
-/** 下架/恢复 */
-export class AssetStatusDto {
-  @IsIn(["visible", "hidden"], { message: "status 取值非法" })
-  status!: "visible" | "hidden";
-}
-
-/** 批量下架 */
-export class AssetBatchStatusDto {
-  @IsArray()
-  @ArrayMaxSize(100, { message: "单次批量最多 100 条" })
-  @IsString({ each: true })
-  ids!: string[];
-  @IsIn(["visible", "hidden"])
-  status!: "visible" | "hidden";
-}
-
-/** 批量动作 */
-export class AssetBatchDto {
-  @IsArray()
-  @ArrayMaxSize(100, { message: "单次批量最多 100 条" })
-  @IsString({ each: true })
-  ids!: string[];
-
-  @IsIn(["hide", "show", "delete"], {
-    message: "action 只能是 hide / show / delete",
-  })
-  action!: "hide" | "show" | "delete";
-}
 
 /**
  * 项目与素材管理 (admin-prd.md §3.4 B-21~B-27)。

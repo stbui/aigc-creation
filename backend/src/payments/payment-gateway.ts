@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PaymentConfigService } from './payment-config.service';
-import { getAdapter } from './adapters';
+import { getAdapter } from './adapters/registry';
 import { PaymentContext, RefundInput, RefundResult } from './adapters/types';
 
 /**

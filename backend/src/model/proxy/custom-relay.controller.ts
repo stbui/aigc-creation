@@ -20,7 +20,6 @@
 import { All, Body, Controller, HttpCode, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { AppConfigValues } from '../../config/env.validation';
-import { Allow, IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
 import type { Request, Response } from 'express';
 import { JwtAuthGuard } from '../../common/jwt-auth.guard';
 import { RateLimit } from '../../common/rate-limit.guard';
@@ -30,24 +29,13 @@ import { normalizeOutboundHeaders, OutboundError, type OutboundHeader } from '..
 import { readProxyLimits } from './proxy.config';
 import { ProxyBodyTooLargeError, headerText, readProxyBody, writeProxyError } from './proxy.http';
 import { CustomRelayService } from './custom-relay.service';
+import { CustomCatalogDto } from './dto';
 
 /** 自定义中转限流（`MODEL_PROXY_CUSTOM_RATE_LIMIT` 可覆盖） */
 const CUSTOM_RATE_LIMIT = { limit: 60, windowSec: 60 };
 
 /** 拉取上游模型目录：目录很小，30 次/分足够人工点击与脚本试错 */
 const MODELS_RATE_LIMIT = { limit: 30, windowSec: 60 };
-
-/** 用自定义地址拉取上游模型目录的入参 */
-export class CustomCatalogDto {
-  /** 上游 Base URL（不含 `/models`） */
-  @IsString() @MaxLength(2048) baseUrl: string;
-  /** 上游密钥（只在本次请求内使用，不落库、不写日志） */
-  @IsString() @MaxLength(512) apiKey: string;
-  /** 目录形态：openai = `GET {base}/models`；gemini = `GET {base}/v1beta/models` */
-  @IsOptional() @IsIn(['openai', 'gemini']) apiFormat?: string;
-  /** 附加出站头（与渠道配置同构：`[{name,value}]`） */
-  @IsOptional() @Allow() headers?: unknown;
-}
 
 @Controller('ai')
 @UseGuards(JwtAuthGuard)
@@ -119,5 +107,3 @@ function toHeaders(raw: unknown): OutboundHeader[] {
     throw new ModelDomainError(error instanceof OutboundError ? error.message : '附加请求头无效');
   }
 }
-
-

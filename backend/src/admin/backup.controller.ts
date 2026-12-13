@@ -11,15 +11,7 @@ import type { Response } from "express";
 import { RequireAllPermissions, RequirePermission } from "./admin.decorator";
 import { BackupService } from "./backup.service";
 import { PERMISSIONS } from "./permissions";
-import { IsInt, Max, Min } from "class-validator";
-
-/** 保留份数清理 */
-export class PruneBackupDto {
-  @IsInt()
-  @Min(1)
-  @Max(100)
-  keepCount!: number;
-}
+import { PruneBackupDto } from "./dto/backup.dto";
 
 /**
  * 数据备份与保留期 (admin-prd.md §3.19 B-96~B-101)。

@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 
-import { PromptsController } from './prompts.controller';
+import { PromptsAdminController } from './prompts-admin.controller';
 import { PromptsService } from './prompts.service';
 
 /**
@@ -11,7 +11,7 @@ import { PromptsService } from './prompts.service';
  * StorageModule / CommonModule 提供，无需在此重复 imports。
  */
 @Module({
-  controllers: [PromptsController],
+  controllers: [PromptsAdminController],
   providers: [PromptsService],
   exports: [PromptsService],
 })

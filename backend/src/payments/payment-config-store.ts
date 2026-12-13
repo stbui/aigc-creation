@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AppError } from '../common/app.exception';
-import { getAdapter } from './adapters';
+import { getAdapter } from './adapters/registry';
 import type { PaymentAdapterDescriptor, PaymentProviderId } from './adapters/types';
 import { PaymentCipher } from './payment-cipher';
 import type { ResolvedPaymentConfig } from './payment-config.types';

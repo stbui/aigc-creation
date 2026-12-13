@@ -1,7 +1,17 @@
-import { IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from "class-validator";
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+} from "class-validator";
 import { Transform } from "class-transformer";
 import { USER_ROLES, type UserRole } from "../permissions";
-import { PageQueryDto } from "./page-query.dto";
+import { PageQueryDto } from "../../common/dto/page-query.dto";
 
 /** 最近登录条数。上限 200 与 service 端收敛值一致 */
 export class RecentLoginsQueryDto {
@@ -69,6 +79,31 @@ export class ChangeUserRoleDto {
 /** 物理删除 */
 export class DeleteUserDto {
   /** 物理删除确认词。仅 hard=true 时校验, 软注销无需确认词 */
+  @IsOptional()
+  @IsString()
+  confirm?: string;
+}
+
+/**
+ * 批量启用 / 禁用 / 注销。
+ *
+ * 三个动作共用一个端点，权限与前端确认强度不同：
+ * - `disable` / `enable` 可逆，走 `user.disable`，确认框只做数量提示；
+ * - `delete` 不可逆（软注销：清空作品与积分、匿名化账号），走 `user.delete`，
+ *   且必须带确认词，单次上限收紧到 20 条 —— 见 `AdminUsersService.batchDelete`。
+ */
+export class UserBatchDto {
+  @IsArray()
+  @ArrayMaxSize(100, { message: "单次批量最多 100 条" })
+  @IsString({ each: true })
+  ids!: string[];
+
+  @IsIn(["disable", "enable", "delete", "purge"], {
+    message: "action 只能是 disable、enable、delete 或 purge",
+  })
+  action!: "disable" | "enable" | "delete" | "purge";
+
+  /** `action=delete` / `purge` 必填：手工键入了「删除」才执行，防止全选后误点 */
   @IsOptional()
   @IsString()
   confirm?: string;

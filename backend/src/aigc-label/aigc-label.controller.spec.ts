@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { describe, expect, it } from 'vitest';
-import { AigcLabelSpecDto } from './aigc-label.controller';
+import { AigcLabelSpecDto } from './dto';
 
 const VALID_SPEC = {
   text: 'AI 生成',

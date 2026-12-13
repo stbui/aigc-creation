@@ -2,7 +2,7 @@ import { readFile } from 'fs/promises';
 
 import { Injectable } from '@nestjs/common';
 
-import { buildPage, paginate, type PageQueryInput } from '../admin/dto/page-query.dto';
+import { buildPage, paginate, type PageQueryInput } from '../common/dto/page-query.dto';
 import { inspectUploadedImage, verifyDecodableImage } from '../assets/image-validation';
 import { AppError } from '../common/app.exception';
 import { parseSettingImageReference, SettingImageService } from '../common/setting-image.service';

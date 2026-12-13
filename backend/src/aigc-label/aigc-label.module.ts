@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AigcLabelService } from './aigc-label.service';
-import { AdminAigcLabelController, AigcLabelController } from './aigc-label.controller';
+import { AdminAigcLabelController } from './aigc-label-admin.controller';
+import { AigcLabelController } from './aigc-label.controller';
 
 /**
  * AIGC 可见标识配置（2026-10-21）。

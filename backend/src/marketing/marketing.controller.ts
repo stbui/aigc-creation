@@ -1,15 +1,4 @@
 import { Body, Controller, Get, Post, Query, Req, UseGuards } from '@nestjs/common';
-import {
-  ArrayMaxSize,
-  IsArray,
-  IsInt,
-  IsOptional,
-  IsString,
-  Max,
-  MaxLength,
-  Min,
-} from 'class-validator';
-import { Transform } from 'class-transformer';
 import { JwtAuthGuard } from '../common/jwt-auth.guard';
 import { OptionalJwtAuthGuard } from '../common/optional-jwt-auth.guard';
 import { CurrentUser, AuthUser } from '../common/current-user.decorator';
@@ -17,38 +6,7 @@ import { CampaignService } from './campaign.service';
 import { CheckinService } from './checkin.service';
 import { DiscountService } from './discount.service';
 import { InviteService } from './invite.service';
-
-/** 邀请链接带参: /?inv=CODE */
-class InviteBindDto {
-  @IsString()
-  @MaxLength(24)
-  inviteCode!: string;
-}
-
-/** 结算试算入参。商品明细以服务端为准, 这里只传 id 与数量 */
-export class QuoteDto {
-  @IsArray()
-  @ArrayMaxSize(50)
-  @IsString({ each: true })
-  productIds!: string[];
-
-  @IsArray()
-  @ArrayMaxSize(50)
-  @IsInt({ each: true })
-  @Min(1, { each: true })
-  quantities!: number[];
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(24)
-  couponCode?: string;
-
-  @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(20)
-  @IsString({ each: true })
-  campaignIds?: string[];
-}
+import { InviteBindDto, InviteListQueryDto, QuoteDto } from './dto';
 
 /**
  * C 端营销接口 (M11)。
@@ -85,22 +43,6 @@ export class MarketingPublicController {
   campaigns(@Req() req: { user?: { id: string } }) {
     return this.campaignService.activeCampaigns(req.user?.id);
   }
-}
-
-/** 邀请列表分页参数。上限与 service 端收敛值一致 (take 最大 100) */
-class InviteListQueryDto {
-  @IsOptional()
-  @Transform(({ value }) => (value === undefined ? undefined : Number(value)))
-  @IsInt({ message: 'limit 必须是整数' })
-  @Min(1, { message: 'limit 最小为 1' })
-  @Max(100, { message: 'limit 最大为 100' })
-  limit?: number;
-
-  @IsOptional()
-  @Transform(({ value }) => (value === undefined ? undefined : Number(value)))
-  @IsInt({ message: 'offset 必须是整数' })
-  @Min(0, { message: 'offset 不能为负' })
-  offset?: number;
 }
 
 /**

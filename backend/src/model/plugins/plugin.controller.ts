@@ -22,18 +22,13 @@ import {
 } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
 import { memoryStorage } from "multer";
-import { IsBoolean } from "class-validator";
 import { AppError } from "../../common/app.exception";
 import { AdminUser, RequirePermission } from "../../admin/admin.decorator";
 import type { AdminUser as AdminUserContext } from "../../admin/admin.decorator";
 import { PERMISSIONS } from "../../admin/permissions";
 import { PLUGIN_PACKAGE_MAX_BYTES } from "../protocol/package";
 import { PluginAdminService } from "./plugin.admin.service";
-
-export class PluginUpdateBodyDto {
-  /** 必填：缺省时按「启用」处理会让一次误发的 PATCH 把停用插件放出来 */
-  @IsBoolean() enabled: boolean;
-}
+import { PluginUpdateBodyDto } from "./dto";
 
 @Controller("admin/plugins")
 export class AdminPluginsController {

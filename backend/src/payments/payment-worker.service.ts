@@ -8,7 +8,7 @@ import { PaymentNotificationService } from './payment-notification.service';
 import { PaymentReconciliationService } from './payment-reconciliation.service';
 import { PaymentConfigService } from './payment-config.service';
 import { PaymentExceptionService } from './payment-exception.service';
-import { allAdapters } from './adapters';
+import { allAdapters } from './adapters/registry';
 
 const TICK_MS = 15_000;
 /** 通知处理租约回收阈值 */

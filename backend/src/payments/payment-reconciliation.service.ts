@@ -7,7 +7,7 @@ import { readFirstCsvFromZip } from "../common/archive/zip-reader";
 import { PaymentConfigService } from "./payment-config.service";
 import { PaymentOrderService } from "./payment-order.service";
 import { PaymentExceptionService } from "./payment-exception.service";
-import { getAdapter } from "./adapters";
+import { getAdapter } from "./adapters/registry";
 import {
   BillRecord,
   PaymentCurrency,

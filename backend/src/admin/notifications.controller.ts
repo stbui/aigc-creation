@@ -1,78 +1,15 @@
 import { Body, Controller, Get, Post } from '@nestjs/common';
-import {
-  IsBoolean,
-  IsEmail,
-  IsIn,
-  IsNotEmpty,
-  IsOptional,
-  Matches,
-  IsString,
-  MaxLength,
-} from 'class-validator';
 import { RequirePermission } from './admin.decorator';
 import { PERMISSIONS } from './permissions';
 import { NotificationsService } from '../notifications/notifications.service';
 import { EmailService } from '../channels/email/email.service';
 import { SmsService } from '../channels/sms/sms.service';
-
-class BroadcastDto {
-  @IsString()
-  @IsNotEmpty({ message: '请填写公告标题' })
-  @MaxLength(80)
-  title: string;
-
-  @IsString()
-  @IsNotEmpty({ message: '请填写公告正文' })
-  @MaxLength(2000)
-  body: string;
-
-  /** 站内相对路径，如 /packages；留空表示不可点 */
-  @IsOptional()
-  @IsString()
-  @MaxLength(200)
-  link?: string;
-
-  /** 默认只发站内；运营明确勾选后才逐人发送活动邮件。 */
-  @IsOptional()
-  @IsBoolean()
-  sendEmail?: boolean;
-}
-
-class TestEmailDto {
-  @IsEmail({}, { message: '请输入有效的邮箱地址' })
-  @MaxLength(200)
-  to: string;
-}
-
-class TestSmsDto {
-  @IsString()
-  @Matches(/^\+?[0-9]{5,20}$/, { message: '请输入有效的手机号码' })
-  to: string;
-}
-
-class UpsertTemplateDto {
-  @IsString()
-  @IsNotEmpty({ message: '请填写模板编码' })
-  @MaxLength(60)
-  code: string;
-
-  @IsIn(['inapp', 'email', 'sms'], { message: '未知的通道' })
-  channel: string;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(120)
-  subject?: string;
-
-  @IsString()
-  @IsNotEmpty({ message: '请填写模板正文' })
-  @MaxLength(2000)
-  body: string;
-
-  @IsOptional()
-  @IsBoolean()
-  enabled?: boolean;
-}
+import {
+  BroadcastDto,
+  TestEmailDto,
+  TestSmsDto,
+  UpsertTemplateDto,
+} from './dto/notification.dto';
 
 /**
  * 后台站内消息：全站广播 + 模板管理。

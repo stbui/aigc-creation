@@ -1,5 +1,6 @@
-import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { CACHE_MANAGER, type Cache } from '@nestjs/cache-manager';
+import { Interval } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecretCipher } from '../model/infra/secret-cipher';
 import { AppError } from './app.exception';
@@ -45,12 +46,10 @@ interface SettingsSnapshot {
 }
 
 @Injectable()
-export class SettingsService implements OnModuleInit, OnModuleDestroy {
+export class SettingsService implements OnModuleInit {
   /** 最近一次数据库快照，供启动期已装配的模型组件同步读取热配置。 */
   private static runtimeValues = new Map<string, SettingValue>();
   private readonly logger = new Logger(SettingsService.name);
-  /** 运行时快照的周期刷新定时器；未启动或已停止时为 null */
-  private runtimeTimer: ReturnType<typeof setInterval> | null = null;
   /** 上一轮刷新未结束时跳过本轮，避免慢库上排起长队 */
   private refreshing = false;
 
@@ -62,26 +61,15 @@ export class SettingsService implements OnModuleInit, OnModuleDestroy {
 
   async onModuleInit(): Promise<void> {
     await this.refresh();
-    this.startRuntimeRefresh();
-  }
-
-  onModuleDestroy(): void {
-    if (this.runtimeTimer) clearInterval(this.runtimeTimer);
-    this.runtimeTimer = null;
   }
 
   /**
-   * 启动周期刷新，让 `runtime()` 不再依赖「有没有请求顺带刷新」。
+   * 周期刷新，让 `runtime()` 不再依赖「有没有请求顺带刷新」。
    *
-   * 定时器 `unref()`：脚本、测试与优雅停机不会被它挂住。
+   * 定时器由 `@nestjs/schedule` 在 bootstrap 挂载、关闭时统一清理；
+   * 这里只负责重入保护与错误隔离。
    */
-  private startRuntimeRefresh(): void {
-    if (this.runtimeTimer) return;
-    this.runtimeTimer = setInterval(() => void this.refreshRuntime(), RUNTIME_REFRESH_MS);
-    this.runtimeTimer.unref();
-  }
-
-  /** 刷新失败只告警：继续用上一份快照，不能在定时器里抛出未处理异常 */
+  @Interval('settings:runtime-refresh', RUNTIME_REFRESH_MS)
   private async refreshRuntime(): Promise<void> {
     if (this.refreshing) return;
     this.refreshing = true;

@@ -39,7 +39,7 @@ const PROMPT_UPLOAD_TMP_DIR = join(tmpdir(), 'huojue-prompt-upload');
  * 将来接入生成侧后若要保留历史引用，应改为软删除而不是在这里加特例。
  */
 @Controller('admin/prompts')
-export class PromptsController {
+export class PromptsAdminController {
   constructor(private readonly prompts: PromptsService) {}
 
   @Get()

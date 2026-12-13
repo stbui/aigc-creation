@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { describe, expect, it } from 'vitest';
-import { RetentionCleanupDto, RetentionPreviewQueryDto } from './retention.controller';
+import { RetentionCleanupDto, RetentionPreviewQueryDto } from './dto/retention.dto';
 
 describe('RetentionCleanupDto', () => {
   it('清理请求只包含目标与保留天数', async () => {

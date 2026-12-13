@@ -3,7 +3,7 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { describe, expect, it, vi } from 'vitest';
 
-import { AdminRolesController } from './roles.controller';
+import { AdminRolesController } from './roles/roles.controller';
 import { UpdateRolePermissionsDto } from './dto/roles.dto';
 
 function instance(input: Record<string, unknown>): UpdateRolePermissionsDto {

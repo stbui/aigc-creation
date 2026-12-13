@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { describe, expect, it, vi } from 'vitest';
-import { AdminCampaignsController } from './marketing.controller';
+import { AdminCampaignsController } from './marketing/campaigns.controller';
 import { CampaignListQueryDto, CouponListQueryDto } from './dto/marketing.dto';
 
 describe('AdminCampaignsController', () => {

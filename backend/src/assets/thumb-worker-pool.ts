@@ -14,6 +14,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { Worker } from 'node:worker_threads';
+import { readAppEnv } from '../common/runtime-env';
 import type { ThumbSpec } from './thumb-render-core';
 
 export type RenderedThumb = { spec: ThumbSpec; body: Buffer };
@@ -131,7 +132,7 @@ export function renderThumbsOffThread(
 
 // 进程启动即在后台拉起 worker：worker 里加载 jimp 需要数秒，提前做掉，
 // 首个缩略图请求不再为一次模块加载付延迟。测试环境没有 dist 产物，直接跳过。
-if (process.env.NODE_ENV !== 'test') {
+if (readAppEnv() !== 'test') {
   setTimeout(() => {
     ensureWorker();
   }, 0).unref();

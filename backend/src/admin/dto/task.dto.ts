@@ -1,5 +1,5 @@
-import { IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
-import { PageQueryDto } from './page-query.dto';
+import { ArrayMaxSize, IsArray, IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
+import { PageQueryDto } from '../../common/dto/page-query.dto';
 
 /**
  * 任务监控列表查询 (admin-prd.md B-29 / admin-detailed-design.md §5.1)。
@@ -46,4 +46,17 @@ export class TaskListQueryDto extends PageQueryDto {
   @IsOptional()
   @IsString()
   to?: string;
+}
+
+/** 批量重试 / 终止 / 删除 */
+export class TaskBatchDto {
+  @IsArray()
+  @ArrayMaxSize(100, { message: '单次批量最多 100 条' })
+  @IsString({ each: true })
+  ids!: string[];
+
+  @IsIn(['retry', 'cancel', 'delete'], {
+    message: 'action 只能是 retry、cancel 或 delete',
+  })
+  action!: 'retry' | 'cancel' | 'delete';
 }

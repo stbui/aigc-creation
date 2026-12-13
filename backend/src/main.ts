@@ -9,7 +9,7 @@ import * as fs from 'fs';
 import { AppModule } from './app.module';
 import { buildCorsAllowList } from './common/cors-allow-list';
 import { SettingsService } from './common/settings.service';
-import { AppFileLogger } from './common/logger/file-logger';
+import { AppFileLogger, redactUrlCredentials } from './common/logger/file-logger';
 import { requestContextMiddleware } from './common/request-context';
 import { createSignedAssetMiddleware } from './common/signed-asset.middleware';
 import { createAssetThumbnailMiddleware } from './assets/asset-thumbnail.middleware';
@@ -195,8 +195,9 @@ async function bootstrap(): Promise<void> {
   );
   // 环境横幅: 三环境下最常见的乌龙是「以为在test 其实连着开发库」,
   // 所以把生效的环境名与库路径放在启动日志的第一屏。
+  // DATABASE_URL 内嵌口令，必须先脱敏再拼接；AppFileLogger 仍会再兜底一次。
   logger.log(
-    `运行环境NODE_ENV=${nodeEnv} · 数据库 ${config.get('db.url')} · 上传目录 ${uploadsDir}`,
+    `运行环境NODE_ENV=${nodeEnv} · 数据库 ${redactUrlCredentials(config.get<string>('db.url') ?? '')} · 上传目录 ${uploadsDir}`,
     'Bootstrap',
   );
   // 打印生效的 CORS 来源: CORS 问题的第一现场就是这里, 避免出现"配了但没生效"的盲查

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { shanghaiDateKey } from "../common/datetime";
 import { AdminUsersService } from "./users.service";
 
 describe("AdminUsersService 用户生命周期与角色", () => {
@@ -542,7 +543,7 @@ describe("AdminUsersService 用户生命周期与角色", () => {
       },
     ]);
     prisma.$queryRaw.mockResolvedValue([
-      { day: new Date().toISOString().slice(0, 10), total: 1, succeeded: 1, failed: 0 },
+      { day: shanghaiDateKey(new Date()), total: 1, succeeded: 1, failed: 0 },
     ]);
 
     const result = await service.detail("user-1");
