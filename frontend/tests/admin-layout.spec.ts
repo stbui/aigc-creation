@@ -79,6 +79,9 @@ test.describe('后台布局', () => {
     const overview = nav.getByRole('button', { name: '总览', exact: true });
     const operations = nav.getByRole('button', { name: '运营与内容', exact: true });
 
+    // 分组按钮要等权限清单回来才渲染；全量套件下 5s 默认超时不够（单跑 14s 必过）。
+    await expect(overview).toBeVisible({ timeout: 15000 });
+
     await expect(overview).toHaveAttribute('aria-expanded', 'true');
     await expect(operations).toHaveAttribute('aria-expanded', 'false');
 

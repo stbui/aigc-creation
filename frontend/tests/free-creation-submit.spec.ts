@@ -9,7 +9,8 @@ import { test, expect, type Page, type APIRequestContext } from '@playwright/tes
  *      的 `opacity: .55` 顶掉了 —— **功能禁用、视觉零变化**, 用户看不出不能提交。
  *      这里断言 computed opacity + cursor, 防止覆盖规则再回来。
  *   2. 按钮文案不区分登录态: 未登录与已登录都是「免费生图」, 且无积分角标。
- *      现契约: 未登录「登录免费生成」(无角标, 点击弹登录框), 已登录「立即生成」+「本次消耗 10 积分」。
+ *      现契约: 未登录「登录免费生成」(无角标, 点击弹登录框), 已登录「立即生成」+「本次消耗 N 积分」
+ *      (N 取后台运行时售价, 不写死)。
  *
  * 断言用 computed style 与网络请求计数, 不用截图比对 —— 截图会被无关视觉微调弄红,
  * 而 "禁用必须 opacity .55" / "未登录点生成不得发请求" 是硬契约, 不会因调色而失效。
@@ -81,18 +82,28 @@ async function submitState(page: Page) {
 }
 
 /**
- * 自由创作此刻能不能真的提交 —— 读 `/capabilities` 的 `runtime.effective`。
+ * 自由创作此刻的运行时状态 —— 读 `/capabilities` 的 `runtime.effective` 与 `creditCost`。
  *
  * free_create 只能由模型生成: 没有可用模型通道时后端判 failed/42204 并退款,
  * 前端也把提交按钮置灰(仅登录态)并给出原因。
  * 本机是否配了图像通道是**环境事实**, 不该让按钮契约随它飘 —— 故按实际结论分支断言。
+ *
+ * 积分价同理: `creditCost` 是后台「能力与模型 → 售价」的运行时快照, 能力定义里的
+ * 10 只是初始值。写死数字会让后台一调价就把用例判死, 也与售价是唯一事实源相悖。
  */
-async function freeCreateCanSubmit(request: APIRequestContext): Promise<boolean> {
+async function freeCreateState(
+  request: APIRequestContext,
+): Promise<{ creditCost: number | null; canSubmit: boolean }> {
   const res = await request.get(`${API}/api/v1/capabilities`);
-  if (!res.ok()) return true; // 清单拿不到时不把用例判死, 交给按钮原有契约
+  if (!res.ok()) return { creditCost: null, canSubmit: true }; // 清单拿不到时不把用例判死
   const body = await res.json();
-  const runtime = (body.data?.items ?? []).find((c: { id: string }) => c.id === 'free_create')?.runtime;
-  return runtime?.effective !== 'unavailable' && runtime?.effective !== 'disabled';
+  const item = (body.data?.items ?? []).find((c: { id: string }) => c.id === 'free_create') as
+    | { creditCost?: number; runtime?: { effective?: string } }
+    | undefined;
+  return {
+    creditCost: typeof item?.creditCost === 'number' ? item.creditCost : null,
+    canSubmit: item?.runtime?.effective !== 'unavailable' && item?.runtime?.effective !== 'disabled',
+  };
 }
 
 const PROMPT = page => page.getByLabel('创作提示词', { exact: true });
@@ -135,25 +146,28 @@ test.describe('自由创作 · 提交按钮登录墙', () => {
 });
 
 test.describe('自由创作 · 提交按钮登录态', () => {
-  test('已登录 → 「立即生成」+「本次消耗 10 积分」, 空提示词置灰 / 有提示词可提交', async ({ page, request }) => {
+  test('已登录 → 「立即生成」+「本次消耗 N 积分」, 空提示词置灰 / 有提示词可提交', async ({ page, request }) => {
     const { token, email } = await fetchToken(request);
     await gotoAsAuthed(page, token, email);
 
     // 登录态身份必须真的生效 (token 未被 401 清掉)
     await expect(page.locator('.app-guest-login')).toHaveCount(0);
 
+    const { creditCost, canSubmit } = await freeCreateState(request);
+    // 金额取运行时售价；清单拿不到时退化为格式断言，不写死数字。
+    const priceLabel = creditCost === null ? /本次消耗 \d+ 积分/ : `本次消耗 ${creditCost} 积分`;
+
     const empty = await submitState(page);
     expect(empty.text).toContain('立即生成');
-    expect(empty.text).toContain('本次消耗 10 积分');
+    expect(empty.text).toContain(priceLabel);
     expect(empty.disabled).toBe(true);
     expect(empty.opacity).toBeLessThan(1);
     expect(empty.cursor).toBe('not-allowed');
 
-    const canSubmit = await freeCreateCanSubmit(request);
     await PROMPT(page).fill('赛博朋克城市夜景，霓虹灯');
     const filled = await submitState(page);
     expect(filled.text).toContain('立即生成');
-    expect(filled.text).toContain('本次消耗 10 积分');
+    expect(filled.text).toContain(priceLabel);
     /*
      * 有通道: 可提交。没通道 (本机未配图像线路): 按钮置灰, 提交区不再渲染
      * 不可用提示 —— 「绝不交占位图」由置灰本身表达。

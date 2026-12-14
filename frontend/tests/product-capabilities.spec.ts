@@ -492,7 +492,8 @@ test.describe('局部重绘画布', () => {
 
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`${UI}/local-redraw`);
-    await expect(page.getByTestId('redraw-intro-video')).toBeVisible();
+    // 全量套件下 Vite 首次按需编译较慢，默认 5s 会偶发误判；锚点存在与否是硬契约，等久一点不削弱断言。
+    await expect(page.getByTestId('redraw-intro-video')).toBeVisible({ timeout: 15000 });
     const desktop = await boxes();
     expect(desktop.intro).toEqual({ width: 720, height: 612 });
     expect(desktop.demo).toEqual({ width: 480, height: 480 });

@@ -16,7 +16,7 @@ const CAPABILITIES = ['free_create', 'main_image'] as const;
 
 type JsonRecord = Record<string, any>;
 
-export interface CapabilityPricingSnapshot {
+interface CapabilityPricingSnapshot {
   capabilityId: string;
   billingMode: string;
   unitPriceMicrocredits: number;
@@ -34,9 +34,16 @@ export interface ModelSuiteFixture {
   channelModelKey: string;
   /** C 端模型分组键（当前夹具中与 channelModelKey 相同） */
   modelKey: string;
-  /** 夹具改动前的能力售价，teardown 时恢复 */
-  pricingBackup: CapabilityPricingSnapshot[];
 }
+
+/**
+ * 本进程里第一次读到的能力售价，即夹具改动前的真实值。
+ *
+ * 售价是全局配置，而夹具会被嵌套使用（任务分页夹具自己也建一份模型夹具），
+ * 按「每个夹具各自备份」还原时，后建的夹具会备份到先建夹具写过的值，
+ * teardown 顺序再一交错就把脏值留下。统一回到这里，与嵌套层数和回收顺序无关。
+ */
+const pristinePricing = new Map<string, CapabilityPricingSnapshot>();
 
 class ApiError extends Error {
   constructor(
@@ -148,7 +155,7 @@ function imageCapabilityConfig() {
 
 async function pricingOf(token: string, capabilityId: string): Promise<CapabilityPricingSnapshot> {
   const data = await call('GET', `/admin/capabilities/${capabilityId}/pricing`, token);
-  return {
+  const snapshot: CapabilityPricingSnapshot = {
     capabilityId,
     billingMode: String(data.billingMode ?? 'fixed_request'),
     unitPriceMicrocredits: Number(data.unitPriceMicrocredits) || 0,
@@ -156,6 +163,8 @@ async function pricingOf(token: string, capabilityId: string): Promise<Capabilit
     outputTokenPriceMicrocredits: Number(data.outputTokenPriceMicrocredits) || 0,
     cachedTokenPriceMicrocredits: Number(data.cachedTokenPriceMicrocredits) || 0,
   };
+  if (!pristinePricing.has(capabilityId)) pristinePricing.set(capabilityId, snapshot);
+  return snapshot;
 }
 
 async function setPricing(
@@ -172,6 +181,15 @@ async function setPricing(
   });
 }
 
+/** 把夹具有改过的能力售价还原为改动前的值；单个失败只告警，不中断回收。 */
+async function restorePristinePricing(token: string): Promise<void> {
+  for (const [capabilityId, snapshot] of pristinePricing) {
+    await setPricing(token, capabilityId, snapshot).catch((error: unknown) => {
+      console.warn(`[e2e] 恢复能力售价失败 ${capabilityId}: ${(error as Error).message}`);
+    });
+  }
+}
+
 export async function createModelSuiteFixture(): Promise<ModelSuiteFixture> {
   const token = await login();
   await removeStaleFixtureData(token);
@@ -183,7 +201,6 @@ export async function createModelSuiteFixture(): Promise<ModelSuiteFixture> {
   let channelId = '';
   let secondaryChannelId = '';
   let channelModelId = '';
-  const pricingBackup: CapabilityPricingSnapshot[] = [];
 
   try {
     const channel = await call('POST', '/admin/channels', token, {
@@ -234,7 +251,7 @@ export async function createModelSuiteFixture(): Promise<ModelSuiteFixture> {
 
     // 能力售价是全局配置：记录旧值，teardown 恢复，避免污染其它用例/本地环境
     for (const capabilityId of CAPABILITIES) {
-      pricingBackup.push(await pricingOf(token, capabilityId));
+      await pricingOf(token, capabilityId);
       await setPricing(token, capabilityId, {
         capabilityId,
         billingMode: 'fixed_request',
@@ -253,12 +270,9 @@ export async function createModelSuiteFixture(): Promise<ModelSuiteFixture> {
       channelModelId,
       channelModelKey,
       modelKey: channelModelKey,
-      pricingBackup,
     };
   } catch (error) {
-    for (const pricing of pricingBackup) {
-      await setPricing(token, pricing.capabilityId, pricing).catch(() => undefined);
-    }
+    await restorePristinePricing(token);
     if (channelModelId) {
       for (const capabilityId of CAPABILITIES) {
         await unbindChannelModels(token, capabilityId, channelName).catch(() => undefined);
@@ -278,11 +292,11 @@ export async function removeModelSuiteFixture(
     for (const capabilityId of CAPABILITIES) {
       await unbindChannelModels(token, capabilityId, fixture.channelName).catch(() => undefined);
     }
-    for (const pricing of fixture.pricingBackup) {
-      await setPricing(token, pricing.capabilityId, pricing).catch(() => undefined);
-    }
     await call('DELETE', `/admin/channels/${fixture.channelId}`, token).catch(() => undefined);
     await call('DELETE', `/admin/channels/${fixture.secondaryChannelId}`, token).catch(() => undefined);
   }
+  // 售价还原不依赖传入的 fixture：任务分页夹具只持有任务 id，回收时传 null，
+  // 旧实现因此把全局售价留在夹具写过的值上。
+  await restorePristinePricing(token);
   await removeStaleFixtureData(token);
 }

@@ -51,10 +51,10 @@ test.describe('后台高频动线', () => {
 
   test.beforeAll(async () => {
     if (!HAS_ADMIN_CREDENTIALS) return;
-    [businessFixture, taskHistoryFixture] = await Promise.all([
-      createAdminBusinessFixture(),
-      createAdminTaskHistoryFixture(),
-    ]);
+    // 串行创建：任务分页夹具自己也建一份模型夹具，两者并发会同时改全局能力售价；
+    // 且并行 await 在任一失败时拿不到另一个的句柄，afterAll 就无从回收。
+    businessFixture = await createAdminBusinessFixture();
+    taskHistoryFixture = await createAdminTaskHistoryFixture();
   });
 
   test.afterAll(async () => {

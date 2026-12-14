@@ -159,6 +159,36 @@ test.describe('状态契约 · 加载失败必须呈现失败态', () => {
     await expect(page.getByText('还没有订单')).toHaveCount(0);
   });
 
+  test('工具历史: /tasks/page 500 → 失败态 + 重试, 不得显示「暂无局部重绘记录」', async ({ page, request }) => {
+    const { token, email } = await fetchToken(request);
+    let calls = 0;
+    // 历史列表走分页接口 /tasks/page；/tasks 也要拦，否则注入的 500 落不到
+    // 真实请求上，页面会走「加载成功」分支，失败态永远不出现。
+    await page.route(/\/api\/v1\/tasks(?:\/page)?(?:\?.*)?$/, (route) => {
+      calls += 1;
+      return route.fulfill({
+        status: 500,
+        contentType: 'application/json',
+        body: JSON.stringify({ code: 50000, message: '注入的历史加载失败', data: null }),
+      });
+    });
+    await gotoAsAuthed(page, '/local-redraw', token, email);
+    // 历史已从右栏搬进「创作结果」标签页，必须切过去才挂载。
+    await page.getByRole('tab', { name: '创作结果' }).click();
+
+    const pane = page.getByTestId('redraw-history-content');
+    const err = pane.locator('.state-error');
+    await expect(err, '历史加载失败必须渲染 .state-error').toBeVisible({ timeout: 10000 });
+    await expect(err.locator('.state-error-title')).toContainText('历史记录加载失败');
+    // 核心回归点: 失败不得被画成空态，也不得渲染任何历史卡
+    await expect(page.getByText('暂无局部重绘记录')).toHaveCount(0);
+    await expect(pane.locator('article')).toHaveCount(0);
+
+    await pane.locator('button.state-btn.is-primary').click();
+    await expect.poll(() => calls).toBeGreaterThanOrEqual(2);
+    await expect(err).toBeVisible();
+  });
+
 });
 
 test.describe('状态契约 · 加载中必须有指示', () => {
