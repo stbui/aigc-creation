@@ -416,7 +416,7 @@ afterAll(async () => {
     app?.close().catch(() => undefined),
     new Promise<void>((resolve) => setTimeout(resolve, 5_000).unref()),
   ]);
-  teardownIsolatedSchema(iso);
+  await teardownIsolatedSchema(iso);
 });
 
 describe('支付 HTTP 集成', () => {

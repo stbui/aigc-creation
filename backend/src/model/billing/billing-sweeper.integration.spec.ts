@@ -38,7 +38,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await prisma?.$disconnect().catch(() => undefined);
-  teardownIsolatedSchema(iso);
+  await teardownIsolatedSchema(iso);
 });
 
 describe('BillingSweeperService 任务账单清扫', () => {

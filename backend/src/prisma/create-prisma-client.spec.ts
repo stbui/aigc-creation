@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ENV_SPECS } from '../config/env.validation';
-import { createPrismaClient, isPostgresUrl } from './create-prisma-client';
+import { createPrismaClient, isPostgresUrl, splitConnectionUrl } from './create-prisma-client';
 
 /**
  * 连接池默认值有两处事实源：`create-prisma-client.ts` 的常量（脚本与集成测试
@@ -31,5 +31,38 @@ describe('createPrismaClient', () => {
     expect(specDef('DB_POOL_MAX')).toBe(20);
     expect(specDef('DB_POOL_CONNECTION_TIMEOUT_MS')).toBe(10_000);
     expect(specDef('DB_STATEMENT_TIMEOUT_MS')).toBe(0);
+  });
+});
+
+describe('splitConnectionUrl', () => {
+  it('没有 schema 参数时原样返回连接串', () => {
+    const url = 'postgresql://u:p@127.0.0.1:5432/huojue_test';
+    expect(splitConnectionUrl(url)).toEqual({ connectionString: url });
+  });
+
+  it('拆出 schema 并从连接串移除该参数', () => {
+    const { connectionString, schema } = splitConnectionUrl(
+      'postgresql://u:p@127.0.0.1:5432/huojue_test?schema=prisma_it_x_ab12cd34',
+    );
+    expect(schema).toBe('prisma_it_x_ab12cd34');
+    expect(connectionString).not.toContain('schema=');
+    expect(new URL(connectionString).pathname).toBe('/huojue_test');
+  });
+
+  it('保留其它查询参数', () => {
+    const { connectionString, schema } = splitConnectionUrl(
+      'postgresql://u:p@127.0.0.1:5432/huojue_test?schema=iso_1&sslmode=disable',
+    );
+    expect(schema).toBe('iso_1');
+    expect(new URL(connectionString).searchParams.get('sslmode')).toBe('disable');
+  });
+
+  it('schema 名会拼进 search_path，非法标识符直接拒绝', () => {
+    expect(() =>
+      splitConnectionUrl('postgresql://u:p@127.0.0.1:5432/huojue_test?schema=a%22b'),
+    ).toThrow(/schema 参数非法/);
+    expect(() =>
+      splitConnectionUrl('postgresql://u:p@127.0.0.1:5432/huojue_test?schema=a-b'),
+    ).toThrow(/schema 参数非法/);
   });
 });

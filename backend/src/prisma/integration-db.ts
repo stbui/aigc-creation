@@ -14,6 +14,7 @@
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
+import { createPrismaClient } from './create-prisma-client';
 
 const SCHEMA_PREFIX = 'prisma_it';
 
@@ -63,27 +64,23 @@ export function setupIsolatedSchema(iso: IsolatedPgSchema): void {
   );
 }
 
-/** 清理隔离 schema；失败只告警不抛出，避免清理动作掩盖用例结果 */
-export function teardownIsolatedSchema(iso: IsolatedPgSchema): void {
+/**
+ * 清理隔离 schema；失败只告警不抛出，避免清理动作掩盖用例结果。
+ *
+ * 必须 await：清理是异步的，用例进程结束前不等待时 DROP 永远不会发出，
+ * 随机 schema 会一轮轮堆在实例里。
+ */
+export async function teardownIsolatedSchema(iso: IsolatedPgSchema): Promise<void> {
   try {
-    const { PrismaPg } = require('@prisma/adapter-pg') as {
-      PrismaPg: new (opts: { connectionString: string }) => unknown;
-    };
-    const { PrismaClient } = require('../generated/prisma/client') as {
-      PrismaClient: new (opts: { adapter: unknown }) => {
-        $executeRaw: (q: TemplateStringsArray | { sql: string }) => Promise<unknown>;
-        $disconnect: () => Promise<void>;
-      };
-    };
-    const adapter = new PrismaPg({ connectionString: iso.url });
-    const client = new PrismaClient({ adapter });
-    client
-      .$executeRaw({
-        sql: `DROP SCHEMA IF EXISTS ${JSON.stringify(iso.schema)} CASCADE`,
-      })
-      .catch(() => undefined)
-      .finally(() => client.$disconnect().catch(() => undefined));
-  } catch {
+    // 与服务、用例共用同一构造，避免两处对 `?schema=` 的解释漂移
+    const client = createPrismaClient(iso.url);
+    try {
+      await client.$executeRawUnsafe(`DROP SCHEMA IF EXISTS ${JSON.stringify(iso.schema)} CASCADE`);
+    } finally {
+      await client.$disconnect().catch(() => undefined);
+    }
+  } catch (error) {
     // 清理是尽力而为：随机 schema 名不会撞库，残留可由下次 vacuum/人工清理
+    console.warn('[integration-db] 清理隔离 schema 失败:', error);
   }
 }

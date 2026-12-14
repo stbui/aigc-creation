@@ -37,6 +37,33 @@ const DEFAULT_POOL_MAX = 20;
 /** 取连接超时：池耗尽时 10 秒内给出明确失败 */
 const DEFAULT_CONNECTION_TIMEOUT_MS = 10_000;
 
+/** PostgreSQL 标识符形态：schema 会拼进连接的 search_path，不接受其它字符 */
+const SAFE_SCHEMA_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
+export interface SplitConnectionUrl {
+  connectionString: string;
+  schema?: string;
+}
+
+/**
+ * 拆出连接串里的 schema 参数。
+ *
+ * Prisma 7 经 driver adapter 建连，`?schema=` 不再由查询引擎解析：模型查询
+ * 按 adapter 的 `schema` 选项生成表前缀，手写 SQL 只认连接的 `search_path`。
+ * 任何一边缺传，那部分查询仍落在 `public` —— 集成测试的随机 schema 因此形同
+ * 虚设，用例会读到档位真实库里的数据。
+ */
+export function splitConnectionUrl(url: string): SplitConnectionUrl {
+  const parsed = new URL(url);
+  const schema = parsed.searchParams.get('schema') ?? undefined;
+  if (!schema) return { connectionString: url };
+  if (!SAFE_SCHEMA_NAME.test(schema)) {
+    throw new Error(`DATABASE_URL 的 schema 参数非法：${schema}`);
+  }
+  parsed.searchParams.delete('schema');
+  return { connectionString: parsed.toString(), schema };
+}
+
 /**
  * 按协议构造正确方言的真实 client。
  *
@@ -47,13 +74,18 @@ export function createPrismaClient(url: string, pool: PrismaPoolOptions = {}): P
   if (!isPostgresUrl(url)) {
     throw new Error('DATABASE_URL 必须是 PostgreSQL 连接串（postgresql:// 或 postgres://）');
   }
+  const { connectionString, schema } = splitConnectionUrl(url);
   return new PrismaClient({
-    adapter: new PrismaPg({
-      connectionString: url,
-      max: pool.max ?? DEFAULT_POOL_MAX,
-      connectionTimeoutMillis: pool.connectionTimeoutMillis ?? DEFAULT_CONNECTION_TIMEOUT_MS,
-      // pg 把 0 视为「不设置」；显式写 false 与默认行为一致
-      statement_timeout: pool.statementTimeoutMs ? pool.statementTimeoutMs : false,
-    }),
+    adapter: new PrismaPg(
+      {
+        connectionString,
+        max: pool.max ?? DEFAULT_POOL_MAX,
+        connectionTimeoutMillis: pool.connectionTimeoutMillis ?? DEFAULT_CONNECTION_TIMEOUT_MS,
+        // pg 把 0 视为「不设置」；显式写 false 与默认行为一致
+        statement_timeout: pool.statementTimeoutMs ? pool.statementTimeoutMs : false,
+        ...(schema ? { options: `-c search_path=${schema}` } : {}),
+      },
+      schema ? { schema } : undefined,
+    ),
   });
 }
