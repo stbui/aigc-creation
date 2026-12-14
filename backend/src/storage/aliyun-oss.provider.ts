@@ -1,11 +1,18 @@
-import type { CloudProviderConfig } from './cloud-storage.config';
+import { type CloudProviderConfig, urlExpiresSeconds } from './cloud-storage.config';
 import { thumbnailParam } from './image-process';
-import type { StorageObject, StorageProvider } from './storage.contract';
-import { probeFailureMessage, verifyWriteProbe } from './storage.probe';
-import { assertSafeKey, maskSecret, publicObjectUrl } from './storage.utils';
-
-/** 阿里云 SDK 的预签名默认有效期：7 天。 */
-const DEFAULT_URL_EXPIRES_SECONDS = 7 * 24 * 3600;
+import type {
+  StorageCredentialStatus,
+  StorageObject,
+  StorageProbeResult,
+  StorageProvider,
+} from './storage.contract';
+import { runCloudProbe } from './storage.probe';
+import {
+  assertSafeKey,
+  cloudCredentialStatus,
+  cloudEndpoint,
+  publicObjectUrl,
+} from './storage.utils';
 
 /**
  * 阿里云 OSS provider —— 官方 `ali-oss` SDK。
@@ -31,10 +38,6 @@ export class AliyunOssProvider implements StorageProvider {
     this.client = new OSS(buildAliyunClientOptions(this.cfg));
   }
 
-  private expires(): number {
-    return this.cfg.urlExpiresSeconds ?? DEFAULT_URL_EXPIRES_SECONDS;
-  }
-
   /** 公共读时的直读地址：有域名用域名，否则用 SDK 给出的 OSS 域名 */
   private publicUrl(key: string): string {
     return this.cfg.publicBaseUrl
@@ -45,7 +48,7 @@ export class AliyunOssProvider implements StorageProvider {
   async url(key: string): Promise<string> {
     assertSafeKey(key);
     if (this.cfg.accessMode === 'public') return this.publicUrl(key);
-    return this.client.signatureUrl(key, { expires: this.expires() });
+    return this.client.signatureUrl(key, { expires: urlExpiresSeconds(this.cfg) });
   }
 
   /**
@@ -60,7 +63,7 @@ export class AliyunOssProvider implements StorageProvider {
     if (this.cfg.accessMode === 'public') {
       return `${this.publicUrl(key)}?x-oss-process=${encodeURIComponent(process)}`;
     }
-    return this.client.signatureUrl(key, { expires: this.expires(), process });
+    return this.client.signatureUrl(key, { expires: urlExpiresSeconds(this.cfg), process });
   }
 
   async put(key: string, data: Buffer, contentType: string): Promise<StorageObject> {
@@ -105,40 +108,29 @@ export class AliyunOssProvider implements StorageProvider {
    * 只读探测列 1 个对象：同时证明凭据有效、Region 正确、桶可达。
    * 不用 `bucketExists` —— 按前缀授权的子账号没有 ListBucket 权限，会误报不可用。
    */
-  async probe(opts?: { verifyWrite?: boolean }) {
-    const t0 = Date.now();
-    try {
-      await this.client.listV2({ 'max-keys': 1 });
-      const base = `连通正常 · 阿里云 OSS · ${this.describe()}`;
-      if (!opts?.verifyWrite) {
-        return { ok: true, message: `${base}（只读探测）`, latencyMs: Date.now() - t0 };
-      }
-      const detail = await verifyWriteProbe({
-        put: (k, d, ct) => this.put(k, d, ct),
-        get: (k) => this.get(k),
-        remove: (k) => this.client.delete(k),
-      });
-      return { ok: true, message: `${base} · ${detail}`, latencyMs: Date.now() - t0 };
-    } catch (error) {
-      return {
-        ok: false,
-        message: `连通失败: ${probeFailureMessage(error)}（${this.describe()}）`,
-      };
-    }
+  async probe(opts?: { verifyWrite?: boolean }): Promise<StorageProbeResult> {
+    return runCloudProbe(
+      {
+        label: '阿里云 OSS',
+        endpoint: this.describe(),
+        check: () => this.client.listV2({ 'max-keys': 1 }),
+        io: {
+          put: (k, d, ct) => this.put(k, d, ct),
+          get: (k) => this.get(k),
+          remove: (k) => this.client.delete(k),
+        },
+      },
+      opts,
+    );
   }
 
-  credentialStatus() {
-    return {
-      configured: true,
-      masked: maskSecret(this.cfg.accessKey),
-      endpoint: this.describe(),
-    };
+  credentialStatus(): StorageCredentialStatus {
+    return cloudCredentialStatus(this.cfg, this.describe());
   }
 
   /** 服务地址描述：优先展示自定义域名，其次按 Region 推导的 OSS 域名 */
   private describe(): string {
-    if (this.cfg.publicBaseUrl) return this.cfg.publicBaseUrl.replace(/\/+$/, '');
-    return `https://${this.cfg.bucket}.${this.ossHost()}`;
+    return cloudEndpoint(this.cfg.publicBaseUrl, `https://${this.cfg.bucket}.${this.ossHost()}`);
   }
 
   private ossHost(): string {

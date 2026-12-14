@@ -6,12 +6,17 @@ import { AppError } from '../common/app.exception';
 import { sha256Hex } from '../common/crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { SecretCipher } from '../model/infra/secret-cipher';
-import { STORAGE_BACKENDS, type StorageBackend, type StorageProvider } from './storage.contract';
+import {
+  STORAGE_BACKENDS,
+  type StorageBackend,
+  type StorageProbeResult,
+  type StorageProvider,
+} from './storage.contract';
 import { LocalStorageProvider } from './local-storage.provider';
 import { createCloudProvider } from './cloud-storage.factory';
 import { CLOUD_VENDOR_OPTIONS, findCloudVendor } from './cloud-vendors';
 import { isSdkInstalled, maskSecret } from './storage.utils';
-import { isCloudAsset } from './asset-display-url';
+import { type AssetStorageRef, isCloudAsset } from './asset-display-url';
 
 /** 可编辑的配置字段定义（与支付渠道 PaymentConfigField 同构，驱动后台表单）。 */
 export interface StorageConfigField {
@@ -211,32 +216,30 @@ export function normalizePathPrefix(raw: string | undefined): string {
  * 写错的 Endpoint（例如把 Bucket 域名或控制台地址贴进来）会让 SDK 在运行时
  * 报出难以定位的 404 —— 保存时就该拦下。
  */
-export function validateServiceEndpoint(raw: string): string {
+export function validateServiceEndpoint(raw: string, label = 'Endpoint'): string {
   const value = String(raw ?? '').trim();
   if (!value) return '';
   let parsed: URL;
   try {
     parsed = new URL(value);
   } catch {
-    return 'Endpoint 必须是完整的 http/https 地址';
+    return `${label} 必须是完整的 http/https 地址`;
   }
   if (!parsed.hostname || (parsed.protocol !== 'http:' && parsed.protocol !== 'https:')) {
-    return 'Endpoint 必须是完整的 http/https 地址';
+    return `${label} 必须是完整的 http/https 地址`;
   }
-  if (parsed.username || parsed.password) return 'Endpoint 不能包含认证信息';
-  if (parsed.port) return 'Endpoint 不能带端口（HTTPS 固定 443）';
-  if (parsed.search || parsed.hash) return 'Endpoint 不能包含查询参数或片段';
+  if (parsed.username || parsed.password) return `${label} 不能包含认证信息`;
+  if (parsed.port) return `${label} 不能带端口（HTTPS 固定 443）`;
+  if (parsed.search || parsed.hash) return `${label} 不能包含查询参数或片段`;
   if (parsed.pathname.replace(/\/+$/g, '') !== '') {
-    return 'Endpoint 必须是服务根地址，不能包含 Bucket 或对象路径';
+    return `${label} 必须是服务根地址，不能包含 Bucket 或对象路径`;
   }
   return '';
 }
 
 /** 公开域名校验：同 Endpoint，另外不允许带路径（CDN 应该只给根域名）。 */
 export function validatePublicBaseUrl(raw: string): string {
-  const base = validateServiceEndpoint(raw);
-  if (base) return base.replace('Endpoint', '公开访问域名');
-  return '';
+  return validateServiceEndpoint(raw, '公开访问域名');
 }
 
 /**
@@ -315,7 +318,7 @@ export class StorageService implements OnModuleInit {
       await this.loadBackend(backend);
     }
     this.active = this.storedActive ?? 'local';
-    this.logDisabledBackends();
+    this.logCloudBackend();
 
     if (!this.providers.has(this.active)) {
       this.logger.error(
@@ -416,7 +419,7 @@ export class StorageService implements OnModuleInit {
        * 公开域名，否则一次读取异常就把页面配置的访问地址丢了。
        */
       this.values.delete(backend);
-      this.sources.set(backend, values ? source : 'none');
+      this.sources.set(backend, source);
       this.providers.delete(backend);
       if (backend === 'local') {
         this.values.set(backend, values);
@@ -447,6 +450,7 @@ export class StorageService implements OnModuleInit {
   /** 依据明文配置构造 provider（不读 env）。 */
   private buildProvider(backend: StorageBackend, v: StorageConfigValues): StorageProvider {
     if (backend === 'local') return this.buildLocal(v);
+    const expires = positiveInt(v.urlExpiresSeconds);
     return createCloudProvider({
       vendor: v.vendor,
       region: v.region,
@@ -456,7 +460,7 @@ export class StorageService implements OnModuleInit {
       ...(v.sessionToken ? { sessionToken: v.sessionToken } : {}),
       ...(v.publicBaseUrl ? { publicBaseUrl: v.publicBaseUrl.replace(/\/+$/, '') } : {}),
       accessMode: v.accessMode === 'public' ? 'public' : 'signed',
-      ...(positiveInt(v.urlExpiresSeconds) ? { urlExpiresSeconds: positiveInt(v.urlExpiresSeconds) } : {}),
+      ...(expires ? { urlExpiresSeconds: expires } : {}),
     });
   }
 
@@ -477,12 +481,21 @@ export class StorageService implements OnModuleInit {
     const cipherText = this.cipher.encrypt(plain);
     const saved = await this.prisma.storageConfig.upsert({
       where: { backend },
-      create: { backend, configCipher: cipherText, configDigest: digest, updatedBy: actor ?? null, active: false },
+      create: {
+        backend,
+        configCipher: cipherText,
+        configDigest: digest,
+        updatedBy: actor ?? null,
+        active: false,
+      },
       update: { configCipher: cipherText, configDigest: digest, updatedBy: actor ?? null },
     });
 
     this.applyValues(backend, merged, 'db');
-    this.audit.set(backend, { updatedBy: actor ?? null, updatedAt: saved?.updatedAt instanceof Date ? saved.updatedAt : new Date() });
+    this.audit.set(backend, {
+      updatedBy: actor ?? null,
+      updatedAt: saved?.updatedAt instanceof Date ? saved.updatedAt : new Date(),
+    });
     this.logger.log(`存储后端 ${backend} 配置已更新并即时生效 (操作人: ${actor ?? '未知'})`);
     return this.configView(backend);
   }
@@ -496,7 +509,7 @@ export class StorageService implements OnModuleInit {
   async testDraft(
     backend: StorageBackend,
     submitted: StorageConfigValues,
-  ): Promise<{ ok: boolean; message: string; latencyMs?: number }> {
+  ): Promise<StorageProbeResult> {
     // 配置不完整属于用户输入问题，保持 400 抛出；SDK 缺失 / 构造失败属于
     // 环境问题，应当以 ok=false 的诊断结果回到抽屉，而不是整页 500。
     const merged = this.mergeValues(backend, submitted);
@@ -513,13 +526,16 @@ export class StorageService implements OnModuleInit {
   }
 
   /** 合并旧值 + 本次提交，secret 留空沿用；随后做必填与字段级校验。 */
-  private mergeValues(backend: StorageBackend, submitted: StorageConfigValues): StorageConfigValues {
+  private mergeValues(
+    backend: StorageBackend,
+    submitted: StorageConfigValues,
+  ): StorageConfigValues {
     const prev = this.values.get(backend) ?? {};
     const merged: StorageConfigValues = { ...prev };
     for (const field of STORAGE_CONFIG_FIELDS[backend]) {
       const incoming = String(submitted[field.name] ?? '').trim();
       if (field.secret) {
-        merged[field.name] = incoming ? incoming : (prev[field.name] ?? (field.default ?? ''));
+        merged[field.name] = incoming ? incoming : (prev[field.name] ?? field.default ?? '');
       } else {
         merged[field.name] = incoming || (field.default ?? '');
       }
@@ -578,9 +594,9 @@ export class StorageService implements OnModuleInit {
     return `；未安装 SDK ${vendor.sdk}，请先执行 npm --prefix backend install --no-save ${vendor.sdk}`;
   }
 
-  /** 逐个点名云端后端未启用的原因；active 后端的缺失升到 WARN。 */
-  private logDisabledBackends(): void {
-    const backend = 's3';
+  /** 点名云端后端未启用的原因；active 后端的缺失升到 WARN。 */
+  private logCloudBackend(): void {
+    const backend: StorageBackend = 's3';
     if (this.providers.has(backend)) return;
     const reasons = [
       this.values.has(backend) ? '' : '尚未在后台保存完整配置',
@@ -629,11 +645,7 @@ export class StorageService implements OnModuleInit {
    * `SignedUrlService` 的 /uploads 签名负责）。后端不可用时回落到库里的地址，
    * 不让整页列表因为一条存储配置出错而失败。
    */
-  async readUrl(asset: {
-    sourceUrl: string;
-    storageBackend?: string | null;
-    storageKey?: string | null;
-  }): Promise<string | null> {
+  async readUrl(asset: AssetStorageRef): Promise<string | null> {
     if (!isCloudAsset(asset)) return null;
     const provider = this.get(asset.storageBackend);
     if (!provider) return asset.sourceUrl;
@@ -654,14 +666,7 @@ export class StorageService implements OnModuleInit {
    * 的记录才需要重新签名。签名失败时返回 null，而不是退回地址 ——
    * 调用方据此回落原图，不会拿到一个带参数的坏签名。
    */
-  async thumbUrl(
-    asset: {
-      sourceUrl: string;
-      storageBackend?: string | null;
-      storageKey?: string | null;
-    },
-    width: number,
-  ): Promise<string | null> {
+  async thumbUrl(asset: AssetStorageRef, width: number): Promise<string | null> {
     if (!isCloudAsset(asset)) return null;
     const provider = this.get(asset.storageBackend);
     if (!provider?.thumbUrl) return null;
@@ -689,8 +694,12 @@ export class StorageService implements OnModuleInit {
     if (!values) {
       return {
         fields,
-        values: Object.fromEntries(fields.filter((f) => !f.secret).map((f) => [f.name, f.default ?? ''])),
-        secretConfigured: Object.fromEntries(fields.filter((f) => f.secret).map((f) => [f.name, false])),
+        values: Object.fromEntries(
+          fields.filter((f) => !f.secret).map((f) => [f.name, f.default ?? '']),
+        ),
+        secretConfigured: Object.fromEntries(
+          fields.filter((f) => f.secret).map((f) => [f.name, false]),
+        ),
         secretMasked: {},
         source: 'none',
         ...auditView,
@@ -782,9 +791,9 @@ export class StorageService implements OnModuleInit {
      *   - 历史素材的 key 原样留在库里，靠存储的完整 key 读取，改前缀不会让老图 404。
      */
     const prefix =
-      this.active === 'local' ? '' : `${normalizePathPrefix(this.values.get(this.active)?.pathPrefix)}/`;
+      this.active === 'local'
+        ? ''
+        : `${normalizePathPrefix(this.values.get(this.active)?.pathPrefix)}/`;
     return `${prefix}${category}/${ym}/${rand}.${ext}`;
   }
 }
-
-export { maskSecret };

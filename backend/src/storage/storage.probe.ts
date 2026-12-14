@@ -1,3 +1,5 @@
+import type { StorageProbeResult } from './storage.contract';
+
 /**
  * 云端写探针。
  *
@@ -70,4 +72,46 @@ export function probeFailureMessage(e: unknown): string {
     return `读写不一致: ${e.message}（检查 Endpoint 或出网代理是否改写请求）`;
   }
   return e instanceof Error ? e.message : String(e);
+}
+
+/**
+ * 三家云端 provider 共用的探测流程：只读确认凭据 / 区域 / 桶可达，需要写
+ * 探测时再跑三步读写；失败统一带上服务地址。
+ *
+ * 各家差异只在 check（列举用的接口不同）与成功文案里的厂商标识。
+ */
+export interface CloudProbeTarget {
+  /** 厂商标识，写进成功文案，例如「阿里云 OSS」 */
+  label: string;
+  /** 服务地址（已归一，不带尾斜杠） */
+  endpoint: string;
+  /** 只读探测：列 1 个对象 / 桶，失败即抛出 */
+  check: () => Promise<unknown>;
+  /** 写探测用到的三个动作 */
+  io: {
+    put: (key: string, data: Buffer, contentType: string) => Promise<unknown>;
+    get: (key: string) => Promise<Buffer>;
+    remove: (key: string) => Promise<unknown>;
+  };
+}
+
+export async function runCloudProbe(
+  target: CloudProbeTarget,
+  opts?: { verifyWrite?: boolean },
+): Promise<StorageProbeResult> {
+  const t0 = Date.now();
+  try {
+    await target.check();
+    const base = `连通正常 · ${target.label} · ${target.endpoint}`;
+    if (!opts?.verifyWrite) {
+      return { ok: true, message: `${base}（只读探测）`, latencyMs: Date.now() - t0 };
+    }
+    const detail = await verifyWriteProbe(target.io);
+    return { ok: true, message: `${base} · ${detail}`, latencyMs: Date.now() - t0 };
+  } catch (error) {
+    return {
+      ok: false,
+      message: `连通失败: ${probeFailureMessage(error)}（${target.endpoint}）`,
+    };
+  }
 }

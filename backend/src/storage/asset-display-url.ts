@@ -8,17 +8,17 @@ import type { StorageBackend } from './storage.contract';
  * 本地存储返回 null：`/uploads/*` 的鉴权由 `SignedUrlService` 的 HMAC 负责，
  * 这里不重复签名。
  */
-export type AssetDisplayUrlResolver = (asset: {
+
+/** 素材在存储层的最小投影：展示地址解析只认这几个字段。 */
+export interface AssetStorageRef {
   sourceUrl: string;
   storageBackend?: string | null;
   storageKey?: string | null;
-}) => Promise<string | null>;
-
-/** 云端素材（按 key 重新签名）；本地 / 无 key 的历史记录不适用 */
-export function isCloudAsset(asset: {
-  storageBackend?: string | null;
-  storageKey?: string | null;
-}): asset is { storageBackend: StorageBackend; storageKey: string } {
-  return !!asset.storageKey && !!asset.storageBackend && asset.storageBackend !== 'local';
 }
 
+/** 云端素材（按 key 重新签名）；本地 / 无 key 的历史记录不适用 */
+export function isCloudAsset(
+  asset: AssetStorageRef,
+): asset is AssetStorageRef & { storageBackend: StorageBackend; storageKey: string } {
+  return !!asset.storageKey && !!asset.storageBackend && asset.storageBackend !== 'local';
+}

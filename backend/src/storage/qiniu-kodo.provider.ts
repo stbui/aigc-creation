@@ -1,11 +1,14 @@
-import type { CloudProviderConfig } from './cloud-storage.config';
+import { type CloudProviderConfig, urlExpiresSeconds } from './cloud-storage.config';
 import { thumbnailParam } from './image-process';
-import type { StorageObject, StorageProvider } from './storage.contract';
-import { probeFailureMessage, verifyWriteProbe } from './storage.probe';
-import { assertSafeKey, maskSecret } from './storage.utils';
+import type {
+  StorageCredentialStatus,
+  StorageObject,
+  StorageProbeResult,
+  StorageProvider,
+} from './storage.contract';
+import { runCloudProbe } from './storage.probe';
+import { assertSafeKey, cloudCredentialStatus, stripTrailingSlashes } from './storage.utils';
 
-/** 七牛下载凭证的默认有效期：7 天。 */
-const DEFAULT_URL_EXPIRES_SECONDS = 7 * 24 * 3600;
 /** 七牛「文件不存在」的状态码。 */
 const NO_SUCH_FILE = 612;
 
@@ -51,12 +54,11 @@ export class QiniuKodoProvider implements StorageProvider {
   }
 
   private domain(): string {
-    return this.cfg.publicBaseUrl!.replace(/\/+$/, '');
+    return stripTrailingSlashes(this.cfg.publicBaseUrl);
   }
 
   private deadline(): number {
-    const seconds = this.cfg.urlExpiresSeconds ?? DEFAULT_URL_EXPIRES_SECONDS;
-    return Math.floor(Date.now() / 1000) + seconds;
+    return Math.floor(Date.now() / 1000) + urlExpiresSeconds(this.cfg);
   }
 
   async url(key: string): Promise<string> {
@@ -126,35 +128,29 @@ export class QiniuKodoProvider implements StorageProvider {
   }
 
   /** 只读探测列 1 个文件：证明凭据、空间与域名配置都可用。 */
-  async probe(opts?: { verifyWrite?: boolean }) {
-    const t0 = Date.now();
-    try {
-      const list: QiniuResponse = await this.bucketManager.listPrefix(this.cfg.bucket, { limit: 1 });
-      if (list?.resp?.statusCode !== 200) throw formatError('列举', list);
-      const base = `连通正常 · 七牛云 Kodo · ${this.domain()}`;
-      if (!opts?.verifyWrite) {
-        return { ok: true, message: `${base}（只读探测）`, latencyMs: Date.now() - t0 };
-      }
-      const detail = await verifyWriteProbe({
-        put: (k, d, ct) => this.put(k, d, ct),
-        get: (k) => this.get(k),
-        remove: (k) => this.bucketManager.delete(this.cfg.bucket, k),
-      });
-      return { ok: true, message: `${base} · ${detail}`, latencyMs: Date.now() - t0 };
-    } catch (error) {
-      return {
-        ok: false,
-        message: `连通失败: ${probeFailureMessage(error)}（${this.domain()}）`,
-      };
-    }
+  async probe(opts?: { verifyWrite?: boolean }): Promise<StorageProbeResult> {
+    return runCloudProbe(
+      {
+        label: '七牛云 Kodo',
+        endpoint: this.domain(),
+        check: async () => {
+          const list: QiniuResponse = await this.bucketManager.listPrefix(this.cfg.bucket, {
+            limit: 1,
+          });
+          if (list?.resp?.statusCode !== 200) throw formatError('列举', list);
+        },
+        io: {
+          put: (k, d, ct) => this.put(k, d, ct),
+          get: (k) => this.get(k),
+          remove: (k) => this.bucketManager.delete(this.cfg.bucket, k),
+        },
+      },
+      opts,
+    );
   }
 
-  credentialStatus() {
-    return {
-      configured: true,
-      masked: maskSecret(this.cfg.accessKey),
-      endpoint: this.domain(),
-    };
+  credentialStatus(): StorageCredentialStatus {
+    return cloudCredentialStatus(this.cfg, this.domain());
   }
 }
 

@@ -36,6 +36,20 @@ export interface StorageObject {
   contentType: string;
 }
 
+/** 连通性探测结果 (B-62)。 */
+export interface StorageProbeResult {
+  ok: boolean;
+  message: string;
+  latencyMs?: number;
+}
+
+/** 凭据状态 (B-63): 只报是否配置与脱敏值, 永不返回明文。 */
+export interface StorageCredentialStatus {
+  configured: boolean;
+  masked?: string;
+  endpoint?: string;
+}
+
 export interface StorageProvider {
   readonly backend: StorageBackend;
   /**
@@ -75,9 +89,6 @@ export interface StorageProvider {
    * `verifyWrite` 只由运营主动点「连通性测试」时传入：状态轮询与健康检查
    * 每几秒就跑一次，绝不能每次都在云上写对象（按请求计费、删除失败还会留垃圾）。
    */
-  probe(opts?: {
-    verifyWrite?: boolean;
-  }): Promise<{ ok: boolean; message: string; latencyMs?: number }>;
-  /** 凭据状态 (B-63): 只报是否配置与脱敏值, 永不返回明文 */
-  credentialStatus(): { configured: boolean; masked?: string; endpoint?: string };
+  probe(opts?: { verifyWrite?: boolean }): Promise<StorageProbeResult>;
+  credentialStatus(): StorageCredentialStatus;
 }

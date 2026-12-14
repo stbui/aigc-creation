@@ -1,3 +1,5 @@
+import type { StorageCredentialStatus } from './storage.contract';
+
 /**
  * 存储后端共享工具：key 安全校验、URL 拼接、凭据脱敏与 SDK 探测。
  *
@@ -35,11 +37,33 @@ export function isSdkInstalled(name: string): boolean {
   }
 }
 
+/** 去掉首尾空白与尾部斜杠；空值返回空串。 */
+export function stripTrailingSlashes(url?: string): string {
+  return String(url ?? '')
+    .trim()
+    .replace(/\/+$/, '');
+}
+
 /** CDN / 公开域名直读地址：base 已保证不带尾斜杠，key 已由 assertSafeKey 收窄。 */
 export function publicObjectUrl(base: string, key: string): string {
-  const cleanBase = String(base ?? '').trim().replace(/\/+$/, '');
-  const cleanKey = String(key ?? '').trim().replace(/^\/+/, '');
+  const cleanBase = stripTrailingSlashes(base);
+  const cleanKey = String(key ?? '')
+    .trim()
+    .replace(/^\/+/, '');
   if (!cleanBase) throw new Error('公开访问域名未配置');
   if (!cleanKey) throw new Error('对象 key 为空');
   return `${cleanBase}/${cleanKey}`;
+}
+
+/** 服务地址描述：优先对外访问域名，其次厂商默认域名。 */
+export function cloudEndpoint(publicBaseUrl: string | undefined, fallback: string): string {
+  return stripTrailingSlashes(publicBaseUrl) || fallback;
+}
+
+/** 云端 provider 统一的凭据状态：只回是否配置与末 4 位，不接触明文。 */
+export function cloudCredentialStatus(
+  cfg: { accessKey: string },
+  endpoint: string,
+): StorageCredentialStatus {
+  return { configured: true, masked: maskSecret(cfg.accessKey), endpoint };
 }

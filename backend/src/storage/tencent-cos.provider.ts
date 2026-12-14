@@ -1,11 +1,18 @@
-import type { CloudProviderConfig } from './cloud-storage.config';
+import { type CloudProviderConfig, urlExpiresSeconds } from './cloud-storage.config';
 import { thumbnailParam } from './image-process';
-import type { StorageObject, StorageProvider } from './storage.contract';
-import { probeFailureMessage, verifyWriteProbe } from './storage.probe';
-import { assertSafeKey, maskSecret, publicObjectUrl } from './storage.utils';
-
-/** COS SDK 的预签名默认有效期：7 天。 */
-const DEFAULT_URL_EXPIRES_SECONDS = 7 * 24 * 3600;
+import type {
+  StorageCredentialStatus,
+  StorageObject,
+  StorageProbeResult,
+  StorageProvider,
+} from './storage.contract';
+import { runCloudProbe } from './storage.probe';
+import {
+  assertSafeKey,
+  cloudCredentialStatus,
+  cloudEndpoint,
+  publicObjectUrl,
+} from './storage.utils';
 
 /**
  * 腾讯云 COS provider —— 官方 `cos-nodejs-sdk-v5`。
@@ -35,10 +42,6 @@ export class TencentCosProvider implements StorageProvider {
     });
   }
 
-  private expires(): number {
-    return this.cfg.urlExpiresSeconds ?? DEFAULT_URL_EXPIRES_SECONDS;
-  }
-
   private baseParams(key: string) {
     return { Bucket: this.cfg.bucket, Region: this.cfg.region, Key: key };
   }
@@ -59,7 +62,11 @@ export class TencentCosProvider implements StorageProvider {
       if (this.cfg.publicBaseUrl) return publicObjectUrl(this.cfg.publicBaseUrl, key);
       return this.requestUrl({ ...this.baseParams(key), Sign: false });
     }
-    return this.requestUrl({ ...this.baseParams(key), Sign: true, Expires: this.expires() });
+    return this.requestUrl({
+      ...this.baseParams(key),
+      Sign: true,
+      Expires: urlExpiresSeconds(this.cfg),
+    });
   }
 
   /**
@@ -80,7 +87,7 @@ export class TencentCosProvider implements StorageProvider {
     return this.requestUrl({
       ...this.baseParams(key),
       Sign: true,
-      Expires: this.expires(),
+      Expires: urlExpiresSeconds(this.cfg),
       QueryString: process,
     });
   }
@@ -129,39 +136,32 @@ export class TencentCosProvider implements StorageProvider {
   }
 
   /** 只读探测列 1 个对象：证明凭据、Region 与桶都可用。 */
-  async probe(opts?: { verifyWrite?: boolean }) {
-    const t0 = Date.now();
-    try {
-      await this.client.getBucket({ Bucket: this.cfg.bucket, Region: this.cfg.region, MaxKeys: 1 });
-      const base = `连通正常 · 腾讯云 COS · ${this.describe()}`;
-      if (!opts?.verifyWrite) {
-        return { ok: true, message: `${base}（只读探测）`, latencyMs: Date.now() - t0 };
-      }
-      const detail = await verifyWriteProbe({
-        put: (k, d, ct) => this.put(k, d, ct),
-        get: (k) => this.get(k),
-        remove: (k) => this.client.deleteObject(this.baseParams(k)),
-      });
-      return { ok: true, message: `${base} · ${detail}`, latencyMs: Date.now() - t0 };
-    } catch (error) {
-      return {
-        ok: false,
-        message: `连通失败: ${probeFailureMessage(error)}（${this.describe()}）`,
-      };
-    }
+  async probe(opts?: { verifyWrite?: boolean }): Promise<StorageProbeResult> {
+    return runCloudProbe(
+      {
+        label: '腾讯云 COS',
+        endpoint: this.describe(),
+        check: () =>
+          this.client.getBucket({ Bucket: this.cfg.bucket, Region: this.cfg.region, MaxKeys: 1 }),
+        io: {
+          put: (k, d, ct) => this.put(k, d, ct),
+          get: (k) => this.get(k),
+          remove: (k) => this.client.deleteObject(this.baseParams(k)),
+        },
+      },
+      opts,
+    );
   }
 
-  credentialStatus() {
-    return {
-      configured: true,
-      masked: maskSecret(this.cfg.accessKey),
-      endpoint: this.describe(),
-    };
+  credentialStatus(): StorageCredentialStatus {
+    return cloudCredentialStatus(this.cfg, this.describe());
   }
 
   private describe(): string {
-    if (this.cfg.publicBaseUrl) return this.cfg.publicBaseUrl.replace(/\/+$/, '');
-    return `https://${this.cfg.bucket}.cos.${this.cfg.region}.myqcloud.com`;
+    return cloudEndpoint(
+      this.cfg.publicBaseUrl,
+      `https://${this.cfg.bucket}.cos.${this.cfg.region}.myqcloud.com`,
+    );
   }
 }
 

@@ -1,14 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { SignedUrlOptions, SignedUrlService } from '../common/signed-url.service';
+import type { AssetStorageRef } from './asset-display-url';
 import { StorageService } from './storage.service';
 
 /** 解析展示地址所需的最小素材投影。 */
-export interface AssetUrlSource {
-  sourceUrl: string;
+export interface AssetUrlSource extends AssetStorageRef {
   /** MIME；视频对象不能走图片处理参数 */
   format?: string | null;
-  storageBackend?: string | null;
-  storageKey?: string | null;
 }
 
 /**

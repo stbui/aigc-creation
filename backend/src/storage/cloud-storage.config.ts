@@ -1,3 +1,6 @@
+/** 未配置 urlExpiresSeconds 时的默认签名有效期：7 天。 */
+export const DEFAULT_URL_EXPIRES_SECONDS = 7 * 24 * 3600;
+
 /** 云端 provider 的构造参数（字段与后台配置项逐项对齐）。 */
 export interface CloudProviderConfig {
   /** 厂商 id，见 cloud-vendors.ts */
@@ -18,6 +21,11 @@ export interface CloudProviderConfig {
    *   public = 公共读 / CDN 已配鉴权，直接拼域名。
    */
   accessMode: 'signed' | 'public';
-  /** 签名有效期（秒）；留空沿用 SDK 默认 7 天 */
+  /** 签名有效期（秒）；留空按 DEFAULT_URL_EXPIRES_SECONDS */
   urlExpiresSeconds?: number;
+}
+
+/** 生效的签名有效期（秒）。 */
+export function urlExpiresSeconds(cfg: CloudProviderConfig): number {
+  return cfg.urlExpiresSeconds ?? DEFAULT_URL_EXPIRES_SECONDS;
 }
