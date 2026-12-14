@@ -5,7 +5,7 @@ import { prepareGuestSession } from './support/guest-session';
  * 工作台 / 我的作品 / 素材库复原回归。
  *
  * 这一组用例守的是三页的**公开入口与游客语义**：
- *   - 工作台固定 13 卡（含上线后的 AI 带货图文），游客不请求统计接口；
+ *   - 工作台固定 14 卡（含上线后的 AI 带货图文与写真模板），游客不请求统计接口；
  *   - 我的作品游客直接看到筛选器与空态，不出现登录墙；
  *   - 素材库 `/asset-library` 与 `/library` 都能直达，游客不请求私有素材接口；
  *   - 390 下三页无横向溢出。
@@ -30,6 +30,7 @@ const WORKBENCH_TITLES = [
   '商品换色',
   '旋转角度',
   'AI 带货图文',
+  '写真模板',
 ];
 
 const GUEST_PROMO_DISMISS_KEY = 'huojue-guest-promo-dismissed-v1';
@@ -103,13 +104,13 @@ async function registerUser(request: APIRequestContext) {
 }
 
 test.describe('工作台复原', () => {
-  test('游客态固定 13 卡、顺序正确、不请求统计接口，卡片可进入工具页', async ({ page }) => {
+  test('游客态固定 14 卡、顺序正确、不请求统计接口，卡片可进入工具页', async ({ page }) => {
     await skipGuestPromo(page);
     const statsRequests = trackApi(page, '/api/v1/stats/overview');
     await page.goto(`${UI}/workbench`);
 
     const cards = page.getByTestId('workbench-tool-card');
-    await expect(cards).toHaveCount(13);
+    await expect(cards).toHaveCount(14);
     const titles = await page.getByTestId('workbench-tool-title').allTextContents();
     expect(titles).toEqual(WORKBENCH_TITLES);
     await expect(page.getByTestId('workbench-login-prompt')).toHaveCount(3);
@@ -179,18 +180,14 @@ test.describe('素材库复原', () => {
       const assetRequests = trackApi(page, '/api/v1/assets');
       await page.goto(`${UI}${path}`);
 
-      await expect(page.locator('.asset-library-title')).toHaveText('素材库');
-      await expect(page.locator('.asset-library-state-empty')).toBeVisible();
-      await expect(page.locator('.asset-library-state-empty img')).toHaveAttribute(
-        'src',
-        '/asset-library/empty.svg',
-      );
-      await expect(page.locator('.asset-library-header-actions')).toHaveCount(0);
-      await expect(page.locator('.asset-library-groups-panel')).toHaveCount(0);
+      await expect(page.getByRole('heading', { name: '素材库' })).toBeVisible();
+      await expect(page.getByText('登录后管理素材')).toBeVisible();
+      await expect(page.locator('img[src="/asset-library/empty.svg"]')).toBeVisible();
+      await expect(page.getByLabel('来源筛选')).toHaveCount(0);
+      await expect(page.getByText('分组方式')).toHaveCount(0);
       await expect(
         page
-          .getByTestId('app-sidebar-item')
-          .filter({ has: page.locator('[aria-current="page"]') })
+          .locator('[data-testid="app-sidebar-item"][aria-current="page"]')
           .filter({ hasText: '素材库' }),
       ).toHaveCount(1);
 
@@ -201,7 +198,7 @@ test.describe('素材库复原', () => {
 });
 
 test.describe('三页移动端复原', () => {
-  test('390 下无横向溢出，工作台 2 列，页面间距与线上实拍一致', async ({ page }) => {
+  test('390 下无横向溢出，工作台单列，页面间距与线上实拍一致', async ({ page }) => {
     await skipGuestPromo(page);
     await page.setViewportSize({ width: 390, height: 844 });
     const routes = [
@@ -220,11 +217,11 @@ test.describe('三页移动端复原', () => {
     }
 
     await page.goto(`${UI}/workbench`);
-    await expect(page.getByTestId('workbench-tool-card')).toHaveCount(13);
+    await expect(page.getByTestId('workbench-tool-card')).toHaveCount(14);
     const columns = await page
       .getByTestId('workbench-tool-grid')
       .evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(' ').length);
-    expect(columns).toBe(2);
+    expect(columns).toBe(1);
 
     // 线上实拍 390：数据面板 252 高（220 登录引导 + 上下各 16 padding），不再沿用桌面 min-height 268。
     const panelHeights = await page
@@ -254,11 +251,11 @@ test.describe('三页移动端复原', () => {
       };
     });
     expect(worksLayout.page?.height).toBe(780);
-    expect(worksLayout.title?.x).toBe(16);
-    expect(worksLayout.title?.height).toBe(35);
-    expect(worksLayout.toolbar?.width).toBe(358);
-    expect(worksLayout.trigger?.width).toBe(159);
-    expect(worksLayout.download?.width).toBe(328);
+    expect(worksLayout.title?.x).toBe(10);
+    expect(worksLayout.title?.height).toBe(32);
+    expect(worksLayout.toolbar?.width).toBe(370);
+    expect(worksLayout.trigger?.width).toBe(165);
+    expect(worksLayout.download?.width).toBe(340);
   });
 });
 
@@ -277,8 +274,10 @@ test.describe('游客新人福利弹层', () => {
     const overlay = page.getByTestId('guest-promo-overlay');
     await expect(overlay).toBeVisible({ timeout: 9000 });
     await expect(page.getByTestId('guest-promo-title')).toHaveText('新人首单立减');
-    await expect(page.getByTestId('guest-promo-countdown')).toContainText('后活动结束');
-    await expect(page.getByTestId('guest-promo-countdown').locator('span')).toHaveCount(3);
+    await expect(page.getByTestId('guest-promo-countdown')).toContainText('距结束');
+    await expect(
+      page.getByTestId('guest-promo-countdown').locator(':scope > span:not(:first-child)'),
+    ).toHaveCount(3);
     await expect(page.getByTestId('guest-promo-benefits').locator('li')).toHaveText([
       '一键抠图免费',
       '一键去水印免费',

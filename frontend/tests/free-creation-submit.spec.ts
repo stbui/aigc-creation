@@ -95,7 +95,7 @@ async function freeCreateCanSubmit(request: APIRequestContext): Promise<boolean>
   return runtime?.effective !== 'unavailable' && runtime?.effective !== 'disabled';
 }
 
-const PROMPT = page => page.locator('textarea.fc-prompt-textarea').first();
+const PROMPT = page => page.getByLabel('创作提示词', { exact: true });
 
 test.describe('自由创作 · 提交按钮登录墙', () => {
   test('未登录 + 提示词为空 → 「登录免费生成」且视觉置灰', async ({ page }) => {

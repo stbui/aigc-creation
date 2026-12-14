@@ -127,8 +127,18 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
 
   const error = queryErrorMessage(queryError, '列表加载失败，请稍后刷新');
 
-  /** 浏览器前进/后退时，URL 是新的事实源；回读所有筛选并同步草稿。 */
+  /**
+   * 浏览器前进/后退时，URL 是新的事实源；回读所有筛选并同步草稿。
+   *
+   * 自己写回的地址栏也会触发本 effect：提交筛选后 URL 还没写回时，回读会看到
+   * 上一份旧 URL，把刚提交的条件当成「地址栏里没有」清掉。用「已处理过的 URL」
+   * 挡住这次回声，只对真正来自浏览器的变化回读。
+   */
+  const handledUrlRef = useRef<string | null>(null);
   useEffect(() => {
+    const currentUrl = searchParams.toString();
+    if (handledUrlRef.current === currentUrl) return;
+    handledUrlRef.current = currentUrl;
     const next = {
       keyword: searchParams.get('q') || undefined,
       kind: searchParams.get('kind') || undefined,

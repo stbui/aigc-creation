@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 
 import { LibraryAssetCard } from './AssetCard';
+import { useSelected, type Selection } from './hooks';
 import { modalityOfFormat } from './components';
 import { LibraryLoadMore } from './LoadMore';
 import { mediaHeightRatio, useMasonryColumns } from './hooks';
@@ -17,7 +18,7 @@ export interface LibraryGridProps {
   assets: Asset[];
   /** 当前可见条数（滚动哨兵与「加载更多」共同续加） */
   visibleCount: number;
-  selectedIds: string[];
+  selection: Selection;
   /** 素材 id → 大图查看器下标，卡片渲染时 O(1) 取值 */
   lightboxIndexById: Map<string, number>;
   onLoadMore: () => void;
@@ -41,7 +42,7 @@ function estimateHeight(item: LibraryGridItem): number {
 export function LibraryGrid({
   assets,
   visibleCount,
-  selectedIds,
+  selection,
   lightboxIndexById,
   onLoadMore,
   onToggle,
@@ -68,7 +69,7 @@ export function LibraryGrid({
             style={{ containerType: 'inline-size' }}
           >
             {column.map(({ asset, index }) => (
-              <LibraryAssetCard
+              <LibraryGridCard
                 key={asset.id}
                 asset={asset}
                 style={{
@@ -76,7 +77,7 @@ export function LibraryGrid({
                   // 首次按列内宽扣除左右边框估算，渲染后 auto 复用实测高度。
                   containIntrinsicSize: `none auto calc((100cqw - 2px) * ${estimateHeight({ asset, index })})`,
                 }}
-                selected={selectedIds.includes(asset.id)}
+                selection={selection}
                 priority={index < 5}
                 lightboxIndex={
                   modalityOfFormat(asset.format) === 'video'
@@ -96,4 +97,12 @@ export function LibraryGrid({
       <LibraryLoadMore remaining={assets.length - visibleCount} onClick={onLoadMore} />
     </>
   );
+}
+
+function LibraryGridCard({
+  selection,
+  ...props
+}: Omit<React.ComponentProps<typeof LibraryAssetCard>, 'selected'> & { selection: Selection }) {
+  const selected = useSelected(selection, props.asset.id);
+  return <LibraryAssetCard {...props} selected={selected} />;
 }

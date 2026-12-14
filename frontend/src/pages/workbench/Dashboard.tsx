@@ -1,4 +1,4 @@
-import type { StatsOverview } from '../../types/api';
+import { useStore, type OverviewStore } from './hooks';
 import { DASH_TILES } from './constants';
 import { StateError, StateSkeleton } from './components';
 import {
@@ -25,21 +25,20 @@ import {
  */
 export interface WorkbenchDashboardProps {
   token: string | null;
-  loading: boolean;
-  error: string | null;
-  stats: StatsOverview | null;
+  store: OverviewStore;
   onRetry: () => void;
   onOpenLogin: () => void;
 }
 
 export function WorkbenchDashboard({
   token,
-  loading,
-  error,
-  stats,
+  store,
   onRetry,
   onOpenLogin,
 }: WorkbenchDashboardProps) {
+  const loading = useStore(store, (state) => state.loading);
+  const error = useStore(store, (state) => state.error);
+  const stats = useStore(store, (state) => state.stats);
   const max7d = Math.max(1, ...(stats?.last7Days ?? []).map((d) => d.count));
 
   return (

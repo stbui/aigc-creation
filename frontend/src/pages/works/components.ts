@@ -14,3 +14,5 @@ export { ImageLightbox, type LightboxItem } from '../../components/ImageLightbox
 
 /** 本目录自己的作品卡图片 */
 export { WorkImage } from './Image';
+
+export { SelectionSummary } from '../../hooks/useSelection';

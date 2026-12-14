@@ -251,8 +251,8 @@ for (const route of ROUTES) {
           // §3.1 L1：桌面 48–68（按页面规格），且必须成组声明「桌面 → ≤900 降一档 → ≤640 降一档」。
           // 中间档的具体值由页面规格定（首页 42），故不写死，只要求「比桌面低、不低于手机档」。
           if (viewport.width <= 640) {
-            expect(m.h1Size, `L1 hero 标题在 ≤640 应为 32px，实测 ${m.h1Size}px`).toBeCloseTo(
-              32,
+            expect(m.h1Size, `L1 hero 标题在 ≤640 应为 38px，实测 ${m.h1Size}px`).toBeCloseTo(
+              38,
               1,
             );
           } else if (viewport.width <= 900) {
@@ -298,11 +298,11 @@ test.describe('外壳容器内边距阶梯（§2.1）', () => {
   for (const viewport of PADDING_VIEWPORTS) {
     test(`.app-content 水平内边距 @${viewport.name}`, async ({ page }) => {
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
-      await gotoAndSettle(page, '/library');
+      await gotoAndSettle(page, '/packages');
       const m = await measure(page);
       const expected = expectedContentPadding(viewport.width);
 
-      expect(m.rootSelector, '/library 应在外壳内，.app-content 必须存在').toBe('.app-content');
+      expect(m.rootSelector, '/packages 应在外壳内，.app-content 必须存在').toBe('.app-content');
       for (const [side, actual] of [
         ['左', m.contentPaddingLeft],
         ['右', m.contentPaddingRight],

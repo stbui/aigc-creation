@@ -45,6 +45,10 @@ test.describe('素材管理', () => {
 
   test('网格视图渲染缩略图并保持每页容量', async ({ page }) => {
     await login(page);
+    const listResponse = page.waitForResponse(
+      (res) =>
+        res.request().method() === 'GET' && /\/admin\/assets\?/.test(res.url()),
+    );
     await page.goto(`${UI}/admin/assets`);
     await expect(page.getByRole('heading', { name: '素材管理' })).toBeVisible({ timeout: 20000 });
 
@@ -63,10 +67,16 @@ test.describe('素材管理', () => {
       )
       .toBeGreaterThan(0);
 
-    // 网格每页 60 张: 后端 DTO 若丢失分页元数据会静默退回 20, 这里守住页容量
-    const totalText = await page.getByText(/^\d+ 张$/).first().innerText();
-    const total = Number(totalText.match(/\d+/)?.[0] ?? 0);
-    expect(await cells(page).count()).toBe(Math.min(total, 60));
+    // 网格每页 60 张: 后端 DTO 若丢失分页元数据会静默退回 20, 这里守住页容量。
+    // 页面本身不展示总数, 所以按接口下发的分页元数据核对实际渲染张数。
+    const payload = (await (await listResponse).json()).data as {
+      items: unknown[];
+      total: number;
+      pageSize: number;
+    };
+    expect(payload.pageSize).toBe(60);
+    expect(payload.items).toHaveLength(Math.min(payload.total, 60));
+    expect(await cells(page).count()).toBe(Math.min(payload.total, 60));
   });
 
   test('B-25 网格与表格视图可切换', async ({ page }) => {
@@ -102,9 +112,10 @@ test.describe('素材管理', () => {
     await page.getByRole('button', { name: /^查看大图：/ }).first().click();
     const viewer = page.getByRole('dialog', { name: '素材预览' });
     await expect(viewer).toBeVisible();
-    await expect(viewer.locator('.img-viewer-meta')).toContainText(/B|KB|MB|GB/);
-    await expect(viewer.locator('.img-viewer-actions')).toBeVisible();
-    const media = viewer.locator('[data-viewer-img], [data-viewer-video]').first();
+    // 右栏承载素材信息与动作: 大小在「素材信息」里, 下载始终可用
+    await expect(viewer.getByRole('region', { name: '素材信息' })).toContainText(/B|KB|MB|GB/);
+    await expect(viewer.getByRole('link', { name: /下载/ })).toBeVisible();
+    const media = viewer.locator('img[alt$="素材预览"], video[data-viewer-video]').first();
     await expect(media).toBeVisible();
     await expect
       .poll(() =>
@@ -179,14 +190,14 @@ test.describe('素材管理', () => {
     await page.goto(`${UI}/admin/assets`);
     await cells(page).first().waitFor({ state: 'visible', timeout: 20000 });
 
-    await page.getByRole('combobox', { name: /按类型筛选/ }).click();
-    await page.getByRole('option', { name: '原始上传' }).click();
+    // 类型筛选是分段控件（ToggleGroup），不是下拉
+    await page.getByRole('radio', { name: '原始素材', exact: true }).click();
     await page.getByRole('button', { name: '查询' }).click();
 
     const chipList = page.getByTestId('admin-filter-chips');
     await expect(chipList).toBeVisible();
     await expect(page.getByTestId('admin-filter-chip')).toHaveCount(1);
-    await expect(chipList).toContainText(/原始上传|生成图/);
+    await expect(chipList).toContainText(/原始素材|生成图片/);
 
     await chipList.getByRole('button', { name: '清除全部' }).click();
     await expect(page.getByTestId('admin-filter-chip')).toHaveCount(0);
@@ -274,11 +285,10 @@ test.describe('素材管理', () => {
     // 删除不可逆，必须先展示影响；确认前不能发出 DELETE
     const confirm = page.getByTestId('admin-confirm-action');
     await expect(confirm).toBeVisible();
-    await expect(confirm).toContainText('删除会同时移除对象存储文件，且无法恢复');
-    await expect(confirm).toContainText('对象存储文件同步删除，不可恢复');
+    await expect(confirm).toContainText('删除后无法恢复');
     expect(deleteCalls).toBe(0);
 
-    await confirm.getByRole('button', { name: '确认删除', exact: true }).click();
+    await confirm.getByRole('button', { name: '删除', exact: true }).click();
 
     await expect(page.getByTestId('admin-modal')).toHaveCount(0);
     await expect(confirm).toHaveCount(0);
@@ -296,28 +306,25 @@ test.describe('存储配置', () => {
     await page.goto(`${UI}/admin/storage`);
     await expect(page.getByRole('heading', { name: '存储配置' })).toBeVisible({ timeout: 20000 });
 
-    // 三个候选后端都要展示 —— 未配置的也要显示, 否则运营不知道它们存在
-    await expect(cards(page)).toHaveCount(3);
+    // 两个候选后端都要展示 —— 未配置的也要显示, 否则运营不知道它们存在
+    // (MinIO 已并入 S3 后端, 不再单独成卡)
+    await expect(cards(page)).toHaveCount(2);
     await expect(cards(page).filter({ hasText: '本地磁盘' })).toBeVisible();
     await expect(cards(page).filter({ hasText: 'S3 对象存储' })).toBeVisible();
-    await expect(cards(page).filter({ hasText: 'MinIO' })).toBeVisible();
     await expect(page.getByTestId('admin-storage-badge')).toContainText('当前');
 
     // 未配置的后端应提供页面配置入口 —— 对象存储不读取环境变量
     const s3Card = cards(page).filter({ hasText: 'S3 对象存储' });
     await expect(s3Card.getByRole('button', { name: '配置后端' })).toBeVisible();
 
-    // 云端后端各自给出 SDK 安装命令和页面配置入口
+    // 云端后端给出 SDK 安装命令和页面配置入口
     await expect(s3Card.getByTestId('admin-storage-sdk')).toContainText('minio');
-    const minioCard = cards(page).filter({ hasText: 'MinIO' });
-    await expect(minioCard.getByTestId('admin-storage-sdk')).toContainText('minio');
-    await expect(minioCard.getByRole('button', { name: '配置后端' })).toBeVisible();
 
     // 容量统计：指标卡 + 分布面板（数据来自 /admin/assets/stats，与素材管理页同源）
     await expect(page.getByTestId('admin-stat-grid')).toBeVisible();
     await expect(page.getByRole('heading', { name: '容量分布' })).toBeVisible();
     await expect(
-      page.getByTestId('admin-storage-dist-row').filter({ hasText: '上传原图' }),
+      page.getByTestId('admin-storage-dist-row').filter({ hasText: '原始素材' }),
     ).toBeVisible();
   });
 
@@ -337,7 +344,8 @@ test.describe('存储配置', () => {
 
     await page.getByRole('button', { name: '连通性测试' }).first().click();
     // 应出现成功或失败的反馈, 不论结果都说明请求已发出
-    await expect(page.getByTestId('admin-toast').first()).toBeVisible({ timeout: 15000 });
+    // 全局轻提示走 Sonner: 成功 / 失败都会挂一条 [data-sonner-toast]
+    await expect(page.locator('[data-sonner-toast]').first()).toBeVisible({ timeout: 15000 });
   });
 
   test('当前后端不显示「设为默认」按钮', async ({ page }) => {

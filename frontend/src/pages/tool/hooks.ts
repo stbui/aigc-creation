@@ -5,6 +5,7 @@
  * 直接定义在下方。
  */
 
+import { useToolDraft } from '../../hooks/useToolDraft';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { Asset, CapabilityDef, Task } from '../../types/api';
@@ -62,13 +63,13 @@ export function useToolPageTask(def: CapabilityDef, form: FormInstance) {
   const pollSignal = usePollAbort();
   const { allowedLabel, isSupportedImageFile, validateImageFile } = useUploadLimits();
 
-  const [files, setFiles] = useState<UploadFile[]>([]);
-  const [assets, setAssets] = useState<Asset[]>([]);
+  const [{ files, assets }, { files: setFiles, assets: setAssets }, getInputs] = useToolDraft(() => ({
+    files: [] as UploadFile[],
+    assets: [] as Asset[],
+  }));
   const [generating, setGenerating] = useState(false);
   const [uploadingCount, setUploadingCount] = useState(0);
   const [task, setTask] = useState<Task | null>(null);
-  /** 图片位的同步镜像：素材库一次确定多张时，渲染闭包里的 assets.length 是旧的 */
-  const assetsRef = useRef<Asset[]>([]);
   /** 建单请求的幂等键：同一次提交的网络重试复用，避免重复扣费 */
   const pendingStartRef = useRef<{ fingerprint: string; key: string } | null>(null);
 
@@ -85,7 +86,7 @@ export function useToolPageTask(def: CapabilityDef, form: FormInstance) {
    * 弹窗保持打开让用户改选。
    */
   const library = useAssetLibrary((asset) => {
-    const current = assetsRef.current;
+    const current = getInputs().assets;
     if (current.length >= inputs) {
       message.warning(`最多 ${inputs} 张`);
       return false;
@@ -94,8 +95,6 @@ export function useToolPageTask(def: CapabilityDef, form: FormInstance) {
       message.warning('这张素材已经在列表里了');
       return false;
     }
-    // 同步更新镜像，保证同一批多选时第二张看到第一张已占用额度
-    assetsRef.current = [...current, asset];
     setAssets((prev) => (prev.some((item) => item.id === asset.id) ? prev : [...prev, asset]));
     setFiles((prev) => [
       ...prev,
@@ -116,7 +115,6 @@ export function useToolPageTask(def: CapabilityDef, form: FormInstance) {
     form.reset(def.defaultParams as Record<string, unknown>);
     setFiles([]);
     setAssets([]);
-    assetsRef.current = [];
     setTask(null);
     pendingStartRef.current = null;
   }, [def.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -147,7 +145,6 @@ export function useToolPageTask(def: CapabilityDef, form: FormInstance) {
     setUploadingCount((count) => count + 1);
     doUpload(file)
       .then((asset) => {
-        assetsRef.current = [...assetsRef.current, asset];
         setAssets((prev) => [...prev, asset]);
         // 必须落成 UploadFile：直接塞原生 File 时没有 uid / 预览地址，
         // 缩略图与「移除」都会错位（列表按 uid 定位）。
@@ -173,7 +170,6 @@ export function useToolPageTask(def: CapabilityDef, form: FormInstance) {
     if (generating) return;
     const index = files.findIndex((item) => item.uid === file.uid);
     if (index >= 0) {
-      assetsRef.current = assetsRef.current.filter((_, current) => current !== index);
       setAssets((prev) => prev.filter((_, current) => current !== index));
     }
     setFiles((prev) => prev.filter((item) => item.uid !== file.uid));
@@ -191,7 +187,7 @@ export function useToolPageTask(def: CapabilityDef, form: FormInstance) {
       const params = form.getValues();
       const projectId = await ensureProject();
       const modelKey = await resolveModelKey(def.id);
-      const inputAssetIds = assetsRef.current.map((asset) => asset.id);
+      const inputAssetIds = getInputs().assets.map((asset) => asset.id);
       const fingerprint = JSON.stringify({
         projectId,
         capability: def.id,

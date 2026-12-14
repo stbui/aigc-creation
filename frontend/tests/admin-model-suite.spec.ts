@@ -94,29 +94,27 @@ test.describe('渠道与模型 P5', () => {
     await page.getByRole('button', { name: '接入供应商' }).first().click();
     await expect(page.getByTestId('admin-drawer')).toBeVisible();
     await page.getByRole('button', { name: '接入', exact: true }).click();
-    await expect(page.getByTestId('admin-toast').last()).toContainText('请填写供应商名称');
+    await expect(page.locator('[data-sonner-toast]').last()).toContainText('请填写供应商名称');
 
     await page.getByLabel('供应商名称').fill('e2e-未保存渠道');
     await page.getByRole('button', { name: '接入', exact: true }).click();
-    await expect(page.getByTestId('admin-toast').last()).toContainText('服务地址');
+    await expect(page.locator('[data-sonner-toast]').last()).toContainText('服务地址');
 
     // 接入供应商没有访问凭证无法调用服务
     await page.getByLabel('服务地址').fill('https://example.com');
     await page.getByRole('button', { name: '接入', exact: true }).click();
-    await expect(page.getByTestId('admin-toast').last()).toContainText('请填写访问凭证');
+    await expect(page.locator('[data-sonner-toast]').last()).toContainText('请填写访问凭证');
 
     // 高级设置里的附加信息在提交前就拦下，并指出是哪一行
     await page.getByText('高级设置', { exact: true }).click();
     await page.getByRole('button', { name: '添加附加信息' }).click();
     await page.getByLabel('附加信息 1 名称').fill('authorization');
     await page.getByRole('button', { name: '接入', exact: true }).click();
-    await expect(page.getByTestId('admin-toast').last()).toContainText('由系统管理');
+    await expect(page.locator('[data-sonner-toast]').last()).toContainText('由系统管理');
     await page.getByRole('button', { name: '删除附加信息 1' }).click();
 
-    // 取消：表单已脏，先弹放弃确认（ConfirmProvider，不是页内 ConfirmDialog）
+    // 取消：未保存变更不再二次确认（useUnsavedGuard 已全局关闭），直接关闭抽屉
     await page.getByRole('button', { name: '取消', exact: true }).click();
-    await expect(page.getByRole('dialog', { name: '放弃未保存的修改？' })).toBeVisible();
-    await page.getByRole('button', { name: '放弃修改' }).click();
     await expect(page.getByTestId('admin-drawer')).toHaveCount(0);
 
     /*
@@ -279,7 +277,7 @@ test.describe('渠道与模型 P5', () => {
     await expect(dialog.getByRole('button', { name: /保存售价/ })).toBeEnabled();
 
     await dialog.getByRole('button', { name: /保存售价/ }).click();
-    await expect(page.getByTestId('admin-toast').last()).toContainText('已保存', { timeout: 15000 });
+    await expect(page.locator('[data-sonner-toast]').last()).toContainText('已保存', { timeout: 15000 });
 
     const modelsAfter = (
       (await (await request.get(`${API}/api/v1/admin/channels/${target.channelId}/models`, { headers: auth })).json())
@@ -303,10 +301,13 @@ test.describe('渠道与模型 P5', () => {
     await expect(target).toBeVisible({ timeout: 15000 });
     await target.click();
     await page.getByRole('tab', { name: '绑定' }).click();
-    await expect(page.getByRole('heading', { name: '候选模型' })).toBeVisible();
-    await expect(page.getByText('gpt-image-2', { exact: false }).first()).toBeVisible({
-      timeout: 15000,
-    });
+    await expect(page.getByRole('heading', { name: '商品绑定' })).toBeVisible();
+    // 绑定清单来自库里的真实数据：有绑定就列出商品，没有就给出明确空态
+    await expect(
+      page
+        .getByText('还没有绑定任何商品')
+        .or(page.getByTestId('admin-table-row').first()),
+    ).toBeVisible({ timeout: 15000 });
 
     // 可用商品检查是只读：要么给出当前会使用的商品，要么明确当前没有可用商品
     await page.getByRole('button', { name: '检查可用商品' }).click();
@@ -314,8 +315,8 @@ test.describe('渠道与模型 P5', () => {
       timeout: 15000,
     });
 
-    await page.getByRole('tab', { name: '能力售价' }).click();
-    await expect(page.getByRole('heading', { name: '能力售价' })).toBeVisible();
+    await page.getByRole('tab', { name: '售价' }).click();
+    await expect(page.getByRole('heading', { name: '售价', exact: true })).toBeVisible();
   });
 
   test('用户分组与插件：分组清单与契约校验结果可见', async ({ page }) => {
@@ -342,7 +343,8 @@ test.describe('渠道与模型 P5', () => {
 
     await page.goto(`${UI}/admin/billing-orders`);
     await expect(page.getByRole('heading', { name: '生成账单' })).toBeVisible({ timeout: 20000 });
-    await expect(page.getByRole('heading', { name: '账单列表' })).toBeVisible();
+    // 列表标题是面板标题（CardTitle 渲染成 div），不是 heading
+    await expect(page.getByText('账单列表', { exact: true })).toBeVisible();
     // 五个状态始终有统计卡，不受分页影响
     for (const label of ['已预留', '计费中', '已结算', '已退款', '结果不明']) {
       await expect(page.getByText(label).first()).toBeVisible();
@@ -566,15 +568,16 @@ test.describe('渠道与模型 P5', () => {
     await checkbox.focus();
     await page.keyboard.press('Space');
     await expect(checkbox).toBeChecked();
-    await expect(detail.getByRole('button', { name: /批量删除（\d+）/ })).toBeEnabled();
+    // 批次动作里只有「统一调价」带计数，批量删除按钮文案固定
+    await expect(detail.getByRole('button', { name: '批量删除', exact: true })).toBeEnabled();
 
     // 批量删除是高危动作，但页面不再额外要求人工填写原因
-    await detail.getByRole('button', { name: /批量删除（\d+）/ }).click();
+    await detail.getByRole('button', { name: '批量删除', exact: true }).click();
     const confirm = page.getByTestId('admin-confirm-action');
     await expect(confirm).toBeVisible();
-    await expect(confirm).toContainText('影响范围');
+    await expect(confirm).toContainText('将删除选中的 1 项');
     await expect(confirm.getByLabel('批量删除原因')).toHaveCount(0);
-    await expect(confirm.getByRole('button', { name: '确认删除' })).toBeEnabled();
+    await expect(confirm.getByRole('button', { name: '批量删除' })).toBeEnabled();
     // 不点确认：确认对话框，避免动生产数据
     await confirm.getByRole('button', { name: '取消', exact: true }).click();
     await expect(confirm).toHaveCount(0);
@@ -691,7 +694,8 @@ test.describe('渠道与模型 P5', () => {
     await page.getByRole('menuitem', { name: '删除商品' }).click();
     const deleteConfirm = page.getByTestId('admin-confirm-action');
     await expect(deleteConfirm).toBeVisible();
-    await expect(deleteConfirm).toContainText(`删除商品 ${first.modelKey}`);
+    // 删除确认只给通用提示，不把商品编号重复一遍
+    await expect(deleteConfirm).toContainText('删除后无法恢复');
     await deleteConfirm.getByRole('button', { name: '取消', exact: true }).click();
     await expect(deleteConfirm).toHaveCount(0);
   });
@@ -831,7 +835,8 @@ test.describe('渠道与模型 P5', () => {
 
     // 切回全部后恢复
     await page.getByRole('combobox', { name: '商品状态' }).click();
-    await page.getByRole('option', { name: '全部', exact: true }).click();
+    // 「全部」由清空项提供，文案与字段的 clearLabel 一致
+    await page.getByRole('option', { name: '全部状态', exact: true }).click();
     await expect.poll(async () => allModelRows().count(), { timeout: 15000 }).toBe(all.length);
 
     // 停用不是纯展示开关：商品台账同样要二次确认，取消不改库
@@ -842,13 +847,13 @@ test.describe('渠道与模型 P5', () => {
     if (usable.length > 0) {
       await allModelRows().first().getByRole('button', { name: '停用商品' }).click();
       const confirmDialog = page.getByRole('dialog', { name: /^停用 .+ 的 / });
-      await expect(confirmDialog).toContainText('消费它的能力会切换到其他可用商品');
+      await expect(confirmDialog).toContainText('消费它的售卖配置可能切换到其他可用商品');
       await confirmDialog.getByRole('button', { name: '取消' }).click();
       await expect(confirmDialog).toHaveCount(0);
       await expect.poll(async () => allModelRows().count(), { timeout: 15000 }).toBe(usable.length);
     }
     await page.getByRole('combobox', { name: '商品状态' }).click();
-    await page.getByRole('option', { name: '全部', exact: true }).click();
+    await page.getByRole('option', { name: '全部状态', exact: true }).click();
     await expect.poll(async () => allModelRows().count(), { timeout: 15000 }).toBe(all.length);
 
     // 编辑动线：商品台账直接打开该商品的编辑器，不必先回供应商翻清单

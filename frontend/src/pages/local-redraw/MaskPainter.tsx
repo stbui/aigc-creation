@@ -142,7 +142,7 @@ export const MaskPainter = memo(function MaskPainter({
                 const widthPct = (mark.width / sourceWidth) * 100;
                 const first = dots[0];
                 return (
-                  <div key={mark.id}>
+                  <div key={mark.id} data-testid="mask-mark" data-selected={selectedId === mark.id ? 'true' : undefined}>
                     <span className={MASK_BRUSH_STROKE}>
                       {dots.map((point, pointIndex) => (
                         <i
@@ -178,6 +178,8 @@ export const MaskPainter = memo(function MaskPainter({
               return (
                 <i
                   key={mark.id}
+                  data-testid="mask-mark"
+                  data-selected={selectedId === mark.id ? 'true' : undefined}
                   className={`${MASK_MARK_BASE} z-10 ${
                     mark.tool === 'ellipse' ? MASK_MARK_ELLIPSE : 'rounded-[3px]'
                   }${selectedId === mark.id ? ` ${MASK_MARK_SELECTED}` : ''}`}
@@ -199,6 +201,7 @@ export const MaskPainter = memo(function MaskPainter({
                     ? painter.handles.map((handle) => (
                         <span
                           key={handle}
+                          data-testid={`mask-handle-${handle}`}
                           className={resizeHandleClass(handle)}
                           onPointerDown={(event) =>
                             painter.beginMarkInteraction(event, mark, 'resize', handle)

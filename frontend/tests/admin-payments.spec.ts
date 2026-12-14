@@ -26,7 +26,7 @@ async function login(page: Page) {
 test.describe('支付配置', () => {
   test.skip(!HAS_ADMIN_CREDENTIALS, '未提供后台管理员凭据');
 
-  test('左侧以独立支付分组进入支付配置', async ({ page }) => {
+  test('左侧以独立支付分组进入收款设置', async ({ page }) => {
     await login(page);
     await page.goto(`${UI}/admin`);
 
@@ -34,28 +34,33 @@ test.describe('支付配置', () => {
     const paymentGroup = nav.getByRole('button', { name: '资金与财务', exact: true });
     await expect(paymentGroup).toBeVisible({ timeout: 20000 });
 
-    const paymentItem = nav.getByRole('button', { name: '支付配置', exact: true });
+    const paymentItem = nav.getByRole('button', { name: '收款设置', exact: true });
     if (!(await paymentItem.isVisible())) await paymentGroup.click();
+
+    // 支付配置拆成三个独立入口：收款设置 / 交易核对 / 异常处理
+    for (const label of ['收款设置', '交易核对', '异常处理']) {
+      await expect(nav.getByRole('button', { name: label, exact: true })).toBeVisible();
+    }
     await paymentItem.click();
 
-    await expect(page).toHaveURL(/\/admin\/payments(?:\?|$)/);
+    await expect(page).toHaveURL(/\/admin\/payments\?tab=providers/);
     await expect(paymentItem).toHaveAttribute('aria-current', 'page');
     await expect(page.getByTestId('admin-breadcrumb')).toContainText('资金与财务');
-    await expect(page.getByTestId('admin-breadcrumb')).toContainText('支付配置');
+    await expect(page.getByTestId('admin-breadcrumb')).toContainText('收款设置');
   });
 
   test('三个视图可切换，且切换只改 URL 不重载', async ({ page }) => {
     await login(page);
     await page.goto(`${UI}/admin/payments`);
 
-    await expect(page.getByRole('heading', { name: '支付配置' })).toBeVisible({ timeout: 20000 });
+    await expect(page.getByRole('heading', { name: '收款设置' })).toBeVisible({ timeout: 20000 });
 
     const tabs = page.getByRole('tab');
     await expect(tabs).toHaveCount(3);
     await expect(tabs.nth(0)).toHaveAttribute('aria-selected', 'true');
 
-    // 缺省落在收款设置，但 URL 里先不写 tab
-    await expect(page).not.toHaveURL(/[?&]tab=/);
+    // 裸链会被规范化成收款设置（tab=providers），深链与菜单同一套口径
+    await expect(page).toHaveURL(/[?&]tab=providers/);
 
     await page.getByRole('tab', { name: '交易核对' }).click();
     await expect(page).toHaveURL(/[?&]tab=reconciliation/);
@@ -89,11 +94,11 @@ test.describe('支付配置', () => {
 
     await page.goto(`${UI}/admin/payment-channels`);
     await expect(page).toHaveURL(/[?&]tab=providers/);
-    await expect(page.getByRole('heading', { name: '支付配置' })).toBeVisible({ timeout: 20000 });
+    await expect(page.getByRole('heading', { name: '收款设置' })).toBeVisible({ timeout: 20000 });
 
     await page.goto(`${UI}/admin/reconciliation`);
     await expect(page).toHaveURL(/[?&]tab=reconciliation/);
-    await expect(page.getByRole('heading', { name: '支付配置' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '交易核对', exact: true })).toBeVisible();
   });
 
   test('收款设置展示客户支付方式与收款来源状态', async ({ page }) => {
@@ -110,7 +115,7 @@ test.describe('支付配置', () => {
     await expect(page.getByText('微信支付').first()).toBeVisible();
   });
 
-  test('调整方式弹窗可修改来源，并在有未保存修改时确认关闭', async ({ page }) => {
+  test('调整方式弹窗可修改来源，取消直接关闭', async ({ page }) => {
     await login(page);
     await page.route('**/api/v1/admin/payments/settings', async (route) => {
       if (route.request().method() !== 'GET') return route.continue();
@@ -134,14 +139,9 @@ test.describe('支付配置', () => {
     await page.getByRole('option', { name: '尚未选择来源' }).click();
     await expect(modal.getByRole('button', { name: '保存调整' })).toBeEnabled();
 
+    // 未保存变更不再二次确认（useUnsavedGuard 已全局关闭）：取消直接关闭弹窗
     await modal.getByRole('button', { name: '取消' }).click();
-    await expect(page.getByText('放弃未保存的修改？')).toBeVisible();
-    await page.getByRole('button', { name: '继续编辑' }).click();
-    await expect(modal).toBeVisible();
-
-    await modal.getByRole('button', { name: '取消' }).click();
-    await page.getByRole('button', { name: '放弃修改' }).click();
-    await expect(modal).toBeHidden();
+    await expect(modal).toHaveCount(0);
   });
 
   test('异常处理展示资金异常待办与筛选栏', async ({ page }) => {
@@ -163,7 +163,8 @@ test.describe('支付配置', () => {
     await expect(page.getByRole('heading', { name: '资金异常待办' })).toBeVisible({
       timeout: 20000,
     });
-    await expect(page.getByRole('combobox', { name: '筛选待办状态' })).toBeVisible();
+    // 异常处理筛选是分段控件（ToggleGroup），不是下拉
+    await expect(page.getByRole('radiogroup', { name: '筛选待办状态' })).toBeVisible();
     await expect(page.getByText('当前没有资金异常待办')).toBeVisible();
   });
 

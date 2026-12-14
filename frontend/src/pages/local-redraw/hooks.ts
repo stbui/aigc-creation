@@ -13,6 +13,7 @@
  * 约定：hook 不含 JSX，不直接操作页面 DOM；纯函数放 `utils.ts`，接口在 `api.ts`。
  * 写操作只出现在 `useRedrawSubmit` 与 `useAnnotations`，其余 hook 只读状态。
  */
+import { useToolDraft } from '../../hooks/useToolDraft';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useAuth } from '../../context/AuthContext';
@@ -172,7 +173,9 @@ function useAnnotations({ painter, regions }: AnnotationsOptions) {
   const { allowedLabel, isSupportedImageFile, validateImageFile } = useUploadLimits();
   const { ensureProject } = useProject();
 
-  const [drafts, setDrafts] = useState<Record<number, AnnotationDraft>>({});
+  const [{ drafts }, { drafts: setDrafts }] = useToolDraft(() => ({
+    drafts: {} as Record<number, AnnotationDraft>,
+  }));
   /**
    * 正在上传参考图的区域 id 集合。
    *
@@ -257,8 +260,10 @@ function useAnnotations({ painter, regions }: AnnotationsOptions) {
 
 /** 生成参数：比例、分辨率与设置浮层开合。 */
 function useRedrawSettings() {
-  const [ratio, setRatio] = useState('original');
-  const [resolution, setResolution] = useState('1k');
+  const [{ ratio, resolution }, { ratio: setRatio, resolution: setResolution }] = useToolDraft(() => ({
+    ratio: 'original',
+    resolution: '1k',
+  }));
   const [settingsOpen, setSettingsOpen] = useState(false);
   const toggleSettings = useCallback(() => setSettingsOpen((open) => !open), []);
 

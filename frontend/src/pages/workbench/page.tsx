@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { CapabilityGroup, StatsOverview } from '../../types/api';
-import { statsApi } from './api';
+import { useMemo } from 'react';
+import type { CapabilityGroup } from '../../types/api';
 import { capabilityById, isCapabilityVisible } from './utils';
-import { useAuth, useCredits } from './hooks';
+import { useAuth, useCredits, useOverview } from './hooks';
 import { WorkbenchToolGrid } from './ToolGrid';
 import { WorkbenchAccountPanel } from './AccountPanel';
 import { WorkbenchRecentPanel } from './RecentPanel';
@@ -45,7 +44,7 @@ import {
  * (byCapability.thumbnailUrl 取每项能力最近一次成功结果), 前端不硬编码任何能力。
  *
  * 分层（见 `docs/design/standards/frontend-module-conventions.md`）:
- * 取数与登录态留在本文件，工具网格 / 账号面板 / 最近任务 / 数据看板各自成组件，
+ * 统计请求由 useOverview 管理，工具网格 / 账号面板 / 最近任务 / 数据看板各自成组件，
  * 常量、接口、hook、纯函数分别走 `constants` / `api` / `hooks` / `utils`。
  */
 export function WorkbenchPage({
@@ -57,38 +56,7 @@ export function WorkbenchPage({
 }) {
   const { token, email, openLogin } = useAuth();
   const { balance } = useCredits();
-  const [stats, setStats] = useState<StatsOverview | null>(null);
-  const [loading, setLoading] = useState(Boolean(token));
-  /**
-   * 加载失败必须单独记录 (2026-10-20 修)。
-   * 此前 `catch(() => setStats(null))` 把失败与"没数据"压成同一个 null,
-   * 渲染时只能给一句「数据加载失败」, 但没有重试入口, 也没有区分
-   * "接口没连上"与"确实还没有记录"。
-   */
-  const [error, setError] = useState<string | null>(null);
-
-  const load = useCallback(() => {
-    setLoading(true);
-    setError(null);
-    statsApi
-      .overview()
-      .then((s) => setStats(s))
-      .catch((e: unknown) => {
-        setError(e instanceof Error ? e.message : '统计数据加载失败');
-        setStats(null);
-      })
-      .finally(() => setLoading(false));
-  }, []);
-
-  useEffect(() => {
-    if (!token) {
-      setStats(null);
-      setError(null);
-      setLoading(false);
-      return;
-    }
-    load();
-  }, [token, load]);
+  const { store, load } = useOverview(token);
 
   // 类型守卫: filter(Boolean) 不会收窄 undefined, 这里显式过滤
   const cards = useMemo(
@@ -132,9 +100,7 @@ export function WorkbenchPage({
         <WorkbenchAccountPanel
           token={token}
           email={email}
-          loading={loading}
-          error={error}
-          stats={stats}
+          store={store}
           balance={balance}
           groups={groups}
           onRetry={load}
@@ -142,9 +108,7 @@ export function WorkbenchPage({
         />
         <WorkbenchRecentPanel
           token={token}
-          loading={loading}
-          error={error}
-          stats={stats}
+          store={store}
           onRetry={load}
           onOpenLogin={openLogin}
         />
@@ -152,9 +116,7 @@ export function WorkbenchPage({
 
       <WorkbenchDashboard
         token={token}
-        loading={loading}
-        error={error}
-        stats={stats}
+        store={store}
         onRetry={load}
         onOpenLogin={openLogin}
       />

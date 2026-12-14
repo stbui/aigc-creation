@@ -16,6 +16,7 @@ import {
 import { TemplateInputPane } from './InputPane';
 import { TemplateShowcase } from './Showcase';
 import {
+  useToolDraft,
   notifyCreditsChanged,
   useAuth,
   useCapabilityRuntime,
@@ -65,9 +66,22 @@ export function TemplatePage() {
     error: templatesError,
     reload: reloadTemplates,
   } = useTemplateCatalog();
-  const [categoryId, setCategoryId] = useState(ALL_CATEGORY);
-  const [groupId, setGroupId] = useState(ALL_GROUP);
-  const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
+  const [
+    { categoryId, groupId, selectedTemplateId, ratio, resolution },
+    {
+      categoryId: setCategoryId,
+      groupId: setGroupId,
+      selectedTemplateId: setSelectedTemplateId,
+      ratio: setRatio,
+      resolution: setResolution,
+    },
+  ] = useToolDraft(() => ({
+    categoryId: ALL_CATEGORY,
+    groupId: ALL_GROUP,
+    selectedTemplateId: null as string | null,
+    ratio: DEFAULT_RATIO,
+    resolution: DEFAULT_SIZE,
+  }));
 
   // ── 上传 ──
   const { images, uploading, uploadFiles, removeImage, library, mobile } = useImageUpload({
@@ -85,8 +99,6 @@ export function TemplatePage() {
   } = library;
 
   // ── 表单状态 ──
-  const [ratio, setRatio] = useState(DEFAULT_RATIO);
-  const [resolution, setResolution] = useState(DEFAULT_SIZE);
   const [settingsOpen, setSettingsOpen] = useState(false);
   /** 右栏页签：首访落在「创作灵感」（模板是必需输入），提交后切到「创作结果」 */
   const [rightTab, setRightTab] = useState<OutputTab>('demo');

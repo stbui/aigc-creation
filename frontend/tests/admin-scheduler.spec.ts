@@ -53,6 +53,7 @@ test.describe('定时任务', () => {
       '活动到期收尾',
       '会员到期与月度积分',
       '中断任务、会员与邀请奖励补发',
+      '存储孤儿文件重试',
     ];
     await expect(taskRows(page)).toHaveCount(TASKS.length, { timeout: 10000 });
     // B-90 的三项必须都在, 其余任务同样不得漏渲染

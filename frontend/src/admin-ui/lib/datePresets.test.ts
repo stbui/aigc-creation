@@ -55,12 +55,12 @@ describe('activeDatePreset', () => {
   });
 
   it('区间与某个档位一致时回填该档位', () => {
-    expect(activeDatePreset('2026-12-13', '2026-12-13')).toBe('today');
-    expect(activeDatePreset('2026-12-07', '2026-12-13')).toBe('last7');
+    expect(activeDatePreset('2026-12-13', '2026-12-13', now)).toBe('today');
+    expect(activeDatePreset('2026-12-07', '2026-12-13', now)).toBe('last7');
   });
 
   it('自定义区间不高亮任何档位', () => {
-    expect(activeDatePreset('2026-01-01', '2026-01-31')).toBe('');
+    expect(activeDatePreset('2026-01-01', '2026-01-31', now)).toBe('');
   });
 });
 

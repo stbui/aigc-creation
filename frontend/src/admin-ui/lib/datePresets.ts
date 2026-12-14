@@ -50,11 +50,11 @@ export function dateRangeForPreset(
 }
 
 /** 当前区间命中的预设；没命中任何档位返回空串（分段控件不高亮）。 */
-export function activeDatePreset(from: string, to: string): string {
+export function activeDatePreset(from: string, to: string, now = new Date()): string {
   if (!from && !to) return ALL_DATE_VALUE;
   return (
     DATE_PRESET_OPTIONS.find((option) => {
-      const range = dateRangeForPreset(option.value);
+      const range = dateRangeForPreset(option.value, now);
       return range?.from === from && range.to === to;
     })?.value ?? ''
   );

@@ -7,6 +7,7 @@
  * 一律经由本文件 —— 目录内新增通用 hook 时在这里补一行 re-export。
  */
 
+import { useToolDraft } from '../../hooks/useToolDraft';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useCapabilityRuntime } from '../../hooks/useCapabilityRuntime';
@@ -31,10 +32,20 @@ export function useRecolor() {
   });
   const blocked = Boolean(token) && capabilityBlocked;
   const lastImageId = useRef<string | null>(null);
-  const [color, setColor] = useState(DEFAULT_COLOR);
-  const [customColor, setCustomColor] = useState(DEFAULT_CUSTOM_COLOR);
-  const [ratio, setRatio] = useState('original');
-  const [resolution, setResolution] = useState('1k');
+  const [
+    { color, customColor, ratio, resolution },
+    {
+      color: setColor,
+      customColor: setCustomColor,
+      ratio: setRatio,
+      resolution: setResolution,
+    },
+  ] = useToolDraft(() => ({
+    color: DEFAULT_COLOR,
+    customColor: DEFAULT_CUSTOM_COLOR,
+    ratio: 'original',
+    resolution: '1k',
+  }));
   const [sourceAspect, setSourceAspect] = useState<number>();
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);

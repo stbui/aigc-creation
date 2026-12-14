@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  SelectionSummary,
   ImageLightbox,
   MobileUploadModal,
   modalityOfFormat,
@@ -9,6 +10,7 @@ import { LibraryMoveAssetsDialog } from './MoveAssetsDialog';
 import { LibraryProjectManagerDialog } from './ProjectManagerDialog';
 import { assetsApi, assetSrc, projectsApi } from './api';
 import {
+  useSelection,
   useApp,
   useAuth,
   useCapabilities,
@@ -74,7 +76,7 @@ export function LibraryPage() {
   const [datePreset, setDatePreset] = useState<AssetDatePreset>('all');
   const [dateRange, setDateRange] = useState<[string, string]>(['', '']);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const selection = useSelection();
   const [uploading, setUploading] = useState(false);
   /** 手机扫码上传弹窗；素材由后端直落素材库，接收后只需刷新列表 */
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -117,7 +119,7 @@ export function LibraryPage() {
    * 否则用户会把屏幕上看不到、无法核对的素材一起下载。
    */
   useEffect(() => {
-    setSelectedIds([]);
+    selection.clear();
   }, [assetKind, capability, datePreset, dateRange, groupBy, groupKey]);
 
   /*
@@ -271,7 +273,7 @@ export function LibraryPage() {
     try {
       const result = await assetsApi.remove(id);
       setItems((prev) => prev.filter((asset) => asset.id !== id));
-      setSelectedIds((prev) => prev.filter((selectedId) => selectedId !== id));
+      selection.remove(id);
       message.success(result.removedTasks > 0 ? '已删除素材及其作品记录' : '已删除素材');
       await refreshProjects();
     } catch (caught) {
@@ -320,7 +322,8 @@ export function LibraryPage() {
    * 浏览器流式下载，与单张下载一致。
    */
   const downloadSelected = async () => {
-    const list = items.filter((asset) => selectedIds.includes(asset.id));
+    const selected = selection.read();
+    const list = items.filter((asset) => selected.has(asset.id));
     if (list.length === 0) {
       message.warning('请选择要下载的素材');
       return;
@@ -480,12 +483,6 @@ export function LibraryPage() {
     }
   };
 
-  const toggleSelected = (id: string) => {
-    setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((selectedId) => selectedId !== id) : [...prev, id],
-    );
-  };
-
   const handleEmptyAction = () => {
     if (!token) {
       openLogin();
@@ -544,14 +541,16 @@ export function LibraryPage() {
         )}
 
         {/* 批量操作条（选中后出现） */}
-        {selectedIds.length > 0 && (
-          <LibraryBatchBar
-            count={selectedIds.length}
-            onDownload={downloadSelected}
-            onMove={() => setMoveDialogOpen(true)}
-            onClear={() => setSelectedIds([])}
-          />
-        )}
+        <SelectionSummary selection={selection}>
+          {(count) => count > 0 && (
+            <LibraryBatchBar
+              count={count}
+              onDownload={downloadSelected}
+              onMove={() => setMoveDialogOpen(true)}
+              onClear={selection.clear}
+            />
+          )}
+        </SelectionSummary>
 
         <ImageUploadInput
           inputRef={uploadPicker.inputRef}
@@ -576,10 +575,10 @@ export function LibraryPage() {
           <LibraryGrid
             assets={shown}
             visibleCount={visibleCount}
-            selectedIds={selectedIds}
+            selection={selection}
             lightboxIndexById={lightboxIndexById}
             onLoadMore={() => setVisibleCount((count) => count + PAGE_SIZE)}
-            onToggle={toggleSelected}
+            onToggle={selection.toggle}
             onPreview={setPreviewIndex}
             onDownload={downloadAsset}
             onRemove={(id) => void removeAsset(id)}
@@ -631,19 +630,23 @@ export function LibraryPage() {
           }}
         />
 
-        <LibraryMoveAssetsDialog
-          open={moveDialogOpen}
-          count={selectedIds.length}
-          projects={moveTargetProjects}
-          onCancel={() => setMoveDialogOpen(false)}
-          onConfirm={async (projectId) => {
-            const result = await assetsApi.move(selectedIds, projectId);
-            message.success(`已移动 ${result.moved} 个素材`);
-            setMoveDialogOpen(false);
-            setSelectedIds([]);
-            await Promise.all([refreshProjects(), load()]);
-          }}
-        />
+        <SelectionSummary selection={selection}>
+          {(count) => (
+            <LibraryMoveAssetsDialog
+              open={moveDialogOpen}
+              count={count}
+              projects={moveTargetProjects}
+              onCancel={() => setMoveDialogOpen(false)}
+              onConfirm={async (projectId) => {
+                const result = await assetsApi.move([...selection.read()], projectId);
+                message.success(`已移动 ${result.moved} 个素材`);
+                setMoveDialogOpen(false);
+                selection.clear();
+                await Promise.all([refreshProjects(), load()]);
+              }}
+            />
+          )}
+        </SelectionSummary>
       </div>
     </div>
   );

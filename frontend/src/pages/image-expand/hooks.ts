@@ -7,6 +7,7 @@
  * 一律经由本文件 —— 目录内新增通用 hook 时在这里补一行 re-export。
  */
 
+import { useToolDraft } from '../../hooks/useToolDraft';
 import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { useAuth } from '../../context/AuthContext';
@@ -42,12 +43,24 @@ export function useImageExpand(upload: UploadSpec) {
     successMessage: '扩图结果已生成',
   });
 
-  const [occupy, setOccupy] = useState(DEFAULT_OCCUPY);
-  const [occupyText, setOccupyText] = useState('');
-  const [position, setPosition] = useState('center');
-  const [ratio, setRatio] = useState('original');
-  const [previewRatio, setPreviewRatio] = useState('original');
-  const [resolution, setResolution] = useState('1k');
+  const [
+    { occupy, occupyText, position, ratio, previewRatio, resolution },
+    {
+      occupy: setOccupy,
+      occupyText: setOccupyText,
+      position: setPosition,
+      ratio: setRatio,
+      previewRatio: setPreviewRatio,
+      resolution: setResolution,
+    },
+  ] = useToolDraft(() => ({
+    occupy: DEFAULT_OCCUPY,
+    occupyText: '',
+    position: 'center',
+    ratio: 'original',
+    previewRatio: 'original',
+    resolution: '1k',
+  }));
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [preparing, setPreparing] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);

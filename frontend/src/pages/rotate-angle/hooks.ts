@@ -7,6 +7,7 @@
  * 一律经由本文件 —— 目录内新增通用 hook 时在这里补一行 re-export。
  */
 
+import { useToolDraft } from '../../hooks/useToolDraft';
 import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { useAuth } from '../../context/AuthContext';
@@ -50,12 +51,24 @@ export function useRotateAngle() {
     [allowedLabel],
   );
 
-  const [tab, setTab] = useState<RotateTab>('subject');
-  const [yaw, setYaw] = useState(DEFAULT_YAW);
-  const [pitch, setPitch] = useState(DEFAULT_PITCH);
-  const [zoom, setZoom] = useState(DEFAULT_ZOOM);
-  const [ratio, setRatio] = useState('original');
-  const [resolution, setResolution] = useState('1k');
+  const [
+    { tab, yaw, pitch, zoom, ratio, resolution },
+    {
+      tab: setTab,
+      yaw: setYaw,
+      pitch: setPitch,
+      zoom: setZoom,
+      ratio: setRatio,
+      resolution: setResolution,
+    },
+  ] = useToolDraft(() => ({
+    tab: 'subject' as RotateTab,
+    yaw: DEFAULT_YAW,
+    pitch: DEFAULT_PITCH,
+    zoom: DEFAULT_ZOOM,
+    ratio: 'original',
+    resolution: '1k',
+  }));
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [sourceUrl, setSourceUrl] = useState('');
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);

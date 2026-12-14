@@ -26,7 +26,7 @@ import {
 describe('页签', () => {
   it('规则配置是默认标签，两张流水在后', () => {
     expect(TAB_OPTIONS.map((tab) => tab.value)).toEqual(['checkins', 'invites', 'rules']);
-    expect(DEFAULT_TAB).toBe('checkins');
+    expect(DEFAULT_TAB).toBe('rules');
   });
 
   it('非法 tab 回落规则页', () => {

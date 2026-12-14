@@ -1,4 +1,5 @@
-import { useCallback, useState } from 'react';
+import { useToolDraft } from '../../hooks/useToolDraft';
+import { useCallback } from 'react';
 import { DEFAULT_SECTIONS, MAX_SECTIONS, SECTION_VALUES } from './constants';
 import { useApp } from '../../ui';
 
@@ -53,7 +54,9 @@ export { notifyCreditsChanged } from '../../context/CreditsContext';
  */
 export function useSectionSelection() {
   const { message } = useApp();
-  const [sections, setSections] = useState<string[]>(DEFAULT_SECTIONS);
+  const [{ sections }, { sections: setSections }] = useToolDraft(() => ({
+    sections: DEFAULT_SECTIONS,
+  }));
 
   const toggle = useCallback(
     (value: string) => {
@@ -76,3 +79,4 @@ export function useSectionSelection() {
 
   return { sections, toggle, applySelection };
 }
+export { useToolDraft } from '../../hooks/useToolDraft';

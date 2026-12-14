@@ -10,6 +10,7 @@ import {
 import { LeftInputPane } from './LeftInputPane';
 import { RightOutputPane } from './RightOutputPane';
 import {
+  useToolDraft,
   hasActiveGalleryItems,
   notifyCreditsChanged,
   useAuth,
@@ -67,11 +68,22 @@ export function ViralClonePage() {
   const { keyFor: idempotencyKeyFor, reset: resetIdempotencyKey } = useIdempotencyKey();
 
   // ── 表单状态 ──
-  const [productName, setProductName] = useState('');
-  const [brand, setBrand] = useState('');
-  const [language, setLanguage] = useState('zh-CN');
-  const [requirement, setRequirement] = useState('');
-  const [degree, setDegree] = useState<CloneDegree>('high_replica');
+  const [
+    { productName, brand, language, requirement, degree },
+    {
+      productName: setProductName,
+      brand: setBrand,
+      language: setLanguage,
+      requirement: setRequirement,
+      degree: setDegree,
+    },
+  ] = useToolDraft(() => ({
+    productName: '',
+    brand: '',
+    language: 'zh-CN',
+    requirement: '',
+    degree: 'high_replica' as CloneDegree,
+  }));
   // 平台 / 比例 / 画质 / 高级设置开合：用户手改过的值不再被平台预设覆盖
   const {
     platform,

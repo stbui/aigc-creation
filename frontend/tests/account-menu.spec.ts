@@ -53,7 +53,7 @@ test('账户面板展开时保持位置和尺寸稳定', async ({ page, request 
           height: rect.height,
         });
       }
-      if (performance.now() - startedAt < 400) requestAnimationFrame(sample);
+      if (performance.now() - startedAt < 2000) requestAnimationFrame(sample);
     };
     requestAnimationFrame(sample);
   });

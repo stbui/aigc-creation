@@ -4,7 +4,7 @@ import { AuthProvider } from './context/AuthContext';
 import { AdminProvider } from './context/AdminContext';
 import { CreditsProvider } from './context/CreditsContext';
 import { UploadLimitsProvider } from './context/UploadLimitsContext';
-import { AppLayout, RouteExperience } from './layout';
+import { AppLayout, GuestPromoDialog, RouteExperience } from './layout';
 import { LoginModalHost } from './components/LoginModal';
 import { ForcePasswordChangeModal } from './components/ForcePasswordChangeModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -444,6 +444,8 @@ export default function App() {
         {/* 登录弹窗宿主必须在 Router 之内: 卡片里的 useNavigate 依赖路由上下文。
             放在 AuthProvider 里 (Router 之外) 会让弹窗渲染即抛错、点登录毫无反应。 */}
         <LoginModalHost />
+        {/* 游客首访福利弹层：与登录弹窗一样挂在 Router 之内，停留 6 秒后出现 */}
+        <GuestPromoDialog />
         {/* 后台重置密码后的强制改密：不可关闭，改密成功即登出重登 */}
         <ForcePasswordChangeModal />
         <RouteExperience />

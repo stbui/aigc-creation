@@ -3,6 +3,7 @@ import { useMemo, type CSSProperties } from 'react';
 import { ImageLightbox, type LightboxItem } from './components';
 import { mediaHeightRatio, useMasonryColumns } from './hooks';
 import { WorkCard } from './Card';
+import { useSelected, type Selection } from './hooks';
 import { taskModality } from './utils';
 import { WS_COLUMN, WS_GRID } from './classes';
 import type { Task } from '../../types/api';
@@ -18,7 +19,7 @@ import type { Task } from '../../types/api';
 export interface WorksGridProps {
   /** 当前页签下、已按可见数量切片的任务 */
   tasks: Task[];
-  selectedIds: string[];
+  selection: Selection;
   lightboxItems: LightboxItem[];
   lightboxIndexById: Map<string, number>;
   previewIndex: number | null;
@@ -44,7 +45,7 @@ function estimateHeight(item: WorksGridItem): number {
 
 export function WorksGrid({
   tasks,
-  selectedIds,
+  selection,
   lightboxItems,
   lightboxIndexById,
   previewIndex,
@@ -71,7 +72,7 @@ export function WorksGrid({
         {columns.map((column, columnIndex) => (
           <div className={WS_COLUMN} key={columnIndex} style={{ containerType: 'inline-size' }}>
             {column.map(({ task, index }) => (
-              <WorkCard
+              <WorksGridCard
                 key={task.id}
                 task={task}
                 style={{
@@ -79,7 +80,7 @@ export function WorksGrid({
                   // 首次按列内宽扣除左右边框估算，渲染后 auto 复用实测高度。作品标题区含分隔线共 54px。
                   containIntrinsicSize: `none auto calc((100cqw - 2px) * ${estimateHeight({ task, index })} + 54px)`,
                 }}
-                selected={selectedIds.includes(task.id)}
+                selection={selection}
                 priority={index < 2}
                 lightboxIndex={lightboxIndexById.get(task.id) ?? -1}
                 retrying={retryingId === task.id}
@@ -105,4 +106,12 @@ export function WorksGrid({
       )}
     </>
   );
+}
+
+function WorksGridCard({
+  selection,
+  ...props
+}: Omit<React.ComponentProps<typeof WorkCard>, 'selected'> & { selection: Selection }) {
+  const selected = useSelected(selection, props.task.id);
+  return <WorkCard {...props} selected={selected} />;
 }

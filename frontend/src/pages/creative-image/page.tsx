@@ -16,6 +16,7 @@ import {
   PromptPolishModal,
 } from './components';
 import {
+  createCreationDraft,
   hasActiveGalleryItems,
   notifyCreditsChanged,
   useAuth,
@@ -28,6 +29,7 @@ import {
   usePollAbort,
   useProject,
   useResultGallery,
+  useStore,
   type GalleryItem,
 } from './hooks';
 import { generateApi, resolveModelKey } from './api';
@@ -71,7 +73,7 @@ import { useApp } from '../../ui';
  * 板块拆分见 `docs/design/standards/frontend-module-conventions.md`：输入栏 `LeftInputPane`
  * （上传 `UploadSection` / 缩略图 `ReferenceThumb`）、
  * 结果栏 `RightOutputPane`。上传 / 素材库 / 手机回填 / 排序统一走共享
- * `useImageUpload`；提示词放大走共享 `ExpandTextModal`。状态与写操作只留在本文件。
+ * `useImageUpload`；提示词放大走共享 `ExpandTextModal`。草稿由页面实例持有，提交与删除由本页处理。
  */
 
 export function CreativeImagePage() {
@@ -90,9 +92,8 @@ export function CreativeImagePage() {
   // 上传 (三重校验 / 素材库回填 / 粘贴 / 排序) 统一由 useImageUpload 处理
   const { images, uploading, uploadFiles, removeImage, moveImage, replaceImages, library, mobile } =
     useImageUpload({ max: MAX_REF_IMAGES, noun: '参考图片' });
-  const [prompt, setPrompt] = useState('');
-  const [ratio, setRatio] = useState('1:1');
-  const [resolution, setResolution] = useState('1k');
+  const [draft] = useState(createCreationDraft);
+  const setPrompt = useStore(draft, (state) => state.setPrompt);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   // ── 弹窗状态 ──
@@ -113,7 +114,8 @@ export function CreativeImagePage() {
   const generating = submitting || hasActiveGalleryItems(gallery.items);
 
   // 线上实拍该页: 参考图选填 (标题无必填星号), 提示词必填 (label ::before 星)
-  const formValid = prompt.trim().length > 0;
+  const formValid = useStore(draft, (state) => state.prompt.trim().length > 0);
+  const modalPrompt = useStore(draft, (state) => (expandOpen || polishOpen ? state.prompt : ''));
 
   /*
    * 只在后端明确报 unavailable/disabled 时拦截；清单加载中或加载失败不拦，
@@ -133,7 +135,7 @@ export function CreativeImagePage() {
 
   const runPolish = () => {
     if (!requireLogin()) return;
-    if (!prompt.trim()) {
+    if (!formValid) {
       message.warning('请先输入创作提示词');
       return;
     }
@@ -193,7 +195,9 @@ export function CreativeImagePage() {
   const pollTask = useCallback((taskId: string) => pollToResult(taskId, { signal: pollSignal }), [pollSignal]);
 
   const submit = async () => {
-    if (!formValid || generating) return;
+    // 在首次 await 前固定本次任务的参数，结果卡片沿用同一份提示词。
+    const { prompt, ratio, resolution } = draft.getState();
+    if (!prompt.trim() || generating) return;
     // 没有可用模型通道: 后端必定 42204 并退款, 不发起这次注定失败的任务
     if (unavailableReason) {
       message.warning(unavailableReason);
@@ -276,8 +280,7 @@ export function CreativeImagePage() {
         onMoveImage={moveImage}
         onOpenLibrary={library.openLibrary}
         onOpenMobile={runMobileUpload}
-        prompt={prompt}
-        onPromptChange={setPrompt}
+        draft={draft}
         onPolish={runPolish}
         onImageToPrompt={runImageToPrompt}
         onExpandPrompt={() => setExpandOpen(true)}
@@ -287,10 +290,6 @@ export function CreativeImagePage() {
         unavailableReason={unavailableReason}
         settingsOpen={settingsOpen}
         onToggleSettings={() => setSettingsOpen((open) => !open)}
-        ratio={ratio}
-        onRatioChange={setRatio}
-        resolution={resolution}
-        onResolutionChange={setResolution}
         onModelQuoteChange={onModelQuoteChange}
         onSubmit={() => void submit()}
       />
@@ -324,7 +323,7 @@ export function CreativeImagePage() {
       {/* AI润色弹窗 (1:1 复刻线上实拍) —— 应用后回填主提示词框 */}
       <PromptPolishModal
         open={polishOpen}
-        value={prompt}
+        value={modalPrompt}
         onApply={(text) => {
           setPrompt(text);
           setPolishOpen(false);
@@ -350,7 +349,7 @@ export function CreativeImagePage() {
       <ExpandTextModal
         open={expandOpen}
         title="编辑创作提示词"
-        value={prompt}
+        value={modalPrompt}
         maxLength={MAX_PROMPT_LEN}
         placeholder={CREATION_PROMPT_PLACEHOLDER}
         onChange={setPrompt}

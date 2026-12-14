@@ -338,8 +338,12 @@ test.describe('后台布局', () => {
     }
   });
 
-  test('1440px 下筛选条不换行', async ({ page }) => {
-    // 回归：订单/任务页的筛选项 + 查询重置曾撑到两行，结束日期单独掉行。
+  test('1440px 下筛选条不横向溢出', async ({ page }) => {
+    /*
+     * 筛选条改成「一组一行」（状态 / 渠道 / 日期各占 basis-full 一行），
+     * 不再把所有筛选项挤进同一行 —— 结束日期单独掉行的旧回归已不适用。
+     * 这里守的是每组在自己的行里不越出筛选条、筛选条本身不横向滚动。
+     */
     await page.setViewportSize({ width: 1440, height: 900 });
 
     for (const [path, label] of [
@@ -350,18 +354,25 @@ test.describe('后台布局', () => {
       await page.waitForSelector('[data-testid="admin-filter"]', { timeout: 15000 });
       await page.waitForTimeout(400);
 
-      const rows = await page.evaluate(() => {
-        const bar = document.querySelector('[data-testid="admin-filter"]');
-        if (!bar) return 0;
-        const tops = new Set<number>();
-        for (const el of Array.from(bar.children)) {
-          const rect = el.getBoundingClientRect();
-          if (rect.width > 0) tops.add(Math.round(rect.top));
-        }
-        return tops.size;
+      const box = await page.evaluate(() => {
+        const bar = document.querySelector('[data-testid="admin-filter"]') as HTMLElement | null;
+        if (!bar) return null;
+        const barRect = bar.getBoundingClientRect();
+        const rows = Array.from(bar.children)
+          .map((el) => el.getBoundingClientRect())
+          .filter((rect) => rect.width > 0);
+        return {
+          scrollWidth: bar.scrollWidth,
+          clientWidth: bar.clientWidth,
+          overflowingRows: rows.filter((rect) => rect.right > barRect.right + 1).length,
+        };
       });
 
-      expect(rows, `${label} 页筛选条发生换行`).toBe(1);
+      expect(box, `${label} 页缺少筛选条`).not.toBeNull();
+      expect(box!.scrollWidth, `${label} 页筛选条横向溢出`).toBeLessThanOrEqual(
+        box!.clientWidth + 1,
+      );
+      expect(box!.overflowingRows, `${label} 页有筛选分组越出筛选条`).toBe(0);
     }
   });
 });

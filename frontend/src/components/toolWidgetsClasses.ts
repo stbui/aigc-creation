@@ -18,7 +18,7 @@ export const TW_SWATCH = TW_SWATCH_BASE;
 export const TW_SWATCH_ACTIVE = TW_SWATCH_BASE;
 
 /** 白色块：描边防白底吞色 */
-export const TW_SWATCH_WHITE = 'border-[var(--border-1)] bg-[var(--card-bg)]!';
+export const TW_SWATCH_WHITE = 'border-[var(--border-1)]! bg-[var(--card-bg)]!';
 
 /** 透明底：棋盘格 */
 export const TW_SWATCH_CHECKER =
@@ -35,7 +35,7 @@ export const TW_CUSTOM_TRIGGER =
   'grid size-10 cursor-pointer place-items-center overflow-hidden rounded-full border border-transparent bg-[url(/static/color.svg)] bg-cover bg-center bg-no-repeat p-0 text-[color:var(--text-muted)] [&_img]:block [&_img]:size-full';
 
 export const TW_CUSTOM_TRIGGER_SELECTED =
-  '[&_img]:hidden [&_.custom-check]:absolute [&_.custom-check]:top-1/2 [&_.custom-check]:left-1/2 [&_.custom-check]:-translate-x-1/2 [&_.custom-check]:-translate-y-1/2';
+  '[&_img]:hidden [&_.custom-check]:absolute [&_.custom-check]:top-1/2 [&_.custom-check]:left-1/2 [&_.custom-check]:-translate-x-1/2 [&_.custom-check]:-translate-y-1/2 [&_.custom-check]:rounded-full [&_.custom-check]:bg-[var(--card-bg)] [&_.custom-check]:text-[color:var(--brand)]';
 
 export const TW_CUSTOM_LABEL =
   'grid gap-1.5 [&_span]:text-xs [&_span]:text-[color:var(--text-muted)]';

@@ -7,6 +7,7 @@
  * 一律经由本文件 —— 目录内新增通用 hook 时在这里补一行 re-export。
  */
 
+import { useToolDraft } from '../../hooks/useToolDraft';
 import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { useAuth } from '../../context/AuthContext';
@@ -30,10 +31,15 @@ export function useImageTranslate(upload: UploadSpec) {
     successMessage: '翻译结果已生成',
   });
 
-  const [targetLang, setTargetLang] = useState(DEFAULT_TARGET_LANG);
-  const [protect, setProtect] = useState(true);
+  const [
+    { targetLang, protect, resolution },
+    { targetLang: setTargetLang, protect: setProtect, resolution: setResolution },
+  ] = useToolDraft(() => ({
+    targetLang: DEFAULT_TARGET_LANG,
+    protect: true,
+    resolution: '1k',
+  }));
   const [sourceUrl, setSourceUrl] = useState('');
-  const [resolution, setResolution] = useState('1k');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [historyCollapsed, setHistoryCollapsed] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);

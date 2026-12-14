@@ -1,4 +1,6 @@
+import { useShallow } from 'zustand/react/shallow';
 import { useCallback, useState } from 'react';
+import { useToolDraft } from './useToolDraft';
 
 export interface PlatformPreset {
   ratio?: string;
@@ -28,33 +30,36 @@ export function useGenerationSettings({
   specOf,
   trackRatio = true,
 }: Options) {
-  const [platform, setPlatform] = useState(defaultPlatform);
-  const [ratio, setRatio] = useState(defaultRatio);
-  const [resolution, setResolution] = useState(defaultResolution);
-  const [ratioTouched, setRatioTouched] = useState(false);
-  const [resolutionTouched, setResolutionTouched] = useState(false);
+  const [{ platform, ratio, resolution }, update, getSettings] = useToolDraft(() => ({
+    platform: defaultPlatform,
+    ratio: defaultRatio,
+    resolution: defaultResolution,
+    ratioTouched: false,
+    resolutionTouched: false,
+  }), useShallow(({ platform, ratio, resolution }) => ({ platform, ratio, resolution })));
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const changePlatform = useCallback(
     (value: string) => {
-      setPlatform(value);
+      const { ratioTouched, resolutionTouched } = getSettings();
+      update.platform(value);
       const spec = specOf(value);
       if (!spec) return;
-      if (trackRatio && !ratioTouched && spec.ratio) setRatio(spec.ratio);
-      if (!resolutionTouched && spec.size) setResolution(spec.size);
+      if (trackRatio && !ratioTouched && spec.ratio) update.ratio(spec.ratio);
+      if (!resolutionTouched && spec.size) update.resolution(spec.size);
     },
-    [specOf, trackRatio, ratioTouched, resolutionTouched],
+    [specOf, trackRatio, getSettings, update],
   );
 
   const changeRatio = useCallback((value: string) => {
-    setRatioTouched(true);
-    setRatio(value);
-  }, []);
+    update.ratioTouched(true);
+    update.ratio(value);
+  }, [update]);
 
   const changeResolution = useCallback((value: string) => {
-    setResolutionTouched(true);
-    setResolution(value);
-  }, []);
+    update.resolutionTouched(true);
+    update.resolution(value);
+  }, [update]);
 
   /** 稳定引用：高级设置浮层的「点外部 / Esc 收起」以它为依赖 */
   const toggleSettings = useCallback(() => setSettingsOpen((open) => !open), []);
@@ -65,14 +70,14 @@ export function useGenerationSettings({
    */
   const applySettings = useCallback((next: { ratio?: string; resolution?: string }) => {
     if (next.ratio) {
-      setRatio(next.ratio);
-      setRatioTouched(true);
+      update.ratio(next.ratio);
+      update.ratioTouched(true);
     }
     if (next.resolution) {
-      setResolution(next.resolution);
-      setResolutionTouched(true);
+      update.resolution(next.resolution);
+      update.resolutionTouched(true);
     }
-  }, []);
+  }, [update]);
 
   /**
    * 从历史任务回填整组设置。
@@ -83,13 +88,13 @@ export function useGenerationSettings({
    */
   const applySnapshot = useCallback(
     (next: { platform?: string; ratio?: string; resolution?: string }) => {
-      if (next.platform) setPlatform(next.platform);
-      if (next.ratio) setRatio(next.ratio);
-      if (next.resolution) setResolution(next.resolution);
-      setRatioTouched(true);
-      setResolutionTouched(true);
+      if (next.platform) update.platform(next.platform);
+      if (next.ratio) update.ratio(next.ratio);
+      if (next.resolution) update.resolution(next.resolution);
+      update.ratioTouched(true);
+      update.resolutionTouched(true);
     },
-    [],
+    [update],
   );
 
   return {

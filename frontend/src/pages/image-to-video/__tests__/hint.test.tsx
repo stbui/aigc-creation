@@ -18,7 +18,8 @@ vi.mock('../components', () => ({
 vi.mock('../ResultPane', () => ({ VideoResultPane: () => null }));
 vi.mock('../SettingsCard', () => ({ VideoSettingsCard: () => null }));
 vi.mock('../UploadPreview', () => ({ VideoUploadPreview: () => null }));
-vi.mock('../hooks', () => ({
+vi.mock('../hooks', async () => ({
+  useToolDraft: (await import('../../../hooks/useToolDraft')).useToolDraft,
   useCapabilities: () => ({ data: null, loading: false, error: null }),
   useToolTask: () => ({ submitting: false, result: null, run: vi.fn() }),
 }));

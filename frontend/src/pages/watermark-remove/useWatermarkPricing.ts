@@ -1,3 +1,4 @@
+import { useToolDraft } from '../../hooks/useToolDraft';
 import { useCallback, useMemo, useState } from 'react';
 
 import { type ModelQuoteState, useModelQuote } from '../../hooks/useModelQuote';
@@ -28,8 +29,10 @@ export function useWatermarkPricing({
   autoCreditLabel,
   creditCost,
 }: WatermarkPricingInputs) {
-  const [ratio, setRatio] = useState('original');
-  const [resolution, setResolution] = useState('1k');
+  const [{ ratio, resolution }, { ratio: setRatio, resolution: setResolution }] = useToolDraft(() => ({
+    ratio: 'original',
+    resolution: '1k',
+  }));
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   /*

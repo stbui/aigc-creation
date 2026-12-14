@@ -64,3 +64,5 @@ export {
   ToggleGroupItem,
   cn,
 } from '../../ui';
+
+export { SelectionSummary } from '../../hooks/useSelection';

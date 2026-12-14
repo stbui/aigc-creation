@@ -46,7 +46,7 @@ const AREA = '[data-slot="image-upload-area"]';
  * `data-testid="admin-toast"`，并按语气给 role —— error 用 `alert`，
  * info / warning / success 用 `status`。这里按 testid + role 断言。
  */
-const TOAST = '[data-testid="admin-toast"]';
+const TOAST = '[data-sonner-toast]';
 
 async function openUploadPage(page: Page) {
   await page.goto(`${UI}${PAGE}`, { waitUntil: 'domcontentloaded' });
@@ -114,7 +114,7 @@ test.describe('图片上传运行时（T-033）', () => {
     // 客户端拦下 → 一条非 error 语气的提示（warning），且没有上传请求
     const toast = page.locator(TOAST).first();
     await expect(toast).toBeVisible({ timeout: 5000 });
-    await expect(toast).toHaveAttribute('role', 'status');
+    await expect(toast).toHaveAttribute('data-type', 'warning');
     expect(requests, `不应发起上传请求，实际：${requests.join(', ')}`).toHaveLength(0);
   });
 
@@ -126,7 +126,7 @@ test.describe('图片上传运行时（T-033）', () => {
     // `usePasteUpload` 只接剪贴板里的图片；贴文本应当放行给输入框，不抢事件。
     // 访客态：文件进入上传通道后被鉴权拦下 → 出现一条 error 语气提示。
     await expect(page.locator(TOAST).first()).toBeVisible({ timeout: 15000 });
-    await expect(page.locator(TOAST).first()).toHaveAttribute('role', 'alert');
+    await expect(page.locator(TOAST).first()).toHaveAttribute('data-type', 'error');
   });
 
   test('粘贴纯文本不触发上传（不抢输入框的粘贴）', async ({ page }) => {

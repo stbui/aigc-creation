@@ -83,7 +83,7 @@ export function AdminCampaignsPage() {
       description="管理限时价格、限时免费和弹窗活动。"
       actions={
         <ActionButton variant="default" size="sm" icon={Plus} onClick={create.openCreate}>
-            创建活动
+            新建活动
         </ActionButton>
       }
     >

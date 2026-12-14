@@ -1,12 +1,38 @@
 /**
  * 自由创作工作台页面的 hooks —— 目录内文件的唯一 hooks 入口。
  *
- * 本页没有独有 hook; 上传 / 结果轮询 / 价签 / 幂等键 / 删除等通用逻辑
+ * 本页用 Zustand 管理创作草稿； 上传 / 结果轮询 / 价签 / 幂等键 / 删除等通用逻辑
  * 从 `src/hooks` 转出。
  *
  * 约定: `creative-image/` 下的文件不从 `src/hooks` / `src/context` / `src/components`
  * 直接取 hook, 一律经由本文件 —— 目录内新增通用 hook 时在这里补一行 re-export。
  */
+
+import { createStore } from 'zustand';
+export { useStore } from 'zustand';
+
+interface CreationDraft {
+  prompt: string;
+  ratio: string;
+  resolution: string;
+  setPrompt: (prompt: string) => void;
+  setRatio: (ratio: string) => void;
+  setResolution: (resolution: string) => void;
+}
+
+/** 每次挂载独立创建，离开页面后释放草稿。 */
+export function createCreationDraft() {
+  return createStore<CreationDraft>((set) => ({
+    prompt: '',
+    ratio: '1:1',
+    resolution: '1k',
+    setPrompt: (prompt) => set({ prompt }),
+    setRatio: (ratio) => set({ ratio }),
+    setResolution: (resolution) => set({ resolution }),
+  }));
+}
+
+export type CreationDraftStore = ReturnType<typeof createCreationDraft>;
 
 /** 上传 (三重校验 / 素材库回填 / 粘贴 / 排序) */
 export { useImageUpload, type UploadedImage } from '../../hooks/useImageUpload';

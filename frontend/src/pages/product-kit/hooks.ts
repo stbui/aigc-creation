@@ -33,3 +33,4 @@ export { useRightTab, type RightTab } from '../../hooks/useRightTab';
 export { useAuth } from '../../context/AuthContext';
 /** 余额变更通知: 扣费 / 退款后通知积分上下文刷新 */
 export { notifyCreditsChanged } from '../../context/CreditsContext';
+export { useToolDraft } from '../../hooks/useToolDraft';

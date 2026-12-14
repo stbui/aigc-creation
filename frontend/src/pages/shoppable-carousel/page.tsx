@@ -13,6 +13,7 @@ import { ShoppableCarouselConfig } from './Config';
 import { ShoppableCarouselFooter } from './Footer';
 import { ShoppableCarouselShowcase } from './Showcase';
 import {
+  useToolDraft,
   notifyCreditsChanged,
   useAuth,
   useCapabilityRuntime,
@@ -61,8 +62,39 @@ export function ShoppableCarouselPage() {
     error: templatesError,
     reload: reloadTemplates,
   } = useShoppableCarouselTemplates();
-  const [categoryId, setCategoryId] = useState('');
-  const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
+  const [
+    {
+      categoryId, selectedTemplateId, platform, market, language, ratio, resolution,
+      sellingPoints, mode, count, noText, socialCaption,
+    },
+    {
+      categoryId: setCategoryId,
+      selectedTemplateId: setSelectedTemplateId,
+      platform: setPlatform,
+      market: setMarket,
+      language: setLanguage,
+      ratio: setRatio,
+      resolution: setResolution,
+      sellingPoints: setSellingPoints,
+      mode: setMode,
+      count: setCount,
+      noText: setNoText,
+      socialCaption: setSocialCaption,
+    },
+  ] = useToolDraft(() => ({
+    categoryId: '',
+    selectedTemplateId: null as string | null,
+    platform: DEFAULT_PLATFORM,
+    market: DEFAULT_MARKET,
+    language: DEFAULT_LANGUAGE,
+    ratio: '3:4',
+    resolution: '1k',
+    sellingPoints: '',
+    mode: 'ai' as 'ai' | 'template',
+    count: DEFAULT_COUNT,
+    noText: false,
+    socialCaption: true,
+  }));
 
   // ── 上传 ──
   const { images, uploading, uploadFiles, removeImage, library, mobile } = useImageUpload({
@@ -79,16 +111,6 @@ export function ShoppableCarouselPage() {
   } = library;
 
   // ── 表单状态 ──
-  const [platform, setPlatform] = useState(DEFAULT_PLATFORM);
-  const [market, setMarket] = useState(DEFAULT_MARKET);
-  const [language, setLanguage] = useState(DEFAULT_LANGUAGE);
-  const [ratio, setRatio] = useState('3:4');
-  const [resolution, setResolution] = useState('1k');
-  const [sellingPoints, setSellingPoints] = useState('');
-  const [mode, setMode] = useState<'ai' | 'template'>('ai');
-  const [count, setCount] = useState(DEFAULT_COUNT);
-  const [noText, setNoText] = useState(false);
-  const [socialCaption, setSocialCaption] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
   /** 右栏页签：首访落在「创作灵感」（模板是必需输入），提交后切到「创作结果」 */
   const [rightTab, setRightTab] = useState<OutputTab>('demo');

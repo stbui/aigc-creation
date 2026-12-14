@@ -31,7 +31,7 @@ export const STATE_SKELETON_ITEM = cn(
 
 export const STATE_SKELETON_VARIANTS = {
   /** 卡片网格 (作品页 / 素材库) */
-  card: 'grid grid-cols-[repeat(var(--skeleton-columns,6),minmax(0,1fr))] gap-[var(--space-16)]',
+  card: 'is-card grid grid-cols-[repeat(var(--skeleton-columns,6),minmax(0,1fr))] gap-[var(--space-16)]',
   /** 列表行 (积分流水 / 订单) */
   row: 'grid grid-cols-1 gap-[var(--space-12)]',
   /** 面板块 (工作台数据面板) */

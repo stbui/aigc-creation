@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { assetSrc, generateApi, newIdempotencyKey, resolveModelKey } from './api';
-import { StateError, StateSkeleton, type LightboxItem } from './components';
+import { SelectionSummary, StateError, StateSkeleton, type LightboxItem } from './components';
 import {
+  useSelection,
   notifyCreditsChanged,
   useApp,
   useAuth,
@@ -22,7 +23,6 @@ import {
   runtimeOf,
   taskErrorText,
   taskModality,
-  toggleInArray,
   toolPath,
   triggerDownload,
   waitForTask,
@@ -68,7 +68,7 @@ export function WorksPage() {
   const retrySignal = usePollAbort();
 
   const [tab, setTab] = useState<WorksTab>('image');
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const selection = useSelection();
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   /** 正在重试的任务 id：按钮显示进度，避免连点重复建单。 */
   const [retryingId, setRetryingId] = useState<string | null>(null);
@@ -93,6 +93,10 @@ export function WorksPage() {
     dropTask,
   } = useWorksTasks({ onLoaded: resetVisible, onPageLoaded: showNextPage });
 
+  const downloadable = useMemo(
+    () => new Set(tasks.filter((task) => task.outputAsset).map((task) => task.id)),
+    [tasks],
+  );
   const filters = useWorksFilters({ tasks, caps, tab });
   const { matchingTasks, activeFilterCount } = filters;
   const visibleTasks = matchingTasks.slice(0, visibleCount);
@@ -126,12 +130,6 @@ export function WorksPage() {
     () => matchingTasks.filter((task) => task.outputAsset).length,
     [matchingTasks],
   );
-  /** 可下载的已选作品数。选中生成中的任务时按钮仍需保持禁用。 */
-  const downloadableCount = useMemo(
-    () => tasks.filter((task) => selectedIds.includes(task.id) && task.outputAsset).length,
-    [tasks, selectedIds],
-  );
-
   /**
    * 删除作品。产出图与磁盘文件会一并删除且不可恢复，故必须二次确认 ——
    * hover 浮层里「下载」与「删除」相邻，误点一次就永久丢掉产出。
@@ -147,7 +145,7 @@ export function WorksPage() {
         try {
           await generateApi.remove(id);
           dropTask(id);
-          setSelectedIds((prev) => prev.filter((selectedId) => selectedId !== id));
+          selection.remove(id);
           message.success('已删除作品及其生成图片');
         } catch (caught) {
           message.error((caught as Error).message || '删除失败');
@@ -292,7 +290,8 @@ export function WorksPage() {
    * 由浏览器流式下载，与单张下载一致。
    */
   const downloadSelected = async () => {
-    const list = tasks.filter((task) => selectedIds.includes(task.id) && task.outputAsset);
+    const selected = selection.read();
+    const list = tasks.filter((task) => selected.has(task.id) && task.outputAsset);
     if (list.length === 0) {
       message.warning('请选择已生成成功的作品');
       return;
@@ -457,7 +456,7 @@ export function WorksPage() {
     setTab(next);
     filters.setSelectedCapabilities([]);
     // 勾选状态跟着视图走：否则切到视频页后“下载所选”仍会带上图片
-    setSelectedIds([]);
+    selection.clear();
     setVisibleCount(PAGE_SIZE);
   };
 
@@ -466,7 +465,7 @@ export function WorksPage() {
    * 否则用户会下载到屏幕上看不到、无法核对的条目。
    */
   useEffect(() => {
-    setSelectedIds([]);
+    selection.clear();
   }, [
     tab,
     filters.selectedCapabilities,
@@ -486,21 +485,28 @@ export function WorksPage() {
         onSwitchTab={switchTab}
       />
 
-      <WorksToolbar
-        filters={filters}
-        selectedCount={selectedIds.length}
-        downloadableCount={downloadableCount}
-        onDownloadSelected={downloadSelected}
-      />
-
-      {selectedIds.length > 0 && (
-        <WorksSelectionBar
-          selectedCount={selectedIds.length}
-          downloadableCount={downloadableCount}
-          onDownload={downloadSelected}
-          onClear={() => setSelectedIds([])}
-        />
-      )}
+      <SelectionSummary selection={selection} downloadable={downloadable}>
+        {(count, downloadableCount) => {
+          return (
+            <>
+              <WorksToolbar
+                filters={filters}
+                selectedCount={count}
+                downloadableCount={downloadableCount}
+                onDownloadSelected={downloadSelected}
+              />
+              {count > 0 && (
+                <WorksSelectionBar
+                  selectedCount={count}
+                  downloadableCount={downloadableCount}
+                  onDownload={downloadSelected}
+                  onClear={selection.clear}
+                />
+              )}
+            </>
+          );
+        }}
+      </SelectionSummary>
 
       <WorksCountBar
         total={totalTasks}
@@ -536,12 +542,12 @@ export function WorksPage() {
         <>
           <WorksGrid
             tasks={visibleTasks}
-            selectedIds={selectedIds}
             lightboxItems={lightboxItems}
             lightboxIndexById={lightboxIndexById}
             previewIndex={previewIndex}
             retryingId={retryingId}
-            onToggleSelect={(id) => setSelectedIds((prev) => toggleInArray(prev, id))}
+            selection={selection}
+            onToggleSelect={selection.toggle}
             onPreview={setPreviewIndex}
             onRetry={retryTask}
             onDownload={downloadTask}

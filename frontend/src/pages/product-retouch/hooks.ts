@@ -7,6 +7,7 @@
  * 一律经由本文件 —— 目录内新增通用 hook 时在这里补一行 re-export。
  */
 
+import { useToolDraft } from '../../hooks/useToolDraft';
 import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { useAuth } from '../../context/AuthContext';
@@ -46,8 +47,10 @@ export function useRetouchController() {
     successMessage: '精修结果已生成',
   });
 
-  const [mode, setMode] = useState(DEFAULT_MODE);
-  const [note, setNote] = useState('');
+  const [{ mode, note }, { mode: setMode, note: setNote }] = useToolDraft(() => ({
+    mode: DEFAULT_MODE,
+    note: '',
+  }));
   /**
    * 本次提交实际使用的原图地址。
    *
@@ -110,8 +113,10 @@ export function useProductRetouch(upload: UploadSpec) {
   const controller = useRetouchController();
   const { invalidate, clearSourceSnapshot } = controller;
 
-  const [ratio, setRatio] = useState('original');
-  const [resolution, setResolution] = useState('1k');
+  const [{ ratio, resolution }, { ratio: setRatio, resolution: setResolution }] = useToolDraft(() => ({
+    ratio: 'original',
+    resolution: '1k',
+  }));
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [historyCollapsed, setHistoryCollapsed] = useState(false);

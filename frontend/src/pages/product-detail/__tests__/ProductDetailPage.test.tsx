@@ -39,7 +39,9 @@ vi.mock('../../../ui', async () => {
 
 vi.mock('../hooks', async () => {
   const { useState } = await import('react');
+  const { useToolDraft } = await import('../../../hooks/useToolDraft');
   return {
+    useToolDraft,
     notifyCreditsChanged: vi.fn(),
     hasActiveGalleryItems: () => false,
     useAuth: () => ({ token: null }),

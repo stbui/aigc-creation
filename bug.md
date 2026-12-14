@@ -1,6 +1,10 @@
 用 ocra内置浏览器
 
 
+
+
+https://picwish.cn/
+
 file:///Users/bright/WorkBuddy/2026-11-14-09-24-11/ijihua-images/
 
 https://fsx.quantv.com/dashboard

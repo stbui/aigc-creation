@@ -11,6 +11,7 @@
  * 一律经由本文件；hook 不含 JSX，不直接操作页面 DOM。
  */
 
+import { useToolDraft } from '../../hooks/useToolDraft';
 import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { useAuth } from '../../context/AuthContext';
@@ -43,11 +44,22 @@ export {
 
 /** 背景色、比例、分辨率与设置浮层；表单合法性随自定义 HEX 实时变化。 */
 function useMattingSettings() {
-  const [selectedColor, setSelectedColor] = useState('transparent');
-  const [customColor, setCustomColor] = useState(DEFAULT_CUSTOM_COLOR);
-  const [customAlpha, setCustomAlpha] = useState(100);
-  const [ratio, setRatio] = useState('original');
-  const [resolution, setResolution] = useState('1k');
+  const [
+    { selectedColor, customColor, customAlpha, ratio, resolution },
+    {
+      selectedColor: setSelectedColor,
+      customColor: setCustomColor,
+      customAlpha: setCustomAlpha,
+      ratio: setRatio,
+      resolution: setResolution,
+    },
+  ] = useToolDraft(() => ({
+    selectedColor: 'transparent',
+    customColor: DEFAULT_CUSTOM_COLOR,
+    customAlpha: 100,
+    ratio: 'original',
+    resolution: '1k',
+  }));
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const toggleSettings = useCallback(() => setSettingsOpen((open) => !open), []);

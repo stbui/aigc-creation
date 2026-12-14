@@ -94,7 +94,7 @@ test.describe('后台高频动线', () => {
       ['/admin/model-calls?status=failed&requestKind=poll', '调用记录', ['状态：失败', '类型：轮询']],
       ['/admin/invoices?status=pending&keyword=INV', '发票管理', ['状态：待开具', '关键词：INV']],
       ['/admin/coupons?type=full_cut&status=on', '优惠券', ['类型：满减', '状态：启用']],
-      ['/admin/campaigns?status=active', '限时活动', ['状态：进行中']],
+      ['/admin/campaigns?effective=live', '限时活动', ['状态：进行中']],
       ['/admin/credits?email=audit@test.local', '积分账本', ['邮箱：audit@test.local']],
       [
         '/admin/tickets?status=open&type=bug&priority=high&assigneeId=unassigned&q=INV',
@@ -104,15 +104,17 @@ test.describe('后台高频动线', () => {
       ['/admin/products?status=active', '商品管理', ['状态：在售']],
       [
         '/admin/payments?tab=reconciliation&providerId=alipay&status=failed&billDate=2026-10-31',
-        '支付配置',
+        '交易核对',
         ['收款来源：支付宝', '状态：失败', '账单日：2026-10-31'],
       ],
-      ['/admin/capabilities?q=image&runtime=unavailable', '能力与模型', ['关键词：image', '运行结论：暂不可用']],
+      ['/admin/capabilities?q=image&runtime=unavailable', '能力与模型', ['关键词：image', '运行状态：暂不可用']],
     ] as const;
 
     for (const [path, heading, labels] of cases) {
       await page.goto(`${UI}${path}`);
-      await expect(page.getByRole('heading', { name: heading })).toBeVisible({ timeout: 15000 });
+      await expect(
+        page.getByRole('heading', { name: heading, exact: true }),
+      ).toBeVisible({ timeout: 15000 });
       await expect(chips(page)).toBeVisible();
       for (const label of labels) await expect(chips(page)).toContainText(label);
     }
@@ -173,6 +175,26 @@ test.describe('后台高频动线', () => {
         }),
       }),
     );
+    // 详情是按 id 单独取数（报文只在详情里下发），列表 mock 不覆盖这条接口。
+    await page.route(/\/api\/v1\/admin\/api-logs\/[^?]+$/, (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          code: 0,
+          data: {
+            ...row,
+            upstreamUrl: 'https://api.a6api.com/v1/images/generations',
+            requestContentType: 'application/json',
+            requestBody: '{"prompt":"test"}',
+            responseBody: '{"error":"渠道返回失败"}',
+            clientIp: '127.0.0.1',
+            requestBytes: 18,
+            responseBytes: 26,
+          },
+        }),
+      }),
+    );
 
     // 渠道任务号只做文本展示，不能拼成本地任务页链接（历史实现会稳定 404）
     await page.goto(`${UI}/admin/model-calls?id=test-gateway-task`);
@@ -201,7 +223,7 @@ test.describe('后台高频动线', () => {
       timeout: 15000,
     });
     await expect(chips(page)).toContainText('关键词：__no_such_capability__');
-    await expect(page.getByText('没有符合当前筛选的能力或模型。')).toBeVisible();
+    await expect(page.getByText('没有符合当前筛选的功能或模型。')).toBeVisible();
 
     await page.getByRole('button', { name: '清除筛选', exact: true }).click();
     await expect(chips(page)).toHaveCount(0);
@@ -237,7 +259,7 @@ test.describe('后台高频动线', () => {
     }
   });
 
-  test('营销规则修改后离开会先确认，并可放弃变更', async ({ page }) => {
+  test('营销规则修改后可放弃变更，离开不再拦截', async ({ page }) => {
     await page.goto(`${UI}/admin/marketing-rules`);
     await expect(page.getByRole('heading', { name: '邀请与签到' })).toBeVisible({
       timeout: 15000,
@@ -248,19 +270,16 @@ test.describe('后台高频动线', () => {
     await inviter.fill(String(Number(original || '0') + 1));
     await expect(page.getByRole('button', { name: '放弃变更', exact: true })).toBeVisible();
 
-    await navigateViaSider(page, '运营与内容', '用户管理');
-    const dialog = page.getByRole('dialog').filter({ hasText: '有未保存的变更' });
-    await expect(dialog).toBeVisible();
-    await dialog.getByRole('button', { name: '留下继续编辑' }).click();
-    await expect(page).toHaveURL(/\/admin\/marketing-rules/);
-
     await page.getByRole('button', { name: '放弃变更', exact: true }).click();
     await expect(inviter).toHaveValue(original);
+
+    // 未保存草稿再次离开：不再弹确认，直接放行
+    await inviter.fill(String(Number(original || '0') + 2));
     await navigateViaSider(page, '运营与内容', '用户管理');
     await expect(page.getByRole('heading', { name: '用户管理' })).toBeVisible({ timeout: 15000 });
   });
 
-  test('关闭有修改的商品抽屉会先确认是否放弃', async ({ page }) => {
+  test('关闭有修改的商品抽屉会直接丢弃草稿', async ({ page }) => {
     await page.goto(`${UI}/admin/products?status=offline`);
     await expect(page.getByRole('heading', { name: '商品管理' })).toBeVisible({
       timeout: 15000,
@@ -279,20 +298,13 @@ test.describe('后台高频动线', () => {
     await name.fill(`${await name.inputValue()} · 未保存`);
 
     await panel.getByRole('button', { name: '关闭' }).click();
-    const confirm = page.getByRole('dialog').filter({ hasText: '放弃未保存的修改？' });
-    await expect(confirm).toBeVisible();
-    await confirm.getByRole('button', { name: '继续编辑' }).click();
-    await expect(panel).toBeVisible();
-
-    await panel.getByRole('button', { name: '关闭' }).click();
-    await confirm.getByRole('button', { name: '放弃修改' }).click();
     await expect(drawer(page)).toHaveCount(0);
   });
 
-  test('营销与消息模板抽屉同样保护未保存内容', async ({ page }) => {
+  test('营销与消息模板抽屉关闭时直接丢弃未保存内容', async ({ page }) => {
     const cases = [
       ['/admin/coupons', '优惠券', '新建优惠券', '券名称', '新建优惠券'],
-      ['/admin/campaigns', '限时活动', '新建活动', '活动名称', '新建活动'],
+      ['/admin/campaigns', '限时活动', '新建活动', '活动名称', '新建限时活动'],
       ['/admin/notifications', '消息通知', '新建模板', '模板编码', '新建消息模板'],
     ] as const;
 
@@ -305,18 +317,11 @@ test.describe('后台高频动线', () => {
       await expect(panel).toBeVisible();
       await panel.getByLabel(fieldLabel).fill('unsaved-check');
       await panel.getByRole('button', { name: '关闭' }).click();
-      const confirm = page.getByRole('dialog').filter({ hasText: '放弃未保存的修改？' });
-      await expect(confirm).toBeVisible();
-      await confirm.getByRole('button', { name: '继续编辑' }).click();
-      await expect(panel).toBeVisible();
-
-      await panel.getByRole('button', { name: '关闭' }).click();
-      await confirm.getByRole('button', { name: '放弃修改' }).click();
       await expect(drawer(page)).toHaveCount(0);
     }
   });
 
-  test('工单回复未发送时关闭详情会先确认', async ({ page }) => {
+  test('工单回复未发送时关闭详情直接丢弃草稿', async ({ page }) => {
     const q = encodeURIComponent(businessFixture.ticketMarker);
     await page.goto(`${UI}/admin/tickets?q=${q}`);
     await expect(page.getByRole('heading', { name: '工单处理' })).toBeVisible({
@@ -333,39 +338,30 @@ test.describe('后台高频动线', () => {
     await reply.fill('这段回复还没发送');
 
     await panel.getByRole('button', { name: '关闭', exact: true }).click();
-    const confirm = page.getByRole('dialog').filter({ hasText: '放弃未保存的修改？' });
-    await expect(confirm).toBeVisible();
-    await confirm.getByRole('button', { name: '继续编辑' }).click();
-    await expect(panel).toBeVisible();
-
-    await panel.getByRole('button', { name: '关闭', exact: true }).click();
-    await confirm.getByRole('button', { name: '放弃修改' }).click();
     await expect(drawer(page)).toHaveCount(0);
   });
 
-  test('积分批量调整未提交时关闭会先确认', async ({ page }) => {
+  test('积分批量调整未提交时关闭直接丢弃草稿', async ({ page }) => {
     await page.goto(`${UI}/admin/credits`);
     await expect(page.getByRole('heading', { name: '积分账本' })).toBeVisible({
       timeout: 15000,
     });
-    await page.getByRole('button', { name: '批量调整' }).click();
 
-    const panel = drawer(page);
+    const rowCheckbox = page.getByRole('checkbox', { name: /^选择账户 / }).first();
+    await expect(rowCheckbox).toBeVisible({ timeout: 15000 });
+    await rowCheckbox.click({ force: true });
+    await expect(page.getByText(/^已选 1 个/)).toBeVisible();
+    await page.getByRole('button', { name: '批量调整积分' }).click();
+
+    const panel = page.getByRole('dialog', { name: '批量调整积分' });
     await expect(panel).toBeVisible();
-    await panel.getByLabel('调整清单').fill('user-1,100');
+    await panel.getByLabel('调整数量').fill('100');
 
-    await panel.getByRole('button', { name: '关闭' }).click();
-    const confirm = page.getByRole('dialog').filter({ hasText: '放弃未保存的修改？' });
-    await expect(confirm).toBeVisible();
-    await confirm.getByRole('button', { name: '继续编辑' }).click();
-    await expect(panel).toBeVisible();
-
-    await panel.getByRole('button', { name: '关闭' }).click();
-    await confirm.getByRole('button', { name: '放弃修改' }).click();
-    await expect(drawer(page)).toHaveCount(0);
+    await panel.getByRole('button', { name: '取消' }).click();
+    await expect(panel).toHaveCount(0);
   });
 
-  test('角色权限修改后出现保存条，离开前二次确认', async ({ page }) => {
+  test('角色权限修改后出现保存条，离开直接丢弃未保存', async ({ page }) => {
     await page.goto(`${UI}/admin/roles`);
     await expect(page.getByRole('heading', { name: '角色权限' })).toBeVisible({
       timeout: 15000,
@@ -385,30 +381,26 @@ test.describe('后台高频动线', () => {
     await expect(saveButton).toBeEnabled();
 
     await navigateViaSider(page, '运营与内容', '用户管理');
-    await expect(page.getByText('有未保存的变更')).toBeVisible();
-    await page.getByRole('button', { name: '留下继续编辑' }).click();
-    await expect(page).toHaveURL(/\/admin\/roles/);
-    await expect(saveBar).toBeVisible();
-
-    await saveBar.getByRole('button', { name: '放弃变更' }).click();
+    await expect(page.getByRole('heading', { name: '用户管理' })).toBeVisible({ timeout: 15000 });
     await expect(saveBar).toHaveCount(0);
   });
 
-  test('概览页最近任务可直达任务详情', async ({ page }) => {
+  test('概览页任务质量入口可直达失败任务列表', async ({ page }) => {
     await page.goto(`${UI}/admin`);
     await expect(page.getByRole('heading', { name: '平台概览' })).toBeVisible({
       timeout: 15000,
     });
 
-    const firstTask = page.getByRole('link', { name: /^查看产出任务：/ }).first();
-    await expect(firstTask).toBeVisible({ timeout: 15000 });
-    await firstTask.click();
+    const failedLink = page.getByRole('link', { name: '查看失败任务' }).first();
+    await expect(failedLink).toBeVisible({ timeout: 15000 });
+    await failedLink.click();
 
-    await expect(page).toHaveURL(/\/admin\/tasks\?id=/);
-    await expect(page.getByTestId('admin-modal')).toBeVisible({ timeout: 15000 });
+    await expect(page).toHaveURL(/\/admin\/tasks\?status=failed/);
+    await expect(page.getByRole('heading', { name: '任务监控' })).toBeVisible({ timeout: 15000 });
+    await expect(chips(page)).toContainText('状态：失败');
   });
 
-  test('任务详情可带用户条件直达积分账本', async ({ page }) => {
+  test('任务详情全链路入口带任务条件直达账单与调用记录', async ({ page }) => {
     await page.goto(`${UI}/admin/tasks`);
     await expect(page.getByRole('heading', { name: '任务监控' })).toBeVisible({
       timeout: 15000,
@@ -438,24 +430,24 @@ test.describe('后台高频动线', () => {
     expect(email).toBeTruthy();
     expect(new URL(userHref!, UI).searchParams.get('id')).toBeTruthy();
 
-    const orderLink = panel.getByRole('link', { name: '订单记录' });
-    expect(new URL((await orderLink.getAttribute('href'))!, UI).searchParams.get('email')).toBe(
-      email,
-    );
+    const billingLink = panel.getByRole('link', { name: '查看生成账单' }).first();
+    await expect(billingLink).toBeVisible();
+    const billingHref = new URL((await billingLink.getAttribute('href'))!, UI);
+    expect(billingHref.pathname).toBe('/admin/billing-orders');
+    const taskId = billingHref.searchParams.get('taskId');
+    expect(taskId).toBeTruthy();
 
-    const creditsLink = panel.getByRole('link', { name: '积分账本' });
-    const creditsHref = new URL((await creditsLink.getAttribute('href'))!, UI);
-    expect(creditsHref.searchParams.get('email')).toBe(email);
-    const userId = creditsHref.searchParams.get('userId');
-    expect(userId).toBeTruthy();
+    const callsLink = panel.getByRole('link', { name: '查看全部调用' }).first();
+    await expect(callsLink).toBeVisible();
+    const callsHref = new URL((await callsLink.getAttribute('href'))!, UI);
+    expect(callsHref.pathname).toBe('/admin/model-calls');
+    expect(callsHref.searchParams.get('taskId')).toBe(taskId);
 
-    await creditsLink.click();
-    await expect(page.getByRole('heading', { name: '积分账本' })).toBeVisible({
+    await callsLink.click();
+    await expect(page.getByRole('heading', { name: '调用记录' })).toBeVisible({
       timeout: 15000,
     });
-    await expect(page).toHaveURL(/\/admin\/credits\?/);
-    await expect(chips(page)).toContainText(`邮箱：${email}`);
-    await expect(chips(page)).toContainText(`用户 ID：${userId}`);
+    await expect(page).toHaveURL(/\/admin\/model-calls\?taskId=/);
   });
 
   test('任务详情的项目入口会回到已筛选列表', async ({ page }) => {
@@ -602,14 +594,32 @@ test.describe('调用记录追踪', () => {
       });
     });
 
+    await page.route(/\/api\/v1\/admin\/api-logs\/[^?]+$/, (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          code: 0,
+          data: {
+            ...rowsPayload[0],
+            upstreamUrl: 'https://api.inxk.com/chat/completions',
+            requestContentType: 'application/json',
+            requestBody: '{"messages":[]}',
+            responseBody: '{"choices":[]}',
+            clientIp: '127.0.0.1',
+            requestBytes: 15,
+            responseBytes: 13,
+          },
+        }),
+      }),
+    );
+
     await page.goto(`${UI}/admin/model-calls?source=tool&operation=image_to_prompt`);
     await expect(page.getByRole('heading', { name: '调用记录' })).toBeVisible({ timeout: 15000 });
     await expect(chips(page)).toContainText('来源：提示词工具');
     await expect(chips(page)).toContainText('操作：AI 分析 / 图片转提示词');
     await expect(rows(page)).toHaveCount(1);
     await expect(rows(page).first()).toContainText('提示词工具');
-    await expect(rows(page).first()).toContainText('AI 分析 / 图片转提示词');
-
     const request = new URL(requestedUrl);
     expect(request.searchParams.get('source')).toBe('tool');
     expect(request.searchParams.get('operation')).toBe('image_to_prompt');

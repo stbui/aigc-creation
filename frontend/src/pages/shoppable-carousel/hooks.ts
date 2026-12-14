@@ -69,3 +69,4 @@ export function useShoppableCarouselTemplates() {
 
   return { templates, categories, countRange, loading, error, reload };
 }
+export { useToolDraft } from '../../hooks/useToolDraft';

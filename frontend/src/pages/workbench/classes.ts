@@ -59,7 +59,7 @@ export const WB_DATA_LAYOUT =
   'my-4 grid grid-cols-[minmax(0,2fr)_minmax(300px,1fr)] gap-4 max-[900px]:mt-4 max-[900px]:grid-cols-1';
 
 export const WB_PANEL =
-  'flex min-h-[268px] flex-col rounded-[var(--radius-card)] bg-[var(--card-bg)] p-6 max-[640px]:p-4';
+  'flex min-h-[268px] flex-col rounded-[var(--radius-card)] bg-[var(--card-bg)] p-6 max-[640px]:min-h-[252px] max-[640px]:p-4';
 
 export const WB_PANEL_RECENT = 'rounded-[var(--radius-panel)]';
 

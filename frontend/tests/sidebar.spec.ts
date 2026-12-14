@@ -4,7 +4,7 @@ import { prepareGuestSession } from './support/guest-session';
 /**
  * 左侧菜单复原回归。
  *
- * 线上实拍 2026-10-28 实测：176px 横排 / ≤1366px 100px 竖轨；分组全部默认展开，
+ * 线上实拍 2026-10-28 实测：176px 横排 / <1366px 100px 竖轨；分组全部默认展开，
  * 底部固定产品建议与联系客服。本地额外保留图生视频与数据看板两个真实入口。
  */
 
@@ -40,7 +40,7 @@ test.describe('左侧菜单复原', () => {
     const box = await aside.boundingBox();
     expect(box).not.toBeNull();
     expect(box?.width).toBe(176);
-    expect(box?.height).toBe(896);
+    expect(box?.height).toBe(936);
     expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(1000);
 
     const sections = aside.locator('div').first();
@@ -72,6 +72,7 @@ test.describe('左侧菜单复原', () => {
       '多图融合',
       '商品SKU图',
       'AI 带货图文',
+      '写真模板',
       '局部重绘',
       '一键抠图',
       '去除水印',
@@ -87,7 +88,8 @@ test.describe('左侧菜单复原', () => {
     const iconSources = await page
       .getByTestId('app-sidebar').locator('span[data-testid=app-sidebar-icon] img')
       .evaluateAll((images) => images.map((image) => image.getAttribute('src')));
-    expect(iconSources.length).toBeGreaterThanOrEqual(19);
+    // 21 个条目里 AI 带货图文、写真模板、数据看板走 lucide 图标，其余 18 个用本地 svg
+    expect(iconSources.length).toBe(18);
     expect(iconSources.every((src) => src?.startsWith('/menu/'))).toBe(true);
 
     const suggestion = page.getByTestId('app-sidebar-suggestion');
@@ -109,7 +111,7 @@ test.describe('左侧菜单复原', () => {
     expect(foreignRequests, '侧栏资源必须本地化，不得请求线上实拍').toEqual([]);
   });
 
-  test('1280 竖轨：100px 轨迹、77×60 条目、10px 标签且无横向溢出', async ({ page }) => {
+  test('1280 竖轨：100px 轨迹、77×60 条目、12px 标签且无横向溢出', async ({ page }) => {
     await skipGuestPromo(page);
     await page.setViewportSize({ width: 1280, height: 1000 });
     await page.goto(`${UI}/workbench`, { waitUntil: 'networkidle' });
@@ -122,7 +124,7 @@ test.describe('左侧菜单复原', () => {
     await expect(item).toHaveCSS('width', '77px');
     await expect(item).toHaveCSS('height', '60px');
     await expect(item).toHaveCSS('flex-direction', 'column');
-    await expect(item.getByTestId('app-sidebar-label')).toHaveCSS('font-size', '10px');
+    await expect(item.getByTestId('app-sidebar-label')).toHaveCSS('font-size', '12px');
     await expect(item.getByTestId('app-sidebar-label')).toHaveCSS('line-height', '14px');
 
     const toggle = page.getByTestId('app-sidebar').getByRole('button').first();
@@ -134,9 +136,9 @@ test.describe('左侧菜单复原', () => {
     ).toBe(false);
   });
 
-  test('断点精确落在 1366 / 1367', async ({ page }) => {
+  test('断点精确落在 1365 / 1366', async ({ page }) => {
     await skipGuestPromo(page);
-    await page.setViewportSize({ width: 1366, height: 900 });
+    await page.setViewportSize({ width: 1365, height: 900 });
     await page.goto(`${UI}/workbench`, { waitUntil: 'networkidle' });
     await expect(page.getByTestId('app-sidebar')).toHaveCSS(
       'width',
@@ -185,7 +187,7 @@ test.describe('左侧菜单复原', () => {
 
     await page.getByTestId('app-sidebar-suggestion').click();
     await expect(page).toHaveURL(/\/tickets$/);
-    await expect(page.locator('.ticket-compose')).toBeVisible();
+    await expect(page.getByRole('heading', { name: '新建工单' })).toBeVisible();
     await expect(page.getByLabel('标题')).toHaveValue('产品建议');
     const type = page.getByRole('combobox', { name: '问题类型' });
     await expect(type).toBeVisible();

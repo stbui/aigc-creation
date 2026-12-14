@@ -32,7 +32,8 @@ vi.mock('../api', () => ({
   resolveModelKey: vi.fn(),
 }));
 
-vi.mock('../hooks', () => ({
+vi.mock('../hooks', async () => ({
+  ...(await import('../../../hooks/useSelection')),
   notifyCreditsChanged: vi.fn(),
   useApp: () => ({ message: mocks.message, modal: { confirm: vi.fn() } }),
   useAuth: () => ({ token: 'token-1', openLogin: vi.fn() }),

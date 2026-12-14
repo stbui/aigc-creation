@@ -17,6 +17,14 @@ async function main(): Promise<void> {
     create: { key: 'system.emailVerificationBypass', value: 'true' },
   });
   console.log('[seed] 邮箱验证旁路已开启 (system.emailVerificationBypass=true)');
+
+  // E2E 渠道夹具统一指向本机 mock-model-gateway；自定义渠道必须逐项点名主机。
+  await prisma.systemSetting.upsert({
+    where: { key: 'model.allowedPrivateUpstreamHosts' },
+    update: { value: '127.0.0.1' },
+    create: { key: 'model.allowedPrivateUpstreamHosts', value: '127.0.0.1' },
+  });
+  console.log('[seed] 模型私网上游白名单已配置 (127.0.0.1)');
 }
 
 main()

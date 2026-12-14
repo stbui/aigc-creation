@@ -15,7 +15,8 @@ import type { ToolResult } from './toolShellTypes';
  */
 
 /** 结果卡骨架：铺满结果栏 + 按图片比例收敛的居中大图卡 */
-const RESULT_MAIN = 'grid w-full min-w-0 min-h-0 flex-1 border-0 rounded-none bg-transparent max-[900px]:min-h-[360px]';
+const RESULT_MAIN =
+  'grid w-full min-w-0 min-h-0 flex-1 grid-cols-[minmax(0,1fr)] border-0 rounded-none bg-transparent max-[900px]:min-h-[360px]';
 
 const RESULT_STATE = 'flex w-full min-h-0 items-center justify-center';
 

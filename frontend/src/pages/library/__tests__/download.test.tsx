@@ -10,12 +10,10 @@ const mocks = vi.hoisted(() => ({
   assetSrc: vi.fn(),
   message: { error: vi.fn(), warning: vi.fn(), success: vi.fn(), info: vi.fn() },
   assets: [] as unknown[],
-  selectedIds: [] as string[],
 }));
 
 const STABLE_PROJECTS: unknown[] = [];
 const STABLE_GROUPS: unknown[] = [];
-const STABLE_IDS: string[] = [];
 
 vi.mock('../api', () => ({
   assetsApi: { upload: vi.fn(), remove: vi.fn() },
@@ -35,7 +33,8 @@ vi.mock('../../../lib/zip', () => ({
   downloadUrlsAsZip: mocks.downloadUrlsAsZip,
 }));
 
-vi.mock('../hooks', () => ({
+vi.mock('../hooks', async () => ({
+  ...(await import('../../../hooks/useSelection')),
   useApp: () => ({ message: mocks.message }),
   useAuth: () => ({ token: 'token-1', openLogin: vi.fn() }),
   useCapabilities: () => ({ data: { items: [] } }),
@@ -80,7 +79,8 @@ vi.mock('../useGroups', () => ({
 }));
 vi.mock('../useInfiniteScroll', () => ({ useInfiniteScroll: () => ({ current: null }) }));
 
-vi.mock('../components', () => ({
+vi.mock('../components', async () => ({
+  ...(await import('../../../hooks/useSelection')),
   ImageLightbox: () => null,
   MobileUploadModal: () => null,
   modalityOfFormat: (format?: string | null) =>
@@ -160,7 +160,6 @@ describe('素材库下载入口的签名刷新', () => {
       (asset?: { signedUrl?: string | null }) => asset?.signedUrl ?? undefined,
     );
     mocks.assets = [imageAsset, videoAsset];
-    mocks.selectedIds = STABLE_IDS;
   });
 
   it('图片素材带 assetId 交给 downloadAsset 现取签名', () => {

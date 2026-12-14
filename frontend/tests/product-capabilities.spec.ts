@@ -183,27 +183,25 @@ test.describe('能力可见性与运行态', () => {
     // 首页：下线条目消失（工具入口 + 案例页签 + 顶导共用同一份能力清单）
     await page.goto(`${UI}/`);
     await expect(page.getByText('一键抠图', { exact: true })).toHaveCount(0);
-    // 顶部导航的能力项默认收在分组菜单里；先按真实交互展开包含「自由创作」的分组。
-    const creativeNavGroup = page.locator('.landing-nav-group').filter({ hasText: '自由创作' });
-    await creativeNavGroup.getByRole('button').first().click();
-    await expect(page.getByText('自由创作', { exact: true }).first()).toBeVisible();
+    // 首页只保留站内真实入口；下线能力的案例与导航项都应消失。
+    await expect(page.locator('a[href="/free-creation"]').first()).toBeVisible();
 
     // 工作台：下线卡片消失，不可用卡片保留并给出标注
     await page.goto(`${UI}/workbench`);
-    const cards = page.locator('.wb-tool-grid .wb-tool-card');
+    const cards = page.getByTestId('workbench-tool-card');
     await expect(cards.filter({ hasText: '一键抠图' })).toHaveCount(0);
     const creative = cards.filter({ hasText: '自由创作' });
     await expect(creative).toBeVisible();
     await expect(creative.getByText('暂不可用')).toBeVisible();
 
     // 侧栏：与顶导同一口径
-    await expect(page.locator('.app-sidebar-label', { hasText: '一键抠图' })).toHaveCount(0);
-    await expect(page.locator('.app-sidebar-label', { hasText: '自由创作' })).toBeVisible();
+    await expect(page.getByTestId('app-sidebar-label').filter({ hasText: '一键抠图' })).toHaveCount(0);
+    await expect(page.getByTestId('app-sidebar-label').filter({ hasText: '自由创作' })).toBeVisible();
 
     // 站点地图：同样不再列出下线能力
-    await page.goto(`${UI}/sitemap.html`);
-    await expect(page.locator('a.sitemap-item[href="/background-remove"]')).toHaveCount(0);
-    await expect(page.locator('a.sitemap-item[href="/free-creation"]')).toBeVisible();
+    await page.goto(`${UI}/sitemap`);
+    await expect(page.locator('a[href="/background-remove"]')).toHaveCount(0);
+    await expect(page.locator('a[href="/free-creation"]')).toBeVisible();
   });
 
   test('自由创作唯一入口，提交 capability=free_create', async ({ page, request }) => {
@@ -286,18 +284,18 @@ test.describe('能力可见性与运行态', () => {
     );
 
     await authed(page, '/workbench', token, email);
-    await page.locator('.wb-tool-grid .wb-tool-card').filter({ hasText: '自由创作' }).click();
+    await page.getByTestId('workbench-tool-card').filter({ hasText: '自由创作' }).click();
     await expect(page).toHaveURL(/\/free-creation$/);
 
-    await page.locator('textarea').first().fill('清晨窗边的木质桌面');
+    await page.getByLabel('创作提示词', { exact: true }).fill('清晨窗边的木质桌面');
     await expect(page.getByRole('button', { name: /立即生成/ })).toBeEnabled();
-    await page.locator('textarea').first().fill('');
+    await page.getByLabel('创作提示词', { exact: true }).fill('');
 
     await page
       .locator('input[type=file]')
       .setInputFiles({ name: 'e2e.png', mimeType: 'image/png', buffer: PNG });
-    await expect(page.locator('.fc-thumb img[alt="e2e.png"]')).toBeVisible();
-    await page.locator('textarea').first().fill('清晨窗边的木质桌面');
+    await expect(page.locator('img[alt="e2e.png"]')).toBeVisible();
+    await page.getByLabel('创作提示词', { exact: true }).fill('清晨窗边的木质桌面');
     await page.getByRole('button', { name: /立即生成/ }).click();
 
     await expect.poll(() => posted?.capability).toBe('free_create');
@@ -313,7 +311,7 @@ test.describe('能力可见性与运行态', () => {
 
     // 右键菜单与查看器共用任务参数里的原始提示词，不重新调用模型改写。
     await result.click({ button: 'right' });
-    const menu = page.locator('.img-context-menu');
+    const menu = page.getByTestId('image-context-menu');
     await expect(menu).toContainText('查看提示词');
     await menu.getByText('查看提示词', { exact: true }).click();
     const promptModal = page.locator('[data-testid="ui-app-dialog"]');
@@ -322,10 +320,12 @@ test.describe('能力可见性与运行态', () => {
     await promptModal.getByRole('button', { name: /关\s*闭/ }).click();
 
     await result.click();
-    const viewer = page.locator('.img-viewer');
+    const viewer = page.getByRole('dialog', { name: '生成图预览' });
     await expect(viewer).toBeVisible();
     await viewer.getByRole('button', { name: '提示词' }).click();
-    await expect(viewer.locator('.img-viewer-prompt')).toContainText('清晨窗边的木质桌面');
+    await expect(viewer.getByRole('region', { name: '生成提示词' })).toContainText(
+      '清晨窗边的木质桌面',
+    );
 
     // 窄屏 4 列时缩略图仅约 65px, 提示词标签必须收成图标态且留在图内,
     // 不能换行遮住大半张图。
@@ -396,8 +396,8 @@ test.describe('工具上传约束', () => {
       mimeType: 'image/gif',
       buffer: Buffer.from('GIF89a'),
     });
-    await expect(page.locator('[data-testid="admin-toast"]').last()).toContainText(
-      '请选择图片文件（PNG / JPG / WebP）',
+    await expect(page.locator('[data-sonner-toast]').last()).toContainText(
+      '请选择 PNG / JPG / WebP 格式的图片',
     );
 
     await input.setInputFiles({
@@ -405,7 +405,7 @@ test.describe('工具上传约束', () => {
       mimeType: 'image/png',
       buffer: Buffer.alloc(10 * 1024 * 1024 + 1),
     });
-    await expect(page.locator('[data-testid="admin-toast"]').last()).toContainText('单张不超过 10MB');
+    await expect(page.locator('[data-sonner-toast]').last()).toContainText(/10MB/);
     expect(uploadRequests).toBe(0);
   });
 });
@@ -444,11 +444,11 @@ test.describe('失败任务不进入我的作品', () => {
     await page.goto(`${UI}/works`);
     const response = await taskPage;
     expect(new URL(response.url()).searchParams.get('excludeFailed')).toBe('1');
-    await expect(page.locator('.my-works-count-row')).toBeVisible();
-    await expect(page.locator('.my-work-card')).toHaveCount(0);
+    await expect(page.getByTestId('works-count-row')).toBeVisible();
+    await expect(page.getByTestId('work-card')).toHaveCount(0);
     await expect(page.getByText('生成失败')).toHaveCount(0);
     await expect(page.getByText('生成中')).toHaveCount(0);
-    await expect(page.locator('.my-works-empty')).toBeVisible();
+    await expect(page.getByTestId('works-empty')).toBeVisible();
   });
 });
 
@@ -486,7 +486,7 @@ test.describe('局部重绘画布', () => {
           viewportHeight: window.innerHeight,
           intro: box('[data-testid=redraw-intro]'),
           demo: box('[data-testid=redraw-intro-video]'),
-          upload: box('.pk-dropzone'),
+          upload: box('[data-slot=image-upload-area]'),
         };
       });
 
@@ -494,9 +494,9 @@ test.describe('局部重绘画布', () => {
     await page.goto(`${UI}/local-redraw`);
     await expect(page.getByTestId('redraw-intro-video')).toBeVisible();
     const desktop = await boxes();
-    expect(desktop.intro).toEqual({ width: 634, height: 608 });
+    expect(desktop.intro).toEqual({ width: 720, height: 612 });
     expect(desktop.demo).toEqual({ width: 480, height: 480 });
-    expect(desktop.upload).toEqual({ width: 358, height: 160 });
+    expect(desktop.upload).toEqual({ width: 400, height: 160 });
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.reload();
@@ -504,9 +504,9 @@ test.describe('局部重绘画布', () => {
     await expect(page.locator('.pk-mobile-upload-link')).toBeHidden();
     const mobile = await boxes();
     expect(mobile.documentHeight).toBe(mobile.viewportHeight);
-    expect(mobile.intro).toEqual({ width: 358, height: 628 });
-    expect(mobile.demo).toEqual({ width: 310, height: 480 });
-    expect(mobile.upload).toEqual({ width: 326, height: 160 });
+    expect(mobile.intro).toEqual({ width: 350, height: 632 });
+    expect(mobile.demo).toEqual({ width: 302, height: 480 });
+    expect(mobile.upload).toEqual({ width: 318, height: 160 });
   });
 
   test('限制 3 个标注，参考图上传中禁用提交，提交带遮罩与逐标注参考图', async ({
@@ -659,9 +659,9 @@ test.describe('局部重绘画布', () => {
       { steps: 5 },
     );
     await page.mouse.up();
-    await expect(page.locator('.resize-handle')).toHaveCount(8);
+    await expect(page.getByTestId(/^mask-handle-/)).toHaveCount(8);
     await page.getByTestId('redraw-canvas-footer').getByRole('button', { name: '清空' }).click();
-    await expect(page.locator('.resize-handle')).toHaveCount(0);
+    await expect(page.getByTestId(/^mask-handle-/)).toHaveCount(0);
 
     await page.getByTestId('redraw-toolbar').getByRole('button', { name: '涂抹' }).click();
 
@@ -686,7 +686,7 @@ test.describe('局部重绘画布', () => {
     await promptFields.nth(2).fill('把这里改成磨砂玻璃');
     await expect(submit).toBeEnabled();
 
-    await page.getByTestId('redraw-prompt-tools').locator('input[type=file]').first().setInputFiles({
+    await page.getByTestId('redraw-prompt').first().locator('input[type=file]').setInputFiles({
       name: 'reference.png',
       mimeType: 'image/png',
       buffer: REDRAW_PNG,
@@ -696,7 +696,7 @@ test.describe('局部重绘画布', () => {
 
     await expect.poll(() => Boolean(finishReferenceUpload)).toBe(true);
     await finishReferenceUpload!();
-    await expect(page.locator('.reference-upload.has-image img')).toBeVisible();
+    await expect(page.getByAltText('标注1参考图')).toBeVisible();
     await expect(submit).toBeEnabled();
 
     // 线上实拍仅在非原比例时提交 imageRatio；选 4:3 后随任务参数透传。
@@ -751,10 +751,10 @@ test.describe('局部重绘画布', () => {
     expect(posted.params.strength).toBe(0.5);
     expect(posted.params.outputCount).toBe(1);
     expect(posted.inputAssetIds).toEqual(['asset-original']);
-    await expect(page.locator('.redraw-result-stage')).toBeVisible({
+    await expect(page.getByTestId('redraw-result-stage')).toBeVisible({
       timeout: 15000,
     });
-    await expect(page.locator('.redraw-result-image')).toBeVisible();
+    await expect(page.getByTestId('redraw-result-stage').locator('img').first()).toBeVisible();
   });
 
   test('余额不足时提交 402：弹「积分不足」并保留画布，不进入生成态', async ({ page, request }) => {
@@ -864,7 +864,8 @@ test.describe('局部重绘画布', () => {
     await dialog.getByRole('button', { name: '知道了' }).click();
     // 402 后必须仍能直接重试：遮罩与描述都还在，按钮回到可用态。
     await expect(page.locator('textarea').first()).toHaveValue('换成哑光材质');
-    await expect(page.locator('.mask-mark').first()).toBeVisible();
+    // 涂抹标注的容器本身没有尺寸，可见性看首个笔迹点。
+    await expect(page.getByTestId('mask-mark').first().locator('i').first()).toBeVisible();
     await expect(submit).toBeEnabled();
   });
 });

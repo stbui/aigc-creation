@@ -280,6 +280,8 @@ export const WatermarkMaskEditor = memo(function WatermarkMaskEditor({
               return (
                 <i
                   key={mark.id}
+                  data-testid="mask-mark"
+                  data-selected={selected ? 'true' : undefined}
                   className={`${MASK_MARK_BASE} z-10 rounded-[3px]${
                     selected ? ` ${MASK_MARK_SELECTED}` : ''
                   }`}
@@ -299,6 +301,7 @@ export const WatermarkMaskEditor = memo(function WatermarkMaskEditor({
                     ? RESIZE_HANDLES.map((handle) => (
                         <span
                           key={handle}
+                          data-testid={`mask-handle-${handle}`}
                           className={resizeHandleClass(handle)}
                           onPointerDown={(event) =>
                             beginMarkInteraction(event, mark, 'resize', handle)

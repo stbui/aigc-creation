@@ -288,6 +288,10 @@ import type { AdminChannelView } from './types';           // 跨模块类型（
 | 新的常量、选项表、默认值、结构类型 | `constants.ts` |
 | 新的 `src/types/*` 引用 | 先在 `types.ts` 补 re-export（没建就先建） |
 | 新的纯函数（无 React） | `utils.ts` |
+| 创作工具草稿 | `src/hooks/useToolDraft.ts` 按 Hook 实例创建 Zustand Store，页面经 `hooks.ts` 引入。可传 selector 订阅所需字段，组合字段用 `useShallow`。固定字段由初始化函数声明，函数式更新读取最新值。通用工具用同一份素材列表处理多选和提交。自由创作的独立订阅见下文。 |
+| 素材库与作品多选 | `useSelection` 按页面隔离，卡片订阅自身 ID，批量操作区订阅数量，下载或移动时读取选中集合。 |
+| 工作台统计 | `useOverview` 按登录会话管理加载与重试，账号、最近任务、数据面板各自订阅。 |
+| 瞬时 UI 态 | 弹层开合、提交中、上传忙态、灯箱与预览下标只影响当下这次渲染，仍用 `useState`；草稿 store 只收需要跨子树共享、且随编辑频繁变化的表单值，素材与提交快照留在各自的取数 hook。 |
 | 多组件共用的取数逻辑 | `hooks.ts`，或独立 `useXxx.ts` 只在本目录引用 |
 
 ### 后台页面宽度
@@ -325,7 +329,8 @@ import type { AdminChannelView } from './types';           // 跨模块类型（
     `RightOutputPane` 两栏，左栏再拆 `UploadSection`（原子缩略图
     `ReferenceThumb`）/ `PromptField`；提交区复用共享
     `ToolGenerationSubmitBar`，提示词放大复用共享 `ExpandTextModal`，上传 / 素材库 /
-    手机回填 / 排序复用共享 `useImageUpload`；状态与提交 / 删除等写操作仍留在 `page.tsx`）；
+    手机回填 / 排序复用共享 `useImageUpload`；`hooks.ts` 的 `createCreationDraft` 为每个页面实例创建
+    Zustand 草稿，输入栏与弹窗共享提示词、比例和画质，`page.tsx` 在提交时读取快照并负责删除操作）；
   - `frontend/src/pages/product-sku/__tests__/modules.test.ts` ——
     C 端商品 SKU 图目录（`src/pages/product-sku` / `src/components` / `src/hooks` /
     `src/lib` / `src/context`；页面按板块拆成 `ProductSkuWorkspace`（三栏外壳）内的

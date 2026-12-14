@@ -28,3 +28,4 @@ export { useCreditCost } from '../../hooks/useCreditLabel';
 export { useCapabilityRuntime } from '../../hooks/useCapabilityRuntime';
 /** 登录态: 能力不可用的拦截只对已登录用户生效 */
 export { useAuth } from '../../context/AuthContext';
+export { useToolDraft } from '../../hooks/useToolDraft';

@@ -48,35 +48,13 @@ test.describe('后台管理端', () => {
     await expect(page.getByRole('button', { name: '导出用户 CSV' })).toHaveCount(0);
     await expect(page.getByTestId('admin-panel')).toHaveCount(0);
 
-    await expect(page.getByTestId('admin-batch-actions')).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /^批量(禁用|启用)$/ })).toHaveCount(0);
-    await expect(firstCard.getByRole('checkbox')).toHaveCount(0);
+    // 卡片支持多选与批量启停：每张卡片左上角有选择框
+    await expect(firstCard.getByRole('checkbox')).toBeVisible();
   });
 
-  test('用户删除确认展示软注销影响面且操作区始终可用', async ({ page }) => {
+  test('用户删除确认框在当前视口内完整可用', async ({ page }) => {
     // 矮视口专门验证确认框不会撑出屏幕，也不会把底部按钮挤走。
     await page.setViewportSize({ width: 1440, height: 620 });
-    await page.route('**/admin/users/*/impact', (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          email: 'user@example.com',
-          projects: 3,
-          tasks: 8,
-          assets: 12,
-          retained: {
-            orders: 2,
-            payments: 2,
-            refunds: 1,
-            invoices: 1,
-            billingOrders: 2,
-            creditLedgerEntries: 5,
-          },
-          hardDeleteAllowed: false,
-        }),
-      }),
-    );
     await page.goto(`${UI}/admin/users`);
     await expect(page.getByRole('heading', { name: '用户管理' })).toBeVisible({ timeout: 15000 });
 
@@ -91,12 +69,10 @@ test.describe('后台管理端', () => {
     await expect(dialog).toBeVisible();
     await expect(dialog).toHaveAttribute('role', 'alertdialog');
     await expect(dialog).toHaveAttribute('data-slot', 'alert-dialog-content');
-    await expect(dialog.getByRole('heading', { name: '删除用户' })).toBeVisible();
-    await expect(dialog).toContainText('将注销账号');
-    await expect(dialog).toContainText('项目 3 · 任务 8 · 素材 12');
-    await expect(dialog).toContainText('将匿名保留（13 条）');
+    await expect(dialog.getByRole('heading', { name: '删除' })).toBeVisible();
+    await expect(dialog).toContainText('删除后无法恢复。');
     await expect(dialog.getByRole('button', { name: '取消' })).toBeInViewport();
-    const confirm = dialog.getByRole('button', { name: '确认注销' });
+    const confirm = dialog.getByRole('button', { name: '删除', exact: true });
     await expect(confirm).toBeInViewport();
     await expect(confirm).toBeEnabled();
     await expect(page.locator('[data-slot="alert-dialog-overlay"]')).toHaveCount(1);
@@ -151,6 +127,9 @@ test.describe('后台管理端', () => {
       }),
     );
     await actionCard.getByRole('button', { name: '重置密码' }).click();
+    const confirmReset = page.getByTestId('admin-password-dialog');
+    await expect(confirmReset).toBeVisible();
+    await confirmReset.getByRole('button', { name: '确认重置' }).click();
 
     const tempPasswordDialog = page.getByRole('dialog', { name: '临时密码已生成' });
     await expect(tempPasswordDialog).toBeVisible();
@@ -166,18 +145,22 @@ test.describe('后台管理端', () => {
   test('角色权限页渲染权限模块', async ({ page }) => {
     await page.goto(`${UI}/admin/roles`);
     await expect(page.getByRole('heading', { name: '角色权限' })).toBeVisible({ timeout: 15000 });
-    await expect(page.getByRole('heading', { name: '权限矩阵' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '权限矩阵' })).toBeVisible({
+      timeout: 15000,
+    });
     await expect(page.getByRole('checkbox').first()).toBeVisible();
   });
 
   test('会员套餐页渲染真实套餐列表', async ({ page }) => {
     await page.goto(`${UI}/admin/membership-plans`);
     await expect(page.getByRole('heading', { name: '会员套餐', exact: true })).toBeVisible({ timeout: 15000 });
-    await expect(page.getByTestId('admin-plan-card').filter({ hasText: '免费用户' })).toBeVisible();
+    await expect(
+      page.getByTestId('admin-plan-card').filter({ hasText: '免费用户' }),
+    ).toBeVisible({ timeout: 15000 });
     await expect(page.getByRole('button', { name: '新建套餐' })).toBeVisible();
   });
 
-  test('会员套餐关闭抽屉前保护未保存修改', async ({ page }) => {
+  test('会员套餐关闭抽屉直接丢弃未保存修改', async ({ page }) => {
     await page.goto(`${UI}/admin/membership-plans`);
     await expect(page.getByRole('heading', { name: '会员套餐', exact: true })).toBeVisible({ timeout: 15000 });
 
@@ -192,13 +175,6 @@ test.describe('后台管理端', () => {
     await name.fill(`${await name.inputValue()} · 未保存`);
 
     await panel.getByRole('button', { name: '关闭' }).click();
-    const confirm = page.getByRole('dialog').filter({ hasText: '放弃未保存的修改？' });
-    await expect(confirm).toBeVisible();
-    await confirm.getByRole('button', { name: '继续编辑' }).click();
-    await expect(panel).toBeVisible();
-
-    await panel.getByRole('button', { name: '关闭' }).click();
-    await confirm.getByRole('button', { name: '放弃修改' }).click();
     await expect(page.getByTestId('admin-drawer')).toHaveCount(0);
   });
 
@@ -266,7 +242,9 @@ test.describe('后台管理端', () => {
   test('系统设置旧页签深链重定向到单页，未知分组仍 404', async ({ page }) => {
     for (const group of ['generate', 'upload', 'backup', 'security']) {
       await page.goto(`${UI}/admin/settings/${group}`);
-      await expect(page, `${group} 应重定向到 /admin/settings`).toHaveURL(/\/admin\/settings$/);
+      await expect(page, `${group} 应重定向到 /admin/settings`).toHaveURL(/\/admin\/settings$/, {
+        timeout: 15000,
+      });
       await expect(page.getByRole('heading', { name: '系统设置' })).toBeVisible({ timeout: 15000 });
     }
 
@@ -388,14 +366,12 @@ test.describe('越权拦截', () => {
 
     await page.goto(`${UI}/login`);
     // 登录页默认是登录态，先切到注册
-    await page.getByText('立即注册').click();
+    await page.getByRole('tab', { name: '注册' }).click();
     await page.getByPlaceholder('展示名称').fill(`E2E${stamp.slice(-4)}`);
     await page.getByLabel('邮箱', { exact: true }).fill(email);
     await page.getByLabel('密码', { exact: true }).fill(password);
     // 测试环境启用邮箱验证码旁路，但前端仍要求填写格式完整的测试值。
     await page.getByLabel('邮箱验证码', { exact: true }).fill('000000');
-    // 注册需勾选协议
-    await page.getByRole('checkbox').check();
     await page.getByRole('button', { name: '注册并登录' }).click();
 
     await page.waitForURL((u) => !u.pathname.includes('/login'), { timeout: 15000 });

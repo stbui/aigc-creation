@@ -142,14 +142,15 @@ async function mockSettingsApi(page: Page) {
 test.describe('支付与退费运营工作台', () => {
   test.skip(!HAS_ADMIN_CREDENTIALS, '未提供后台管理员凭据');
 
-  test('左侧支付分组提供两个独立入口', async ({ page }) => {
+  test('左侧支付分组提供独立入口', async ({ page }) => {
     await page.goto(`${UI}/admin`);
 
     const nav = page.getByTestId('admin-sider');
     const paymentGroup = nav.getByRole('button', { name: '资金与财务', exact: true });
     await expect(paymentGroup).toBeVisible({ timeout: 20000 });
 
-    const configItem = nav.getByRole('button', { name: '支付配置', exact: true });
+    // 支付配置拆成三条独立入口，支付与退费是运营规则页
+    const configItem = nav.getByRole('button', { name: '收款设置', exact: true });
     if (!(await configItem.isVisible())) await paymentGroup.click();
     await expect(configItem).toBeVisible();
     await expect(
@@ -187,7 +188,7 @@ test.describe('支付与退费运营工作台', () => {
     await expect(page.getByLabel('refund.windowDays')).toHaveCount(0);
   });
 
-  test('修改后有离开确认，保存只提交本页运营规则白名单', async ({ page }) => {
+  test('修改后可直接离开，保存只提交本页运营规则白名单', async ({ page }) => {
     await mockSettingsApi(page);
     await page.goto(`${UI}/admin/payment-rules`);
     await expect(page.getByRole('heading', { name: '支付与退费' })).toBeVisible({
@@ -203,10 +204,14 @@ test.describe('支付与退费运营工作台', () => {
     const orderItem = nav.getByRole('button', { name: '订单管理', exact: true });
     if (!(await orderItem.isVisible())) await transactionGroup.click();
     await orderItem.click();
-    const leaveDialog = page.getByRole('dialog').filter({ hasText: '有未保存的变更' });
-    await expect(leaveDialog).toBeVisible();
-    await leaveDialog.getByRole('button', { name: '留下继续编辑' }).click();
-    await expect(page).toHaveURL(/\/admin\/payment-rules$/);
+
+    // 未保存变更不再拦截导航（useUnsavedGuard 已全局关闭）：直接离开，草稿丢弃
+    await expect(page).toHaveURL(/\/admin\/orders/);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    // 重新进页面填写并保存，核对提交白名单
+    await page.goto(`${UI}/admin/payment-rules`);
+    await page.getByLabel('最低单笔充值').fill('20');
 
     const saveRequest = page.waitForRequest(
       (request) =>
@@ -226,6 +231,8 @@ test.describe('支付与退费运营工作台', () => {
     );
     expect(payload.settings).not.toHaveProperty('payment.alipaySource');
     expect(payload.settings).not.toHaveProperty('payment.wechatSource');
-    await expect(page.getByText('支付与退费规则已保存')).toBeVisible({ timeout: 20000 });
+    await expect(
+      page.locator('[data-sonner-toast]').filter({ hasText: '支付与退费规则已保存' }).first(),
+    ).toBeVisible({ timeout: 20000 });
   });
 });

@@ -13,6 +13,7 @@ import {
 import { MAX_DESC_LEN, MAX_IMAGES, PRODUCT_KIT_CAPABILITY, VARIANT_FIELDS } from './constants';
 import { ExamplePanel } from './ExamplePanel';
 import {
+  useToolDraft,
   type GalleryItem,
   hasActiveGalleryItems,
   useAuth,
@@ -93,13 +94,22 @@ export function ProductKitPage() {
   } = library;
 
   // ── 表单状态 ──
-  const [productName, setProductName] = useState('');
-  const [brand, setBrand] = useState('');
-  const [language, setLanguage] = useState('zh-CN');
-  const [description, setDescription] = useState('');
-  const [counts, setCounts] = useState<Record<string, number>>(() =>
-    Object.fromEntries(VARIANT_FIELDS.map((v) => [v.key, v.default])),
-  );
+  const [
+    { productName, brand, language, description, counts },
+    {
+      productName: setProductName,
+      brand: setBrand,
+      language: setLanguage,
+      description: setDescription,
+      counts: setCounts,
+    },
+  ] = useToolDraft(() => ({
+    productName: '',
+    brand: '',
+    language: 'zh-CN',
+    description: '',
+    counts: Object.fromEntries<number>(VARIANT_FIELDS.map((v) => [v.key, v.default])),
+  }));
   // 平台 / 比例 / 画质 / 高级设置开合：用户手改过的值不再被平台预设覆盖
   const {
     platform,

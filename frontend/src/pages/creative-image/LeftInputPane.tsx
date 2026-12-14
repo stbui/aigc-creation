@@ -1,5 +1,6 @@
 import { X } from 'lucide-react';
 
+import { useStore, type CreationDraftStore } from './hooks';
 import { MAX_REF_IMAGES } from './constants';
 import { SectionCard, ToolGenerationSubmitBar } from './components';
 import type { ToolAsset } from './components';
@@ -16,8 +17,7 @@ interface LeftInputPaneProps {
   onMoveImage: (index: number, direction: -1 | 1) => void;
   onOpenLibrary: () => void;
   onOpenMobile: () => void;
-  prompt: string;
-  onPromptChange: (value: string) => void;
+  draft: CreationDraftStore;
   onPolish: () => void;
   onImageToPrompt: () => void;
   onExpandPrompt: () => void;
@@ -27,10 +27,6 @@ interface LeftInputPaneProps {
   unavailableReason: string | null;
   settingsOpen: boolean;
   onToggleSettings: () => void;
-  ratio: string;
-  onRatioChange: (value: string) => void;
-  resolution: string;
-  onResolutionChange: (value: string) => void;
   onModelQuoteChange: (credits: number | null) => void;
   onSubmit: () => void;
 }
@@ -38,7 +34,7 @@ interface LeftInputPaneProps {
 /**
  * 左栏输入区：标题、参考图上传、创作提示词与底部提交区。
  *
- * 状态与上传 / 提交等写操作仍留在 `page.tsx`，本组件只做板块编排；
+ * 本栏订阅创作草稿，上传与提交由 `page.tsx` 处理；
  * 提交区走共享 `ToolGenerationSubmitBar`，本页只保留提示词与登录墙文案。
  */
 export function LeftInputPane({
@@ -51,8 +47,7 @@ export function LeftInputPane({
   onMoveImage,
   onOpenLibrary,
   onOpenMobile,
-  prompt,
-  onPromptChange,
+  draft,
   onPolish,
   onImageToPrompt,
   onExpandPrompt,
@@ -62,13 +57,14 @@ export function LeftInputPane({
   unavailableReason,
   settingsOpen,
   onToggleSettings,
-  ratio,
-  onRatioChange,
-  resolution,
-  onResolutionChange,
   onModelQuoteChange,
   onSubmit,
 }: LeftInputPaneProps) {
+  const ratio = useStore(draft, (state) => state.ratio);
+  const resolution = useStore(draft, (state) => state.resolution);
+  const setRatio = useStore(draft, (state) => state.setRatio);
+  const setResolution = useStore(draft, (state) => state.setResolution);
+
   return (
     <aside className="pk-input-pane">
       <div className="pk-form-card">
@@ -97,8 +93,7 @@ export function LeftInputPane({
           </SectionCard>
 
           <PromptField
-            value={prompt}
-            onChange={onPromptChange}
+            draft={draft}
             onPolish={onPolish}
             onImageToPrompt={onImageToPrompt}
             onExpand={onExpandPrompt}
@@ -109,7 +104,7 @@ export function LeftInputPane({
           capability={capability}
           generating={generating}
           disabled={submitDisabled}
-          guestLabel="登录后开始生成"
+          guestLabel="登录免费生成"
           creditLabel={creditLabel}
           className="mt-auto flex flex-col gap-4 bg-[var(--page-bg)] pt-4 max-[900px]:gap-2 max-[900px]:px-4 max-[900px]:pt-3"
           notice={
@@ -120,9 +115,9 @@ export function LeftInputPane({
           settingsOpen={settingsOpen}
           onToggleSettings={onToggleSettings}
           ratio={ratio}
-          onRatioChange={onRatioChange}
+          onRatioChange={setRatio}
           resolution={resolution}
-          onResolutionChange={onResolutionChange}
+          onResolutionChange={setResolution}
           onModelQuoteChange={onModelQuoteChange}
           settingsProps={{
             popoverRole: 'dialog',

@@ -1,11 +1,11 @@
+import { useStore, type CreationDraftStore } from './hooks';
 import { Maximize2, Sparkles } from 'lucide-react';
 
 import { CREATION_PROMPT_PLACEHOLDER, MAX_PROMPT_LEN } from './constants';
 import { SectionCard } from './components';
 
 interface PromptFieldProps {
-  value: string;
-  onChange: (value: string) => void;
+  draft: CreationDraftStore;
   onPolish: () => void;
   onImageToPrompt: () => void;
   onExpand: () => void;
@@ -17,12 +17,13 @@ const TOOL_BTN =
 
 /** 创作提示词输入区：工具入口与主文本域保持同页视觉和交互。 */
 export function PromptField({
-  value,
-  onChange,
+  draft,
   onPolish,
   onImageToPrompt,
   onExpand,
 }: PromptFieldProps) {
+  const value = useStore(draft, (state) => state.prompt);
+  const onChange = useStore(draft, (state) => state.setPrompt);
   return (
     <SectionCard
       title={
@@ -57,6 +58,7 @@ export function PromptField({
         {/* 共享皮肤给的是 80px + resize:none；本页拉高到 140px 并允许纵向拉伸 */}
         <textarea
           className="h-[140px]! resize-y!"
+          aria-label="创作提示词"
           rows={8}
           maxLength={MAX_PROMPT_LEN}
           value={value}

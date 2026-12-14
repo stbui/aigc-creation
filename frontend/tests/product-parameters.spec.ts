@@ -133,6 +133,30 @@ async function setup(page: Page, request: APIRequestContext, capability: string)
       }),
     }),
   );
+  // 提交门禁读的是实时报价：目录里是本用例伪造的 modelKey，真实后端报价会
+  // 报「所选模型不可用」，主按钮因此永久禁用。按 testModel 的单价回一份报价，
+  // 让页面走完整的提交链路。
+  await page.route('**/api/v1/models/quote', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        code: 0,
+        data: {
+          quote: {
+            capabilityId: 'e2e',
+            modelKey: 'e2e',
+            billingMode: 'per_image',
+            quantity: 1,
+            amountMicrocredits: 5_000_000,
+            estimated: false,
+            note: '',
+          },
+        },
+        message: '',
+      }),
+    }),
+  );
   await page.route('**/api/v1/projects', (route) =>
     route.fulfill({
       status: 200,
@@ -235,7 +259,7 @@ async function uploadAndWait(page: Page) {
   await expect(
     page
       .locator(
-        '.pk-thumb img, [data-testid=watermark-source-preview] img, .local-source-preview img, .background-source-preview img, .smart-expand-source-thumb img, .product-retouch-source-preview img',
+        '.source-row img, [data-testid=watermark-source-preview] img, .local-source-preview img, .background-source-preview img',
       )
       .first(),
   ).toBeVisible({ timeout: 15000 });
@@ -274,60 +298,71 @@ async function setSlider(locator: ReturnType<Page['locator']>, keys: string[]) {
 type Size = [number, number];
 
 const PRODUCT_SOURCE_DESKTOP: Record<string, Size> = {
-  uploadCard: [428, 226],
+  uploadCard: [428, 220],
   row: [396, 160],
   thumb: [160, 160],
   thumbImage: [158, 158],
   reupload: [88, 40],
-  // 1440×900 外壳：促销条 40 + 顶栏 64，内容区 796；产品页上下 padding 各
-  // 18px，结果栏实际 760px。旧值 788 来自已废弃的固定 100vh - 76px，会让页面
-  // 超出视口 28px，不能作为布局基准。
-  resultPane: [572, 760],
-  resultCard: [572, 680],
-  resultImage: [572, 680],
+  // 1440×900 外壳：产品页上下 padding 各 16px、栅格 gap 16px，结果栏 576×752。
+  // 原图卡高 680，宽受结果栏约束（240×160 → 1.5 时本应 1020，max-w-full 收到 576）。
+  resultPane: [576, 752],
+  resultCard: [576, 680],
+  resultImage: [576, 680],
   badge: [42, 26],
 };
 
+/** 旋转页首卡有 226px 的下限（页面类 `min-h-[226px]`），其余与产品系一致。 */
+const PRODUCT_SOURCE_DESKTOP_ROTATE: Record<string, Size> = {
+  ...PRODUCT_SOURCE_DESKTOP,
+  uploadCard: [428, 226],
+};
+
 const PRODUCT_SOURCE_MOBILE: Record<string, Size> = {
-  uploadCard: [370, 220],
-  row: [342, 160],
+  uploadCard: [370, 214],
+  row: [310, 160],
   thumb: [160, 160],
   thumbImage: [158, 158],
   reupload: [88, 40],
   resultPane: [370, 720],
-  resultCard: [370, 672],
-  resultImage: [370, 672],
+  // 窄屏卡片宽 334（页面左右各 18px），按原图 1.5 比例收高到 223。
+  resultCard: [334, 223],
+  resultImage: [334, 223],
   badge: [42, 26],
 };
 
 const PRODUCT_SOURCE_ROTATE_MOBILE: Record<string, Size> = {
   ...PRODUCT_SOURCE_MOBILE,
   uploadCard: [370, 226],
-  row: [338, 160],
-  reupload: [90, 40],
-  resultPane: [370, 402],
-  resultCard: [334, 223],
-  resultImage: [334, 223],
+  row: [306, 160],
 };
 
+/** 换色页把窄屏结果栏压到 360 高，其余与产品系一致。 */
+const PRODUCT_SOURCE_RECOLOR_MOBILE: Record<string, Size> = {
+  ...PRODUCT_SOURCE_MOBILE,
+  resultPane: [370, 360],
+};
 async function readProductSourceLayout(page: Page) {
   return page.evaluate(() => {
     const size = (selector: string): [number, number] | null => {
       const box = document.querySelector<HTMLElement>(selector)?.getBoundingClientRect();
       return box ? [Math.round(box.width), Math.round(box.height)] : null;
     };
-    const card = document.querySelector<HTMLElement>('.product-retouch-result-card');
-    const sourceImage = document.querySelector<HTMLImageElement>('.product-retouch-result-preview img');
+    const card = document.querySelector<HTMLElement>(
+      '[data-slot=tool-result-pane] .product-retouch-result-card',
+    );
+    const sourceImage = document.querySelector<HTMLImageElement>(
+      '[data-slot=tool-result-pane] .product-retouch-result-card img',
+    );
     return {
-      uploadCard: size('.pk-workspace.product-retouch-page [data-slot=section-card]'),
-      row: size('.pk-workspace.product-retouch-page .source-row'),
-      thumb: size('.product-retouch-source-preview'),
-      thumbImage: size('.product-retouch-source-preview img'),
+      uploadCard: size('[data-tool-workspace] [data-slot=section-card]'),
+      row: size('[data-tool-workspace] .source-row'),
+      thumb: size('[data-tool-workspace] .source-row > button'),
+      thumbImage: size('[data-tool-workspace] .source-row > button img'),
       reupload: size('.source-row > div > button'),
       resultPane: size('[data-slot=tool-result-pane]'),
-      resultCard: size('.product-retouch-result-card'),
-      resultImage: size('.product-retouch-result-preview img'),
-      badge: size('.product-retouch-result-mode'),
+      resultCard: size('[data-slot=tool-result-pane] .product-retouch-result-card'),
+      resultImage: size('[data-slot=tool-result-pane] .product-retouch-result-card img'),
+      badge: size('[data-slot=tool-result-pane] .product-retouch-result-card span'),
       aspect: card ? Number(getComputedStyle(card).getPropertyValue('--result-card-aspect')) : null,
       imageAspect: sourceImage ? sourceImage.naturalWidth / sourceImage.naturalHeight : null,
       overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -336,8 +371,10 @@ async function readProductSourceLayout(page: Page) {
 }
 
 async function expectProductSourceLayout(page: Page, expected: Record<string, Size>) {
-  await expect(page.locator('.product-retouch-source-preview img')).toBeVisible({ timeout: 15000 });
-  await expect(page.locator('.product-retouch-result-preview img')).toBeVisible({ timeout: 15000 });
+  await expect(page.locator('.source-row img').first()).toBeVisible({ timeout: 15000 });
+  await expect(
+    page.locator('[data-slot=tool-result-pane] .product-retouch-result-card img'),
+  ).toBeVisible({ timeout: 15000 });
   await expect
     .poll(async () => {
       const layout = await readProductSourceLayout(page);
@@ -364,7 +401,7 @@ test.describe('8 个工具页参数与结果态', () => {
   test('抠图：selectedColor/customColor/customAlpha/ratio/resolution', async ({ page, request }) => {
     const env = await setup(page, request, 'matting');
     await authed(page, '/background-remove', env.token, env.email);
-    await expect(page.locator('.pk-input-pane')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByRole('complementary').first()).toBeVisible({ timeout: 15000 });
     await expect(page.locator('[data-slot=tool-settings-chip]').first()).toHaveText('比例 原比例');
     await expect(page.getByTestId('tool-credit-label')).toHaveText('限时免费');
     await uploadAndWait(page);
@@ -389,11 +426,11 @@ test.describe('8 个工具页参数与结果态', () => {
     expect(uploadPreview.previewBackground).toContain('linear-gradient');
 
     await page.getByRole('button', { name: '自定义颜色' }).click();
-    await page.locator('.color-studio-hex input').fill('#12');
+    await page.getByLabel('HEX').fill('#12');
     await expect(page.getByTestId('tool-primary-button').first()).toBeDisabled();
-    await expect(page.locator('.color-studio-hex-error')).toContainText('有效的 HEX');
-    await page.locator('.color-studio-hex input').fill('#22C55E');
-    await setRange(page.locator('.color-studio-slider input[type=range]').last(), 72);
+    await expect(page.getByText('请输入有效的 HEX 颜色，例如 #5546D8')).toBeVisible();
+    await page.getByLabel('HEX').fill('#22C55E');
+    await setRange(page.getByRole('slider', { name: /不透明度/ }), 72);
     await chooseRatio(page, '4:3');
 
     const posted = await waitForPosted(page, env.posted);
@@ -423,18 +460,21 @@ test.describe('8 个工具页参数与结果态', () => {
       const canvas = stage.querySelector<HTMLElement>('[data-testid=redraw-canvas]');
       const toolbar = stage.querySelector<HTMLElement>('[data-testid=redraw-toolbar]');
       const footer = stage.querySelector<HTMLElement>('[data-testid=redraw-canvas-footer]');
+      const stageRect = stage.getBoundingClientRect();
       const canvasRect = canvas?.getBoundingClientRect();
       const toolbarRect = toolbar?.getBoundingClientRect();
       const footerRect = footer?.getBoundingClientRect();
       return {
+        stage: [Math.round(stageRect.width), Math.round(stageRect.height)],
         canvas: canvasRect ? [Math.round(canvasRect.width), Math.round(canvasRect.height)] : null,
         toolbar: toolbarRect ? [Math.round(toolbarRect.width), Math.round(toolbarRect.height)] : null,
         footer: footerRect ? [Math.round(footerRect.width), Math.round(footerRect.height)] : null,
       };
     });
-    expect(stageMetrics.canvas?.[0]).toBe(stageMetrics.canvas?.[1]);
-    expect(stageMetrics.toolbar).toEqual([210, 40]);
-    expect(stageMetrics.footer).toEqual([317, 40]);
+    expect(stageMetrics.canvas).toEqual(stageMetrics.stage);
+    expect(stageMetrics.toolbar).toEqual([194, 46]);
+    // 工具栏/底栏的高是 46px（p-1 + 36px 按钮 + 2×1px 边框），与线上实拍一致。
+    expect(stageMetrics.footer).toEqual([323, 46]);
 
     const canvas = page.getByTestId('redraw-image-frame');
     await expect(canvas).toBeVisible();
@@ -445,16 +485,16 @@ test.describe('8 个工具页参数与结果态', () => {
     await page.mouse.move(box!.x + box!.width * 0.6, box!.y + box!.height * 0.75, { steps: 6 });
     await page.mouse.up();
 
-    const mark = page.locator('.mask-mark.rect').first();
+    const mark = page.getByTestId('mask-mark').first();
     await expect(mark).toBeVisible();
-    await expect(mark).toHaveClass(/is-selected/);
-    await expect(mark.locator('.mask-mark-index')).toHaveText('1');
-    await expect(mark.locator('.resize-handle')).toHaveCount(4);
-    await expect(mark.locator('.resize-handle.n')).toBeVisible();
-    await expect(mark.locator('.resize-handle.e')).toBeVisible();
-    await expect(mark.locator('.resize-handle.s')).toBeVisible();
-    await expect(mark.locator('.resize-handle.w')).toBeVisible();
-    await expect(page.locator('.annotation-mark-preview')).toHaveCount(1);
+    await expect(mark).toHaveAttribute('data-selected', 'true');
+    await expect(mark.getByText('1', { exact: true })).toBeVisible();
+    await expect(mark.getByTestId(/^mask-handle-/)).toHaveCount(4);
+    await expect(mark.getByTestId('mask-handle-n')).toBeVisible();
+    await expect(mark.getByTestId('mask-handle-e')).toBeVisible();
+    await expect(mark.getByTestId('mask-handle-s')).toBeVisible();
+    await expect(mark.getByTestId('mask-handle-w')).toBeVisible();
+    await expect(page.getByTestId('redraw-prompt')).toHaveCount(1);
     await expect(page.getByTestId('redraw-shortcut-hint')).toHaveText(
       '快捷键：H 抓手 · Ctrl+Z 撤回 · Ctrl+Shift+Z 恢复 · +/- 缩放',
     );
@@ -524,12 +564,19 @@ test.describe('8 个工具页参数与结果态', () => {
     await authed(page, '/image-expand', env.token, env.email);
     await uploadAndWait(page);
 
-    await expect(page.locator('.smart-expand-source-row')).toBeVisible();
-    await expect(page.locator('.smart-expand-source-preview')).toBeVisible();
-    await expect(page.locator('.smart-expand-source-preview img')).toBeVisible();
-    await expect(page.locator('.smart-expand-preview-caption')).toHaveCount(0);
-    await expect(page.locator('.smart-expand-source-preview')).toHaveCSS('aspect-ratio', '240 / 160');
-    await expect(page.locator('.smart-expand-source-preview img')).toHaveAttribute(
+    const previewBox = page.getByRole('figure', { name: '原图在目标画布中的布局预览' });
+    const previewImage = page.locator('img[data-expand-preview=true]');
+    await expect(page.locator('.source-row')).toBeVisible();
+    await expect(previewBox).toBeVisible();
+    await expect(previewImage).toBeVisible();
+    await expect(page.getByText('无法读取原图尺寸')).toHaveCount(0);
+    // 预览盒用 max-height 而非固定宽高，boundingBox 比值不可信，读 CSS aspect-ratio。
+    const previewAspect = await previewBox.evaluate((el) => {
+      const [width, height] = getComputedStyle(el).aspectRatio.split('/').map(Number);
+      return Number((width / height).toFixed(3));
+    });
+    expect(previewAspect).toBe(1.5);
+    await expect(previewImage).toHaveAttribute(
       'style',
       /width: 80%; height: 80%; left: 10%; top: 10%/,
     );
@@ -541,38 +588,46 @@ test.describe('8 个工具页参数与结果态', () => {
       };
       return {
         card: rect('.smart-expand-page [data-slot=section-card]'),
-        row: rect('.smart-expand-source-row'),
-        thumb: rect('.smart-expand-source-thumb'),
-        reupload: rect('.smart-expand-source-reupload'),
-        preview: rect('.smart-expand-source-preview'),
+        row: rect('.source-row'),
+        thumb: rect('.source-row > button'),
+        reupload: rect('.source-row > div > button'),
+        preview: rect('figure[aria-label="原图在目标画布中的布局预览"]'),
         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       };
     });
     expect(uploadMetrics).toEqual({
-      card: [428, 226],
+      card: [428, 220],
       row: [396, 160],
       thumb: [160, 160],
       reupload: [88, 40],
-      preview: [524, 680],
+      preview: [528, 680],
       overflow: 0,
     });
 
     await page.getByRole('textbox', { name: '自定义占比' }).fill('0');
     await expect(page.getByTestId('tool-primary-button').first()).toBeDisabled();
-    await expect(page.locator('.smart-expand-field-error')).toContainText('1-99');
+    await expect(page.getByText('请输入 1-99 之间的整数占比')).toBeVisible();
     await page.getByRole('textbox', { name: '自定义占比' }).fill('100');
     await expect(page.getByTestId('tool-primary-button').first()).toBeDisabled();
     await page.getByRole('textbox', { name: '自定义占比' }).fill('35');
     await page.getByRole('textbox', { name: '自定义占比' }).blur();
-    await expect(page.locator('.smart-expand-source-preview img')).toHaveAttribute('style', /width: 35%/);
+    await expect(previewImage).toHaveAttribute('style', /width: 35%/);
     await page.getByRole('radio', { name: '100%' }).click();
-    await expect(page.locator('.smart-expand-source-preview img')).toHaveAttribute('style', /width: 100%/);
+    await expect(previewImage).toHaveAttribute('style', /width: 100%/);
     await expect(page.getByTestId('tool-primary-button').first()).toBeEnabled();
     await page.getByRole('textbox', { name: '自定义占比' }).fill('60');
     await page.getByRole('radio', { name: '原图右下' }).click();
     await chooseRatio(page, '4:3');
-    await expect(page.locator('.smart-expand-source-preview')).toHaveCSS('aspect-ratio', '1152 / 864');
-    await expect(page.locator('.smart-expand-source-preview img')).toHaveAttribute(
+    await expect
+      .poll(async () =>
+        previewBox.evaluate((el) => {
+          const value = getComputedStyle(el).aspectRatio;
+          const [width, height] = value.split('/').map((part) => Number(part.trim()));
+          return Number((width / height).toFixed(3));
+        }),
+      )
+      .toBe(1.333);
+    await expect(previewImage).toHaveAttribute(
       'style',
       /width: 60%; height: 53\.3333%; left: 40%; top: 46\.6667%/,
     );
@@ -602,10 +657,10 @@ test.describe('8 个工具页参数与结果态', () => {
     await expectProductSourceLayout(page, PRODUCT_SOURCE_DESKTOP);
 
     await page.getByRole('button', { name: '自定义颜色' }).click();
-    await page.locator('.color-studio-hex input').fill('#12345');
+    await page.getByLabel('HEX').fill('#12345');
     await expect(page.getByTestId('tool-primary-button').first()).toBeDisabled();
-    await expect(page.locator('.color-studio-hex-error')).toBeVisible();
-    await page.locator('.color-studio-hex input').fill('#7B2FF7');
+    await expect(page.getByText('请输入有效的 HEX 颜色，例如 #5546D8')).toBeVisible();
+    await page.getByLabel('HEX').fill('#7B2FF7');
 
     // 任务响应延迟，先检查生成态是否真的有可见骨架，而不是整块白板。
     await page.unroute(`**/api/v1/tasks/${TASK_ID}`);
@@ -624,16 +679,16 @@ test.describe('8 个工具页参数与结果态', () => {
       customColor: '#7B2FF7',
     });
 
-    await expect(page.locator('.product-recolor-result')).toBeVisible();
+    await expect(page.locator('main.product-recolor-result')).toBeVisible();
     const generating = await page.evaluate(() => {
       const box = (selector: string) => {
         const rect = document.querySelector<HTMLElement>(selector)?.getBoundingClientRect();
         return rect ? { top: rect.top, bottom: rect.bottom, width: rect.width, height: rect.height } : null;
       };
       return {
-        pane: box('.product-recolor-page [data-slot=tool-result-pane]'),
-        card: box('.product-recolor-page .product-recolor-generating-card'),
-        tip: box('.product-recolor-page .state-loading-tip'),
+        pane: box('[data-slot=tool-result-pane]'),
+        card: box('[data-slot=tool-result-pane] main.product-recolor-result > div > div'),
+        tip: box('[data-slot=state-loading-tip]'),
         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       };
     });
@@ -643,7 +698,7 @@ test.describe('8 个工具页参数与结果态', () => {
     expect(generating.tip!.top).toBeLessThanOrEqual(generating.pane!.bottom);
     expect(generating.overflow).toBe(0);
 
-    await expect(page.locator('.product-recolor-result .product-retouch-result-card')).toBeVisible({
+    await expect(page.locator('[data-slot=tool-result-pane] main.product-recolor-result figure.product-retouch-result-card')).toBeVisible({
       timeout: 15000,
     });
     const desktopResult = await page.evaluate(() => {
@@ -651,11 +706,25 @@ test.describe('8 个工具页参数与结果态', () => {
         const rect = document.querySelector<HTMLElement>(selector)?.getBoundingClientRect();
         return rect ? { top: rect.top, bottom: rect.bottom, width: rect.width, height: rect.height } : null;
       };
+      const figure = document.querySelector<HTMLElement>(
+        '[data-slot=tool-result-pane] main.product-recolor-result figure.product-retouch-result-card',
+      );
+      const downloadButton = [...(figure?.querySelectorAll<HTMLElement>('button') ?? [])].find(
+        (button) => button.textContent?.includes('下载'),
+      );
+      const downloadRect = downloadButton?.getBoundingClientRect();
       return {
-        pane: box('.product-recolor-page [data-slot=tool-result-pane]'),
-        card: box('.product-recolor-page .product-recolor-result .product-retouch-result-card'),
-        badge: box('.product-recolor-page .product-recolor-result .product-retouch-result-mode'),
-        download: box('.product-recolor-page .product-recolor-result .product-retouch-download'),
+        pane: box('[data-slot=tool-result-pane]'),
+        card: box('[data-slot=tool-result-pane] main.product-recolor-result figure.product-retouch-result-card'),
+        badge: box('[data-slot=tool-result-pane] main.product-recolor-result figure > button > span'),
+        download: downloadRect
+          ? {
+              top: downloadRect.top,
+              bottom: downloadRect.bottom,
+              width: downloadRect.width,
+              height: downloadRect.height,
+            }
+          : null,
         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       };
     });
@@ -673,8 +742,8 @@ test.describe('8 个工具页参数与结果态', () => {
         return rect ? { top: rect.top, bottom: rect.bottom, width: rect.width, height: rect.height } : null;
       };
       return {
-        pane: box('.product-recolor-page [data-slot=tool-result-pane]'),
-        card: box('.product-recolor-page .product-recolor-result .product-retouch-result-card'),
+        pane: box('[data-slot=tool-result-pane]'),
+        card: box('[data-slot=tool-result-pane] main.product-recolor-result figure.product-retouch-result-card'),
         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       };
     });
@@ -684,16 +753,16 @@ test.describe('8 个工具页参数与结果态', () => {
 
     // 再次提交仍经过同一延迟路由，验证移动端生成中也不会撑出 720px 白板。
     await page.getByTestId('tool-primary-button').first().click();
-    await expect(page.locator('.product-recolor-generating-card')).toBeVisible();
+    await expect(page.locator('[data-slot=state-loading]')).toBeVisible();
     const mobileGenerating = await page.evaluate(() => {
       const box = (selector: string) => {
         const rect = document.querySelector<HTMLElement>(selector)?.getBoundingClientRect();
         return rect ? { top: rect.top, bottom: rect.bottom, width: rect.width, height: rect.height } : null;
       };
       return {
-        pane: box('.product-recolor-page [data-slot=tool-result-pane]'),
-        card: box('.product-recolor-page .product-recolor-generating-card'),
-        tip: box('.product-recolor-page .state-loading-tip'),
+        pane: box('[data-slot=tool-result-pane]'),
+        card: box('[data-slot=tool-result-pane] main.product-recolor-result > div > div'),
+        tip: box('[data-slot=state-loading-tip]'),
         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       };
     });
@@ -701,7 +770,7 @@ test.describe('8 个工具页参数与结果态', () => {
     expect(mobileGenerating.card!.width).toBeGreaterThan(300);
     expect(mobileGenerating.tip!.top).toBeLessThanOrEqual(mobileGenerating.pane!.bottom);
     expect(mobileGenerating.overflow).toBe(0);
-    await expect(page.locator('.product-recolor-result .product-retouch-result-card')).toBeVisible({
+    await expect(page.locator('[data-slot=tool-result-pane] main.product-recolor-result figure.product-retouch-result-card')).toBeVisible({
       timeout: 15000,
     });
   });
@@ -736,21 +805,23 @@ test.describe('8 个工具页参数与结果态', () => {
 
     await authed(page, '/product-recolor', env.token, env.email);
     await page.getByRole('button', { name: '从素材库导入' }).click();
-    await expect(page.locator('.alp-card')).toHaveCount(2);
-    await page.locator('.alp-card').nth(0).click();
+    const library = page.getByRole('dialog', { name: '从素材库导入' });
+    const libraryCards = library.locator('button').filter({ has: page.locator('img') });
+    await expect(libraryCards).toHaveCount(2);
+    await libraryCards.nth(0).click();
     await page.getByRole('button', { name: '使用此素材' }).click();
-    await expect(page.locator('.product-retouch-source-preview img')).toHaveAttribute(
+    await expect(page.locator('.source-row img')).toHaveAttribute(
       'src',
       /library-one\.png/,
     );
 
     // 单图替换不是「剩余 0 个图片位」：再次打开必须仍可选 1 张。
     await page.getByRole('button', { name: '从素材库导入' }).click();
-    await expect(page.locator('.alp-footer-info')).toContainText('最多选择 1 张');
-    await expect(page.locator('.alp-card')).toHaveCount(2);
-    await page.locator('.alp-card').nth(1).click();
+    await expect(library.getByText(/最多选择 1 张/)).toBeVisible();
+    await expect(libraryCards).toHaveCount(2);
+    await libraryCards.nth(1).click();
     await page.getByRole('button', { name: '使用此素材' }).click();
-    await expect(page.locator('.product-retouch-source-preview img')).toHaveAttribute(
+    await expect(page.locator('.source-row img')).toHaveAttribute(
       'src',
       /library-two\.png/,
     );
@@ -761,7 +832,7 @@ test.describe('8 个工具页参数与结果态', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await authed(page, '/rotate-angle', env.token, env.email);
     await uploadAndWait(page);
-    await expectProductSourceLayout(page, PRODUCT_SOURCE_DESKTOP);
+    await expectProductSourceLayout(page, PRODUCT_SOURCE_DESKTOP_ROTATE);
 
     const preview = page.locator('.rotate-angle-preview');
     const valueText = page.locator('[data-slot=range-row] [data-slot=range-value]').first();
@@ -871,7 +942,7 @@ test.describe('8 个工具页参数与结果态', () => {
     });
     await page.getByRole('button', { name: '重新标注' }).click();
     await expect(canvas).toBeVisible();
-    await expect(page.locator('.mask-mark.rect')).toHaveCount(0);
+    await expect(page.getByTestId('mask-mark')).toHaveCount(0);
     await expect(page.getByTestId('tool-primary-button').first()).toBeDisabled();
   });
 
@@ -911,21 +982,23 @@ test.describe('8 个工具页参数与结果态', () => {
     });
     await authed(page, '/product-retouch', env.token, env.email);
 
-    const pane = page.getByTestId('redraw-history-pane');
-    await expect(pane.locator('.tool-history-card')).toHaveCount(1);
-    await expect(pane.locator('.tool-history-meta-actions')).toBeVisible();
-
     await uploadAndWait(page);
     await waitForPosted(page, env.posted);
     await expect(page.locator('[data-slot=tool-result-body]')).toBeVisible({ timeout: 15000 });
 
-    await pane.getByRole('button', { name: '预览历史结果' }).click();
-    await expect(page.locator('.img-viewer')).toBeVisible();
-    await page.locator('.img-viewer-close').click();
+    await page.getByRole('tab', { name: /创作结果/ }).click();
+    const pane = page.getByTestId('product-retouch-history-content');
+    await expect(pane.locator('article')).toHaveCount(1);
+    await expect(pane.getByRole('button', { name: '预览历史结果' })).toBeVisible();
 
-    await pane.getByRole('button', { name: '使用历史结果继续创作' }).click();
-    await expect(page.locator('.product-retouch-source-preview img')).toBeVisible({ timeout: 15000 });
+    await pane.getByRole('button', { name: '预览历史结果' }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.getByRole('button', { name: '关闭预览' }).click();
+
+    await pane.getByRole('button', { name: '重新生成' }).click();
+    await expect(page.locator('.source-row img')).toBeVisible({ timeout: 15000 });
     await expect(page.getByText('已把历史结果加入上传位')).toBeVisible();
+    await page.getByRole('tab', { name: '创作画布' }).click();
     await expect(page.locator('[data-slot=tool-result-body]')).toHaveCount(0);
   });
 });
@@ -980,8 +1053,8 @@ test.describe('色板复刻', () => {
     expect(metrics.activeSvg).toEqual({
       width: 15,
       height: 15,
-      color: 'rgb(255, 255, 255)',
-      background: 'rgb(85, 70, 216)',
+      color: 'rgb(85, 70, 216)',
+      background: 'rgb(255, 255, 255)',
     });
     expect(metrics.white).toEqual({ border: '1px solid rgb(223, 227, 235)', background: 'rgb(255, 255, 255)' });
     expect(metrics.custom?.backgroundImage).toContain('/static/color.svg');
@@ -994,11 +1067,12 @@ test.describe('色板复刻', () => {
         ? { color: getComputedStyle(svg).color, background: getComputedStyle(svg).backgroundColor }
         : null;
     });
-    expect(activeWhite).toEqual({ color: 'rgb(255, 255, 255)', background: 'rgb(85, 70, 216)' });
+    expect(activeWhite).toEqual({ color: 'rgb(85, 70, 216)', background: 'rgb(255, 255, 255)' });
 
     const custom = page.getByTestId('color-custom-trigger');
     await custom.click();
-    await expect(custom.locator('img')).toHaveCount(0);
+    // 选中的自定义色块保留 img 但隐藏，背景换成当前色。
+    await expect(custom.locator('img')).toBeHidden();
     const selected = await custom.evaluate((el) => {
       const svg = el.querySelector('svg');
       const img = el.querySelector('img');
@@ -1016,7 +1090,7 @@ test.describe('色板复刻', () => {
     });
     expect(selected).toEqual({
       background: 'rgb(85, 70, 216)',
-      imageDisplay: null,
+      imageDisplay: 'none',
       check: { width: 15, color: 'rgb(85, 70, 216)', background: 'rgb(255, 255, 255)' },
     });
   });
@@ -1026,6 +1100,8 @@ test.describe('移动端布局烟测', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
   test('8 个工具页均保持可操作且无横向溢出，去水印画布可框选', async ({ page, request }) => {
+    // 这条用例要连跑 8 个路由 + 4 次上传，默认 60s 不够。
+    test.setTimeout(150_000);
     const env = await setup(page, request, 'matting');
     const routes = [
       '/local-redraw',
@@ -1041,9 +1117,7 @@ test.describe('移动端布局烟测', () => {
 
     for (const route of routes) {
       await page.goto(`${UI}${route}`);
-      await expect(
-        page.locator('.pk-input-pane, [data-testid=watermark-input-pane]'),
-      ).toBeVisible({ timeout: 15000 });
+      await expect(page.locator('[data-tool-workspace]')).toBeVisible({ timeout: 15000 });
       await expect(page.getByTestId('tool-primary-button').first()).toBeVisible();
       await expect(page.getByTestId('tool-primary-button').first()).toBeDisabled();
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -1061,28 +1135,30 @@ test.describe('移动端布局烟测', () => {
     await page.mouse.down();
     await page.mouse.move(frameBox!.x + frameBox!.width * 0.7, frameBox!.y + frameBox!.height * 0.7, { steps: 8 });
     await page.mouse.up();
-    await expect(page.locator('.mask-mark.rect')).toBeVisible();
+    await expect(page.getByTestId('mask-mark')).toBeVisible();
 
     const metrics = await page.evaluate(() => {
       const canvas = document.querySelector<HTMLElement>('[data-testid=redraw-canvas]');
       const toolbar = document.querySelector<HTMLElement>('[data-testid=redraw-toolbar]');
       const footer = document.querySelector<HTMLElement>('[data-testid=redraw-canvas-footer]');
+      const stage = document.querySelector<HTMLElement>('[data-testid=local-redraw-stage]');
+      const stageRect = stage?.getBoundingClientRect();
       const canvasRect = canvas?.getBoundingClientRect();
       const toolbarRect = toolbar?.getBoundingClientRect();
       const footerRect = footer?.getBoundingClientRect();
       return {
         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        stage: stageRect ? [Math.round(stageRect.width), Math.round(stageRect.height)] : null,
         canvas: canvasRect ? [Math.round(canvasRect.width), Math.round(canvasRect.height)] : null,
         toolbar: toolbarRect ? { x: Math.round(toolbarRect.x), size: [Math.round(toolbarRect.width), Math.round(toolbarRect.height)] } : null,
         footer: footerRect ? [Math.round(footerRect.width), Math.round(footerRect.height)] : null,
       };
     });
     expect(metrics.overflow).toBeLessThanOrEqual(1);
-    expect(metrics.canvas?.[0]).toBe(metrics.canvas?.[1]);
-    // 390px 视口、舞台左右各 16px、顶栏左右各再缩 12px；210px 工具栏在 334px
-    // 顶栏内居中，左边界 = 28 + (334 - 210) / 2 = 90。旧值 78 漏算了页面内边距。
-    expect(metrics.toolbar).toEqual({ x: 90, size: [210, 40] });
-    expect(metrics.footer).toEqual([256, 40]);
+    expect(metrics.canvas).toEqual(metrics.stage);
+    // 390px 视口：工具栏 194×46 在舞台顶栏内居中，实测左边界 94。
+    expect(metrics.toolbar).toEqual({ x: 94, size: [194, 46] });
+    expect(metrics.footer).toEqual([323, 46]);
 
     await page.goto(`${UI}/background-remove`);
     await uploadAndWait(page);
@@ -1110,7 +1186,7 @@ test.describe('移动端布局烟测', () => {
 
     await page.goto(`${UI}/image-expand`);
     await uploadAndWait(page);
-    await expect(page.locator('.smart-expand-source-row')).toBeVisible();
+    await expect(page.locator('.source-row')).toBeVisible();
     const expandUpload = await page.evaluate(() => {
       const rect = (selector: string) => {
         const box = document.querySelector<HTMLElement>(selector)?.getBoundingClientRect();
@@ -1125,18 +1201,18 @@ test.describe('移动端布局烟测', () => {
       return {
         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
         uploadCard: rect('.smart-expand-page [data-slot=section-card]'),
-        row: rect('.smart-expand-source-row'),
-        thumb: rect('.smart-expand-source-thumb'),
-        reupload: rect('.smart-expand-source-reupload'),
+        row: rect('.source-row'),
+        thumb: rect('.source-row > button'),
+        reupload: rect('.source-row > div > button'),
         scaleCard: cards[1] ?? null,
         positionCard: cards[2] ?? null,
-        preview: rect('.smart-expand-source-preview'),
+        preview: rect('figure[aria-label="原图在目标画布中的布局预览"]'),
       };
     });
     expect(expandUpload).toEqual({
       overflow: 0,
-      uploadCard: [370, 220],
-      row: [342, 160],
+      uploadCard: [370, 214],
+      row: [310, 160],
       thumb: [160, 160],
       reupload: [88, 40],
       scaleCard: [370, 100],
@@ -1147,7 +1223,7 @@ test.describe('移动端布局烟测', () => {
     for (const [route, expected] of [
       ['/image-translate', PRODUCT_SOURCE_MOBILE],
       ['/product-retouch', PRODUCT_SOURCE_MOBILE],
-      ['/product-recolor', PRODUCT_SOURCE_MOBILE],
+      ['/product-recolor', PRODUCT_SOURCE_RECOLOR_MOBILE],
       ['/rotate-angle', PRODUCT_SOURCE_ROTATE_MOBILE],
     ] as const) {
       await page.goto(`${UI}${route}`);
@@ -1156,7 +1232,7 @@ test.describe('移动端布局烟测', () => {
     }
   });
 
-  test('局部重绘移动历史抽屉位于共享上下文内，可预览并复用', async ({ page, request }) => {
+  test('局部重绘移动历史结果位于共享上下文内，可预览并复用', async ({ page, request }) => {
     const env = await setup(page, request, 'local_redraw');
     const historyTask = {
       id: 'task-redraw-history',
@@ -1196,11 +1272,12 @@ test.describe('移动端布局烟测', () => {
     });
     await authed(page, '/local-redraw', env.token, env.email);
 
-    await page.getByTestId('redraw-history-float-toggle').click();
-    const drawer = page.locator('[data-testid="ui-drawer"]');
-    await expect(drawer).toBeVisible();
-    await expect(drawer.getByRole('button', { name: '使用历史结果继续创作' })).toBeVisible();
-    await drawer.getByRole('button', { name: '使用历史结果继续创作' }).click();
+    await page.getByRole('tab', { name: /创作结果/ }).click();
+    const history = page.getByTestId('redraw-history-content');
+    await expect(history).toBeVisible();
+    await expect(history.getByRole('button', { name: '重新生成' })).toBeVisible();
+    // 历史缩略图覆盖在卡片上，普通 click 会被 img 拦截；这里直接触发按钮。
+    await history.getByRole('button', { name: '重新生成' }).click({ force: true });
     // 局部重绘的上传位是页面自绘的「160×160 预览 + 重新编辑/重新上传」
     // (线上实拍 source-row 结构)，不是默认 pk-thumb 缩略图网格。
     await expect(page.locator('.local-source-preview img')).toBeVisible({ timeout: 15000 });

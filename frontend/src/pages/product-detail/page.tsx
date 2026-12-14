@@ -30,6 +30,7 @@ import { MAX_DESC_LEN, MAX_IMAGES } from './constants';
 import { ExamplePanel } from './ExamplePanel';
 import { LeftInputPane } from './LeftInputPane';
 import {
+  useToolDraft,
   type GalleryItem,
   hasActiveGalleryItems,
   notifyCreditsChanged,
@@ -105,10 +106,20 @@ export function ProductDetailPage() {
   } = library;
 
   // ── 表单状态 ──
-  const [productName, setProductName] = useState('');
-  const [brand, setBrand] = useState('');
-  const [language, setLanguage] = useState('zh-CN');
-  const [description, setDescription] = useState('');
+  const [
+    { productName, brand, language, description },
+    {
+      productName: setProductName,
+      brand: setBrand,
+      language: setLanguage,
+      description: setDescription,
+    },
+  ] = useToolDraft(() => ({
+    productName: '',
+    brand: '',
+    language: 'zh-CN',
+    description: '',
+  }));
   // 包含模块: 上限、顺序归一化与默认勾选都在 useSectionSelection + SectionPicker
   const { sections, toggle: toggleSection, applySelection } = useSectionSelection();
   // 平台 / 比例 / 画质 / 高级设置开合：详情图比例独立选择，不跟随平台预设

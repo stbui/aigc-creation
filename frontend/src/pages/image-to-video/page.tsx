@@ -6,7 +6,7 @@ import { ToolShell } from './components';
 import { IMAGE_TO_VIDEO_CAPABILITY } from './constants';
 import { runtimeOf } from '../../lib/constants';
 import { useUploadLimits } from '../../context/UploadLimitsContext';
-import { useCapabilities, useToolTask } from './hooks';
+import { useToolDraft, useCapabilities, useToolTask } from './hooks';
 import { VideoResultPane } from './ResultPane';
 import { VideoSettingsCard } from './SettingsCard';
 import { VideoUploadPreview } from './UploadPreview';
@@ -30,9 +30,11 @@ export function ImageToVideoPage() {
   const definition = capabilities?.items.find((item) => item.id === IMAGE_TO_VIDEO_CAPABILITY) ?? null;
   const params = definition?.params ?? [];
 
-  const [values, setValues] = useState<VideoParamValues>({});
+  const [{ values, source }, { values: setValues, source: setSource }] = useToolDraft(() => ({
+    values: {} as VideoParamValues,
+    source: null as ToolAsset | null,
+  }));
   const [submittedValues, setSubmittedValues] = useState<VideoParamValues>({});
-  const [source, setSource] = useState<ToolAsset | null>(null);
   const [selectedModelReady, setSelectedModelReady] = useState(false);
   const [quoteCredits, setQuoteCredits] = useState<number | null>(null);
   const hydratedCapability = useRef<string | null>(null);

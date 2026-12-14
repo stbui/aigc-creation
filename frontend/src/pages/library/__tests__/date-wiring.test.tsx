@@ -17,7 +17,8 @@ vi.mock('../api', () => ({
 
 vi.mock('../useAssets', () => ({ useLibraryAssets: mocks.useLibraryAssets }));
 
-vi.mock('../hooks', () => ({
+vi.mock('../hooks', async () => ({
+  ...(await import('../../../hooks/useSelection')),
   useApp: () => ({ message: mocks.message }),
   useAuth: () => ({ token: 'token-1', openLogin: vi.fn() }),
   useCapabilities: () => ({ data: { items: [] } }),
@@ -52,7 +53,8 @@ vi.mock('../useGroups', () => ({
   }),
 }));
 vi.mock('../useInfiniteScroll', () => ({ useInfiniteScroll: () => ({ current: null }) }));
-vi.mock('../components', () => ({
+vi.mock('../components', async () => ({
+  ...(await import('../../../hooks/useSelection')),
   ImageLightbox: () => null,
   MobileUploadModal: () => null,
   modalityOfFormat: () => 'image',

@@ -64,7 +64,7 @@ export function AdminCouponsPage() {
       actions={
         writable ? (
           <ActionButton size="sm" icon={Plus} onClick={create.openCreate}>
-            创建优惠券
+            新建优惠券
           </ActionButton>
         ) : (
           <span className="text-xs text-muted-foreground">

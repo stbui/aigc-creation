@@ -1,3 +1,4 @@
+import { useToolDraft } from '../../hooks/useToolDraft';
 import { useCallback, useState } from 'react';
 
 import type { ToolAsset } from './components';
@@ -24,7 +25,9 @@ export interface MultiFusionAnalysisMessage {
  */
 export function useMultiFusionPrompt({ subject }: { subject: ToolAsset | null }) {
   const { message: toast } = useApp();
-  const [value, setValue] = useState('');
+  const [{ value }, { value: setValue }] = useToolDraft(() => ({
+    value: '',
+  }));
   const [open, setOpen] = useState(false);
   const [analysisMessage, setAnalysisMessage] = useState<MultiFusionAnalysisMessage | null>(null);
   /** AI 分析进行中 (按钮禁用 + 文案切换, 防止连点时重复请求文本通道) */

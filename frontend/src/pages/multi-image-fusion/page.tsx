@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { AssetLibraryModal, MobileUploadModal } from './components';
 import {
+  useToolDraft,
   useAuth,
   useCapabilityRuntime,
   useCreditCost,
@@ -95,10 +96,20 @@ export function MultiFusionPage() {
   const { token } = useAuth();
 
   const [step, setStep] = useState<'gateway' | 'workspace'>('gateway');
-  const [scene, setScene] = useState('print_pattern');
-  const [variantCount, setVariantCount] = useState('4');
-  const [ratio, setRatio] = useState('1:1');
-  const [resolution, setResolution] = useState('1k');
+  const [
+    { scene, variantCount, ratio, resolution },
+    {
+      scene: setScene,
+      variantCount: setVariantCount,
+      ratio: setRatio,
+      resolution: setResolution,
+    },
+  ] = useToolDraft(() => ({
+    scene: 'print_pattern',
+    variantCount: '4',
+    ratio: '1:1',
+    resolution: '1k',
+  }));
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const {

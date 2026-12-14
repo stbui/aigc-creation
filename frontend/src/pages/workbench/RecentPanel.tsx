@@ -1,6 +1,6 @@
+import { useStore, type OverviewStore } from './hooks';
 import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import type { StatsOverview } from '../../types/api';
 import { assetThumbUrl } from './api';
 import { formatCompactDateTime, statusLabel } from './utils';
 import { CapabilityIcon, StateError, StateSkeleton } from './components';
@@ -29,9 +29,7 @@ import {
  */
 export interface WorkbenchRecentPanelProps {
   token: string | null;
-  loading: boolean;
-  error: string | null;
-  stats: StatsOverview | null;
+  store: OverviewStore;
   onRetry: () => void;
   onOpenLogin: () => void;
 }
@@ -44,12 +42,13 @@ const STATUS_CLASS = {
 
 export function WorkbenchRecentPanel({
   token,
-  loading,
-  error,
-  stats,
+  store,
   onRetry,
   onOpenLogin,
 }: WorkbenchRecentPanelProps) {
+  const loading = useStore(store, (state) => state.loading);
+  const error = useStore(store, (state) => state.error);
+  const recentTasks = useStore(store, (state) => state.stats?.recentTasks);
   return (
     <article className={`${WB_PANEL} ${WB_PANEL_RECENT}`} data-testid="workbench-panel-recent">
       {!token ? (
@@ -69,9 +68,9 @@ export function WorkbenchRecentPanel({
             <StateSkeleton variant="row" count={3} />
           ) : error ? (
             <StateError title="最近任务加载失败" desc="暂时无法获取最近任务，请重试。" onRetry={onRetry} compact />
-          ) : stats && stats.recentTasks.length > 0 ? (
+          ) : recentTasks && recentTasks.length > 0 ? (
             <div className={WB_JOBS_LIST}>
-              {stats.recentTasks.slice(0, 4).map((t) => {
+              {recentTasks.slice(0, 4).map((t) => {
                 const tone =
                   t.status === 'succeeded'
                     ? 'completed'

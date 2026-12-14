@@ -322,3 +322,4 @@ export function useCollectedReferenceAsset(onLoaded: (asset: UploadedImage) => v
     };
   }, [referenceAssetId, token, message, setSearchParams, onLoaded]);
 }
+export { useToolDraft } from '../../hooks/useToolDraft';

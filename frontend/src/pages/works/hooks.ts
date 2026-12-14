@@ -23,3 +23,5 @@ export { mediaHeightRatio, useMasonryColumns } from '../../hooks/useMasonryColum
 export { notifyCreditsChanged } from '../../context/CreditsContext';
 /** 全局反馈 (message / modal) */
 export { useApp } from '../../ui';
+
+export { useSelection, useSelected, type Selection } from '../../hooks/useSelection';

@@ -1,6 +1,7 @@
+import { useStore, type OverviewStore } from './hooks';
 import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import type { CapabilityGroup, CreditBalance, StatsOverview } from '../../types/api';
+import type { CapabilityGroup, CreditBalance } from '../../types/api';
 import { formatCompactDateTime, groupNameOf, statusLabel } from './utils';
 import { StateError, StateSkeleton } from './components';
 import {
@@ -30,9 +31,7 @@ import {
 export interface WorkbenchAccountPanelProps {
   token: string | null;
   email: string | null;
-  loading: boolean;
-  error: string | null;
-  stats: StatsOverview | null;
+  store: OverviewStore;
   balance: CreditBalance | null;
   groups: CapabilityGroup[];
   onRetry: () => void;
@@ -42,14 +41,15 @@ export interface WorkbenchAccountPanelProps {
 export function WorkbenchAccountPanel({
   token,
   email,
-  loading,
-  error,
-  stats,
+  store,
   balance,
   groups,
   onRetry,
   onOpenLogin,
 }: WorkbenchAccountPanelProps) {
+  const loading = useStore(store, (state) => state.loading);
+  const error = useStore(store, (state) => state.error);
+  const stats = useStore(store, (state) => state.stats);
   return (
     <article className={`${WB_PANEL} wb-account`} data-testid="workbench-panel-account">
       {!token ? (

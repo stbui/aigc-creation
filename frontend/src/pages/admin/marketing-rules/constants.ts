@@ -29,7 +29,7 @@ export const TAB_OPTIONS = [
 
 export type TabValue = (typeof TAB_OPTIONS)[number]['value'];
 
-export const DEFAULT_TAB: TabValue = 'checkins';
+export const DEFAULT_TAB: TabValue = 'rules';
 
 /**
  * 邀请奖励状态。

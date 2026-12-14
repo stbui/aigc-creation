@@ -68,7 +68,8 @@ export function ProductSourceUploadPreview({ image, controls, alt }: SourceUploa
 }
 
 /** 原图卡容器：铺满结果栏，内容居中 */
-const RESULT_MAIN = 'grid w-full min-w-0 min-h-0 flex-1 border-0 rounded-none bg-transparent';
+const RESULT_MAIN =
+  'grid w-full min-w-0 min-h-0 flex-1 grid-cols-[minmax(0,1fr)] border-0 rounded-none bg-transparent';
 
 const RESULT_STATE =
   'flex w-full min-h-0 items-center justify-center max-[900px]:box-border max-[900px]:h-auto max-[900px]:px-[18px] max-[900px]:py-6';

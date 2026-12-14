@@ -1,3 +1,4 @@
+import { useToolDraft } from '../../hooks/useToolDraft';
 import { useCallback, useMemo, useState } from 'react';
 
 import {
@@ -37,16 +38,27 @@ export function useSkuDraft({ onResetBatch }: UseSkuDraftOptions) {
   const { ensureProject } = useProject();
   const reportError = useGenerateError();
 
-  const [template, setTemplate] = useState<ToolAsset | null>(null);
+  const [
+    { template, regions, items, defaultRatio, defaultResolution },
+    {
+      template: setTemplate,
+      regions: setRegions,
+      items: setItems,
+      defaultRatio: setDefaultRatio,
+      defaultResolution: setDefaultResolution,
+    },
+  ] = useToolDraft(() => ({
+    template: null as ToolAsset | null,
+    regions: [] as SkuRegion[],
+    items: [createSkuItem([])],
+    defaultRatio: '1:1',
+    defaultResolution: '1k',
+  }));
   const [uploading, setUploading] = useState(false);
-  const [regions, setRegions] = useState<SkuRegion[]>([]);
-  const [items, setItems] = useState<SkuItem[]>([createSkuItem([])]);
   const [editorOpen, setEditorOpen] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [referenceBusy, setReferenceBusy] = useState<string | null>(null);
   const [settingsSeed, setSettingsSeed] = useState(0);
-  const [defaultRatio, setDefaultRatio] = useState('1:1');
-  const [defaultResolution, setDefaultResolution] = useState('1k');
 
   const applyTemplate = useCallback((next: ToolAsset) => {
     setTemplate(next);

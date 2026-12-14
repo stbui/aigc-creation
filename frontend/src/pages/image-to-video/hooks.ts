@@ -5,3 +5,4 @@
  */
 export { useCapabilities } from '../../hooks/useCapabilities';
 export { useToolTask } from '../../hooks/useToolTask';
+export { useToolDraft } from '../../hooks/useToolDraft';

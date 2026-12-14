@@ -66,9 +66,11 @@ test.describe('营销中心', () => {
     const panel = page.getByRole('dialog', { name: '新建优惠券' });
     await expect(panel).toBeVisible();
     // 关键字段。类型是下拉触发器（combobox），不是原生输入框。
-    for (const label of ['券码', '券名称', '面额', '生效时间', '失效时间']) {
+    for (const label of ['券码', '券名称', '面额']) {
       await expect(panel.getByLabel(label)).toBeVisible();
     }
+    // 有效期是一个范围选择器：两个日期由同一控件回填，没有独立的起止输入框。
+    await expect(panel.getByRole('button', { name: '选择优惠券有效期' })).toBeVisible();
     await expect(panel.getByRole('combobox', { name: '类型', exact: true })).toBeVisible();
   });
 
@@ -94,27 +96,32 @@ test.describe('营销中心', () => {
     await panel.getByLabel('券码').fill('ab'); // 太短且小写
     await panel.getByLabel('券名称').fill('测试券');
     await panel.getByLabel('面额').fill('10');
-    await panel.getByRole('button', { name: '保存', exact: true }).click();
+    // 新建态提交按钮文案是「创建」，编辑态才是「保存」。
+    await panel.getByRole('button', { name: '创建', exact: true }).click();
 
     // 表单错误走 Notice(tone=danger) → role="alert"
     await expect(panel.getByRole('alert')).toBeVisible({ timeout: 5000 });
     await expect(panel.getByRole('alert')).toContainText('券码');
   });
 
-  test('表单校验: 结束时间早于开始被拒', async ({ page }) => {
+  test('有效期由范围选择器回填起止日期', async ({ page }) => {
     await login(page);
     await page.goto(`${UI}/admin/coupons`);
     await page.getByRole('button', { name: '新建优惠券' }).click();
 
     const panel = page.getByRole('dialog', { name: '新建优惠券' });
-    await panel.getByLabel('券码').fill('VAL' + Date.now().toString().slice(-8));
-    await panel.getByLabel('券名称').fill('时间测试');
-    await panel.getByLabel('面额').fill('10');
-    await panel.getByLabel('生效时间').fill('2030-01-02T00:00');
-    await panel.getByLabel('失效时间').fill('2030-01-01T00:00');
-    await panel.getByRole('button', { name: '保存', exact: true }).click();
+    const trigger = panel.getByRole('button', { name: '选择优惠券有效期' });
+    await trigger.click();
 
-    await expect(panel.getByRole('alert')).toContainText('失效时间');
+    /*
+     * 起止日期由同一个范围选择器回填，日历本身就不允许把结束日选到开始日之前，
+     * 「失效时间必须晚于生效时间」的兜底校验由 constants.test.ts 锁住。
+     */
+    const days = page.locator('[role="gridcell"] button:not([disabled])');
+    await days.nth(5).click();
+    await days.nth(8).click();
+
+    await expect(trigger).toContainText(/\d{4}-\d{2}-\d{2} - \d{4}-\d{2}-\d{2}/);
   });
 
   test('编辑时无券码输入框 (改码等于让已发出的券失效)', async ({ page }) => {
@@ -141,18 +148,15 @@ test.describe('营销中心', () => {
     const couponRow = page.getByTestId('admin-table-row').filter({ hasText: couponFixture!.code });
     await expect(couponRow).toBeVisible({ timeout: 20000 });
 
-    await couponRow.getByRole('button', { name: `${couponFixture!.name} 更多操作` }).click();
-    const menu = page.getByRole('menu', { name: '更多操作' });
-    await expect(menu.getByRole('menuitem', { name: '删除' })).toBeVisible();
-
-    /*
-     * 回归：菜单项是 div[role=menuitem] 且 Portal 到 body，点击曾沿 React
-     * 组件树冒泡到 onRowClick，绕过了行的 button/a/input/label 守卫，
-     * 导致点「删除」连带弹出编辑抽屉、把删除确认框压在下面。
-     */
-    await menu.getByRole('menuitem', { name: '删除' }).click();
+    // 行内直接给删除按钮；删除会走确认框，由后端按订单引用拦住有历史的券。
+    await couponRow.getByRole('button', { name: '删除', exact: true }).click();
+    const confirm = page.getByRole('alertdialog', { name: '删除' });
+    await expect(confirm).toBeVisible();
+    // 点行内按钮不得连带打开编辑抽屉、把确认框压在下面。
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(menu).toHaveCount(0);
+
+    await confirm.getByRole('button', { name: '取消' }).click();
+    await expect(confirm).toHaveCount(0);
   });
 
   test('限时活动页渲染', async ({ page }) => {
@@ -167,22 +171,22 @@ test.describe('营销中心', () => {
     await page.goto(`${UI}/admin/campaigns`);
     await page.getByRole('button', { name: '新建活动' }).click();
 
-    const panel = page.getByRole('dialog', { name: '新建活动' });
+    const panel = page.getByRole('dialog', { name: '新建限时活动' });
     await expect(panel).toBeVisible();
 
-    // 限时价 → 显示商品ID与活动价
-    await expect(panel.getByLabel('目标商品 ID')).toBeVisible();
+    // 限时价 → 显示商品选择与活动价
+    await expect(panel.getByLabel('搜索商品')).toBeVisible();
     await expect(panel.getByLabel('活动价')).toBeVisible();
 
-    // 切限时免费 → 显示能力ID, 限时价的字段消失
+    // 切限时免费 → 显示功能选择, 限时价的字段消失
     await pick(page, '活动类型', '限时免费');
-    await expect(panel.getByLabel('能力 ID')).toBeVisible();
-    await expect(panel.getByLabel('目标商品 ID')).toHaveCount(0);
+    await expect(panel.getByLabel('搜索功能')).toBeVisible();
+    await expect(panel.getByLabel('活动价')).toHaveCount(0);
 
     // 切弹窗 → 显示标题正文
     await pick(page, '活动类型', '弹窗位');
     await expect(panel.getByLabel('弹窗标题')).toBeVisible();
-    await expect(panel.getByLabel('能力 ID')).toHaveCount(0);
+    await expect(panel.getByLabel('搜索功能')).toHaveCount(0);
   });
 
   test('弹窗跳转地址限制站内路径', async ({ page }) => {
@@ -190,7 +194,7 @@ test.describe('营销中心', () => {
     await page.goto(`${UI}/admin/campaigns`);
     await page.getByRole('button', { name: '新建活动' }).click();
 
-    const panel = page.getByRole('dialog', { name: '新建活动' });
+    const panel = page.getByRole('dialog', { name: '新建限时活动' });
     await pick(page, '活动类型', '弹窗位');
     await panel.getByLabel('活动名称').fill('外链测试');
     await panel.getByLabel('弹窗标题').fill('标题');
@@ -206,7 +210,7 @@ test.describe('营销中心', () => {
     await page.goto(`${UI}/admin/marketing-rules`);
     await expect(page.getByRole('heading', { name: '邀请与签到' })).toBeVisible({ timeout: 20000 });
 
-    await expect(page.getByRole('heading', { name: '邀请分销规则' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '邀请奖励规则' })).toBeVisible();
     await expect(page.getByRole('heading', { name: '签到规则' })).toBeVisible();
     await expect(page.getByLabel('邀请人奖励积分', { exact: true })).toBeVisible();
     await expect(page.getByLabel('被邀请人奖励积分', { exact: true })).toBeVisible();
@@ -248,7 +252,10 @@ test.describe('营销中心', () => {
 
     await login(page);
     await page.goto(`${UI}/admin/marketing-rules`);
-    await page.getByLabel('邀请人奖励积分', { exact: true }).waitFor({ state: 'visible', timeout: 20000 });
+    const inviter = page.getByLabel('邀请人奖励积分', { exact: true });
+    await inviter.waitFor({ state: 'visible', timeout: 20000 });
+    // 保存按钮在没有改动时是禁用的（可点却什么都不改变，会让人以为保存过）。
+    await inviter.fill('997');
 
     await page.getByRole('button', { name: '保存邀请规则' }).click();
 
@@ -272,7 +279,7 @@ test.describe('营销中心', () => {
     await tabs.getByRole('tab', { name: '签到记录' }).click();
     await expect(page).toHaveURL(/tab=checkins/);
     await expect(page.getByRole('heading', { name: '签到记录' })).toBeVisible();
-    await expect(page.getByLabel('按用户 ID 筛选', { exact: true })).toBeVisible();
+    await expect(page.getByLabel('按用户邮箱筛选', { exact: true })).toBeVisible();
     // 有数据的环境必须真的渲染出流水行；空库只校验页面骨架在位
     const rowCount = await page.getByTestId('admin-table-row').count();
     if (rowCount > 0) {
@@ -289,7 +296,7 @@ test.describe('营销中心', () => {
     await expect(page).toHaveURL(/rewardStatus=pending/);
 
     await page.goto(`${UI}/admin/marketing-rules?tab=nope`);
-    await expect(page.getByRole('heading', { name: '邀请分销规则' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '邀请奖励规则' })).toBeVisible();
   });
 
   test('切到流水再切回来，规则草稿不丢', async ({ page }) => {
