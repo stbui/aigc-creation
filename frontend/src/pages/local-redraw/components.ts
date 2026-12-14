@@ -11,12 +11,7 @@
 
 /** 工具页骨架、表单栏与结果栏 */
 export { SplitPanel } from '../../components/SplitPanel';
-export {
-  ToolTrailingContext,
-  type ToolAsset,
-  type ToolResult,
-  type UploadSpec,
-} from '../../components/toolShellTypes';
+export { type ToolAsset, type ToolResult, type UploadSpec } from '../../components/toolShellTypes';
 /** 结果舞台、原图对比与媒体渲染 */
 export { ImageCompare } from '../../components/ImageCompare';
 export { ResultMedia } from '../../components/ResultMedia';
@@ -78,30 +73,16 @@ export { ToolSubmitBar } from '../../components/ToolSubmitBar';
 export { ToolUploadCard } from '../../components/ToolUploadCard';
 /** 表单卡片 */
 export { ToolCard } from '../../components/ToolWidgets';
-/** 历史产出网格与历史栏骨架 */
+/** 历史产出网格与结果栏皮肤 */
 export { ToolHistoryGrid } from '../../components/ToolHistoryPane';
-export {
-  HP_FLOAT_TOGGLE_ALWAYS,
-  HP_FLOAT_TOGGLE_EXPANDED_HIDDEN,
-  HP_HEAD_COLLAPSED,
-  HP_HISTORY_COLLAPSE,
-  HP_HISTORY_HEAD,
-  HP_HISTORY_HEAD_H2,
-  HP_HISTORY_PANE,
-  HP_HISTORY_SCROLL,
-  HP_PANE_COLLAPSED,
-} from '../../components/historyPaneClasses';
-/** 窄屏历史抽屉 */
+export { HP_HISTORY_PANE } from '../../components/historyPaneClasses';
+/** 工作区 tab、标注上传区与通用原子件 */
 export {
   ImageUploadArea,
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
   cn,
 } from '../../ui';
 /** 画布系工具页共享上传区皮肤 */

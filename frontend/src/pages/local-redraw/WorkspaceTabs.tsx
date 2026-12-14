@@ -2,20 +2,13 @@ import { useState, type ReactNode } from 'react';
 
 import type { LocalRedrawController } from './hooks';
 import { LocalRedrawHistoryContent } from './HistoryPane';
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-  ToolTrailingContext,
-} from './components';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from './components';
 
 type WorkspaceTab = 'canvas' | 'history';
 
 interface LocalRedrawWorkspaceTabsProps {
   canvas: ReactNode;
   history: LocalRedrawController['history'];
-  historyControl: LocalRedrawController['historyControl'];
 }
 
 const TAB_TRIGGER = [
@@ -31,7 +24,6 @@ const TAB_TRIGGER = [
 export function LocalRedrawWorkspaceTabs({
   canvas,
   history,
-  historyControl,
 }: LocalRedrawWorkspaceTabsProps) {
   const [tab, setTab] = useState<WorkspaceTab>('canvas');
 
@@ -71,9 +63,7 @@ export function LocalRedrawWorkspaceTabs({
 
         <TabsContent value="history" className="min-h-0 data-[state=active]:flex">
           <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col max-[900px]:h-auto">
-            <ToolTrailingContext.Provider value={historyControl}>
-              <LocalRedrawHistoryContent {...history} />
-            </ToolTrailingContext.Provider>
+            <LocalRedrawHistoryContent {...history} />
           </div>
         </TabsContent>
       </Tabs>

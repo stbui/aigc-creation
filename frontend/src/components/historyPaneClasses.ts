@@ -75,24 +75,3 @@ export const HP_FLOAT_TOGGLE =
   'hidden [@media(max-width:1200px)]:grid [@media(max-width:900px)]:top-auto [@media(max-width:900px)]:bottom-[calc(20px+env(safe-area-inset-bottom,0px))] [@media(max-width:900px)]:translate-y-0';
 
 export const HP_FLOAT_TOGGLE_VISIBLE = 'hidden [@media(min-width:1201px)]:hidden';
-
-/* ── 局部重绘三栏历史（收起态：只留标题行，原地展开） ───────────────── */
-
-/**
- * 收起后右栏整体透明、只保留浮动标题行；`hidden` 的滚动区由调用方按状态
- * 决定是否渲染，不再依赖 `.history-collapsed` 页面类。
- */
-export const HP_PANE_COLLAPSED = 'bg-transparent pt-[var(--space-8)]';
-
-export const HP_HEAD_COLLAPSED =
-  'mx-[var(--space-8)] px-[var(--space-16)] rounded-[14px] bg-[var(--card-bg)] shadow-[var(--shadow-1)]';
-
-/**
- * 局部重绘历史浮动入口：桌面收起后才出现（收起时以浮动按钮就地展开），
- * 窄屏（≤1200）常驻，移动端落到右下角避开中线控件。
- */
-export const HP_FLOAT_TOGGLE_ALWAYS =
-  'fixed top-1/2 right-4 z-[91] grid place-items-center w-10 h-10 p-0 border-0 rounded-full bg-[var(--brand)] text-[color:var(--card-bg)] shadow-[var(--shadow-2)] cursor-pointer -translate-y-1/2 [@media(max-width:900px)]:top-auto [@media(max-width:900px)]:bottom-[calc(20px+env(safe-area-inset-bottom,0px))] [@media(max-width:900px)]:translate-y-0';
-
-/** 未收起时，桌面不出现浮动入口（右栏仍在），窄屏仍需它开抽屉 */
-export const HP_FLOAT_TOGGLE_EXPANDED_HIDDEN = '[@media(min-width:1201px)]:hidden';

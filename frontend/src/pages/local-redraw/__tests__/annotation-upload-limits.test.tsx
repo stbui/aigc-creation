@@ -35,7 +35,6 @@ vi.mock('../components', () => ({
   ToolGeneratingState: () => null,
   ToolSettingsPopover: () => null,
   ToolSubmitBar: () => null,
-  ToolTrailingContext: { Provider: () => null },
   ToolUploadCard: () => null,
   SplitPanel: ({ pane }: { pane: React.ReactNode }) => <div>{pane}</div>,
 }));
@@ -80,7 +79,6 @@ vi.mock('../AnnotationPanel', () => ({
 }));
 
 vi.mock('../HistoryPane', () => ({
-  LocalRedrawHistoryPane: () => null,
   LocalRedrawHistoryContent: () => null,
 }));
 vi.mock('../Intro', () => ({ LocalRedrawIntro: () => null }));

@@ -80,7 +80,6 @@ export function LocalRedrawPage() {
     >
       <LocalRedrawWorkspaceTabs
         history={history}
-        historyControl={redraw.historyControl}
         canvas={
           <LocalRedrawResult
             title="局部重绘"

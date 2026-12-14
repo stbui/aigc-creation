@@ -5,7 +5,6 @@
  * - `useMaskSession`     画布会话：工具 / 画笔 / 缩放 / 平移 / 区域 / 快捷键
  * - `useAnnotations`     标注编辑：逐区描述草稿与参考图上传
  * - `useRedrawSettings`  生成参数：比例 / 分辨率 / 设置浮层
- * - `useRedrawHistory`   历史记录：折叠 / 窄屏抽屉
  * - `useMaskCache.ts`    遮罩素材缓存
  * - `useRedrawSubmit.ts` 写操作：遮罩上传 + 任务提交
  * - `useMaskPainter.ts`  画布组件 `MaskPainter` 的指针与会话逻辑
@@ -14,7 +13,7 @@
  * 写操作只出现在 `useRedrawSubmit` 与 `useAnnotations`，其余 hook 只读状态。
  */
 import { useToolDraft } from '../../hooks/useToolDraft';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useAuth } from '../../context/AuthContext';
 import { useUploadLimits } from '../../context/UploadLimitsContext';
@@ -271,41 +270,6 @@ function useRedrawSettings() {
 }
 
 /* -------------------------------------------------------------------------- */
-/* 历史记录                                                                    */
-/* -------------------------------------------------------------------------- */
-
-/** 历史取数复用共享 `useToolHistory`；本 hook 只加持折叠与窄屏抽屉状态。 */
-function useRedrawHistory(resultUrl?: string) {
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
-  const { tasks, loading, error, retry } = useToolHistory(CAPABILITY, resultUrl);
-
-  const toggle = useCallback(() => setCollapsed((value) => !value), []);
-  const closeDrawer = useCallback(() => setDrawerOpen(false), []);
-  /**
-   * 浮动按钮：窄屏没有右栏，改用抽屉；桌面把收起的右栏展开。
-   *
-   * 视口判定留在 hook，展示组件只转发点击。
-   */
-  const toggleFromFloat = useCallback(() => {
-    if (window.matchMedia('(max-width: 1200px)').matches) setDrawerOpen(true);
-    else setCollapsed(false);
-  }, []);
-
-  return {
-    tasks,
-    loading,
-    error,
-    retry,
-    collapsed,
-    drawerOpen,
-    toggle,
-    closeDrawer,
-    toggleFromFloat,
-  };
-}
-
-/* -------------------------------------------------------------------------- */
 /* 组合器                                                                      */
 /* -------------------------------------------------------------------------- */
 
@@ -324,7 +288,7 @@ export function useLocalRedraw(upload: UploadSpec) {
   const maskCache = useMaskCache();
   const mask = useMaskSession();
   const annotations = useAnnotations({ painter: mask.painter, regions: mask.regions });
-  const history = useRedrawHistory(result?.url);
+  const history = useToolHistory(CAPABILITY, result?.url);
   const settings = useRedrawSettings();
 
   /** 清掉当前图的遮罩、描述与结果；源图本身由上传位管理。 */
@@ -366,8 +330,7 @@ export function useLocalRedraw(upload: UploadSpec) {
    */
   const handleHistoryReuse = useCallback(() => {
     clearMaskSession();
-    history.closeDrawer();
-  }, [clearMaskSession, history.closeDrawer]);
+  }, [clearMaskSession]);
 
   const uploads = useToolUploadSlots({
     upload,
@@ -398,15 +361,6 @@ export function useLocalRedraw(upload: UploadSpec) {
     notice: message,
     ensureProject,
   });
-
-  const historyControl = useMemo(
-    () => ({
-      collapsed: history.collapsed,
-      toggle: history.toggle,
-      reuseTask: uploads.reuseHistoryTask,
-    }),
-    [history.collapsed, history.toggle, uploads.reuseHistoryTask],
-  );
 
   const results = result ? [result] : [];
   const resultImage = result?.status === 'succeeded' && result.modality !== 'video' ? result : null;
@@ -459,16 +413,10 @@ export function useLocalRedraw(upload: UploadSpec) {
       onDraftChange: annotations.updateDraft,
       onUploadReference: annotations.uploadReference,
     },
-    historyControl,
     history: {
       tasks: history.tasks,
       loading: history.loading,
       error: history.error,
-      collapsed: history.collapsed,
-      drawerOpen: history.drawerOpen,
-      onToggle: history.toggle,
-      onToggleFromFloat: history.toggleFromFloat,
-      onCloseDrawer: history.closeDrawer,
       onRetry: history.retry,
     },
     ratio: settings.ratio,
