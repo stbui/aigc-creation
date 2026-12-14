@@ -122,10 +122,10 @@ img[data-broken='1'] {
   }
 }
 
-/* ≤900px 移动态: 顶栏 54px */
+/* ≤900px 移动态: 顶栏 52px */
 @media (max-width: 900px) {
   :root {
-    --workspace-topbar-height: 54px;
+    --workspace-topbar-height: 52px;
   }
 }
 

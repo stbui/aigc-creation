@@ -2,7 +2,7 @@
  * 站内消息铃铛的类串 —— 原 `./NotificationBell.css` 转为 Tailwind。
  *
  * 2026-11-30 去手写 CSS：组件不再有样式表。与 `.app-quota` 同一视觉尺度：
- * 32px 高、12px 字号、中性色，不在 64px 顶栏里抢过品牌与导航。
+ * 32px 高、12px 字号、中性色，不在 56px 顶栏里抢过品牌与导航。
  */
 
 export const NB_TRIGGER = 'w-8';

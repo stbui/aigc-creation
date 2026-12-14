@@ -17,7 +17,7 @@ import { MEDIA_ACTION, MEDIA_ACTION_DANGER } from '../../components/mediaActionC
 
 /* ── 页面根与页头 ──────────────────────────────────────────────────── */
 export const WS_PAGE =
-  'box-border flex w-full min-h-[calc(100vh_-_64px)] flex-col p-6 pb-14 max-[900px]:p-4 max-[900px]:pb-14 max-[640px]:p-[14px_12px_20px] max-[480px]:p-[12px_10px_16px]';
+  'box-border flex w-full min-h-[calc(100vh_-_var(--workspace-topbar-height))] flex-col p-6 pb-14 max-[900px]:p-4 max-[900px]:pb-14 max-[640px]:p-[14px_12px_20px] max-[480px]:p-[12px_10px_16px]';
 
 export const WS_HEAD = 'mb-[18px] flex items-start justify-between gap-4';
 

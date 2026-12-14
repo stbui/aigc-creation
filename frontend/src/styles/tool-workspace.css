@@ -22,8 +22,8 @@
      padding 会追加在高度之外，页面凭空多出一截纵向滚动，提交卡底部被视口裁掉。
      C 端 preflight / base.css 已全局兜底，这里显式声明骨架自身的不变量。 */
   box-sizing: border-box;
-  /* 顶栏高度只走 --workspace-topbar-height（桌面 64px / ≤900px 54px），
-     页面不再另写 calc(100vh - 64px)。 */
+  /* 顶栏高度只走 --workspace-topbar-height（桌面 56px / ≤900px 52px），
+     页面不再另写 calc(100vh - 56px)。 */
   height: calc(100vh - var(--workspace-topbar-height));
   min-height: 620px;
   display: grid;

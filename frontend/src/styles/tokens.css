@@ -280,9 +280,9 @@
   --overlay-mask-strong: #1c1e2d75;
 
   /* ═════════ 3.1 外壳与 chrome 高度 ═════════ */
-  /* 外壳 chrome 高度 = 顶栏 64px（≤900px 54px，见 base.css）。
+  /* 外壳 chrome 高度 = 顶栏 56px（≤900px 52px，见 base.css）。
      侧栏 top/height、工具页与 pk 工作区的 calc 都读这个变量。 */
-  --workspace-topbar-height: 64px;
+  --workspace-topbar-height: 56px;
 
   /* ═════════ 3.2 工作台（wb-*） ═════════ */
   /* ────────────────────────────────────────────────────────────────

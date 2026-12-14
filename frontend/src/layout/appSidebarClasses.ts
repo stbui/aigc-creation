@@ -16,7 +16,7 @@ const SB_ICON_FILTER_ACTIVE =
 
 /* ── 外壳（AppSidebar.tsx 的 .app-sider-wrap）────────────────────── */
 export const SB_SIDER_WRAP =
-  'sticky top-[var(--workspace-topbar-height,64px)] max-h-[calc(100vh_-_var(--workspace-topbar-height,64px))] w-[176px] flex-none overflow-visible bg-[var(--card-bg)] max-[1366px]:w-[100px] max-[901px]:hidden';
+  'sticky top-[var(--workspace-topbar-height,56px)] max-h-[calc(100vh_-_var(--workspace-topbar-height,56px))] w-[176px] flex-none overflow-visible bg-[var(--card-bg)] max-[1366px]:w-[100px] max-[901px]:hidden';
 
 /* ── 侧栏主体 ─────────────────────────────────────────────────────── */
 export const SB_NAV =

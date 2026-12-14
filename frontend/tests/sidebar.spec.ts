@@ -40,7 +40,7 @@ test.describe('左侧菜单复原', () => {
     const box = await aside.boundingBox();
     expect(box).not.toBeNull();
     expect(box?.width).toBe(176);
-    expect(box?.height).toBe(936);
+    expect(box?.height).toBe(944);
     expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(1000);
 
     const sections = aside.locator('div').first();

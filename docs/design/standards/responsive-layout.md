@@ -25,8 +25,9 @@
 
 | 断点 | 行为 | 唯一声明点 |
 | --- | --- | --- |
-| `≤900px` | C 端侧栏收进抽屉、顶栏 64 → 54（`--workspace-topbar-height`）、`.app-content` 内边距切换、工具页单列 | `layout/AppLayout.css`、`layout/AppSidebar.css`、`layout/AppHeader.css` |
-| `≤1366px` | C 端侧栏由 176px 横排列表收成 100px 垂直轨、`.app-content` 左负边距 −16px | `layout/AppSidebar.css:226`、`layout/AppLayout.css:77` |
+| `≤900px` | C 端侧栏收进抽屉、顶栏 56 → 52（`--workspace-topbar-height`）、`.app-content` 内边距切换、工具页单列 | `layout/AppLayout.css`、`layout/appSidebarClasses.ts`、`layout/appHeaderClasses.ts` |
+| `≤1366px` | C 端侧栏由 176px 横排列表收成 100px 垂直轨 | `layout/appSidebarClasses.ts`、`layout/AppLayout.css` |
+| `≥1664px` | 文档页正文收口到 1440 并居中；整幅工作区（工作台 / 我的作品 / 素材库 / 工具页）仍占满可用宽度 | `layout/AppLayout.css` |
 | `≤1280px` | 后台侧栏 232px → 60px 折叠 | `shell/AdminBoardLayout.tsx`（`matchMedia('(max-width: 1280px)')`，见 [`admin-ui-design.md`](../admin/admin-ui-design.md) §5.3） |
 
 后台另有一条硬口径：**最低支持宽度 1280px**。`admin-ui/**` 不写 `max-*` 变体；
@@ -231,7 +232,7 @@ C 端页面**铺满** `.app-content`，不使用页面级 `max-width` 居中。�
 
 硬约束：
 
-- 根高度只走 `--workspace-topbar-height`，页面不另写 `calc(100vh - 64px)`。
+- 根高度只走 `--workspace-topbar-height`，页面不另写 `calc(100vh - 56px)` 这类字面值。
 - 根必须 `box-sizing: border-box`（C 端 preflight / `base.css` 已全局兜底，页面不要改写盒模型）。
 - `≤900px` 时外壳 `.app-layout` 收敛为 `100vh` 且 `overflow: hidden`，滚动交给 `.app-content`；页面不得再产生第二层滚动。
 

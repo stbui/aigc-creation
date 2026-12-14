@@ -1,7 +1,7 @@
 /**
  * 顶部导航（AppHeader）的类串 —— 原 `./AppHeader.css` 转为 Tailwind。
  *
- * 2026-11-30 去手写 CSS：组件不再有样式表。顶栏 64px（≤900px 54px）、
+ * 2026-11-30 去手写 CSS：组件不再有样式表。顶栏 56px（≤900px 52px）、
  * 动作控件统一 32px 底座。`.app-header-action` 底座供铃铛 / 账户 / 登录注册 /
  * 汉堡按钮共用（见 `notificationBellClasses.ts` 的 `NB_TRIGGER` 与
  * `userAccountMenuClasses.ts`），只在此处定义一次。
@@ -13,7 +13,7 @@
 
 /* ── 顶栏 ─────────────────────────────────────────────────────────── */
 export const AH_HEADER =
-  'sticky top-0 z-20 flex h-16 items-center gap-6 border-b border-[var(--border-soft)] bg-[var(--card-bg)] px-6 leading-normal transition-[box-shadow,border-color] duration-200 max-[901px]:h-[54px] max-[901px]:gap-3 max-[901px]:px-[14px] min-[901px]:max-[1200px]:px-3';
+  'sticky top-0 z-20 flex h-14 items-center gap-6 border-b border-[var(--border-soft)] bg-[var(--card-bg)] px-6 leading-normal transition-[box-shadow,border-color] duration-200 max-[901px]:h-[52px] max-[901px]:gap-3 max-[901px]:px-[14px] min-[901px]:max-[1200px]:px-3';
 
 export const AH_HEADER_SCROLLED = 'shadow-[var(--shadow-3)]';
 
@@ -22,7 +22,7 @@ export const AH_BRAND =
   'flex shrink-0 items-center gap-2.5 no-underline text-[color:var(--text-strong)]';
 
 export const AH_BRAND_MARK =
-  'inline-flex size-9 flex-none overflow-hidden rounded-[var(--radius-control)]';
+  'inline-flex size-8 flex-none overflow-hidden rounded-[var(--radius-control)]';
 
 export const AH_BRAND_MARK_IMG = 'block size-full';
 

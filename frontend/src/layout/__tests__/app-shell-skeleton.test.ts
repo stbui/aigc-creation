@@ -19,7 +19,7 @@ describe('C 端基础页面骨架', () => {
 
   it('加载态高度跟随 chrome 和内容内边距，不使用固定 140px', () => {
     expect(LAYOUT_CSS).toContain('.app-content-state');
-    expect(LAYOUT_CSS).toContain('var(--workspace-topbar-height, 64px)');
+    expect(LAYOUT_CSS).toContain('var(--workspace-topbar-height, 56px)');
     expect(LAYOUT_CSS).toContain('var(--space-24)');
     expect(LAYOUT_CSS).toContain('var(--space-32)');
     expect(LAYOUT_CSS).not.toContain('min-height: calc(100vh - 140px)');
