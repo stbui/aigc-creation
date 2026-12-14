@@ -137,8 +137,4 @@ export function dateChipLabel(from: string, to: string): string | null {
   return null;
 }
 
-/** react-query 的 error 是 unknown；页面只展示字符串，统一在这里收口。 */
-export function queryErrorMessage(error: unknown, fallback: string): string | null {
-  if (!error) return null;
-  return error instanceof Error ? error.message : fallback;
-}
+export { queryErrorMessage } from '~/admin-ui/lib/queryErrorMessage';

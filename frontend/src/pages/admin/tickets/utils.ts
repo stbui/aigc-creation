@@ -13,11 +13,7 @@ export {
 } from '~/admin-ui/components/admin';
 export { cn } from '~/admin-ui/components/admin';
 
-/** react-query 的错误是 `unknown`；页面只要一段可展示的文案。 */
-export function queryErrorMessage(error: unknown, fallback: string): string | null {
-  if (!error) return null;
-  return error instanceof Error ? error.message : fallback;
-}
+export { queryErrorMessage } from '~/admin-ui/lib/queryErrorMessage';
 export {
   adminAssetHref,
   adminCreditHref,

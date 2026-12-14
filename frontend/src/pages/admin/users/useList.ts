@@ -18,6 +18,11 @@ import type {
   AdminUserSegment,
   AdminUserStatus,
 } from './types';
+import {
+  numberParam as numberValue,
+  dayStartIso as dayStart,
+  dayEndIso as dayEnd,
+} from '~/admin-ui/lib/listParams';
 
 const ROLE_VALUES = new Set<string>(ROLE_OPTIONS.map(({ value }) => value));
 const STATUS_VALUES = new Set<string>(STATUS_OPTIONS.map(({ value }) => value));
@@ -28,10 +33,6 @@ const MEMBERSHIP_VALUES = new Set<string>(
 
 function stringValue(value: unknown): string | undefined {
   return typeof value === 'string' ? value : undefined;
-}
-
-function numberValue(value: unknown, fallback: number): number {
-  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 }
 
 function roleValue(value: unknown): AdminUserRole | undefined {
@@ -67,19 +68,6 @@ function readOption<T extends string>(
 ): T | undefined {
   const value = params.get(key);
   return value && values.has(value) ? (value as T) : undefined;
-}
-
-/** 日期选择器给的是 `yyyy-MM-dd`（浏览器本地时区）；发送前补成当天起止时刻。 */
-function dayStart(value: string): string | undefined {
-  if (!value) return undefined;
-  const date = new Date(`${value}T00:00:00`);
-  return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
-}
-
-function dayEnd(value: string): string | undefined {
-  if (!value) return undefined;
-  const date = new Date(`${value}T23:59:59.999`);
-  return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
 }
 
 /**

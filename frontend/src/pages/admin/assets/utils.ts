@@ -7,11 +7,7 @@ import type { AssetRow } from './constants';
 
 export { cn } from '~/admin-ui/components/admin';
 
-/** react-query 的错误是 `unknown`；页面只要一段可展示的文案。 */
-export function queryErrorMessage(error: unknown, fallback: string): string | null {
-  if (!error) return null;
-  return error instanceof Error ? error.message : fallback;
-}
+export { queryErrorMessage } from '~/admin-ui/lib/queryErrorMessage';
 
 /** 字节 → 人类可读；实现与后台其余页面同源 */
 export { formatDateTime, formatBytes as fmtBytes } from '~/admin-ui/components/admin';

@@ -28,6 +28,8 @@ export {
 } from '../../hooks/useAdminList';
 export { useSelectionPrune } from '../../hooks/useSelection';
 export { useAdminExport } from '../../hooks/useAdminExport';
+export { useWriteLock, type WriteRun } from '../../hooks/useWriteLock';
+export { useDeleteTarget, type DeleteTargetOptions } from '../../hooks/useDeleteTarget';
 export { useDiscardConfirm, useUnsavedGuard } from '../../hooks/useUnsavedGuard';
 export {
   useZodForm,
@@ -53,6 +55,15 @@ export {
   formatBytes,
   formatNumber,
 } from '../../lib/format';
+
+/* ── 查询状态与查询参数 ── */
+export { queryErrorMessage } from '../../lib/queryErrorMessage';
+export {
+  optionalString,
+  numberParam,
+  dayStartIso,
+  dayEndIso,
+} from '../../lib/listParams';
 
 /* ── 列表筛选 ── */
 export {

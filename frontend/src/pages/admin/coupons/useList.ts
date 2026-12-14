@@ -7,10 +7,10 @@ import { COUPONS_QUERY_KEY, TYPE_LABEL } from './constants';
 import { useAdminUrlFilterSync } from './hooks';
 import type { CouponType } from './types';
 import { queryErrorMessage } from './utils';
-
-function stringValue(value: unknown): string | undefined {
-  return typeof value === 'string' && value !== '' ? value : undefined;
-}
+import {
+  optionalString as stringValue,
+  numberParam as numberValue,
+} from '~/admin-ui/lib/listParams';
 
 /** 券码 / 名称回显用去空白后的原串；类型 / 状态是枚举，直接透传。 */
 export type CouponListValues = {
@@ -248,8 +248,4 @@ export function useList() {
     applyFilters,
     resetFilters,
   };
-}
-
-function numberValue(value: unknown, fallback: number): number {
-  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 }

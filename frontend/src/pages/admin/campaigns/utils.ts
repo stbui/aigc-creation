@@ -8,11 +8,7 @@ import type { AdminCampaign, UpsertCampaignPayload } from './types';
 import { formatYuanPlain } from '~/admin-ui/components/admin';
 import { parseCampaignTime, type FormState } from './constants';
 
-/** react-query 的错误是 `unknown`；页面只要一段可展示的文案。 */
-export function queryErrorMessage(error: unknown, fallback: string): string | null {
-  if (!error) return null;
-  return error instanceof Error ? error.message : fallback;
-}
+export { queryErrorMessage } from '~/admin-ui/lib/queryErrorMessage';
 
 /** 分 → 元（统一实现在 admin-ui/lib/format.ts） */
 export { formatDate } from '~/admin-ui/components/admin';

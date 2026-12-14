@@ -6,16 +6,12 @@ import { getList } from './api';
 import { STATUS_OPTIONS, TASKS_QUERY_KEY, type TaskListParams } from './constants';
 import { queryErrorMessage, taskCapabilityLabel } from './utils';
 import { useAdminUrlFilterSync } from './hooks';
+import {
+  optionalString as stringValue,
+  numberParam as numberValue,
+} from '~/admin-ui/lib/listParams';
 
 const STATUS_VALUES = new Set(STATUS_OPTIONS.map((option) => option.value));
-
-function stringValue(value: unknown): string | undefined {
-  return typeof value === 'string' && value !== '' ? value : undefined;
-}
-
-function numberValue(value: unknown, fallback: number): number {
-  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
-}
 
 function readStatus(params: URLSearchParams): string | undefined {
   const value = params.get('status') ?? undefined;

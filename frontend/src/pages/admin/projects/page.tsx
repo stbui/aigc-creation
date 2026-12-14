@@ -149,8 +149,7 @@ export function AdminProjectsPage() {
         onSelectedChange={delMany.setSelected}
         onPageChange={(page, size) => {
           delMany.setSelected([]);
-          list.setPage(size === list.pageSize ? page : 1);
-          list.setPageSize(size);
+          list.setPage(size === list.pageSize ? page : 1, size);
         }}
       />
       <BatchBar count={delMany.selected.length} unit="个项目">

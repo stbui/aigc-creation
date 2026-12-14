@@ -12,22 +12,11 @@ import {
 } from './constants';
 import { useAdminUrlFilterSync, useCapabilities } from './hooks';
 import { queryErrorMessage } from './utils';
+import { dayStartIso as dayStart, dayEndIso as dayEnd } from '~/admin-ui/lib/listParams';
 
 interface UseListOptions {
   /** 已生效查询变化时通知页面清理跨页选择。 */
   onQueryChange?: () => void;
-}
-
-function dayStart(value: string | undefined): string | undefined {
-  if (!value) return undefined;
-  const date = new Date(`${value}T00:00:00`);
-  return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
-}
-
-function dayEnd(value: string | undefined): string | undefined {
-  if (!value) return undefined;
-  const date = new Date(`${value}T23:59:59.999`);
-  return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
 }
 
 /**

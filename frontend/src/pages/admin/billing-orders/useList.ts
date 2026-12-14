@@ -5,14 +5,10 @@ import { adminBillingOrdersApi } from './api';
 import { BILLING_MODE_LABELS, REVIEW_OPTION, STATUS_LABELS } from './constants';
 import { useAdminList, useAdminUrlFilterSync } from './hooks';
 import type { BillingOrderListResult } from './types';
-
-function stringValue(value: unknown): string | undefined {
-  return typeof value === 'string' && value !== '' ? value : undefined;
-}
-
-function numberValue(value: unknown, fallback: number): number {
-  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
-}
+import {
+  optionalString as stringValue,
+  numberParam as numberValue,
+} from '~/admin-ui/lib/listParams';
 
 /**
  * 账单列表的筛选字段：草稿态与已生效查询共用同一形状。
@@ -209,9 +205,7 @@ export function useList({ onQueryChange }: UseListOptions = {}) {
     applied.from
       ? { key: 'from', label: `开始：${applied.from}`, onClear: () => clearKey('from') }
       : null,
-    applied.to
-      ? { key: 'to', label: `结束：${applied.to}`, onClear: () => clearKey('to') }
-      : null,
+    applied.to ? { key: 'to', label: `结束：${applied.to}`, onClear: () => clearKey('to') } : null,
   ];
   const appliedChips = chipCandidates.filter((item): item is AppliedFilter => item !== null);
 

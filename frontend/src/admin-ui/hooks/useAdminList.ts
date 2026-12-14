@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryClient as appQueryClient } from '../../lib/query-client';
+import { queryErrorMessage } from '../lib/queryErrorMessage';
 
 /**
  * 后台列表 / 单资源数据 hook。
@@ -14,12 +15,6 @@ import { queryClient as appQueryClient } from '../../lib/query-client';
 /** 缓存键根：列表与单资源分开，页面之间的参数即使相同也不复用同一份结果。 */
 const ADMIN_LIST_KEY = 'admin-list';
 const ADMIN_RESOURCE_KEY = 'admin-resource';
-
-/** react-query 的错误是 `unknown`；页面只要一段可展示的文案。 */
-function toErrorMessage(error: unknown, fallback: string): string | null {
-  if (!error) return null;
-  return error instanceof Error ? error.message : fallback;
-}
 
 /**
  * 服务端分页列表（react-query 承载）。
@@ -96,7 +91,7 @@ export function useAdminList<T, TParams extends Record<string, unknown> = Record
   return {
     data: result ?? null,
     loading: isFetching,
-    error: toErrorMessage(queryError, '列表加载失败，请稍后刷新'),
+    error: queryErrorMessage(queryError, '列表加载失败，请稍后刷新'),
     params: params as TParams,
     setQuery,
     setPage,
@@ -167,7 +162,7 @@ export function useAdminResource<T>(
   return {
     data: result ?? null,
     loading: isFetching && !silent.current,
-    error: toErrorMessage(queryError, '资源加载失败，请稍后刷新'),
+    error: queryErrorMessage(queryError, '资源加载失败，请稍后刷新'),
     reload,
   };
 }

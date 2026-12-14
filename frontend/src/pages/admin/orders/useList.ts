@@ -26,10 +26,6 @@ type OrderListParams = Record<string, unknown> & {
   to?: string;
 };
 
-function stringValue(value: unknown): string | undefined {
-  return typeof value === 'string' && value !== '' ? value : undefined;
-}
-
 function readOption(params: URLSearchParams, key: string, values: Set<string>): string | undefined {
   const value = params.get(key);
   return value && values.has(value) ? value : undefined;

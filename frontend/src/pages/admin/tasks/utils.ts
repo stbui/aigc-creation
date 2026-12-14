@@ -47,11 +47,7 @@ export function shortId(id: string): string {
   return id.slice(-8);
 }
 
-/** react-query 的 error 是 unknown；页面只展示字符串，统一在这里收口。 */
-export function queryErrorMessage(error: unknown, fallback: string): string | null {
-  if (!error) return null;
-  return error instanceof Error ? error.message : fallback;
-}
+export { queryErrorMessage } from '~/admin-ui/lib/queryErrorMessage';
 
 /** 任务表格中的用户侧生成类型名称，避免直接暴露内部能力命名。 */
 const CAPABILITY_LABELS: Record<string, string> = {

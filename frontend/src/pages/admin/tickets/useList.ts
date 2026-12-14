@@ -13,6 +13,7 @@ import {
 import { useAdminUrlFilterSync } from './hooks';
 import type { TicketFilterDraft, TicketPriority, TicketStatus, TicketType } from './types';
 import { dateChipLabel, queryErrorMessage } from './utils';
+import { optionalString as stringValue } from '~/admin-ui/lib/listParams';
 
 /** 重置后的空筛选：下拉 `undefined`、文本 / 日期空串，与地址栏初值同形。 */
 const EMPTY_DRAFT: TicketFilterDraft = {
@@ -24,10 +25,6 @@ const EMPTY_DRAFT: TicketFilterDraft = {
   from: '',
   to: '',
 };
-
-function stringValue(value: unknown): string | undefined {
-  return typeof value === 'string' && value !== '' ? value : undefined;
-}
 
 /** 非法状态值不进筛选：告警链接被手工改坏时整页不应 400。 */
 function readStatus(params: URLSearchParams): string | undefined {
