@@ -49,7 +49,7 @@ test.describe('左侧菜单复原', () => {
 
     const firstItem = page.getByTestId('app-sidebar').getByRole('link').first();
     await expect(firstItem).toHaveCSS('width', '133px');
-    await expect(firstItem).toHaveCSS('height', '45px');
+    await expect(firstItem).toHaveCSS('height', '36px');
     await expect(firstItem.getByTestId('app-sidebar-label')).toHaveCSS('font-size', '13px');
     await expect(firstItem).toHaveAttribute('aria-current', 'page');
 

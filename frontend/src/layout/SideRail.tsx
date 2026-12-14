@@ -134,7 +134,7 @@ export function SideRail({ groups, items, activePath, onNavigate }: Props) {
   const activeLocation = `${location.pathname}${location.search}`;
   const [closedSections, setClosedSections] = useState<Record<string, boolean>>({});
   /*
-   * 菜单内容在 900px 高的视口上放不下（全部展开约 1164px），中间区是滚动容器。
+   * 菜单内容在 900px 高的视口上放不下（紧凑化后全部展开约 1040px），中间区是滚动容器。
    * macOS 默认 overlay 滚动条不滚动时不出现，截断处会像排版错误 —— 用底部渐隐
    * 提示「下面还有」。滚到底后立刻撤掉，不遮住最后一个入口。
    */
