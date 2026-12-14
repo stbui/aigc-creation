@@ -8,7 +8,7 @@ import { CSV_EXPORT_MAX_ROWS, toCsv } from '../common/csv';
 import { safeJsonOr } from '../common/text';
 import { CAPABILITIES, getCapability } from '../capabilities/capability.registry';
 import { buildPage, paginate, type PageQueryInput, type PageResult } from '../common/dto/page-query.dto';
-import { SignedUrlService } from '../common/signed-url.service';
+import { AssetUrlService } from '../storage/asset-url.service';
 import { retryBlockOf } from '../model/tasks/task-lifecycle.service';
 
 /** 任务列表查询入参（HTTP 层传 TaskListQueryInput，结构兼容） */
@@ -57,7 +57,7 @@ export class TasksAdminService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly generate: GenerateService,
-    private readonly signedUrl: SignedUrlService,
+    private readonly assetUrls: AssetUrlService,
     @Inject(CACHE_MANAGER) private readonly cache: Cache,
   ) {}
 
@@ -118,7 +118,9 @@ export class TasksAdminService {
           updatedAt: true,
           owner: { select: { id: true, email: true } },
           project: { select: { id: true, name: true } },
-          outputAsset: { select: { sourceUrl: true } },
+          outputAsset: {
+            select: { sourceUrl: true, format: true, storageBackend: true, storageKey: true },
+          },
         },
       }),
       this.prisma.generationTask.count({ where }),
@@ -141,31 +143,33 @@ export class TasksAdminService {
 
     return {
       result: paginate(
-        rows.map((t) => {
-          const def = getCapability(t.capability);
-          const retryBlock = retryBlockOf(t, uncertainTaskIds.has(t.id));
-          return {
-            id: t.id,
-            capability: t.capability,
-            capabilityName: def?.name ?? t.capability,
-            status: t.status,
-            errorCode: t.errorCode,
-            retryable: retryBlock === null,
-            retryBlockCode: retryBlock?.code ?? null,
-            retryBlockedReason: retryBlock?.reason ?? null,
-            creditCost: t.creditCost,
-            retriedFromId: t.retriedFromId,
-            user: { id: t.owner.id, email: t.owner.email },
-            project: { id: t.project.id, name: t.project.name },
-            // 耗时 = updatedAt - createdAt (detailed-design §5.4)。
-            // 对 running 任务这个值会持续增长, 前端标注为"已进行"避免误读为已完成耗时。
-            durationMs: t.updatedAt.getTime() - t.createdAt.getTime(),
-            createdAt: t.createdAt,
-            updatedAt: t.updatedAt,
-            // 缩略图: 排障时一眼认出是哪个任务, 比读 id 快得多
-            thumbnailUrl: this.signedUrl.displayUrl(t.outputAsset?.sourceUrl),
-          };
-        }),
+        await Promise.all(
+          rows.map(async (t) => {
+            const def = getCapability(t.capability);
+            const retryBlock = retryBlockOf(t, uncertainTaskIds.has(t.id));
+            return {
+              id: t.id,
+              capability: t.capability,
+              capabilityName: def?.name ?? t.capability,
+              status: t.status,
+              errorCode: t.errorCode,
+              retryable: retryBlock === null,
+              retryBlockCode: retryBlock?.code ?? null,
+              retryBlockedReason: retryBlock?.reason ?? null,
+              creditCost: t.creditCost,
+              retriedFromId: t.retriedFromId,
+              user: { id: t.owner.id, email: t.owner.email },
+              project: { id: t.project.id, name: t.project.name },
+              // 耗时 = updatedAt - createdAt (detailed-design §5.4)。
+              // 对 running 任务这个值会持续增长, 前端标注为"已进行"避免误读为已完成耗时。
+              durationMs: t.updatedAt.getTime() - t.createdAt.getTime(),
+              createdAt: t.createdAt,
+              updatedAt: t.updatedAt,
+              // 缩略图: 排障时一眼认出是哪个任务, 比读 id 快得多
+              thumbnailUrl: t.outputAsset ? await this.assetUrls.preview(t.outputAsset, 640) : null,
+            };
+          }),
+        ),
         total,
         page,
       ),
@@ -332,7 +336,16 @@ export class TasksAdminService {
         owner: { select: { id: true, email: true } },
         project: { select: { id: true, name: true } },
         outputAsset: {
-          select: { id: true, sourceUrl: true, width: true, height: true, format: true, sizeBytes: true },
+          select: {
+            id: true,
+            sourceUrl: true,
+            storageBackend: true,
+            storageKey: true,
+            width: true,
+            height: true,
+            format: true,
+            sizeBytes: true,
+          },
         },
       },
     });
@@ -342,7 +355,15 @@ export class TasksAdminService {
     const [assets, attempts, uncertainBill] = await Promise.all([
       this.prisma.asset.findMany({
         where: { id: { in: inputIds } },
-        select: { id: true, sourceUrl: true, width: true, height: true, kind: true },
+        select: {
+          id: true,
+          sourceUrl: true,
+          storageBackend: true,
+          storageKey: true,
+          width: true,
+          height: true,
+          kind: true,
+        },
       }),
       this.prisma.routeAttempt.findMany({
         where: { taskId: id },
@@ -402,7 +423,12 @@ export class TasksAdminService {
         },
       ],
       params: safeJsonOr<Record<string, unknown>>(task.params, {}),
-      inputAssets: inputIds.map((assetId) => byId.get(assetId)).filter(Boolean),
+      inputAssets: await Promise.all(
+        inputIds
+          .map((assetId) => byId.get(assetId))
+          .filter((a) => a !== undefined)
+          .map(async (a) => ({ ...a, sourceUrl: await this.assetUrls.url(a) })),
+      ),
       /*
        * 线路尝试是任务详情「全链路」的核心事实：按 routeRun / attemptNumber
        * 排序返回，前端即可还原同一轮内的切线和跨轮重试。RouteAttempt 属于
@@ -428,7 +454,7 @@ export class TasksAdminService {
       outputAsset: output
         ? {
             id: output.id,
-            sourceUrl: this.signedUrl.displayUrl(output.sourceUrl),
+            sourceUrl: await this.assetUrls.url(output),
             width: output.width,
             height: output.height,
             format: output.format,

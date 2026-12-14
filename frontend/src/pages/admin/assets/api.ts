@@ -11,7 +11,7 @@ import { request, toQuery } from '../../../lib/api';
 import type { AdminAssetListResult, AdminAssetStats, AssetStatus, BatchSummary } from './types';
 
 export { adminUsersApi } from '../users/api';
-export { assetThumbUrl, toAbsoluteUrl } from '../../../lib/api';
+export { assetThumbSrc, assetThumbUrl, toAbsoluteUrl } from '../../../lib/api';
 
 /** 素材与项目管理 (B-21~B-27) */
 export const adminAssetsApi = {

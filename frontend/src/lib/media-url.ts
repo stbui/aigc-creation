@@ -34,7 +34,8 @@ export function assetSrc(
  *
  * 列表卡片只有 200 多像素，原图常见 1–3.5MB —— 首屏 20 张就是几十 MB。
  * 本地存储的 `/uploads/*` 由后端按 `w` / `h` 生成方形 JPEG 并缓存；
- * 云端存储（S3 / MinIO）的 URL 自带签名，追加参数会破坏签名，故原样返回。
+ * 云端存储的缩略图由后端在预签名时带上 `x-oss-process`，接口以 `thumbUrl`
+ * 下发 —— 签名地址不能在前端追加参数，否则 SigV4 验签失败。
  *
  * ⚠ 只用于预览。下载 / 查看原图 / 提交给生成链路仍必须用 `assetSrc()`。
  */
@@ -42,12 +43,16 @@ export function assetThumbSrc(
   asset?: {
     sourceUrl?: string | null;
     signedUrl?: string | null;
+    thumbUrl?: string | null;
     storageBackend?: string | null;
   } | null,
   size = 640,
   /** true = 只限宽、保留原图比例（瀑布流/流式布局用，避免方形裁切） */
   preserveAspect = false,
 ): string | undefined {
+  // 云端缩略图由后端在签名时带上图片处理参数，原样使用
+  const cloudThumb = toAbsoluteUrl(asset?.thumbUrl);
+  if (cloudThumb) return cloudThumb;
   const src = assetSrc(asset);
   if (!src) return undefined;
   if (asset?.storageBackend === 'local') return appendThumbParams(src, size, preserveAspect);
@@ -77,6 +82,16 @@ export function assetThumbUrl(
   // 相对路径由 toAbsoluteUrl 拼接 API_BASE 得到，已确定指向本服务
   const isOwnUploads = abs.startsWith('/uploads/') || abs.startsWith(`${API_BASE}/uploads/`);
   return isOwnUploads ? appendThumbParams(abs, size, preserveAspect) : abs;
+}
+
+/**
+ * 是否为对象存储的预签名地址（SigV4 `X-Amz-Signature`）。
+ *
+ * 云端素材的 `sourceUrl` 是写入时的预签名链接，过期后 OSS 直接 403；
+ * 这类地址只能按 `storageKey` 重签，不能用素材详情里存的旧链接替换。
+ */
+export function isPresignedUrl(url?: string | null): boolean {
+  return Boolean(url && /[?&]X-Amz-Signature=/i.test(url));
 }
 
 function appendThumbParams(src: string, size: number, preserveAspect = false): string {

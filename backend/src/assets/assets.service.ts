@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AppError } from '../common/app.exception';
 import { safeJsonOrObject } from '../common/text';
 import { StorageService } from '../storage/storage.service';
+import { AssetUrlService } from '../storage/asset-url.service';
 import { resolveUploadsDir } from '../config/env-files';
 import { SignedUrlService } from '../common/signed-url.service';
 import { SettingsService } from '../common/settings.service';
@@ -51,21 +52,36 @@ export class AssetsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
+    private readonly assetUrls: AssetUrlService,
     private readonly signedUrl: SignedUrlService,
     private readonly settings: SettingsService,
   ) {}
 
   /**
-   * 给素材补上 `signedUrl` 与解析后的 `aigc`。
+   * 给素材补上可访问的 `sourceUrl`、`signedUrl`、云端 `thumbUrl` 与解析后的 `aigc`。
    *
-   * `sourceUrl` **原样保留**: 外部模型网关拉参考图、后台预览、既有冒烟都用它;
-   * 签名只是"多给前端一个带时效的地址", 不是替换。签名未开启时 signedUrl 为 null,
-   * 前端回落到 sourceUrl, 行为与改造前一致。
+   * 云端素材的 `sourceUrl` 是写入时的预签名链接，过期后 OSS 返回 403；
+   * 下发前按 `storageKey` 重新签名，前端拿到的才是此刻可用的地址。
+   * 本地素材的 `/uploads/*` 由 `SignedUrlService` 的 HMAC 负责，`sourceUrl` 不变；
+   * 签名未开启时 `signedUrl` 为 null，前端回落到 `sourceUrl`。
    */
-  private decorate<T extends { sourceUrl: string; ownerId: string; aigcMeta?: string | null }>(asset: T) {
+  private async decorate<
+    T extends {
+      sourceUrl: string;
+      ownerId: string;
+      aigcMeta?: string | null;
+      format?: string | null;
+      storageBackend?: string | null;
+      storageKey?: string | null;
+    },
+  >(asset: T) {
+    const sourceUrl = await this.assetUrls.resolve(asset);
     return {
       ...asset,
-      signedUrl: this.signedUrl.sign(asset.sourceUrl, { userId: asset.ownerId }),
+      sourceUrl,
+      signedUrl: this.signedUrl.sign(sourceUrl, { userId: asset.ownerId }),
+      // 云端缩略图地址；本地为 null，前端按 `?w=` 自行拼接
+      thumbUrl: await this.assetUrls.thumb(asset, 640, { userId: asset.ownerId }),
       aigc: safeJsonOrObject(asset.aigcMeta),
     };
   }
@@ -222,7 +238,12 @@ export class AssetsService {
       this.prisma.asset.count({ where }),
     ]);
 
-    return { items: items.map((a) => this.decorate(a)), total, limit, offset };
+    return {
+      items: await Promise.all(items.map((a) => this.decorate(a))),
+      total,
+      limit,
+      offset,
+    };
   }
 
   async getOne(ownerId: string, id: string) {

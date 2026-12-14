@@ -2,6 +2,10 @@ import type { StorageObject, StorageProvider } from './storage.contract';
 import { probeFailureMessage, verifyWriteProbe } from './storage.probe';
 import { assertSafeKey, maskSecret, publicObjectUrl } from './storage.utils';
 import { findS3Vendor, resolveS3Endpoint } from './s3-vendors';
+import { imageProcessParam } from './image-process';
+
+/** SDK 的预签名默认有效期：7 天。 */
+const DEFAULT_URL_EXPIRES_SECONDS = 7 * 24 * 3600;
 
 export interface S3CompatibleProviderConfig {
   /** 厂商标识，见 s3-vendors.ts；仅用于诊断文案与 Region 兜底 */
@@ -94,6 +98,26 @@ export class S3CompatibleStorageProvider implements StorageProvider {
     return seconds
       ? this.client.presignedGetObject(this.bucket, key, seconds)
       : this.client.presignedGetObject(this.bucket, key);
+  }
+
+  /**
+   * 预览缩略图地址：把厂商的图片处理参数并入预签名查询串。
+   *
+   * 参数必须在签名前加入，签名后追加会破坏 SigV4。厂商不支持时返回 null。
+   */
+  async thumbUrl(key: string, width: number): Promise<string | null> {
+    const process = imageProcessParam(this.cfg.vendor, width);
+    if (!process) return null;
+    assertSafeKey(key);
+    if (this.cfg.publicBaseUrl) {
+      return `${publicObjectUrl(this.cfg.publicBaseUrl, key)}?x-oss-process=${encodeURIComponent(process)}`;
+    }
+    return this.client.presignedGetObject(
+      this.bucket,
+      key,
+      this.cfg.urlExpiresSeconds ?? DEFAULT_URL_EXPIRES_SECONDS,
+      { 'x-oss-process': process },
+    );
   }
 
   async put(key: string, data: Buffer, contentType: string): Promise<StorageObject> {

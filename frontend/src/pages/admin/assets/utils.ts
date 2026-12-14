@@ -2,7 +2,7 @@
  * 素材管理的纯函数与外部工具入口 —— 目录内文件的唯一外部工具来源。
  */
 
-import { assetThumbUrl, toAbsoluteUrl } from './api';
+import { assetThumbSrc, toAbsoluteUrl } from './api';
 import type { AssetRow } from './constants';
 
 export { cn } from '~/admin-ui/components/admin';
@@ -46,6 +46,13 @@ export function generationLine(generation: NonNullable<AssetRow['generation']>):
  */
 export const thumbOf = (url: string): string => toAbsoluteUrl(url) ?? url;
 
-/** 列表 / 网格用的方形缩略图；查看大图仍用 thumbOf 的完整地址 */
-export const thumbSrc = (url: string, size = 320): string =>
-  assetThumbUrl(url, size) ?? thumbOf(url);
+/**
+ * 列表 / 网格用的方形缩略图；查看大图仍用 thumbOf 的完整地址。
+ *
+ * 入参是整个素材行：云端行带 `thumbUrl`（后端签名时已带图片处理参数），
+ * 本地行由 `assetThumbSrc` 追加 `?w=`。
+ */
+export const thumbSrc = (
+  asset: { sourceUrl: string; thumbUrl?: string | null; storageBackend?: string | null },
+  size = 320,
+): string => assetThumbSrc(asset, size) ?? '';

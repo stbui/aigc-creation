@@ -42,9 +42,11 @@ function setup(options: { transactionError?: unknown } = {}) {
       allowedLabels: ['JPG', 'PNG', 'WebP'],
     }),
   };
+  const assetUrls = { url: vi.fn(async (asset: { sourceUrl: string }) => asset.sourceUrl) };
   const service = new MobileUploadService(
     prisma as never,
     storage as never,
+    assetUrls as never,
     signedUrl as never,
     settings as never,
   );

@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AppError } from '../common/app.exception';
 import { runBatch } from '../common/batch';
 import { NotificationsService } from '../notifications/notifications.service';
+import { AssetUrlService } from '../storage/asset-url.service';
 
 /**
  * 工单服务。
@@ -94,6 +95,7 @@ export class TicketsService {
   constructor(
     private readonly prisma: PrismaService,
     @Inject(NotificationsService) private readonly notifications: NotificationsService,
+    private readonly assetUrls: AssetUrlService,
   ) {}
 
   // ── C 端 ──────────────────────────────────────────────────────────
@@ -320,12 +322,28 @@ export class TicketsService {
       ticket.assetId
         ? this.prisma.asset.findUnique({
             where: { id: ticket.assetId },
-            select: { id: true, sourceUrl: true, width: true, height: true, createdAt: true },
+            select: {
+            id: true,
+            sourceUrl: true,
+            format: true,
+            storageBackend: true,
+            storageKey: true,
+            width: true,
+            height: true,
+            createdAt: true,
+          },
           })
         : null,
     ]);
 
-    return { ...this.shape(ticket, true), user: ticket.user, related: { order, asset } };
+    const relatedAsset = asset
+      ? { ...asset, sourceUrl: await this.assetUrls.preview(asset, 640) }
+      : null;
+    return {
+      ...this.shape(ticket, true),
+      user: ticket.user,
+      related: { order, asset: relatedAsset },
+    };
   }
 
   async adminReply(

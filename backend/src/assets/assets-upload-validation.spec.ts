@@ -14,6 +14,7 @@ import { SettingsService } from '../common/settings.service';
 import { SignedUrlService } from '../common/signed-url.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
+import { AssetUrlService } from '../storage/asset-url.service';
 import { AssetsModule } from './assets.module';
 
 /** 1x1 合法 PNG */
@@ -49,6 +50,8 @@ const storageStub = {
     delete: vi.fn().mockResolvedValue(undefined),
   }),
   buildKey: vi.fn((category: string, ext: string) => `${category}/202612/test.${ext}`),
+  readUrl: vi.fn().mockResolvedValue(null),
+  thumbUrl: vi.fn().mockResolvedValue(null),
 };
 
 const settingsStub = {
@@ -70,8 +73,9 @@ Module({
     { provide: StorageService, useValue: storageStub },
     { provide: SettingsService, useValue: settingsStub },
     { provide: SignedUrlService, useValue: { sign: vi.fn().mockReturnValue(null) } },
+    AssetUrlService,
   ],
-  exports: [PrismaService, StorageService, SettingsService, SignedUrlService],
+  exports: [PrismaService, StorageService, SettingsService, SignedUrlService, AssetUrlService],
 })(UploadTestDepsModule);
 Global()(UploadTestDepsModule);
 

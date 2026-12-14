@@ -31,6 +31,7 @@ export function triggerDownload(url: string, filename: string): void {
   anchor.click();
 }
 import { assetsApi, toAbsoluteUrl } from './api';
+import { isPresignedUrl } from './media-url';
 
 /** 下载素材；签名地址失效时按 assetId 刷新一次 URL 后重试。 */
 export async function downloadAsset(
@@ -148,7 +149,11 @@ export async function downloadBatch(
 }
 
 /**
- * 凭素材 id 换一次新签名（无判定，直接取素材记录）。
+ * 凭素材 id 换一次新签名（无判定，直接取新地址）。
+ *
+ * 云端素材的 `sourceUrl` 是写入时的预签名链接，重取素材记录也还是同一条过期
+ * 地址；`/assets/:id/url` 按 `storageKey` 重新签名，是唯一能拿到新链接的入口。
+ * 本地素材该接口返回 null，回落到素材详情里的签名地址。
  *
  * 视频播放器的 `error` 事件拿不到状态码，无法区分 410 与解码失败；
  * 用户点「重新加载」时直接取一次新地址，比反复重放已过期地址可靠。
@@ -156,6 +161,12 @@ export async function downloadBatch(
  */
 export async function refreshAssetSignedUrl(assetId?: string): Promise<string | null> {
   if (!assetId) return null;
+  try {
+    const { url } = await assetsApi.refreshUrl(assetId);
+    if (url) return toAbsoluteUrl(url) ?? null;
+  } catch {
+    // 云端重签失败时继续走素材详情
+  }
   try {
     const asset = await assetsApi.get(assetId);
     return toAbsoluteUrl(asset.signedUrl || asset.sourceUrl) ?? null;
@@ -168,22 +179,27 @@ export async function refreshAssetSignedUrl(assetId?: string): Promise<string | 
  * 图片签名刷新（单次）：只有 410（签名过期）或信封错误码 40104（素材签名不可用）
  * 才换新地址；其它失败说明不是签名问题，返回 null 让调用方停在失败态，
  * 避免对着一个真实坏文件反复请求素材接口。
+ *
+ * 云端素材是预签名地址：过期后 OSS 返回 403 且跨域读不到响应体，
+ * 无法按状态码判定，因此直接按 `assetId` 重签。
  */
 export async function refreshSignedUrl(url: string, assetId?: string): Promise<string | null> {
   if (!assetId) return null;
-  try {
-    const response = await fetch(url);
-    if (response.status !== 410) {
-      let code: unknown;
-      try {
-        code = (await response.json())?.code;
-      } catch {
-        code = undefined;
+  if (!isPresignedUrl(url)) {
+    try {
+      const response = await fetch(url);
+      if (response.status !== 410) {
+        let code: unknown;
+        try {
+          code = (await response.json())?.code;
+        } catch {
+          code = undefined;
+        }
+        if (code !== 40104) return null;
       }
-      if (code !== 40104) return null;
+    } catch {
+      return null;
     }
-  } catch {
-    return null;
   }
   return refreshAssetSignedUrl(assetId);
 }

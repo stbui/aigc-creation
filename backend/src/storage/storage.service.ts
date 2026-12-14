@@ -672,6 +672,34 @@ export class StorageService implements OnModuleInit {
     }
   }
 
+  /**
+   * 云端素材的缩略图地址；本地与不支持图片处理的后端返回 null。
+   *
+   * 与 `readUrl` 同一套判据：只有 `storageBackend` 非本地且带 `storageKey`
+   * 的记录才需要重新签名。签名失败时返回 null，而不是退回地址 ——
+   * 调用方据此回落原图，不会拿到一个带参数的坏签名。
+   */
+  async thumbUrl(
+    asset: {
+      sourceUrl: string;
+      storageBackend?: string | null;
+      storageKey?: string | null;
+    },
+    width: number,
+  ): Promise<string | null> {
+    if (!isCloudAsset(asset)) return null;
+    const provider = this.get(asset.storageBackend);
+    if (!provider?.thumbUrl) return null;
+    try {
+      return await provider.thumbUrl(asset.storageKey, width);
+    } catch (error) {
+      this.logger.warn(
+        `生成云端缩略图失败 (${asset.storageBackend}/${asset.storageKey}): ${(error as Error).message}`,
+      );
+      return null;
+    }
+  }
+
   /** 某个后端的编辑视图；secret 只回「是否配置 + 脱敏」，绝不回明文。 */
   configView(backend: StorageBackend): StorageConfigView {
     const fields = STORAGE_CONFIG_FIELDS[backend];

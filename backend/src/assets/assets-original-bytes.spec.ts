@@ -120,6 +120,8 @@ describe('AssetsService 原图上传', () => {
     storage = {
       getActive: vi.fn().mockReturnValue(provider),
       buildKey: vi.fn((category: string, ext: string) => `${category}/202612/test.${ext}`),
+      readUrl: vi.fn().mockResolvedValue(null),
+      thumbUrl: vi.fn().mockResolvedValue(null),
     };
     settings = {
       uploadLimits: vi.fn().mockResolvedValue({ maxSizeMb: 10, maxBytes: 10 * 1024 * 1024 }),
@@ -127,6 +129,10 @@ describe('AssetsService 原图上传', () => {
     service = new AssetsService(
       prisma as never,
       storage as never,
+      {
+        resolve: vi.fn(async (a: { sourceUrl: string }) => a.sourceUrl),
+        thumb: vi.fn().mockResolvedValue(null),
+      } as never,
       { sign: vi.fn().mockReturnValue(null) } as never,
       settings as never,
     );

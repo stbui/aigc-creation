@@ -8,7 +8,7 @@ import {
   type BatchSummary,
 } from '../common/batch';
 import { StorageService } from '../storage/storage.service';
-import { SignedUrlService } from '../common/signed-url.service';
+import { AssetUrlService } from '../storage/asset-url.service';
 import { buildPage, paginate, type PageQueryInput, type PageResult } from '../common/dto/page-query.dto';
 import type { StorageBackend } from '../storage/storage.contract';
 
@@ -44,7 +44,7 @@ export class AdminAssetsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
-    private readonly signedUrl: SignedUrlService,
+    private readonly assetUrls: AssetUrlService,
   ) {}
 
   // ── 素材 (B-23~B-27) ───────────────────────────────────────────────
@@ -90,25 +90,30 @@ export class AdminAssetsService {
     const generationById = await this.generationInfoOf(items);
 
     return paginate(
-      items.map((a) => ({
-        id: a.id,
-        kind: a.kind,
-        capability: a.capability,
-        width: a.width,
-        height: a.height,
-        format: a.format,
-        sizeBytes: a.sizeBytes,
-        status: a.status,
-        sourceUrl: this.signedUrl.displayUrl(a.sourceUrl),
-        storageBackend: a.storageBackend,
-        storageKey: a.storageKey,
-        ownerId: a.ownerId,
-        ownerEmail: a.owner.email,
-        projectId: a.projectId,
-        projectName: a.project.name,
-        createdAt: a.createdAt,
-        generation: generationById.get(a.id) ?? null,
-      })),
+      await Promise.all(
+        items.map(async (a) => ({
+          id: a.id,
+          kind: a.kind,
+          capability: a.capability,
+          width: a.width,
+          height: a.height,
+          format: a.format,
+          sizeBytes: a.sizeBytes,
+          status: a.status,
+          // 云端素材按 storageKey 重签，库里那条预签名地址会过期
+          sourceUrl: await this.assetUrls.url(a),
+          // 列表网格只要 320px 缩略图；云端由图片处理参数下发，本地由 ?w= 中间件生成
+          thumbUrl: await this.assetUrls.thumb(a, 320),
+          storageBackend: a.storageBackend,
+          storageKey: a.storageKey,
+          ownerId: a.ownerId,
+          ownerEmail: a.owner.email,
+          projectId: a.projectId,
+          projectName: a.project.name,
+          createdAt: a.createdAt,
+          generation: generationById.get(a.id) ?? null,
+        })),
+      ),
       total,
       page,
     );

@@ -27,6 +27,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { StorageBackend } from '../storage/storage.contract';
 import { StorageCleanupService } from '../storage/storage-cleanup.service';
 import { StorageService } from '../storage/storage.service';
+import { AssetUrlService } from '../storage/asset-url.service';
 import type { CreateGenerationInput } from './dto/create-generation.dto';
 
 /**
@@ -83,6 +84,7 @@ export class GenerateService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
+    private readonly assetUrls: AssetUrlService,
     private readonly signedUrl: SignedUrlService,
     private readonly admission: TaskAdmissionService,
     private readonly lifecycle: TaskLifecycleService,
@@ -625,7 +627,7 @@ export class GenerateService {
     },
     ownerId: string,
   ) {
-    const sourceUrl = (await this.storage.readUrl(output)) ?? output.sourceUrl;
+    const sourceUrl = await this.assetUrls.resolve(output);
     return {
       id: output.id,
       sourceUrl,

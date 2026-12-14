@@ -85,7 +85,13 @@ export function AssetLibraryPickerCard({
       <div className={ALP_COVER} ref={coverRef}>
         {shouldLoad ? (
           // 视频素材用 <video> —— 浏览器会把 mp4 当图片解码, 表现为空白缩略图
-          <ResultMedia url={previewUrl} modality={modality} alt={asset.sourceUrl} priority={priority} />
+          <ResultMedia
+            url={previewUrl}
+            assetId={asset.id}
+            modality={modality}
+            alt={asset.sourceUrl}
+            priority={priority}
+          />
         ) : (
           /* 还在等视口: 占位块撑住网格, 顺带告诉用户「在加载」而不是「图坏了」 */
           <span className={ALP_COVER_PLACEHOLDER} aria-hidden="true" />

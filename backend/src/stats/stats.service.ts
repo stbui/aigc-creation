@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { getCapability } from '../capabilities/capability.registry';
-import { SignedUrlService } from '../common/signed-url.service';
+import { AssetUrlService } from '../storage/asset-url.service';
 
 /**
  * 能力示例图的最大扫描行数。
@@ -21,7 +21,7 @@ const THUMB_SCAN_LIMIT = 500;
 export class StatsService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly signedUrl: SignedUrlService,
+    private readonly assetUrls: AssetUrlService,
   ) {}
 
   async overview(ownerId: string) {
@@ -64,7 +64,16 @@ export class StatsService {
           capability: true,
           status: true,
           createdAt: true,
-          outputAsset: { select: { id: true, sourceUrl: true, status: true } },
+          outputAsset: {
+            select: {
+              id: true,
+              sourceUrl: true,
+              status: true,
+              format: true,
+              storageBackend: true,
+              storageKey: true,
+            },
+          },
         },
       }),
       Promise.all(
@@ -103,7 +112,15 @@ export class StatsService {
     const finished = tasks.succeeded + tasks.failed;
 
     // 每项能力取最近一次成功产出, 作为工作台卡片的示例图 (真实产出优先, 没有则前端用设计化占位)
-    const capabilityThumbs = new Map<string, { url: string; createdAt: Date }>();
+    const capabilityThumbs = new Map<
+      string,
+      {
+        sourceUrl: string;
+        format?: string | null;
+        storageBackend?: string | null;
+        storageKey?: string | null;
+      }
+    >();
     /*
      * 只扫最近一段成功任务，而不是该用户的全部历史。
      *
@@ -125,13 +142,14 @@ export class StatsService {
       take: THUMB_SCAN_LIMIT,
       select: {
         capability: true,
-        createdAt: true,
-        outputAsset: { select: { sourceUrl: true } },
+        outputAsset: {
+          select: { sourceUrl: true, format: true, storageBackend: true, storageKey: true },
+        },
       },
     })) {
-      const url = t.outputAsset?.sourceUrl;
-      if (url && !capabilityThumbs.has(t.capability)) {
-        capabilityThumbs.set(t.capability, { url, createdAt: t.createdAt });
+      const asset = t.outputAsset;
+      if (asset && !capabilityThumbs.has(t.capability)) {
+        capabilityThumbs.set(t.capability, asset);
       }
     }
 
@@ -148,30 +166,38 @@ export class StatsService {
         projects: projectCount,
         successRate: finished > 0 ? Math.round((tasks.succeeded / finished) * 100) : null,
       },
-      byCapability: [...byCapabilityMap.entries()]
-        .map(([capability, v]) => ({
-          capability,
-          name: getCapability(capability)?.name ?? capability,
-          mode: getCapability(capability)?.mode ?? 'planned',
-          total: v.total,
-          succeeded: v.succeeded,
-          // 展示专用: 开启 ASSET_SIGNING_SECRET 后必须签名, 否则 <img> 403
-          thumbnailUrl: this.signedUrl.displayUrl(capabilityThumbs.get(capability)?.url),
-        }))
-        .sort((a, b) => b.total - a.total),
+      byCapability: (
+        await Promise.all(
+          [...byCapabilityMap.entries()].map(async ([capability, v]) => {
+            const thumb = capabilityThumbs.get(capability);
+            return {
+              capability,
+              name: getCapability(capability)?.name ?? capability,
+              mode: getCapability(capability)?.mode ?? 'planned',
+              total: v.total,
+              succeeded: v.succeeded,
+              // 云端素材必须按 storageKey 重签，旧预签名地址会 403
+              thumbnailUrl: thumb ? await this.assetUrls.preview(thumb, 640) : null,
+            };
+          }),
+        )
+      ).sort((a, b) => b.total - a.total),
       // 近 7 天: 完整 7 天（含零产出的日期），前端直接画折线
       last7Days: weekCounts.map((count, i) => ({ date: dayKey(dayBounds[i]), count })),
-      recentTasks: recentTasks.map((t) => ({
-        id: t.id,
-        capability: t.capability,
-        name: getCapability(t.capability)?.name ?? t.capability,
-        status: t.status,
-        createdAt: t.createdAt,
-        // 下架产出不给缩略图 (与素材库同口径: 用户看不到它)
-        thumbnailUrl: this.signedUrl.displayUrl(
-          t.outputAsset?.status === 'visible' ? t.outputAsset.sourceUrl : null,
-        ),
-      })),
+      recentTasks: await Promise.all(
+        recentTasks.map(async (t) => ({
+          id: t.id,
+          capability: t.capability,
+          name: getCapability(t.capability)?.name ?? t.capability,
+          status: t.status,
+          createdAt: t.createdAt,
+          // 下架产出不给缩略图 (与素材库同口径: 用户看不到它)
+          thumbnailUrl:
+            t.outputAsset?.status === 'visible'
+              ? await this.assetUrls.preview(t.outputAsset, 640)
+              : null,
+        })),
+      ),
     };
   }
 }

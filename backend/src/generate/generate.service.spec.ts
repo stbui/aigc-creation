@@ -107,6 +107,7 @@ describe('GenerateService 任务读取与重试', () => {
     service = new GenerateService(
       prisma as never,
       { readUrl: vi.fn(async () => null) } as never,
+      { resolve: vi.fn(async (asset: { sourceUrl: string }) => asset.sourceUrl) } as never,
       signedUrl as never,
       { readUrl: vi.fn(async () => null) } as never,
       {} as never,
@@ -396,6 +397,7 @@ describe('GenerateService 删除作品（整批）', () => {
     } as never;
     service = new GenerateService(
       prisma as never,
+      {} as never,
       {} as never,
       {} as never,
       {} as never,

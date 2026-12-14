@@ -3,6 +3,7 @@ import { randomBytes, randomUUID } from 'crypto';
 import { readFile } from 'fs/promises';
 import { PrismaService } from '../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
+import { AssetUrlService } from '../storage/asset-url.service';
 import { AppError } from '../common/app.exception';
 import { SignedUrlService } from '../common/signed-url.service';
 import { SettingsService, type UploadLimits } from '../common/settings.service';
@@ -25,6 +26,7 @@ export class MobileUploadService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
+    private readonly assetUrls: AssetUrlService,
     private readonly signedUrl: SignedUrlService,
     private readonly settings: SettingsService,
   ) {}
@@ -296,15 +298,19 @@ export class MobileUploadService {
         return rows;
       });
 
-      created = assets.map((asset, index) => {
-        const stored = storedFiles[index];
-        return {
-          id: asset.id,
-          url: stored.url,
-          signedUrl: this.signedUrl.sign(stored.url, { userId: s.ownerId }),
-          filename: stored.file.filename || '手机上传图片',
-        };
-      });
+      created = await Promise.all(
+        assets.map(async (asset, index) => {
+          const stored = storedFiles[index];
+          // 会话可能被手机端轮询到预签名链接过期之后，按 storageKey 重签
+          const url = await this.assetUrls.url(asset);
+          return {
+            id: asset.id,
+            url,
+            signedUrl: this.signedUrl.sign(url, { userId: s.ownerId }),
+            filename: stored.file.filename || '手机上传图片',
+          };
+        }),
+      );
     } catch (error) {
       // 事务失败时清掉刚写入的对象，避免在已删项目之外再留下无主文件。
       await Promise.all(

@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { fallbackBusinessType, microcreditsToCredits } from '../credits/credit.service';
 import { AccountLifecycleService } from './account-lifecycle.service';
 import { AuthUserCacheService } from '../common/auth-user-cache.service';
+import { AssetUrlService } from '../storage/asset-url.service';
 
 /** 与注册/重置保持一致的成本因子，否则同一账号的哈希强度会漂移 */
 const BCRYPT_ROUNDS = 10;
@@ -19,6 +20,7 @@ export class AccountService {
     private readonly prisma: PrismaService,
     private readonly lifecycle: AccountLifecycleService,
     private readonly authUsers: AuthUserCacheService,
+    private readonly assetUrls: AssetUrlService,
   ) {}
 
   async profile(userId: string) {
@@ -192,6 +194,8 @@ export class AccountService {
             width: true,
             height: true,
             sourceUrl: true,
+            storageBackend: true,
+            storageKey: true,
             createdAt: true,
           },
         }),
@@ -281,12 +285,20 @@ export class AccountService {
         }),
       ]);
 
+    /*
+     * 导出要被用户带走，链接必须是此刻可用的：云端素材按 storageKey 重签，
+     * 直接给库里的预签名地址，导出文件打开时已经过期。
+     */
+    const exportedAssets = await Promise.all(
+      assets.map(async (a) => ({ ...a, sourceUrl: await this.assetUrls.url(a) })),
+    );
+
     return {
       exportedAt: new Date().toISOString(),
       formatVersion: 1,
       account: user,
       projects,
-      assets,
+      assets: exportedAssets,
       tasks,
       orders,
       credits: {

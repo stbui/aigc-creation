@@ -69,7 +69,7 @@ export function AssetTable({
           >
             <AssetThumb
               className="size-full"
-              src={thumbSrc(row.sourceUrl, 96)}
+              src={thumbSrc(row, 96)}
               alt={`${assetLabel(row)}缩略图`}
               format={row.format}
             />

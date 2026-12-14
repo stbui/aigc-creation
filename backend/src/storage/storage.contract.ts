@@ -45,6 +45,14 @@ export interface StorageProvider {
    * 因此**只用于页面即时预览, 不入库**。
    */
   url(key: string): Promise<string>;
+  /**
+   * 预览缩略图地址；后端不支持图片处理时返回 null。
+   *
+   * 云端可按 `width` 实时缩放（如 OSS 的 `x-oss-process`），参数进入
+   * 预签名查询串，因此返回的仍是带签名的完整地址。本地后端不实现 ——
+   * `/uploads/*` 的缩略图由 `?w=` 中间件生成。
+   */
+  thumbUrl?(key: string, width: number): Promise<string | null>;
   put(key: string, data: Buffer, contentType: string): Promise<StorageObject>;
   get(key: string): Promise<Buffer>;
   /**

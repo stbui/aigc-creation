@@ -4,7 +4,7 @@ import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { DAY_MS, shanghaiDateKey, toDbDateTime } from '../common/datetime';
 import { getCapability } from '../capabilities/capability.registry';
-import { SignedUrlService } from '../common/signed-url.service';
+import { AssetUrlService } from '../storage/asset-url.service';
 import { microcreditsToCredits } from '../credits/credit.service';
 
 /**
@@ -35,7 +35,7 @@ export class AdminOverviewService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly signedUrl: SignedUrlService,
+    private readonly assetUrls: AssetUrlService,
     @Inject(CACHE_MANAGER) private readonly cache: Cache,
   ) {}
 
@@ -111,7 +111,15 @@ export class AdminOverviewService {
           errorCode: true,
           createdAt: true,
           updatedAt: true,
-          outputAsset: { select: { id: true, sourceUrl: true } },
+          outputAsset: {
+            select: {
+              id: true,
+              sourceUrl: true,
+              format: true,
+              storageBackend: true,
+              storageKey: true,
+            },
+          },
         },
       }),
       this.dailyTaskTrend(since),
@@ -359,20 +367,22 @@ export class AdminOverviewService {
         channelMix,
         revenueTrend: this.buildRevenueTrend(revenueTrendRows, days),
       },
-      recentTasks: recentTasks.map((t) => {
-        const def = getCapability(t.capability);
-        return {
-          id: t.id,
-          capability: t.capability,
-          capabilityName: def?.name ?? t.capability,
-          mode: def?.mode ?? 'unknown',
-          status: t.status,
-          errorCode: t.errorCode,
-          createdAt: t.createdAt,
-          durationMs: t.updatedAt.getTime() - t.createdAt.getTime(),
-          thumbnailUrl: this.signedUrl.displayUrl(t.outputAsset?.sourceUrl),
-        };
-      }),
+      recentTasks: await Promise.all(
+        recentTasks.map(async (t) => {
+          const def = getCapability(t.capability);
+          return {
+            id: t.id,
+            capability: t.capability,
+            capabilityName: def?.name ?? t.capability,
+            mode: def?.mode ?? 'unknown',
+            status: t.status,
+            errorCode: t.errorCode,
+            createdAt: t.createdAt,
+            durationMs: t.updatedAt.getTime() - t.createdAt.getTime(),
+            thumbnailUrl: t.outputAsset ? await this.assetUrls.preview(t.outputAsset, 640) : null,
+          };
+        }),
+      ),
     };
   }
 

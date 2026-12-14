@@ -1,4 +1,5 @@
 import { Global, Module } from '@nestjs/common';
+import { AssetUrlService } from './asset-url.service';
 import { StorageService } from './storage.service';
 import { StorageCleanupService } from './storage-cleanup.service';
 
@@ -11,7 +12,7 @@ import { StorageCleanupService } from './storage-cleanup.service';
  */
 @Global()
 @Module({
-  providers: [StorageService, StorageCleanupService],
-  exports: [StorageService, StorageCleanupService],
+  providers: [StorageService, StorageCleanupService, AssetUrlService],
+  exports: [StorageService, StorageCleanupService, AssetUrlService],
 })
 export class StorageModule {}

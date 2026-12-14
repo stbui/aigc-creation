@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { assetsApi, toAbsoluteUrl } from '../lib/api';
+import { toAbsoluteUrl } from '../lib/api';
+import { refreshAssetSignedUrl, refreshSignedUrl } from '../lib/download';
 import { aigcBadgeStyle } from '../lib/aigc-label';
 import { useAigcLabel } from '../hooks/useAigcLabel';
 import type { AigcMeta, Modality } from '../types/api';
@@ -80,17 +81,6 @@ export function ResultMedia({
   // 后台关闭可见角标后，视频播放器的补标也一并停用（图片侧由服务端不再合成）
   const showBadge = aigc?.method === 'api-only' && label.enabled;
 
-  /** 按 assetId 换一次新签名；失败返回 null（素材已删 / 网络不可用） */
-  const refreshSigned = async (): Promise<string | null> => {
-    if (!assetId) return null;
-    try {
-      const asset = await assetsApi.get(assetId);
-      return toAbsoluteUrl(asset.signedUrl || asset.sourceUrl) ?? null;
-    } catch {
-      return null;
-    }
-  };
-
   if (modality === 'video') {
     if (failed) {
       /*
@@ -114,7 +104,7 @@ export function ResultMedia({
               onClick={() => {
                 setFailedSrc(undefined);
                 setRetryNonce((n) => n + 1);
-                void refreshSigned().then((next) => {
+                void refreshAssetSignedUrl(assetId).then((next) => {
                   if (next) setRefreshedSrc(next);
                 });
               }}
@@ -144,7 +134,7 @@ export function ResultMedia({
           }
           refreshAttempted.current = true;
           // 视频 error 事件不给状态码：先换一次签名，换不到才进失败态
-          void refreshSigned().then((next) => {
+          void refreshAssetSignedUrl(assetId).then((next) => {
             if (next) {
               setFailedSrc(undefined);
               setRefreshedSrc(next);
@@ -196,24 +186,14 @@ export function ResultMedia({
           return;
         }
         refreshAttempted.current = true;
-        void fetch(src)
-          .then(async (response) => {
-            if (response.status !== 410) {
-              let code: unknown;
-              try {
-                code = (await response.json())?.code;
-              } catch {
-                code = undefined;
-              }
-              if (code !== 40104) throw new Error('asset URL is not refreshable');
-            }
-            const asset = await assetsApi.get(assetId);
-            const next = toAbsoluteUrl(asset.signedUrl);
-            if (!next) throw new Error('asset URL is empty');
-            setFailedSrc(undefined);
-            setRefreshedSrc(next);
-          })
-          .catch(() => setFailedSrc(src));
+        void refreshSignedUrl(src, assetId).then((next) => {
+          if (!next || next === src) {
+            setFailedSrc(src);
+            return;
+          }
+          setFailedSrc(undefined);
+          setRefreshedSrc(next);
+        });
       }}
     />
   );

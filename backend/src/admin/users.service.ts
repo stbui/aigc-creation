@@ -6,7 +6,7 @@ import { AccountLifecycleService } from "../account/account-lifecycle.service";
 import { lockAndAssertActiveAdminMutable } from "../account/last-admin.guard";
 import { AppError } from "../common/app.exception";
 import { runBatch } from "../common/batch";
-import { SignedUrlService } from "../common/signed-url.service";
+import { AssetUrlService } from "../storage/asset-url.service";
 import { StorageService } from "../storage/storage.service";
 import type { StorageBackend } from "../storage/storage.contract";
 import { getCapability } from "../capabilities/capability.registry";
@@ -113,7 +113,7 @@ export class AdminUsersService {
     // 注销走 C 端同一份实现: 两处各删各的子表必然漂移,
     // 而漂移方向通常是「后台删干净了、自助注销漏了通知表」
     private readonly lifecycle: AccountLifecycleService,
-    private readonly signedUrl: SignedUrlService,
+    private readonly assetUrls: AssetUrlService,
     // 物理删除要连带删对象存储里的文件（只在 local 删会漏掉云上的）
     private readonly storage: StorageService,
     // 当前会员判定必须复用 C 端口径：投影可能指向未来周期，不能只看 expiresAt。
@@ -317,7 +317,9 @@ export class AdminUsersService {
           capability: true,
           status: true,
           createdAt: true,
-          outputAsset: { select: { sourceUrl: true } },
+          outputAsset: {
+            select: { sourceUrl: true, format: true, storageBackend: true, storageKey: true },
+          },
         },
       }),
       this.prisma.asset.findMany({
@@ -327,6 +329,8 @@ export class AdminUsersService {
         select: {
           id: true,
           sourceUrl: true,
+          storageBackend: true,
+          storageKey: true,
           kind: true,
           width: true,
           height: true,
@@ -557,25 +561,29 @@ export class AdminUsersService {
         trend: buildTaskTrend(trendRows, 30),
         byCapability,
       },
-      recentTasks: recentTasks.map((t) => {
-        const def = getCapability(t.capability);
-        return {
-          id: t.id,
-          capability: t.capability,
-          capabilityName: def?.name ?? t.capability,
-          mode: def?.mode ?? "unknown",
-          status: t.status,
-          createdAt: t.createdAt,
-          thumbnailUrl: this.signedUrl.displayUrl(t.outputAsset?.sourceUrl),
-        };
-      }),
-      recentAssets: recentAssets.map((a) => ({
-        id: a.id,
-        sourceUrl: this.signedUrl.displayUrl(a.sourceUrl),
-        kind: a.kind,
-        width: a.width,
-        height: a.height,
-      })),
+      recentTasks: await Promise.all(
+        recentTasks.map(async (t) => {
+          const def = getCapability(t.capability);
+          return {
+            id: t.id,
+            capability: t.capability,
+            capabilityName: def?.name ?? t.capability,
+            mode: def?.mode ?? "unknown",
+            status: t.status,
+            createdAt: t.createdAt,
+            thumbnailUrl: t.outputAsset ? await this.assetUrls.preview(t.outputAsset, 640) : null,
+          };
+        }),
+      ),
+      recentAssets: await Promise.all(
+        recentAssets.map(async (a) => ({
+          id: a.id,
+          sourceUrl: await this.assetUrls.url(a),
+          kind: a.kind,
+          width: a.width,
+          height: a.height,
+        })),
+      ),
       membership: {
         isMember: resolvedMembership.isMember,
         planCode: resolvedMembership.planCode,
