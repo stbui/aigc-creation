@@ -46,6 +46,7 @@ describe('AccountService.profile 聚合计数', () => {
       prisma as never,
       { softDelete: vi.fn() } as never,
       { invalidate: vi.fn().mockResolvedValue(undefined) } as never,
+      { url: vi.fn() } as never,
     );
   });
 

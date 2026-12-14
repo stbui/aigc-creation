@@ -26,7 +26,7 @@ export function maskSecret(v?: string): string | undefined {
  * 只解析模块路径、不加载 SDK。启动自检靠它明确告诉运维「还差一个 npm 包」，
  * 而不是等第一次上传才抛 Cannot find module。
  */
-export function isSdkInstalled(name: 'minio'): boolean {
+export function isSdkInstalled(name: string): boolean {
   try {
     require.resolve(name);
     return true;

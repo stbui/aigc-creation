@@ -53,46 +53,45 @@ generated/task/<taskId>/output-<n>.<ext>          # 生成产出（确定性，�
 - 配置了云端后端但 SDK/凭据缺失时**直接失败，不回落本地**，避免生产数据静默写进容器盘。
 - 读取按素材记录的 `storageBackend` 走原后端；切换默认后端不影响历史素材。
 
-### 3.1 云端后端接入（S3）
+### 3.1 云端后端接入（按厂商官方 SDK）
 
-> 2026-11 变更：凭据由「只读环境变量」改为「页面可编辑 + 加密落库 + 即时生效」。这是对 B-63 既定契约的反转；当前行为以本文件、代码与数据库 schema 为准。
+> 2026-12 变更：放弃统一 S3 兼容客户端 `minio`，改为每个厂商接入各自的官方 SDK。原因：自定义域名签名、私有桶直读与图片处理语法各家差异太大，统一协议只能退化成「看着支持、实际签名不对」。当前支持三家，见 `backend/src/storage/cloud-storage.factory.ts`。
 
 `local` 零配置；`s3` 在后台 `/admin/storage` 配置。字段由后端 `config.fields` 驱动，密钥留空表示沿用旧值。
 
-**第 1 步 · 确认 SDK**。后端已内置 S3 兼容客户端依赖 `minio`，无需在生产机临时安装或使用 `--no-save` 安装：
+| 厂商 | 官方 SDK | Region | 对外域名 |
+| --- | --- | --- | --- |
+| 阿里云 OSS | `ali-oss` | 必填，如 `oss-cn-guangzhou` | 可选；填写后私有桶签名直接落在该域名（SDK `cname` 模式） |
+| 腾讯云 COS | `cos-nodejs-sdk-v5` | 必填，如 `ap-guangzhou` | 仅公共读/CDN 已鉴权时填写；私有桶签名只能落在 COS 域名 |
+| 七牛云 Kodo | `qiniu` | 不需要 | 必填（下载链接只能基于空间绑定域名） |
+
+**第 1 步 · 确认 SDK**。三家 SDK 都是后端正式依赖，生产机执行一次安装即可：
 
 ```bash
 npm --prefix backend ci                         # 安装锁定版本的后端依赖
 ```
 
-阿里云 OSS 选择厂商「阿里云 OSS（S3 兼容）」即可。Region 填控制台区域（例如
-`cn-hangzhou` 或 `oss-cn-hangzhou`），服务地址留空会自动推导为
-`oss-cn-hangzhou.aliyuncs.com`；Bucket 填 OSS 存储桶名称，AccessKey / SecretKey
-使用具备目标 Bucket 读写权限的 RAM 用户凭据。保存后先执行「连通性测试」，成功后再点「设为默认」。
-
 **第 2 步 · 页面填写配置**。对象存储的连接参数和凭据唯一来源是数据库中的后台页面配置：
 
-- **页面配置（推荐）**：在 `/admin/storage` 对应卡片点「配置后端」，填入连接信息保存，即时生效、无需重启。字段按分组排列（连接位置 → 读取出口 → 服务端凭据 → 高级），由后端字段定义驱动：
+- **页面配置（推荐）**：在 `/admin/storage` 对应卡片点「配置后端」，填入连接信息保存，即时生效、无需重启。字段按分组排列（连接位置 → 读取出口 → 服务端凭据），由后端字段定义驱动：
 
   | 后端 | 分组 | 必填 | 可选 / 有默认 |
   | --- | --- | --- | --- |
-  | S3 | 连接位置 | `vendor`、`region`、`bucket` | `endpoint`（手工服务地址，留空按厂商推导）、`pathPrefix=huojue`、公有云不开「使用路径寻址」 |
-  | S3 | 读取出口 | — | `publicBaseUrl`、`urlExpiresSeconds=3600` |
-  | S3 | 服务端凭据 | `accessKey`、`secretKey` | `sessionToken`（STS 临时凭证） |
-  | S3 | 高级 | — | `pathStyle=false`（自建网关或桶名含点号时开启） |
+  | s3 | 连接位置 | `vendor`、`bucket`；`region`（七牛以外） | `pathPrefix=huojue` |
+  | s3 | 读取出口 | `publicBaseUrl`（七牛） | `accessMode=signed`、`urlExpiresSeconds=3600` |
+  | s3 | 服务端凭据 | `accessKey`、`secretKey` | `sessionToken`（STS 临时凭证） |
   | local | 读取出口 | — | `publicBaseUrl`（服务器访问地址；留空返回 `/uploads` 相对路径） |
 
   字段语义要点：
 
   - **`pathPrefix`** 只作用于**新写入**的云端 key，用于同桶多应用隔离。历史素材的 key 原样留在库里，改前缀不会让老图 404；本地盘不加前缀（`/uploads/<key>` 是部署契约）。
-  - **`publicBaseUrl`** 是浏览器读取出口：配置后预览走直读、不生成签名参数（CDN 自己处理鉴权）；私有桶不配置时仍走签名 URL。
-    - **`urlExpiresSeconds`** 只影响签发的预览链接，不入库；S3 默认 3600 秒。
-  - **`sessionToken`** 用于 STS 临时凭证；切换厂商时不会沿用另一厂商的 Token。
-  - **`vendor` + `region`**：决定服务地址与 SigV4 签名域；阿里云 `cn-hangzhou`、腾讯云 `ap-guangzhou`、华为云 `cn-north-4`、七牛 `cn-east-1`、AWS `ap-southeast-1`、R2 固定填 `auto`。
-  - **`endpoint`**：手填时优先于厂商推导，必须是纯主机名（如 `cos.ap-guangzhou.myqcloud.com`），带协议/端口/路径会被拒绝。
-  - **`pathStyle`**：公有云（OSS / COS / OBS / Kodo / TOS / AWS / R2）使用虚拟主机寻址，保持关闭；只有自建网关或桶名含点号导致 HTTPS 证书不匹配时才开启。
-  - **Bucket 名称**：3-63 字符、小写字母数字点号连字符；虚拟主机寻址下桶名不得含点号（否则 SDK 会静默退回 path-style，公有云会报 404）。
-  - **Region**：参与签名计算，填错会报 `SignatureDoesNotMatch`；与写入实例的桶 Region 一致。
+  - **`accessMode`**：`signed`（默认）每次下发链接时按厂商 SDK 重新签名；`public` 表示公共读或 CDN 已配置鉴权，直接拼 `publicBaseUrl`。
+  - **`publicBaseUrl`**：绑定到桶的对外域名（自定义域名或 CDN）。私有桶下阿里云把签名落在该域名，链接不再暴露 OSS 域名；腾讯云私有桶的签名固定在 COS 域名，因此私有桶填了 CDN 域名会被保存校验拒绝。
+  - **`urlExpiresSeconds`**：只影响签发的预览链接，不入库；默认 3600 秒，最长 7 天。
+  - **`sessionToken`**：STS 临时凭证；切换厂商时不会沿用另一厂商的 Token。
+  - **`vendor`**：决定走哪个 SDK；选错厂商时签名与图片处理语法都不匹配，表现为 403 或图片处理不生效。
+  - **Bucket 名称**：3-63 字符、小写字母数字连字符；腾讯云 COS 的桶名必须带 `-APPID` 后缀（如 `mybucket-1250000000`）。
+  - **Region**：参与服务地址推导与签名，填错会报签名错误；与桶所在区域一致。
 
 **先测后存**：抽屉底部「测试连接」用**当前草稿**做真实读写（写 1 字节探针、读回校验、删除），不落库、不切换默认后端；连接字段变化后旧测试结论标记为「配置已变化」，避免拿过期结论背书新配置。
 
@@ -102,12 +101,12 @@ npm --prefix backend ci                         # 安装锁定版本的后端依
 
 1. 页面保存配置后即时生效（重建 provider），无需重启；默认后端切换也保存到数据库。
 2. 卡片从「未启用」变为已配置，显示脱敏凭据、地址、路径前缀与公开域名；容量分布可核对各后端的实际归属。
-3. 卡片「连通性测试」对已保存配置做只读探测 + 写探针读回，再删除探针对象，证明 put / get 权限可用。失败消息会带上 Bucket / Region / Endpoint 与失败步骤（写入 / 读回 / 删除）。状态轮询与健康检查**只做只读探测**，不会高频写云。
+3. 卡片「连通性测试」对已保存配置做只读探测 + 写探针读回，再删除探针对象，证明 put / get 权限可用。失败消息会带上厂商、Bucket、Region 与失败步骤（写入 / 读回 / 删除）。状态轮询与健康检查**只做只读探测**，不会高频写云。
 4. 需要切默认后端时点「设为默认」。切换只影响新上传，历史素材仍按各自的 `storageBackend` 读取。
 
-### 3.2 本地素材迁移到 OSS
+### 3.2 本地素材迁移到云端存储
 
-先在后台保存并测试 OSS 配置，再执行迁移脚本。脚本默认只预览，不上传、不改库：
+先在后台保存并测试云端配置，再执行迁移脚本；脚本名沿用 `migrate:assets-to-oss`，逻辑对三家厂商通用。默认只预览，不上传、不改库：
 
 ```bash
 npm --prefix backend run migrate:assets-to-oss
@@ -115,14 +114,14 @@ npm --prefix backend run migrate:assets-to-oss -- --apply
 ```
 
 可用 `--limit=100` 分批迁移，或用 `--id=<assetId>` 只迁移一条。每条素材都会先从
-本地读取、上传 OSS、校验对象存在，再原子条件更新 `Asset.storageBackend` 与
+本地读取、上传到默认云端后端、校验对象存在，再原子条件更新 `Asset.storageBackend` 与
 `sourceUrl`；失败记录会跳过且保留本地文件，已迁移的本地文件也不会自动删除，便于回滚和复核。
 
-权限：「编辑配置」「访问地址」「设为默认」需 `setting.write`，「连通性测试」（含草稿测试）需 `channel.test`，查看状态需 `setting.read`。预览链接只用于页面即时预览、不入库，S3 签名按 `urlExpiresSeconds`（默认 1 小时）。
+权限：「编辑配置」「访问地址」「设为默认」需 `setting.write`，「连通性测试」（含草稿测试）需 `channel.test`，查看状态需 `setting.read`。预览链接只用于页面即时预览、不入库，云端链接按 `urlExpiresSeconds` 每次重新签名（默认 1 小时）。
 
 **回退**：在页面把默认后端切回「本地磁盘」即可。已写到云端的素材**不会自动迁回本地**；仓库内没有云端 → 本地的自动回迁工具，需要人工迁文件并改 `Asset.storageBackend` / `storageKey`。
 
-独立 MinIO 后端已下线。部署环境若有 `storageBackend='minio'` 的素材，须先将文件迁到受支持的后端并同步素材记录，才能继续通过应用读取。
+统一 S3 兼容客户端（`minio`）已移除，只保留阿里云 OSS、腾讯云 COS、七牛云 Kodo 三家官方 SDK。`Asset.storageBackend` 仍只有 `local` / `s3` 两个取值，历史素材按原值继续可读。旧配置里 `vendor` 为华为云、火山引擎、金山云、百度云、AWS S3、Cloudflare R2 的记录不再受支持：保存时提示「未知的对象存储厂商」，启动时该后端被忽略并记 error 日志，需改填三家之一后重新保存。
 
 ## 4. 缩略图
 
@@ -142,22 +141,29 @@ npm --prefix backend run migrate:assets-to-oss -- --apply
 
 - **缩略图默认关闭**（后台「系统设置 → 上传」中的 `asset.thumbnailEnabled`）；关闭时前端仍可带 `?w=`，后端忽略并返回原图。素材库首屏性能依赖该开关，生产应按需开启；修改后重启服务使静态中间件重新装配。
 - 本地中间件只读本地文件；云端缩略图不走这里，见 §4.1。
-- 前端对云端 URL 不追加 `w/h`：签名地址追加参数会破坏 SigV4，云端缩略图只从 `thumbUrl` 取。
+- 前端对云端 URL 不追加 `w/h`：链接已按当前查询串签好名，追加参数会让签名校验失败；云端缩略图只从 `thumbUrl` 取。
 - 删除素材必须同时清理全部尺寸变体。
 
-### 4.1 云端缩略图（阿里云 OSS）
+### 4.1 云端缩略图（阿里云 / 腾讯云 / 七牛云）
 
-云端素材的缩略图由对象存储实时生成，不需要本地解码或预热：
+云端素材的缩略图由对象存储实时生成，不需要本地解码或预热。三家语法不同，统一由 `backend/src/storage/image-process.ts` 的 `thumbnailParam(vendor, width)` 产出：
+
+| 厂商 | 图片处理表达式 |
+| --- | --- |
+| 阿里云 OSS | `image/resize,w_<宽度>`，以 `x-oss-process` 查询参数下发 |
+| 腾讯云 COS | `imageMogr2/thumbnail/!<宽度>x` |
+| 七牛云 Kodo | `imageView2/2/w/<宽度>` |
 
 | 项 | 规则 |
 | --- | --- |
-| 生效厂商 | 阿里云 OSS（`vendor=aliyun`）把 `x-oss-process=image/resize,w_<宽度>` 并入 SigV4 待签查询串 |
+| 私有桶（`accessMode=signed`） | 处理表达式并入待签内容：阿里云 `signatureUrl(key, { process })`、腾讯云 `QueryString`、七牛云拼进签名路径，缩略图链接同样带时效 |
+| 公共读（`accessMode=public`） | 直接拼查询串，不签名 |
+| 宽度范围 | 16–4096；超出范围返回 `null`，前端回落原图 |
 | 下发字段 | `Asset.thumbUrl`：素材库 / 导入选择器 640，后台素材列表 320 |
 | 视频 | 不生成：图片处理参数会让视频对象报错，接口返回 `null`，前端回落到原地址 |
 | 原图 | 不受影响，`sourceUrl` 仍指向原图 |
-| 其他厂商 | 图片处理语法未登记，`thumbUrl` 为 `null`，前端加载原图 |
 
-实测同一张 7.28MB 的 JPEG，640 宽缩略图 143KB（约 1/50）。
+实测阿里云同一张 7.28MB 的 JPEG，640 宽缩略图 143KB（约 1/50）。腾讯云与七牛云为按文档语法实现，尚未在生产桶实测。
 
 ### 4.2 本地写入侧预热（2026-11-14）
 
@@ -244,8 +250,8 @@ npm --prefix backend run migrate:assets-to-oss -- --apply
 - **无去重**：同一文件重复上传存多份，没有内容哈希。
 - **无孤儿文件清理**：删库或删除失败会留下无主文件。
 - **视频无内嵌标识与封面**：没有 ffmpeg，AIGC 标识只到接口与播放器角标。
-- **云端缩略图只覆盖阿里云 OSS**：其他 S3 兼容厂商需逐个登记图片处理参数，当前回落到原图。
+- **云端缩略图只登记了阿里云 / 腾讯云 / 七牛云**：只有阿里云在真实私有桶上验证过；腾讯云、七牛云的表达式与签名参数按官方文档实现并有单测，未做生产桶实测。新增厂商必须同时补 `thumbnailParam` 与签名路径。
 - **跨桶历史素材无法重签**：`Asset` 只记 `storageBackend` + `storageKey`，不记桶名；记录落在旧桶时会按当前桶重签并 404，需要人工迁移对象或补桶字段。
 - **上传目录不在数据库备份内**：必须单独备份，容易漏。
-- **云端 SDK 不在依赖里**：`minio` 需要切换前手工安装。
+- **三家云端 SDK 是硬依赖**：`ali-oss` / `cos-nodejs-sdk-v5` / `qiniu` 随 `package.json` 锁定安装；缺包时后端初始化失败并在页面提示具体缺失模块名，不回落本地。
 - **GIF 识别与支持口径不一致**：字节识别包含 GIF，但上传白名单与前端 accept 不包含，文档与提示不得暗示支持。

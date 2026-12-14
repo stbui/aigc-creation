@@ -16,8 +16,9 @@
 /**
  * 全部候选后端。顺序即后台展示顺序：本地优先，云端在后。
  *
- * `s3` 是 S3 兼容协议（minio SDK），覆盖市面主流对象存储（阿里云 OSS /
- * 腾讯云 COS / 华为云 OBS / 七牛 Kodo / 火山 TOS / AWS S3 / R2 / 自建 Ceph 等）。
+ * `s3` 是云端对象存储：按厂商选择各自的官方 SDK（阿里云 `ali-oss`、
+ * 腾讯云 `cos-nodejs-sdk-v5`、七牛 `qiniu`），由 `cloud-storage.factory` 分派。
+ * 后端 id 沿用历史值 `s3`，已写入素材的 `storageBackend` 依赖它。
  */
 export const STORAGE_BACKENDS = ['local', 's3'] as const;
 

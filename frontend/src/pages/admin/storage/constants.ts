@@ -27,7 +27,7 @@ export const META: Record<
     label: string;
     desc: string;
     icon: typeof HardDrive;
-    /** 切换前需手工安装的 SDK（刻意不进 package.json） */
+    /** 部署期安装命令（三家 SDK 已锁定在 backend/package.json） */
     sdk?: string;
   }
 > = {
@@ -37,9 +37,9 @@ export const META: Record<
     icon: HardDrive,
   },
   s3: {
-    label: 'S3 对象存储',
-    desc: '按 S3 协议接入市面云存储：阿里云 OSS、腾讯云 COS、华为云 OBS、七牛 Kodo、火山 TOS、AWS S3、Cloudflare R2 等',
+    label: '云对象存储',
+    desc: '按厂商接入各自的官方 SDK：阿里云 OSS（ali-oss）、腾讯云 COS（cos-nodejs-sdk-v5）、七牛云 Kodo（qiniu）',
     icon: Cloud,
-    sdk: 'npm --prefix backend install --no-save minio',
+    sdk: 'npm --prefix backend ci',
   },
 };

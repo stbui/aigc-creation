@@ -102,7 +102,7 @@ describe('AdminStorageController', () => {
     let thrown: unknown;
     try {
       await controller.saveConfig(
-        'minio',
+        'unknown-backend',
         { values: {} },
         { id: 'admin-42', email: 'a@b.c', role: 'admin' },
       );

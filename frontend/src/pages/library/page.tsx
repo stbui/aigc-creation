@@ -301,7 +301,7 @@ export function LibraryPage() {
       await downloadAssetFile(url, filename, asset.id);
     } catch {
       /*
-       * 云端存储（S3 / MinIO）的签名地址不带 CORS 头时 blob 拉取会失败，
+       * 云端对象存储的签名地址不带 CORS 头时 blob 拉取会失败，
        * 此时退回改造前的直链下载，不把原本能下的一次点击变成报错。
        */
       triggerDownload(url, filename);

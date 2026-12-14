@@ -67,7 +67,7 @@ export function assetThumbSrc(
  *
  * 与 `assetThumbSrc()` 同一套语义，但无法得知 `storageBackend`，因此按
  * URL 自身判断：只有落在**本地存储 `/uploads/`** 下才追加 `w` / `h`。
- * 云端（S3 / MinIO）签名地址、`data:` / `blob:` 一律原样返回 ——
+ * 云端对象存储的签名地址、`data:` / `blob:` 一律原样返回 ——
  * 追加参数会破坏云端签名。
  *
  * ⚠ 只用于 `<img>` 预览。下载 / 查看原图仍必须用 `toAbsoluteUrl()`。

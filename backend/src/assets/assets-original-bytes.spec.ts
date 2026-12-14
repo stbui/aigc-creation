@@ -120,8 +120,6 @@ describe('AssetsService 原图上传', () => {
     storage = {
       getActive: vi.fn().mockReturnValue(provider),
       buildKey: vi.fn((category: string, ext: string) => `${category}/202612/test.${ext}`),
-      readUrl: vi.fn().mockResolvedValue(null),
-      thumbUrl: vi.fn().mockResolvedValue(null),
     };
     settings = {
       uploadLimits: vi.fn().mockResolvedValue({ maxSizeMb: 10, maxBytes: 10 * 1024 * 1024 }),

@@ -33,8 +33,7 @@ export const ARCH_LABELS: Record<string, string> = {
 /** 存储后端：与素材管理、存储配置页同一套叫法。 */
 export const STORAGE_BACKEND_LABELS: Record<string, string> = {
   local: '本地磁盘',
-  s3: 'S3 对象存储',
-  minio: 'MinIO',
+  s3: '云对象存储',
 };
 
 /** 上游调用类型：与调用记录页、任务详情页同词。 */

@@ -8,8 +8,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SecretCipher } from '../model/infra/secret-cipher';
 import { STORAGE_BACKENDS, type StorageBackend, type StorageProvider } from './storage.contract';
 import { LocalStorageProvider } from './local-storage.provider';
-import { S3CompatibleStorageProvider } from './s3-compatible-storage.provider';
-import { S3_VENDOR_OPTIONS, resolveS3Endpoint } from './s3-vendors';
+import { createCloudProvider } from './cloud-storage.factory';
+import { CLOUD_VENDOR_OPTIONS, findCloudVendor } from './cloud-vendors';
 import { isSdkInstalled, maskSecret } from './storage.utils';
 import { isCloudAsset } from './asset-display-url';
 
@@ -72,7 +72,7 @@ export interface BackendStatus {
  * 各后端的可编辑字段定义 —— 与各 provider 的构造参数逐项对齐。
  * secret 字段永不回传明文，界面留空表示沿用旧值。
  *
- * 分组（group）只影响抽屉内的排版顺序：连接位置 → 读取出口 → 凭据 → 高级。
+ * 分组（group）只影响抽屉内的排版顺序：连接位置 → 读取出口 → 凭据。
  * 新增字段只需改这里，前端按 fields 渲染，不写死字段名。
  */
 export const STORAGE_CONFIG_FIELDS: Record<StorageBackend, StorageConfigField[]> = {
@@ -93,8 +93,8 @@ export const STORAGE_CONFIG_FIELDS: Record<StorageBackend, StorageConfigField[]>
       label: '厂商',
       type: 'select',
       required: true,
-      options: S3_VENDOR_OPTIONS,
-      hint: '选择厂商后只需填 Region，服务地址自动按该厂商的 S3 兼容域名推导；选「自定义」时必须填写服务地址。',
+      options: CLOUD_VENDOR_OPTIONS,
+      hint: '每个厂商走各自的官方 SDK（阿里 ali-oss、腾讯 cos-nodejs-sdk-v5、七牛 qiniu）；选错厂商时签名与图片处理语法都不匹配。',
       group: '连接位置',
     },
     {
@@ -102,22 +102,12 @@ export const STORAGE_CONFIG_FIELDS: Record<StorageBackend, StorageConfigField[]>
       label: 'Region',
       type: 'text',
       /*
-       * 不标 required：必填检查只会给出「缺少 Region」，而 resolveS3Endpoint 能按厂商
-       * 说出「请填写 腾讯云 COS 的 Region，例如 ap-guangzhou」；R2 之类固定 Region
-       * 的厂商还能直接用默认值 auto。
+       * 不标 required：必填由厂商校验给出更具体的文案（七牛不需要 Region，
+       * 阿里 / 腾讯缺 Region 时提示示例值）。
        */
       required: false,
       placeholder: 'ap-guangzhou',
-      hint: '按控制台显示值填写，例如腾讯云 ap-guangzhou、华为云 cn-north-4、七牛 cn-east-1、AWS ap-southeast-1；Cloudflare R2 固定填 auto。Region 参与签名计算，填错会报 SignatureDoesNotMatch。',
-      group: '连接位置',
-    },
-    {
-      name: 'endpoint',
-      label: '自定义服务地址',
-      type: 'text',
-      required: false,
-      placeholder: 'cos.ap-guangzhou.myqcloud.com',
-      hint: '通常留空由厂商推导。需要走内网 / 加速 / 专线域名时填写纯主机名（不含协议、端口与 Bucket），填写后优先于推导结果。',
+      hint: '按控制台显示值填写：阿里云 oss-cn-guangzhou、腾讯云 ap-guangzhou；七牛不需要填写。Region 参与签名与服务地址推导，填错会报签名错误。',
       group: '连接位置',
     },
     {
@@ -126,7 +116,7 @@ export const STORAGE_CONFIG_FIELDS: Record<StorageBackend, StorageConfigField[]>
       type: 'text',
       required: true,
       placeholder: 'mybucket-1250000000',
-      hint: '对象写入的桶名；腾讯云 COS 的桶名带 APPID 后缀。',
+      hint: '对象写入的桶名 / 空间名；腾讯云 COS 的桶名带 APPID 后缀，例如 mybucket-1250000000。',
       group: '连接位置',
     },
     {
@@ -140,23 +130,36 @@ export const STORAGE_CONFIG_FIELDS: Record<StorageBackend, StorageConfigField[]>
       group: '连接位置',
     },
     {
+      name: 'accessMode',
+      label: '读取方式',
+      type: 'select',
+      required: false,
+      default: 'signed',
+      options: [
+        { value: 'signed', label: '私有桶签名（推荐）' },
+        { value: 'public', label: '公共读直读' },
+      ],
+      hint: '私有桶每次下发链接时重新签名；公共读或 CDN 已配置鉴权时可直接拼域名，不再签名。',
+      group: '读取出口',
+    },
+    {
       name: 'publicBaseUrl',
-      label: '公开访问域名',
+      label: '对外访问域名',
       type: 'text',
       required: false,
-      placeholder: 'https://media.example.com',
-      hint: 'CDN 或自定义域名，只影响浏览器读取出口。填写后预览走直读，不生成预签名链接。',
+      placeholder: 'https://assets.example.com',
+      hint: '绑定到桶的自定义域名或 CDN 域名。私有桶下阿里云把签名直接落在该域名，七牛必填；腾讯云私有桶的签名仍在 COS 域名上（CDN 鉴权不在本系统范围）。',
       group: '读取出口',
     },
     {
       name: 'urlExpiresSeconds',
-      label: '预签名有效期（秒）',
+      label: '签名有效期（秒）',
       type: 'number',
       required: false,
       default: '3600',
       min: 60,
       max: 604800,
-      hint: '私有桶预签名链接的有效期，仅用于页面即时预览，不入库。留空使用 SDK 默认（7 天）。',
+      hint: '私有桶链接的有效期，仅用于页面即时预览，不入库。留空使用 SDK 默认（7 天）。',
       group: '读取出口',
     },
     {
@@ -184,20 +187,11 @@ export const STORAGE_CONFIG_FIELDS: Record<StorageBackend, StorageConfigField[]>
       hint: '使用 STS 临时凭证时填写；长期 AK/SK 留空即可。',
       group: '服务端凭据',
     },
-    {
-      name: 'pathStyle',
-      label: '使用路径寻址（path-style）',
-      type: 'switch',
-      required: false,
-      default: 'false',
-      hint: '公有云（COS / OBS / Kodo / TOS / AWS）使用虚拟主机寻址，保持关闭；只有部分自建网关或桶名含点号导致证书不匹配时才开启。',
-      group: '高级',
-    },
   ],
 };
 
 /** 字段分组展示顺序；未标注 group 的字段归入「其他」。 */
-export const STORAGE_FIELD_GROUPS = ['连接位置', '读取出口', '服务端凭据', '高级', '其他'] as const;
+export const STORAGE_FIELD_GROUPS = ['连接位置', '读取出口', '服务端凭据', '其他'] as const;
 
 /** 对象 key 前缀的默认值（与字段 default 对齐，供 buildKey 使用）。 */
 export const DEFAULT_STORAGE_PATH_PREFIX = 'huojue';
@@ -230,6 +224,7 @@ export function validateServiceEndpoint(raw: string): string {
     return 'Endpoint 必须是完整的 http/https 地址';
   }
   if (parsed.username || parsed.password) return 'Endpoint 不能包含认证信息';
+  if (parsed.port) return 'Endpoint 不能带端口（HTTPS 固定 443）';
   if (parsed.search || parsed.hash) return 'Endpoint 不能包含查询参数或片段';
   if (parsed.pathname.replace(/\/+$/g, '') !== '') {
     return 'Endpoint 必须是服务根地址，不能包含 Bucket 或对象路径';
@@ -244,36 +239,23 @@ export function validatePublicBaseUrl(raw: string): string {
   return '';
 }
 
-/** 判定存储配置中的布尔字段是否为真。 */
-function truthy(v: string | undefined): boolean {
-  return String(v ?? '').trim().toLowerCase() === 'true';
-}
-
 /**
- * S3 桶名与寻址方式的一致性校验。
+ * 桶名 / 空间名校验。
  *
- * 关键坑：S3 客户端在 `https` 下遇到含点号的桶名可能退回 path-style
- * （TLS 通配证书限制），而多数公有云只接受 virtual-host 寻址 —— 表现就是
- * 「配置看着没问题，探测报 404」。保存时拦下来比让人抓包省力。
+ * 三家公有云都要求小写字母、数字与连字符；腾讯云的桶名还必须带 APPID 后缀，
+ * 缺了会在 SDK 构造请求时被拒，且报错完全不指向「桶名少了 -1250000000」。
  */
-export function validateS3Bucket(values: StorageConfigValues, host: string): string {
+export function validateCloudBucket(values: StorageConfigValues): string {
   const name = String(values.bucket ?? '').trim();
   if (!name) return '请填写 Bucket / 存储桶名称';
   if (name.length < 3 || name.length > 63) {
     return `Bucket 名称长度必须是 3-63 个字符（当前 ${name.length}）`;
   }
-  if (!/^[a-z0-9][a-z0-9.-]*[a-z0-9]$/.test(name) || name.includes('..')) {
-    return 'Bucket 名称只能包含小写字母、数字、点号与连字符，且不能以点号或连字符开头结尾';
+  if (!/^[a-z0-9][a-z0-9-]*[a-z0-9]$/.test(name)) {
+    return 'Bucket 名称只能包含小写字母、数字与连字符，且不能以连字符开头结尾';
   }
-  if (!truthy(values.pathStyle) && name.includes('.')) {
-    return (
-      `Bucket「${name}」含点号：HTTPS 下会自动退回路径寻址（path-style），` +
-      `多数公有云不接受该寻址方式。请改用不含点号的桶名；` +
-      `确认服务支持路径寻址时可直接开启「使用路径寻址」。`
-    );
-  }
-  if (truthy(values.pathStyle) && !host) {
-    return '开启路径寻址需要有效的服务地址';
+  if (values.vendor === 'tencent' && !/^[a-z0-9-]+-\d+$/.test(name)) {
+    return '腾讯云 COS 的桶名必须带 APPID 后缀，例如 mybucket-1250000000';
   }
   return '';
 }
@@ -451,7 +433,7 @@ export class StorageService implements OnModuleInit {
       this.providers.delete(backend);
       if (backend === 'local') this.register(this.buildLocal());
       this.logger.error(
-        `存储后端 ${backend} 初始化失败(将被忽略): ${(e as Error).message}${this.sdkHint(backend)}`,
+        `存储后端 ${backend} 初始化失败(将被忽略): ${(e as Error).message}${this.sdkHint(values)}`,
       );
     }
   }
@@ -465,17 +447,16 @@ export class StorageService implements OnModuleInit {
   /** 依据明文配置构造 provider（不读 env）。 */
   private buildProvider(backend: StorageBackend, v: StorageConfigValues): StorageProvider {
     if (backend === 'local') return this.buildLocal(v);
-    return new S3CompatibleStorageProvider({
+    return createCloudProvider({
       vendor: v.vendor,
       region: v.region,
+      bucket: v.bucket,
       accessKey: v.accessKey,
       secretKey: v.secretKey,
-      bucket: v.bucket,
-      ...(v.endpoint ? { endpoint: v.endpoint } : {}),
       ...(v.sessionToken ? { sessionToken: v.sessionToken } : {}),
-      ...(v.publicBaseUrl ? { publicBaseUrl: v.publicBaseUrl } : {}),
+      ...(v.publicBaseUrl ? { publicBaseUrl: v.publicBaseUrl.replace(/\/+$/, '') } : {}),
+      accessMode: v.accessMode === 'public' ? 'public' : 'signed',
       ...(positiveInt(v.urlExpiresSeconds) ? { urlExpiresSeconds: positiveInt(v.urlExpiresSeconds) } : {}),
-      pathStyle: truthy(v.pathStyle),
     });
   }
 
@@ -525,7 +506,7 @@ export class StorageService implements OnModuleInit {
     } catch (e) {
       return {
         ok: false,
-        message: `无法初始化 ${backend} 客户端: ${(e as Error).message}${this.sdkHint(backend)}`,
+        message: `无法初始化 ${backend} 客户端: ${(e as Error).message}${this.sdkHint(merged)}`,
       };
     }
     return provider.probe({ verifyWrite: true });
@@ -551,41 +532,34 @@ export class StorageService implements OnModuleInit {
     }
     const invalid = this.validateValues(backend, merged);
     if (invalid) throw new AppError(40001, invalid, 400);
-    /*
-     * 自定义服务地址归一成纯主机名再落库：运营常从控制台复制带 https:// 的地址，
-     * 原样存下会让「地址」列显示冗长、也让后续比对配置是否变更变得不稳定。
-     * 只在用户确实手填时归一 —— 留空表示按厂商 + Region 推导，不能把推导结果写死进 endpoint，
-     * 否则以后换厂商会被旧的 endpoint 覆盖。
-     */
-    if (backend === 's3' && merged.endpoint) {
-      const resolved = resolveS3Endpoint({
-        vendor: merged.vendor,
-        region: merged.region,
-        endpoint: merged.endpoint,
-      });
-      if (resolved.host) merged.endpoint = resolved.host;
-    }
     return merged;
   }
 
   /** 字段级校验：返回第一条错误文案，空串表示通过。 */
   private validateValues(backend: StorageBackend, values: StorageConfigValues): string {
-    if (backend === 's3') {
-      // s3 的 endpoint 是纯主机名（或带协议的粘贴习惯），不能按「服务根地址 URL」校验
-      const resolved = resolveS3Endpoint({
-        vendor: values.vendor,
-        region: values.region,
-        endpoint: values.endpoint,
-      });
-      if (resolved.error) return resolved.error;
-      const bucketError = validateS3Bucket(values, resolved.host ?? '');
-      if (bucketError) return bucketError;
-    } else {
-      const endpointError = validateServiceEndpoint(values.endpoint ?? '');
-      if (endpointError) return endpointError;
-    }
+    // 域名形态先校验：厂商交叉规则都假设这个字段本身合法
     const publicError = validatePublicBaseUrl(values.publicBaseUrl ?? '');
     if (publicError) return publicError;
+    if (backend === 's3') {
+      const vendor = findCloudVendor(values.vendor);
+      if (!vendor) return `未知的对象存储厂商：${values.vendor || '(未填写)'}`;
+      if (vendor.regionRequired && !String(values.region ?? '').trim()) {
+        return `请填写 Region（${vendor.label} 例如 ${vendor.regionPlaceholder}）`;
+      }
+      const bucketError = validateCloudBucket(values);
+      if (bucketError) return bucketError;
+      const domain = String(values.publicBaseUrl ?? '').trim();
+      if (vendor.domainRequired && !domain) {
+        return `${vendor.label} 必须填写「对外访问域名」（空间绑定的访问域名）`;
+      }
+      /*
+       * COS 的私有桶签名只能落在 COS 域名上；填了 CDN 域名时链接会指向错误主机。
+       * 这条只能拦在保存时 —— 运行时再发现就表现为整页图片 403。
+       */
+      if (vendor.value === 'tencent' && values.accessMode !== 'public' && domain) {
+        return '腾讯云 COS 私有桶的签名链接落在 COS 域名上：请把「对外访问域名」留空，或把读取方式改为「公共读直读」';
+      }
+    }
     const expires = values.urlExpiresSeconds;
     if (expires) {
       const field = STORAGE_CONFIG_FIELDS[backend].find((f) => f.name === 'urlExpiresSeconds');
@@ -597,10 +571,11 @@ export class StorageService implements OnModuleInit {
     return '';
   }
 
-  private sdkHint(backend: StorageBackend): string {
-    const name = backend === 's3' ? 'minio' : null;
-    if (!name || isSdkInstalled(name)) return '';
-    return `；未安装 SDK ${name}，请先执行 npm --prefix backend install --no-save ${name}`;
+  /** 该厂商的官方 SDK 是否已安装；未装时给出可执行的补救命令。 */
+  private sdkHint(values: StorageConfigValues | undefined): string {
+    const vendor = findCloudVendor(values?.vendor);
+    if (!vendor || isSdkInstalled(vendor.sdk)) return '';
+    return `；未安装 SDK ${vendor.sdk}，请先执行 npm --prefix backend install --no-save ${vendor.sdk}`;
   }
 
   /** 逐个点名云端后端未启用的原因；active 后端的缺失升到 WARN。 */
@@ -609,7 +584,7 @@ export class StorageService implements OnModuleInit {
     if (this.providers.has(backend)) return;
     const reasons = [
       this.values.has(backend) ? '' : '尚未在后台保存完整配置',
-      this.sdkHint(backend).replace(/^；/, ''),
+      this.sdkHint(this.values.get(backend)).replace(/^；/, ''),
     ].filter(Boolean);
     const line = `后端 ${backend} 未启用：${reasons.join('；') || '初始化失败，见上方 error 日志'}`;
     if (this.active === backend) this.logger.warn(line);
@@ -731,17 +706,7 @@ export class StorageService implements OnModuleInit {
         const masked = maskSecret(plain);
         if (masked) secretMasked[f.name] = masked;
       } else {
-        if (backend === 's3' && f.name === 'endpoint') {
-          // 用户常留空由厂商推导；回显推导后的真实地址，运营一眼看出会连哪个域
-          const resolved = resolveS3Endpoint({
-            vendor: values.vendor,
-            region: values.region,
-            endpoint: values.endpoint,
-          });
-          publicValues[f.name] = resolved.host ?? values.endpoint ?? '';
-        } else {
-          publicValues[f.name] = values[f.name] ?? f.default ?? '';
-        }
+        publicValues[f.name] = values[f.name] ?? f.default ?? '';
       }
     }
     return {

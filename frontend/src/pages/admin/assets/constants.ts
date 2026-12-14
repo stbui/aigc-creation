@@ -11,8 +11,7 @@ export type AssetRow = AdminAssetListResult['items'][number];
 
 export const BACKEND_LABEL: Record<string, string> = {
   local: '本地',
-  s3: 'S3 对象存储',
-  minio: 'MinIO（已下线）',
+  s3: '云对象存储',
 };
 
 export const BACKEND_OPTIONS = ['local', 's3'].map((value) => ({

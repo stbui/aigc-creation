@@ -21,7 +21,7 @@
 | Docker 镜像 / 容器 / 卷 | `huojue-*` 前缀；变量 `HUOJUE_*` |
 | localStorage | `huojue_token` / `huojue_email` / `huojue_role` |
 | 上游请求 User-Agent | `huojue/1.0` |
-| MinIO 默认 bucket | `huojue` |
+| 云端存储默认路径前缀 | `huojue`（`pathPrefix`） |
 | 开发环境 JWT 兜底密钥 | `dev-huojue-secret-do-not-use-in-prod` |
 | 浏览器扩展日志前缀 | `[HuojueCapture]` |
 | 品牌资产 | `frontend/public/brand/huojue-*.svg` |

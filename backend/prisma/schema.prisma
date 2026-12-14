@@ -822,7 +822,7 @@ model Asset {
   status String @default("visible")
 
   // ── 存储后端 (src/storage) ───────────────────────────────────────
-  // storageBackend: 'local' | 's3' | 'minio'
+  // storageBackend: 'local' | 's3'; 云端厂商由 StorageConfig.vendor 区分
   // 素材记录**必须记住写入时的后端**: 默认后端切换后, 老素材仍要从原后端读。
   // 不加这个字段, 切换默认后端会让全部历史素材 404。
   storageBackend String  @default("local")
@@ -2447,11 +2447,11 @@ model TemplateItem {
   @@index([groupId, enabled, sortOrder])
 }
 
-/// 对象存储后端的可编辑配置（S3 / MinIO）。
+/// 对象存储后端的可编辑配置（阿里云 OSS / 腾讯云 COS / 七牛云 Kodo）。
 /// 每个后端一行；凭据字段随整个配置 JSON 一起加密落库，界面永不接触明文之外的传输。
 /// local 后端内建，不在此表存行。
 model StorageConfig {
-  /// 后端标识：s3 | minio（白名单见 storage.contract.ts）
+  /// 后端标识：s3（厂商见配置 JSON 的 vendor 字段，白名单见 storage.contract.ts）
   backend      String   @id
   /// 完整配置的密文 JSON（SecretCipher, enc:v1:...）；空串 = 未配置
   configCipher String   @default("")

@@ -1,7 +1,7 @@
 import type { StorageBackend } from './storage.contract';
 
 /**
- * 素材展示地址。云端（S3 / MinIO）的 `sourceUrl` 是**写入时**生成的预签名链接，
+ * 素材展示地址。云端对象存储的 `sourceUrl` 是**写入时**生成的预签名链接，
  * 有效期到了 OSS 会直接 403（`Request has expired`）；`storageKey` 才是唯一真相。
  * 读接口下发前按 key 重新签名，前端拿到的才是此刻可用的地址。
  *

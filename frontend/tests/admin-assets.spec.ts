@@ -182,7 +182,7 @@ test.describe('素材管理', () => {
 
     const table = page.getByTestId('admin-table').first();
     await expect(table.locator('th', { hasText: '存储' }).first()).toBeVisible();
-    await expect(table.locator('td', { hasText: /本地|阿里云 OSS|MinIO/ }).first()).toBeVisible();
+    await expect(table.locator('td', { hasText: /本地|云对象存储/ }).first()).toBeVisible();
   });
 
   test('筛选: 类型筛选后生成条件回显', async ({ page }) => {
@@ -307,18 +307,18 @@ test.describe('存储配置', () => {
     await expect(page.getByRole('heading', { name: '存储配置' })).toBeVisible({ timeout: 20000 });
 
     // 两个候选后端都要展示 —— 未配置的也要显示, 否则运营不知道它们存在
-    // (MinIO 已并入 S3 后端, 不再单独成卡)
+    // (云端厂商在存储配置页内选择, 不按厂商单独成卡)
     await expect(cards(page)).toHaveCount(2);
     await expect(cards(page).filter({ hasText: '本地磁盘' })).toBeVisible();
-    await expect(cards(page).filter({ hasText: 'S3 对象存储' })).toBeVisible();
+    await expect(cards(page).filter({ hasText: '云对象存储' })).toBeVisible();
     await expect(page.getByTestId('admin-storage-badge')).toContainText('当前');
 
     // 未配置的后端应提供页面配置入口 —— 对象存储不读取环境变量
-    const s3Card = cards(page).filter({ hasText: 'S3 对象存储' });
+    const s3Card = cards(page).filter({ hasText: '云对象存储' });
     await expect(s3Card.getByRole('button', { name: '配置后端' })).toBeVisible();
 
     // 云端后端给出 SDK 安装命令和页面配置入口
-    await expect(s3Card.getByTestId('admin-storage-sdk')).toContainText('minio');
+    await expect(s3Card.getByTestId('admin-storage-sdk')).toContainText('backend ci');
 
     // 容量统计：指标卡 + 分布面板（数据来自 /admin/assets/stats，与素材管理页同源）
     await expect(page.getByTestId('admin-stat-grid')).toBeVisible();
@@ -375,7 +375,7 @@ test.describe('存储配置', () => {
     await page.goto(`${UI}/admin/storage`);
     await cards(page).first().waitFor({ state: 'visible', timeout: 20000 });
 
-    const s3Card = cards(page).filter({ hasText: 'S3 对象存储' });
+    const s3Card = cards(page).filter({ hasText: '云对象存储' });
     await s3Card.getByRole('button', { name: '配置后端' }).click();
 
     // 字段由后端定义驱动，按分组渲染

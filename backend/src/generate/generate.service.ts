@@ -400,7 +400,7 @@ export class GenerateService {
      *
      * 库已删，文件删不掉时必须留下可重试的痕迹（`ObjectDeletionRetry`）：
      * 只记一行日志等于让对象存储慢慢堆孤儿文件，既占钱也无从核对。
-     * 必须走 StorageService 而不是拼本地路径 —— 素材可能落在 oss/minio，
+     * 必须走 StorageService 而不是拼本地路径 —— 素材可能落在云端对象存储，
      * 那里没有 /uploads/ 前缀，按本地路径推导只会静默漏删。
      *
      * 并发上限 8：批量删除几十个任务时逐个删太慢，全量并发又会瞬时打满

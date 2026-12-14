@@ -3,7 +3,7 @@ import {
   DEFAULT_STORAGE_PATH_PREFIX,
   normalizePathPrefix,
   StorageService,
-  validateS3Bucket,
+  validateCloudBucket,
   STORAGE_CONFIG_FIELDS,
   type StorageConfigValues,
 } from './storage.service';
@@ -87,7 +87,7 @@ function makeService(prisma: ReturnType<typeof fakePrisma>, env: Record<string, 
   };
 }
 
-describe('StorageService S3 兼容后端', () => {
+describe('StorageService 云端对象存储后端', () => {
   const S3_VALUES: StorageConfigValues = {
     vendor: 'tencent',
     region: 'ap-guangzhou',
@@ -168,22 +168,58 @@ describe('StorageService S3 兼容后端', () => {
     restore();
   });
 
-  it('保存后按厂商 + Region 推导服务地址，手填 endpoint 优先并归一成纯主机名', async () => {
+  it('读取方式与对外域名按字段回显，阿里云私有桶可把签名落在自定义域名', async () => {
     const prisma = fakePrisma();
     const { service, restore } = makeService(prisma);
 
-    await service.saveConfig('s3', S3_VALUES, 'admin-1');
-    expect(service.configView('s3').values.endpoint).toBe('cos.ap-guangzhou.myqcloud.com');
-
-    await service.saveConfig(
+    const view = await service.saveConfig(
       's3',
       {
         ...S3_VALUES,
-        endpoint: 'https://cos.internal.example.com/',
+        vendor: 'aliyun',
+        region: 'oss-cn-guangzhou',
+        bucket: '431103-assets',
+        publicBaseUrl: 'https://assets.431103.com',
+        accessMode: 'signed',
       },
-      'admin-2',
+      'admin-1',
     );
-    expect(service.configView('s3').values.endpoint).toBe('cos.internal.example.com');
+
+    expect(view.values).toMatchObject({
+      vendor: 'aliyun',
+      region: 'oss-cn-guangzhou',
+      bucket: '431103-assets',
+      publicBaseUrl: 'https://assets.431103.com',
+      accessMode: 'signed',
+    });
+    expect(view.values).not.toHaveProperty('endpoint');
+    expect(view.values).not.toHaveProperty('pathStyle');
+    restore();
+  });
+
+  it('七牛缺域名直接拒绝，腾讯云私有桶不允许把 CDN 域名当签名主机', async () => {
+    const prisma = fakePrisma();
+    const { service, restore } = makeService(prisma);
+
+    await expect(
+      service.saveConfig('s3', { ...S3_VALUES, vendor: 'qiniu', bucket: 'huojue' }, 'admin-1'),
+    ).rejects.toThrow(/必须填写「对外访问域名」/);
+
+    await expect(
+      service.saveConfig(
+        's3',
+        { ...S3_VALUES, publicBaseUrl: 'https://cdn.example.com', accessMode: 'signed' },
+        'admin-1',
+      ),
+    ).rejects.toThrow(/签名链接落在 COS 域名上/);
+
+    await expect(
+      service.saveConfig(
+        's3',
+        { ...S3_VALUES, publicBaseUrl: 'https://cdn.example.com', accessMode: 'public' },
+        'admin-1',
+      ),
+    ).resolves.toBeTruthy();
     restore();
   });
 
@@ -202,26 +238,29 @@ describe('StorageService S3 兼容后端', () => {
     restore();
   });
 
-  it('自定义端口 / 路径 / 协议粘贴一律拒绝，区分 cos 与 s3 寻址形态', async () => {
+  it('对外域名带端口 / 路径 / 未知协议一律拒绝', async () => {
     const prisma = fakePrisma();
     const { service, restore } = makeService(prisma);
 
     await expect(
-      service.saveConfig('s3', { ...S3_VALUES, endpoint: 'https://cos.ap-guangzhou.myqcloud.com:8080/' }, 'admin-1'),
-    ).rejects.toThrow(/端口/);
+      service.saveConfig('s3', { ...S3_VALUES, publicBaseUrl: 'https://cdn.example.com:8080' }, 'admin-1'),
+    ).rejects.toThrow(/公开访问域名/);
     await expect(
-      service.saveConfig('s3', { ...S3_VALUES, endpoint: 'cos.ap-guangzhou.myqcloud.com/bucket' }, 'admin-1'),
-    ).rejects.toThrow(/路径/);
+      service.saveConfig('s3', { ...S3_VALUES, publicBaseUrl: 'https://cdn.example.com/bucket' }, 'admin-1'),
+    ).rejects.toThrow(/公开访问域名/);
     restore();
   });
 
-  it('含点号桶名在未开路径寻址时被拦截（避免 404 报与真实原因无关）', async () => {
+  it('腾讯云桶名必须带 APPID 后缀，Region 缺失时按厂商给出示例', async () => {
     const prisma = fakePrisma();
     const { service, restore } = makeService(prisma);
 
     await expect(
-      service.saveConfig('s3', { ...S3_VALUES, bucket: 'my.bucket.1250000000' }, 'admin-1'),
-    ).rejects.toThrow(/点号/);
+      service.saveConfig('s3', { ...S3_VALUES, bucket: 'mybucket' }, 'admin-1'),
+    ).rejects.toThrow(/APPID/);
+    await expect(
+      service.saveConfig('s3', { ...S3_VALUES, region: '' }, 'admin-1'),
+    ).rejects.toThrow(/ap-guangzhou/);
     restore();
   });
 
@@ -231,7 +270,7 @@ describe('StorageService S3 兼容后端', () => {
 
     vi.spyOn(service as unknown as { buildProvider: () => unknown }, 'buildProvider')
       .mockImplementation(() => {
-        throw new Error('Cannot find module minio');
+        throw new Error('Cannot find module cos-nodejs-sdk-v5');
       });
     await service.saveConfig('s3', S3_VALUES, 'admin-1');
     expect(prisma.rows.size).toBe(1);
@@ -239,7 +278,7 @@ describe('StorageService S3 兼容后端', () => {
 
     const draft = await service.testDraft('s3', S3_VALUES);
     expect(draft.ok).toBe(false);
-    expect(draft.message).toContain('Cannot find module minio');
+    expect(draft.message).toContain('Cannot find module cos-nodejs-sdk-v5');
     expect(prisma.rows.size).toBe(1); // testDraft 不落库；配置已由 saveConfig 持久化
     restore();
   });
@@ -263,11 +302,10 @@ describe('StorageService S3 兼容后端', () => {
     const persisted = {
       vendor: 'unknown-vendor',
       region: 'us-east-1',
-      endpoint: 'storage.example.com',
       bucket: 'media-bucket',
       accessKey: 'AKID-restored',
       secretKey: 'SECRET-restored',
-      pathStyle: 'false',
+      accessMode: 'signed',
       unexpected: 'must-not-be-exposed',
     };
     const rows = new Map<string, FakeRow>([
@@ -293,8 +331,9 @@ describe('StorageService S3 兼容后端', () => {
     expect(view.source).toBe('db');
     expect(view.values).toMatchObject({
       vendor: 'unknown-vendor',
-      endpoint: 'storage.example.com',
+      region: 'us-east-1',
       bucket: 'media-bucket',
+      accessMode: 'signed',
     });
     expect(view.values).not.toHaveProperty('unexpected');
     expect(view.secretConfigured.accessKey).toBe(true);
@@ -313,7 +352,7 @@ describe('StorageService S3 兼容后端', () => {
     expect(service.buildKey('original', 'png').startsWith('original/')).toBe(true);
 
     await service.saveConfig('s3', S3_VALUES, 'admin-1');
-    // 本机没装 minio 时 provider 不注册，但配置值已进内存，可验证前缀逻辑
+    // provider 注册与否不影响 key 前缀：前缀只取配置里的 pathPrefix
     const internals = service as unknown as {
       providers: Map<string, unknown>;
       active: string;
@@ -347,17 +386,15 @@ describe('存储纯函数', () => {
     expect(normalizePathPrefix(undefined)).toBe(DEFAULT_STORAGE_PATH_PREFIX);
   });
 
-  it('validateS3Bucket 拦截空名、越界长度、非法字符与含点号桶名', () => {
+  it('validateCloudBucket 拦截空名、越界长度、非法字符与缺少 APPID 的 COS 桶名', () => {
     const base: StorageConfigValues = { bucket: 'my-bucket-1250000000' };
-    expect(validateS3Bucket(base, 'host')).toBe('');
-    expect(validateS3Bucket({ ...base, bucket: '' }, 'host')).toContain('请填写');
-    expect(validateS3Bucket({ ...base, bucket: 'ab' }, 'host')).toContain('3-63');
-    expect(validateS3Bucket({ ...base, bucket: 'my_bucket' }, 'host')).toContain('只能包含小写字母');
-    expect(validateS3Bucket({ ...base, bucket: 'a..b' }, 'host')).toContain('只能包含小写字母');
-    expect(validateS3Bucket({ ...base, bucket: 'my.bucket' }, 'host')).toContain('点号');
-    expect(
-      validateS3Bucket({ ...base, bucket: 'my.bucket', pathStyle: 'true' }, 'host'),
-    ).toBe('');
+    expect(validateCloudBucket({ ...base, vendor: 'tencent' })).toBe('');
+    expect(validateCloudBucket({ ...base, bucket: '' })).toContain('请填写');
+    expect(validateCloudBucket({ ...base, bucket: 'ab' })).toContain('3-63');
+    expect(validateCloudBucket({ ...base, bucket: 'my_bucket' })).toContain('只能包含小写字母');
+    expect(validateCloudBucket({ ...base, bucket: 'my.bucket' })).toContain('只能包含小写字母');
+    expect(validateCloudBucket({ ...base, vendor: 'tencent', bucket: 'mybucket' })).toContain('APPID');
+    expect(validateCloudBucket({ ...base, vendor: 'aliyun', bucket: 'mybucket' })).toBe('');
   });
 });
 
