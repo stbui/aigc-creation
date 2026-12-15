@@ -74,3 +74,10 @@ export const SB_MOBILE_LINKS =
   'grid grid-cols-[repeat(3,minmax(0,1fr))] gap-2 border-b border-[var(--border)] px-3 pt-3 pb-2 [&_a]:flex [&_a]:h-[38px] [&_a]:items-center [&_a]:justify-center [&_a]:rounded-[var(--radius-control)] [&_a]:bg-[var(--brand-bg)] [&_a]:text-[13px] [&_a]:font-semibold [&_a]:no-underline [&_a]:text-[color:var(--brand)]';
 
 export { SB_ICON_FILTER_ACTIVE };
+
+/* ── 003-009 前端一期入口的「待接入」角标 ──────────────────────────
+ * 能力还没注册进后端，入口可点但未接入生成；1366px 以下的垂直轨只有图标，
+ * 放不下角标，此时只保留无障碍说明（见 SideRail 的 sr-only 文本）。
+ */
+export const SB_ITEM_BADGE =
+  'ml-auto shrink-0 rounded-[var(--radius-pill)] bg-[var(--brand-bg)] px-1.5 py-px text-[10px] font-medium leading-4 text-[color:var(--brand)] max-[1366px]:hidden';
