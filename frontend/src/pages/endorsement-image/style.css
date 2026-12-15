@@ -1,0 +1,11 @@
+.endorsement-image-page [data-slot='split-panel-pane'] {
+  min-width: 0;
+}
+
+.endorsement-image-page [data-slot='section-card'] {
+  gap: var(--space-10);
+}
+
+.endorsement-image-page [data-slot='section-card-content'] {
+  min-width: 0;
+}

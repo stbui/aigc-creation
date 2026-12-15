@@ -27,6 +27,8 @@ interface Options {
   noun?: string;
   /** 初始已有素材 (从历史记录恢复时用) */
   initial?: UploadedImage[];
+  /** 是否监听全局剪贴板图片；同页多个上传位时仅允许一个上传位监听 */
+  paste?: boolean;
 }
 
 /**
@@ -41,7 +43,7 @@ interface Options {
  * 并明确写了「多任务/多结果页面仍各自维护提交流程」。本 hook 只管**输入侧**，
  * 不碰提交流程，两者在 `hooks/` 下并列。
  */
-export function useImageUpload({ max, noun = '商品图片', initial = [] }: Options) {
+export function useImageUpload({ max, noun = '商品图片', initial = [], paste = true }: Options) {
   const { message } = useApp();
   const { ensureProject } = useProject();
   const {
@@ -191,7 +193,11 @@ export function useImageUpload({ max, noun = '商品图片', initial = [] }: Opt
   );
 
   // 线上实拍支持点击 / 拖拽 / 粘贴三种上传方式（拖拽高亮态在 ToolImageDropzone 内部）
-  usePasteUpload(uploadFiles);
+  const pasteUpload = useCallback(
+    (files: File[]) => (paste ? uploadFiles(files) : undefined),
+    [paste, uploadFiles],
+  );
+  usePasteUpload(pasteUpload);
 
   /**
    * 素材库点选回填。

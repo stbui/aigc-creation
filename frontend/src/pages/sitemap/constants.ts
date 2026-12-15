@@ -76,6 +76,7 @@ export const SECTIONS: SitemapSection[] = [
       { name: '多图融合', to: '/multi-image-fusion', path: '/multi-image-fusion', capability: 'multi_fusion' },
       { name: '商品SKU图', to: '/product-sku', path: '/product-sku', capability: 'sku_image' },
       { name: '实拍转平铺', to: '/outfit-flat-lay', path: '/outfit-flat-lay', capability: 'outfit_flat_lay' },
+      { name: '一键代言图', to: '/endorsement-image', path: '/endorsement-image', capability: 'endorsement_image' },
     ],
   },
   {

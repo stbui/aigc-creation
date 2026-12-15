@@ -12,7 +12,12 @@ export type RightTab = 'demo' | 'results';
  * `showResults` 供提交时调用：占位卡在结果区，留在示例页看不到进度。
  * 商品主图 / 商品详情 / 爆款复刻共用同一份落位规则。
  */
-export function useRightTab(itemCount: number, loading: boolean) {
+export function useRightTab(
+  itemCount: number,
+  loading: boolean,
+  options: { autoShowResults?: boolean } = {},
+) {
+  const { autoShowResults = true } = options;
   const [rightTab, setRightTab] = useState<RightTab>('demo');
   const [touched, setTouched] = useState(false);
 
@@ -24,9 +29,9 @@ export function useRightTab(itemCount: number, loading: boolean) {
   const showResults = useCallback(() => setRightTab('results'), []);
 
   useEffect(() => {
-    if (touched || loading) return;
+    if (touched || loading || !autoShowResults) return;
     if (itemCount > 0) setRightTab('results');
-  }, [touched, loading, itemCount]);
+  }, [autoShowResults, touched, loading, itemCount]);
 
   return { rightTab, pick, showResults };
 }

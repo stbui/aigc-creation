@@ -59,6 +59,7 @@ const SIDEBAR_ITEM_ORDER: Record<string, string[]> = {
     'multi_fusion',
     'sku_image',
     'outfit_flat_lay',
+    'endorsement_image',
     'shoppable_carousel',
     'template',
   ],

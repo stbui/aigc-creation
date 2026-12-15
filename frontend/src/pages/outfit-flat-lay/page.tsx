@@ -4,8 +4,9 @@ import { useApp } from '../../ui';
 import {
   AssetLibraryModal,
   MobileUploadModal,
+  OutfitFlatLayResultList,
+  OutputTabsPane,
   SplitPanel,
-  ToolBatchOutputPane,
 } from './components';
 import { ExamplePanel } from './ExamplePanel';
 import { OutfitFlatLayLeft } from './LeftInputPane';
@@ -21,12 +22,7 @@ import {
   PRESERVE_OPTIONS,
   PRESENTATION_OPTIONS,
 } from './constants';
-import {
-  generateApi,
-  newIdempotencyKey,
-  resolveModelKey,
-  ensureAssetsInProject,
-} from './api';
+import { generateApi, newIdempotencyKey, resolveModelKey, ensureAssetsInProject } from './api';
 import {
   hasActiveGalleryItems,
   notifyCreditsChanged,
@@ -40,9 +36,33 @@ import {
   useResultGallery,
   useRightTab,
 } from './hooks';
-import { captionOf, countGenerations, labelOf, selectedItemsParam } from './utils';
+import { captionOf, selectedItemsParam } from './utils';
 
 const DEFAULT_PRESERVE = PRESERVE_OPTIONS.map((option) => String(option.value));
+
+function textParamOf(params: Record<string, unknown>, key: string): string | undefined {
+  const value = params[key];
+  return typeof value === 'string' && value.trim() ? value.trim() : undefined;
+}
+
+function arrayParamOf(params: Record<string, unknown>, key: string): string[] {
+  const value = params[key];
+  if (typeof value !== 'string') return [];
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed.map((item) => String(item)).filter(Boolean) : [];
+  } catch {
+    return [];
+  }
+}
+
+function optionValueOf(
+  options: readonly { value: string | number }[],
+  value: unknown,
+): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  return options.some((option) => String(option.value) === value) ? value : undefined;
+}
 
 export function OutfitFlatLayPage() {
   const { message, modal } = useApp();
@@ -58,10 +78,11 @@ export function OutfitFlatLayPage() {
     captionOf,
     includeFailed: true,
   });
-  const { rightTab, pick: pickRightTab, showResults } = useRightTab(
-    gallery.items.length,
-    gallery.loading,
-  );
+  const {
+    rightTab,
+    pick: pickRightTab,
+    showResults,
+  } = useRightTab(gallery.items.length, gallery.loading, { autoShowResults: false });
   const [selectedItems, setSelectedItems] = useState<string[]>([]);
   const [displayMethod, setDisplayMethod] = useState(String(DISPLAY_OPTIONS[0].value));
   const [orientation, setOrientation] = useState(String(ORIENTATION_OPTIONS[0].value));
@@ -81,17 +102,25 @@ export function OutfitFlatLayPage() {
 
   const galleryRunning = useMemo(() => hasActiveGalleryItems(gallery.items), [gallery.items]);
   const effectiveSelectedItems = selectedItems.length > 0 ? selectedItems : ['custom'];
-  const outputCount = outputMode === 'board' ? 1 : outputMode === 'both' ? effectiveSelectedItems.length + 1 : effectiveSelectedItems.length;
+  const outputCount =
+    outputMode === 'board'
+      ? 1
+      : outputMode === 'both'
+        ? effectiveSelectedItems.length + 1
+        : effectiveSelectedItems.length;
   const { label: creditLabel, onModelQuoteChange } = useModelQuoteCreditLabel({
     capability: CAPABILITY,
     count: Math.max(outputCount, 1),
   });
   const fallbackCreditCost = useCreditCost(CAPABILITY);
-  const effectiveCreditLabel = creditLabel ?? (fallbackCreditCost == null ? undefined : fallbackCreditCost * Math.max(outputCount, 1) > 0 ? `本次消耗 ${fallbackCreditCost * Math.max(outputCount, 1)} 积分` : '免费');
-  const formValid =
-    images.length > 0 &&
-    !upload.uploading &&
-    outputCount > 0;
+  const effectiveCreditLabel =
+    creditLabel ??
+    (fallbackCreditCost == null
+      ? undefined
+      : fallbackCreditCost * Math.max(outputCount, 1) > 0
+        ? `本次消耗 ${fallbackCreditCost * Math.max(outputCount, 1)} 积分`
+        : '免费');
+  const formValid = images.length > 0 && !upload.uploading && outputCount > 0;
   const generating = submitting || galleryRunning;
   const submitDisabled = !formValid || generating || (Boolean(token) && blocked);
 
@@ -102,27 +131,86 @@ export function OutfitFlatLayPage() {
     });
   }, []);
   const handleTogglePreserve = useCallback((value: string, checked: boolean) => {
-    setPreserve((current) => (checked ? [...current, value] : current.filter((item) => item !== value)));
+    setPreserve((current) =>
+      checked ? [...current, value] : current.filter((item) => item !== value),
+    );
   }, []);
 
-  const deleteRow = useCallback(
-    (itemsToDelete: typeof gallery.items) => {
-      const parent = itemsToDelete.find((item) => Number(item.params?.batchIndex) === 1) ?? itemsToDelete[0];
-      if (!parent) return;
+  const deleteItem = useCallback(
+    (item: (typeof gallery.items)[number]) => {
+      const batchId = textParamOf(item.params ?? {}, 'batchId');
+      const isBatchParent = Number(item.params?.batchIndex) === 1;
+      const batchItems = batchId
+        ? gallery.items.filter((entry) => textParamOf(entry.params ?? {}, 'batchId') === batchId)
+        : [item];
+      const targets = isBatchParent ? batchItems : [item];
       modal.confirm({
-        title: `删除这次生成的 ${itemsToDelete.length} 张图？`,
+        title:
+          targets.length > 1 ? `删除这次生成的 ${targets.length} 张图？` : '删除这张生成图片？',
         content: '生成图片与本地文件会一并删除，且无法恢复。',
         okText: '删除',
         cancelText: '取消',
         danger: true,
         onOk: async () => {
-          await generateApi.remove(parent.id);
-          itemsToDelete.forEach((item) => gallery.removeItem(item.id));
-          message.success('已删除这次生成的全部图片');
+          try {
+            await generateApi.remove(item.id);
+          } catch (error) {
+            message.error((error as Error).message || '删除失败，请刷新后重试');
+            return;
+          }
+          targets.forEach((entry) => gallery.removeItem(entry.id));
+          message.success(targets.length > 1 ? '已删除这次生成的全部图片' : '已删除生成图片');
         },
       });
     },
     [gallery, message, modal],
+  );
+
+  const makeSame = useCallback(
+    (item: (typeof gallery.items)[number]) => {
+      const params = item.params ?? {};
+      const sourceImages = (item.inputAssets ?? [])
+        .filter((asset) => asset.url)
+        .map((asset) => ({
+          id: asset.id,
+          url: asset.url,
+          name: asset.name || '上传图片',
+        }));
+      if (sourceImages.length > 0) {
+        upload.replaceImages(sourceImages);
+      } else {
+        message.warning('上传图片已不可用，请重新上传后再制作同款');
+      }
+
+      const selected = arrayParamOf(params, 'selectedItems');
+      if (selected.length > 0) setSelectedItems(selected);
+      const displayMethodValue = optionValueOf(DISPLAY_OPTIONS, params.displayMethod);
+      const orientationValue = optionValueOf(ORIENTATION_OPTIONS, params.orientation);
+      const presentationValue = optionValueOf(PRESENTATION_OPTIONS, params.presentation);
+      const lightingValue = optionValueOf(LIGHTING_OPTIONS, params.lighting);
+      const outputModeValue = optionValueOf(OUTPUT_OPTIONS, params.outputMode);
+      const completionValue = optionValueOf(COMPLETION_OPTIONS, params.completion);
+      const backgroundValue = optionValueOf(BACKGROUND_OPTIONS, params.background);
+      if (displayMethodValue) setDisplayMethod(displayMethodValue);
+      if (orientationValue) setOrientation(orientationValue);
+      if (presentationValue) setPresentation(presentationValue);
+      if (lightingValue) setLighting(lightingValue);
+      if (outputModeValue) setOutputMode(outputModeValue);
+      if (completionValue) setCompletion(completionValue);
+      if (backgroundValue) setBackground(backgroundValue);
+      const preserveValue = arrayParamOf(params, 'preserve');
+      if (preserveValue.length > 0) setPreserve(preserveValue);
+      const descriptionValue = textParamOf(params, 'description');
+      const captionValue = textParamOf(params, 'caption');
+      const ratioValue = textParamOf(params, 'ratio');
+      const resolutionValue = textParamOf(params, 'size');
+      if (descriptionValue !== undefined) setDescription(descriptionValue);
+      if (captionValue !== undefined) setCaption(captionValue);
+      if (ratioValue) setRatio(ratioValue);
+      if (resolutionValue) setResolution(resolutionValue);
+      message.success('已带入这次配置，可在左侧调整后重新生成');
+    },
+    [message, upload],
   );
 
   const submit = useCallback(async () => {
@@ -163,7 +251,10 @@ export function OutfitFlatLayPage() {
         inputAssetIds: prepared.map((image) => image.id),
         params,
       });
-      const key = pendingRef.current?.fingerprint === fingerprint ? pendingRef.current.key : newIdempotencyKey();
+      const key =
+        pendingRef.current?.fingerprint === fingerprint
+          ? pendingRef.current.key
+          : newIdempotencyKey();
       pendingRef.current = { fingerprint, key };
       started = true;
       const response = await generateApi.start({
@@ -180,7 +271,11 @@ export function OutfitFlatLayPage() {
       if (response.idempotentHit) {
         message.info(`已复用本次提交，未重复扣费（${count} 张图）`);
       } else {
-        message.success(response.creditCost ? `已提交 ${count} 张图，本次扣除 ${response.creditCost} 积分` : `已提交 ${count} 张图（本次免费）`);
+        message.success(
+          response.creditCost
+            ? `已提交 ${count} 张图，本次扣除 ${response.creditCost} 积分`
+            : `已提交 ${count} 张图（本次免费）`,
+        );
       }
     } catch (error) {
       reportError(error);
@@ -293,18 +388,21 @@ export function OutfitFlatLayPage() {
         </>
       }
     >
-      <ToolBatchOutputPane
+      <OutputTabsPane
         rightTab={rightTab}
-        onPickTab={pickRightTab}
-        generationCount={countGenerations(gallery.items)}
+        onChange={pickRightTab}
+        generationCount={gallery.items.length}
         demo={<ExamplePanel />}
-        items={gallery.items}
-        loading={gallery.loading}
-        error={gallery.error}
-        emptyDesc="上传穿搭图、选择要提取的单品后，生成结果会按批次显示在这里"
-        onDeleteRow={deleteRow}
-        labelOf={labelOf}
-        downloadNamePrefix="outfit-flat-lay"
+        results={
+          <OutfitFlatLayResultList
+            items={gallery.items}
+            loading={gallery.loading}
+            error={gallery.error}
+            emptyDesc="上传穿搭图后，生成图片会显示在这里"
+            onMakeSame={makeSame}
+            onDelete={deleteItem}
+          />
+        }
       />
     </SplitPanel>
   );

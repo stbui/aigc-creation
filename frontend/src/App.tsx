@@ -98,6 +98,7 @@ const MobileUploadPage = lazyRoute('/mobile-upload', () => import('./pages/mobil
 const MultiFusionPage = lazyRoute('/multi-image-fusion', () => import('./pages/multi-image-fusion'), 'MultiFusionPage');
 const ProductSkuPage = lazyRoute('/product-sku', () => import('./pages/product-sku'), 'ProductSkuPage');
 const OutfitFlatLayPage = lazyRoute('/outfit-flat-lay', () => import('./pages/outfit-flat-lay'), 'OutfitFlatLayPage');
+const EndorsementImagePage = lazyRoute('/endorsement-image', () => import('./pages/endorsement-image'), 'EndorsementImagePage');
 const LocalRedrawPage = lazyRoute('/local-redraw', () => import('./pages/local-redraw'), 'LocalRedrawPage');
 const BackgroundRemovePage = lazyRoute('/background-remove', () => import('./pages/background-remove'), 'BackgroundRemovePage');
 const WatermarkRemovePage = lazyRoute('/watermark-remove', () => import('./pages/watermark-remove'), 'WatermarkRemovePage');
@@ -282,6 +283,10 @@ function Shell() {
               element={
                 <OutfitFlatLayPage />
               }
+            />
+            <Route
+              path="/endorsement-image"
+              element={<EndorsementImagePage />}
             />
             <Route
               path="/local-redraw"

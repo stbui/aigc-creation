@@ -1,7 +1,8 @@
 用 ocra内置浏览器
 
 
-
+https://github.com/10291124jcjc-dotcom/guiji-wedding-photo
+https://github.com/freestylefly/awesome-gpt-image-2/blob/main/README.zh-CN.md
 https://aifantas.com/ecommerce?tool=suite
 https://picwish.cn/ai-design-create
 https://picwish.cn/
