@@ -1,0 +1,12 @@
+/* 003-009 七页共用骨架：卡片与表单间距对齐 endorsement-image 左栏。 */
+.studio-workspace [data-slot='section-card'] {
+  gap: var(--space-10);
+}
+
+.studio-workspace [data-slot='section-card-content'] {
+  min-width: 0;
+}
+
+.studio-workspace [data-slot='studio-form'] {
+  gap: var(--space-10);
+}
