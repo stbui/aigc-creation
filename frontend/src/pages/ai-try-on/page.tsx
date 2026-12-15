@@ -1,12 +1,8 @@
 import { useMemo, useState } from 'react';
 
 import {
-  STUDIO_PENDING_NOTICE,
   STUDIO_UNIT_CREDITS,
-  StudioForm,
-  StudioHeader,
-  StudioPendingNotice,
-  StudioSubmitBar,
+  StudioWorkspace,
   evaluateStudioForm,
   imagesOfValue,
   recordOfValue,
@@ -52,35 +48,24 @@ export function AiTryOnPage() {
         : '商品图与模特设置已就绪。';
 
   return (
-    <div className="mx-auto grid w-full max-w-[760px] gap-4 py-4">
-      <StudioHeader
-        title={PAGE_TITLE}
-        help={PAGE_HELP}
-        onReset={() => {
-          form.reset();
-          setSubmitted(false);
-        }}
-      />
-      <StudioPendingNotice />
-      <StudioForm
-        sections={sections}
-        values={form.values}
-        onChange={form.setValue}
-        addFiles={form.addFiles}
-        removeImage={(name: string, id: string) => form.removeImage(name, id)}
-      />
-      {submitted ? (
-        <p role="status" className="m-0 text-xs text-[color:var(--text-desc)]">
-          {STUDIO_PENDING_NOTICE}，本次未创建任务、未扣积分。
-        </p>
-      ) : null}
-      <StudioSubmitBar
-        hint={hint}
-        count={count}
-        unitCredits={STUDIO_UNIT_CREDITS}
-        disabled={!evaluation.ok}
-        onSubmit={() => setSubmitted(true)}
-      />
-    </div>
+    <StudioWorkspace
+      title={PAGE_TITLE}
+      help={PAGE_HELP}
+      sections={sections}
+      values={form.values}
+      onChange={form.setValue}
+      addFiles={form.addFiles}
+      removeImage={(name: string, id: string) => form.removeImage(name, id)}
+      hint={hint}
+      count={count}
+      unitCredits={STUDIO_UNIT_CREDITS}
+      submitDisabled={!evaluation.ok}
+      submitted={submitted}
+      onSubmit={() => setSubmitted(true)}
+      onReset={() => {
+        form.reset();
+        setSubmitted(false);
+      }}
+    />
   );
 }

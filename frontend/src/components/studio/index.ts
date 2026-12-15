@@ -2,6 +2,7 @@
 
 export { STUDIO_RATIO_OPTIONS, STUDIO_PHOTO_CONTROL_GROUPS, STUDIO_PENDING_NOTICE, STUDIO_UNIT_CREDITS } from './constants';
 export { StudioForm, StudioHeader, StudioPendingNotice, StudioSubmitBar } from './form';
+export { StudioWorkspace, type StudioWorkspaceProps } from './workspace';
 export { PillGroup, MultiPillGroup, RatioGrid, StudioFieldView } from './fields';
 export {
   countOf,
