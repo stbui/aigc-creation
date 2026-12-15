@@ -29,6 +29,7 @@ import {
   SB_ICON_ACTIVE,
   SB_ITEM,
   SB_ITEM_ACTIVE,
+  SB_ITEM_BADGE,
   SB_ITEM_DISABLED,
   SB_LABEL,
   SB_LIST,
@@ -40,6 +41,7 @@ import {
   SB_SECTIONS,
   SB_SECTIONS_HAS_MORE,
 } from './appSidebarClasses';
+import { STUDIO_NAV_ITEMS, STUDIO_NAV_SECTION, STUDIO_NAV_SECTION_ID } from './studioNav';
 
 /**
  * 侧边菜单。
@@ -200,6 +202,7 @@ export function SideRail({ groups, items, activePath, onNavigate }: Props) {
   );
 
   const dataCenterOpen = !closedSections.data_center;
+  const studioOpen = !closedSections[STUDIO_NAV_SECTION_ID];
 
   return (
     <nav className={SB_NAV} aria-label="侧边导航" data-testid="app-sidebar">
@@ -251,6 +254,44 @@ export function SideRail({ groups, items, activePath, onNavigate }: Props) {
             </section>
           );
         })}
+
+        {/* 003-009 前端一期：后端能力清单还没有这七项，用前端声明的配置态分组兜住入口。 */}
+        <section
+          className={SB_SECTION}
+          data-open={studioOpen ? 'true' : 'false'}
+          data-testid="app-sidebar-studio-section"
+        >
+          <button
+            type="button"
+            className={`${SB_SECTION_TOGGLE}${studioOpen ? '' : ` ${SB_SECTION_TOGGLE_CLOSED}`}`}
+            aria-expanded={studioOpen}
+            data-testid="app-sidebar-section-toggle"
+            aria-controls={`${uid}-app-sidebar-section-studio`}
+            onClick={() => toggleSection(STUDIO_NAV_SECTION_ID)}
+          >
+            <span className={SB_SECTION_LABEL}>{STUDIO_NAV_SECTION}</span>
+            <ChevronUp size={14} aria-hidden="true" />
+          </button>
+          {studioOpen && (
+            <div
+              id={`${uid}-app-sidebar-section-studio`}
+              className={SB_LIST}
+              data-testid="app-sidebar-list"
+            >
+              {STUDIO_NAV_ITEMS.map((item) => (
+                <SideMenuItem
+                  key={item.id}
+                  to={item.to}
+                  label={item.label}
+                  icon={<item.icon size={20} />}
+                  badge="待接入"
+                  active={activePath === item.to}
+                  onNavigate={onNavigate}
+                />
+              ))}
+            </div>
+          )}
+        </section>
 
         <section className={SB_SECTION} data-open={dataCenterOpen ? 'true' : 'false'}>
           {/* 数据看板是本地真实 IA 增强；素材库保持线上实拍命名与顺序。 */}
@@ -327,6 +368,7 @@ function SideMenuItem({
   label,
   icon,
   iconSrc,
+  badge,
   active,
   onNavigate,
   cap,
@@ -335,6 +377,8 @@ function SideMenuItem({
   label: string;
   icon?: ReactNode;
   iconSrc?: string;
+  /* 能力尚未接入后端时的角标，例如 003-009 前端一期的「待接入」 */
+  badge?: string;
   active: boolean;
   onNavigate?: (to: string) => void;
   cap?: CapabilityDef;
@@ -357,6 +401,15 @@ function SideMenuItem({
         {glyph}
       </span>
       <span className={SB_LABEL} data-testid="app-sidebar-label">{label}</span>
+      {badge ? (
+        <>
+          <span className={SB_ITEM_BADGE} data-testid="app-sidebar-badge">
+            {badge}
+          </span>
+          {/* 垂直轨/窄屏不显示角标，用无障碍文本保留「未接入」信息 */}
+          <span className="sr-only">（{badge}）</span>
+        </>
+      ) : null}
     </>
   );
 

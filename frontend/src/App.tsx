@@ -98,6 +98,25 @@ const MobileUploadPage = lazyRoute('/mobile-upload', () => import('./pages/mobil
 const MultiFusionPage = lazyRoute('/multi-image-fusion', () => import('./pages/multi-image-fusion'), 'MultiFusionPage');
 const ProductSkuPage = lazyRoute('/product-sku', () => import('./pages/product-sku'), 'ProductSkuPage');
 const OutfitFlatLayPage = lazyRoute('/outfit-flat-lay', () => import('./pages/outfit-flat-lay'), 'OutfitFlatLayPage');
+/*
+ * 003-009 前端一期：七张创作表单页。后端能力尚未注册，页面内统一标注
+ * 「后端待接入」并只做前端校验，不创建任务、不报价扣费。
+ */
+const ModelShootPage = lazyRoute('/model-shoot', () => import('./pages/model-shoot'), 'ModelShootPage');
+const AiOutfitPage = lazyRoute('/ai-outfit', () => import('./pages/ai-outfit'), 'AiOutfitPage');
+const ModelImagePage = lazyRoute('/model-image', () => import('./pages/model-image'), 'ModelImagePage');
+const OutfitFusionPage = lazyRoute('/outfit-fusion', () => import('./pages/outfit-fusion'), 'OutfitFusionPage');
+const AiTryOnPage = lazyRoute('/ai-try-on', () => import('./pages/ai-try-on'), 'AiTryOnPage');
+const HandheldProductPage = lazyRoute(
+  '/handheld-product',
+  () => import('./pages/handheld-product'),
+  'HandheldProductPage',
+);
+const FlatLayTryOnPage = lazyRoute(
+  '/flat-lay-tryon',
+  () => import('./pages/flat-lay-tryon'),
+  'FlatLayTryOnPage',
+);
 const LocalRedrawPage = lazyRoute('/local-redraw', () => import('./pages/local-redraw'), 'LocalRedrawPage');
 const BackgroundRemovePage = lazyRoute('/background-remove', () => import('./pages/background-remove'), 'BackgroundRemovePage');
 const WatermarkRemovePage = lazyRoute('/watermark-remove', () => import('./pages/watermark-remove'), 'WatermarkRemovePage');
@@ -283,6 +302,13 @@ function Shell() {
                 <OutfitFlatLayPage />
               }
             />
+            <Route path="/model-shoot" element={<ModelShootPage />} />
+            <Route path="/ai-outfit" element={<AiOutfitPage />} />
+            <Route path="/model-image" element={<ModelImagePage />} />
+            <Route path="/outfit-fusion" element={<OutfitFusionPage />} />
+            <Route path="/ai-try-on" element={<AiTryOnPage />} />
+            <Route path="/handheld-product" element={<HandheldProductPage />} />
+            <Route path="/flat-lay-tryon" element={<FlatLayTryOnPage />} />
             <Route
               path="/local-redraw"
               element={

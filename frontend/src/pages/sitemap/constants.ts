@@ -88,4 +88,23 @@ export const SECTIONS: SitemapSection[] = [
       { name: '投诉举报', to: '/tickets?type=complaint&compose=1', path: '/tickets?type=complaint&compose=1' },
     ],
   },
+  /*
+   * docs/003-009 的前端一期页面：表单与前端校验已完成，后端能力尚未注册，
+   * 因此不带 capability（能力清单到达前也不会被过滤掉），页面内自行标注待接入。
+   */
+  {
+    no: '05',
+    label: 'NEW TOOLS',
+    title: '新创作页（前端一期）',
+    accent: 2,
+    links: [
+      { name: '专属模特套拍', to: '/model-shoot', path: '/model-shoot' },
+      { name: 'AI 智能搭配', to: '/ai-outfit', path: '/ai-outfit' },
+      { name: '模特图生图', to: '/model-image', path: '/model-image' },
+      { name: '搭配融图', to: '/outfit-fusion', path: '/outfit-fusion' },
+      { name: 'AI 试戴', to: '/ai-try-on', path: '/ai-try-on' },
+      { name: '手持商品', to: '/handheld-product', path: '/handheld-product' },
+      { name: '平铺/人台试衣', to: '/flat-lay-tryon', path: '/flat-lay-tryon' },
+    ],
+  },
 ];
