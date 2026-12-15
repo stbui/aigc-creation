@@ -10,7 +10,7 @@
  * `useAssetLibrary` 属于 hook, 统一从 `./hooks` 取。
  */
 
-/** 工具页外壳 (左表单 / 右结果 / 尾部历史) */
+/** 工具页外壳 (左表单 / 右工作区) */
 export { ToolShell, type ToolAsset, type ToolSettings } from '../../components/ToolShell';
 /** 素材库选择弹窗 */
 export { AssetLibraryModal } from '../../components/AssetLibraryModal';
@@ -18,12 +18,21 @@ export { AssetLibraryModal } from '../../components/AssetLibraryModal';
 export { MobileUploadModal } from '../../components/MobileUploadModal';
 /** 大图查看器 */
 export { ImageLightbox } from '../../components/ImageLightbox';
-/** 批次结果面板 */
+/** 创作画布：模板图框选编辑器 + 批次结果 */
 export { SkuResultPanel, type SkuResultItem } from '../../components/SkuResultPanel';
-/** 历史提交面板 */
-export { SkuHistoryPane } from '../../components/SkuHistoryPane';
-/** 模板图区域框选弹窗 */
-export { SkuRegionEditorModal, type SkuRegion } from '../../components/SkuRegionEditorModal';
+/** 「创作结果」页签里的历史批次 */
+export { SkuHistoryContent } from '../../components/SkuHistoryPane';
+/** 模板图区域框选（内嵌在「创作画布」页签里） */
+export { SkuRegionEditor, type SkuRegion } from '../../components/SkuRegionEditor';
+
+/** 功能示例展示骨架：只展示用途与流程，不读用户草稿或历史数据。 */
+export {
+  ToolExampleCard,
+  ToolExamplePanel,
+  ToolExampleSource,
+  type ToolExampleFact,
+  type ToolExampleStep,
+} from '../../components/ToolExamplePanel';
 
 /** shadcn 组合件：卡片、输入、按钮与加载态统一从 C 端 UI 入口取用。 */
 export {
@@ -50,6 +59,10 @@ export {
   InputGroupText,
   SectionCard,
   Spinner,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
   TextAction,
   useApp,
 } from '../../ui';

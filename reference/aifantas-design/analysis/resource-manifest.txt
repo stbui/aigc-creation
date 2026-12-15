@@ -1,0 +1,6 @@
+origin=https://aifantas.com
+downloaded_at=2026-12-15
+page=/design
+static_count=53
+asset_count=32
+api_files=site-config.json,card-shop-settings.json,manifest.webmanifest,app-version.json,health.json

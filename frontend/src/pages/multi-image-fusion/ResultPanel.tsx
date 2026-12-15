@@ -81,8 +81,8 @@ export function MultiFusionResultPanel({
 
   return (
     <section className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-[var(--border)]/70 bg-[linear-gradient(145deg,var(--card-bg),var(--brand-bg))] p-5.5 max-[640px]:p-3">
-      <div className="mb-4 flex items-start justify-between gap-4.5 max-[640px]:flex-col max-[640px]:items-stretch max-[640px]:gap-2.5">
-        <div className="min-w-0">
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-x-4.5 gap-y-2.5 max-[640px]:flex-col max-[640px]:items-stretch max-[640px]:gap-2.5">
+        <div className="min-w-0 grow basis-[8rem]">
           <h2 className="m-0 mt-0.5 text-lg leading-6.25 font-bold text-[color:var(--wb-text)]">生成结果</h2>
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
             {status.badge && (

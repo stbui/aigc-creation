@@ -17,7 +17,7 @@ const LEFT_PANE_CLASSES = [
   'min-[901px]:pr-1 max-[901px]:block max-[901px]:h-auto',
 ].join(' ');
 const FORM_SCROLL_CLASSES = [
-  'grid min-h-0 flex-1 content-start gap-3 overflow-y-auto',
+  'relative grid min-h-0 flex-1 content-start gap-3 overflow-y-auto',
   'min-[901px]:gap-2.5 max-[901px]:mb-3 max-[901px]:flex-none max-[901px]:overflow-visible',
 ].join(' ');
 const SUBMIT_NOTICE_CLASSES = [

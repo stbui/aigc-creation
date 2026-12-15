@@ -1,17 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
-import { MAX_REGIONS, type LibraryTarget } from './constants';
+import type { LibraryTarget } from './constants';
 import {
   AssetLibraryModal,
   ImageLightbox,
   Alert,
   AlertDescription,
   MobileUploadModal,
-  SkuRegionEditorModal,
   Spinner,
   useApp,
-  type SkuRegion,
   type ToolAsset,
   type ToolSettings,
 } from './components';
@@ -89,7 +87,7 @@ export function ProductSkuPage() {
     uploadTemplate,
     setVariantReference,
     uploadReferenceFile,
-    confirmRegions,
+    updateRegions,
     closeEditor,
     updateItemName,
     updateInstruction,
@@ -136,6 +134,8 @@ export function ProductSkuPage() {
   const submitFromForm = useCallback(
     async (_inputs: ToolAsset[], settings: ToolSettings) => {
       if (!template || regions.length === 0 || validationMessage || submitting) return;
+      /* 结果回到画布上展示，先收起框选编辑态 */
+      closeEditor();
       await submit(_inputs, settings, {
         template: { ...template },
         regions: regions.map((region) => ({ ...region })),
@@ -147,7 +147,7 @@ export function ProductSkuPage() {
         })),
       });
     },
-    [items, regions, submit, submitting, template, validationMessage],
+    [closeEditor, items, regions, submit, submitting, template, validationMessage],
   );
 
   const restoreHistory = useCallback(async (group: SkuBatchGroup) => {
@@ -166,6 +166,7 @@ export function ProductSkuPage() {
       const draft = restoreSkuDraft(tasks, (id) => assetsById.get(id), group);
       applyDraft(draft);
       setFailedNotice(null);
+      closeEditor();
       openHistoryResult(group);
       message.success(
         draft.items.length > 1
@@ -177,7 +178,7 @@ export function ProductSkuPage() {
     } finally {
       setRestoringId(null);
     }
-  }, [applyDraft, message, openHistoryResult, setFailedNotice]);
+  }, [applyDraft, closeEditor, message, openHistoryResult, setFailedNotice]);
 
   useEffect(() => {
     if (!submissionId || restoredSubmissionRef.current || gallery.loading) return;
@@ -230,9 +231,15 @@ export function ProductSkuPage() {
         onRetryFailed={(itemId) => void retryFailed(itemId)}
         onDownloadAll={() => void handleDownloadAll()}
         historyGroups={historyGroups}
-        onOpenHistory={openHistoryResult}
+        onOpenHistory={(group) => {
+          closeEditor();
+          openHistoryResult(group);
+        }}
         onRestoreHistory={(group) => void restoreHistory(group)}
         onDownloadHistory={(group) => void downloadHistoryGroup(group)}
+        editorOpen={editorOpen}
+        onEditRegions={() => setEditorOpen(true)}
+        onRegionsChange={updateRegions}
       >
         <ProductSkuTemplateCard
           template={template}
@@ -272,16 +279,6 @@ export function ProductSkuPage() {
           />
         )}
       </ProductSkuWorkspace>
-
-      <SkuRegionEditorModal
-        open={Boolean(editorOpen && template)}
-        url={template?.url ?? ''}
-        alt={template?.name}
-        initialRegions={regions}
-        max={MAX_REGIONS}
-        onClose={closeEditor}
-        onConfirm={confirmRegions}
-      />
 
       <AssetLibraryModal
         open={library.open}

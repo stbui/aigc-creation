@@ -18,6 +18,7 @@ import { Rotate } from './rotate';
 import { ImageToVideo } from './image_to_video';
 import { ShoppableCarousel } from './shoppable_carousel';
 import { Template } from './template';
+import { OutfitFlatLay } from './outfit_flat_lay';
 
 /**
  * 能力清单聚合入口 (2026-10-20 抽离)。
@@ -53,6 +54,7 @@ export const CAPABILITY_PLUGINS: CapabilityPlugin[] = [
   ImageToVideo,
   ShoppableCarousel,
   Template,
+  OutfitFlatLay,
 ];
 
 /*

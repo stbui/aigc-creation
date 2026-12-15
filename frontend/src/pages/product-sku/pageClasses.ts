@@ -1,17 +1,20 @@
 /**
  * 商品 SKU 图工作台的页面骨架类。
  *
+ * 右侧与局部重绘同构：只有「输入 / 工作区」两栏，画布与历史结果在工作区里用
+ * 页签切换（`ProductSkuWorkspaceTabs`），不再有第三栏、收起态与浮动抽屉。
+ *
  * 原 ./style.css 的骨架覆盖已逐条转为 Tailwind 工具类。共享
  * styles/tool-workspace.css 未进 @layer，未分层规则优先于 @layer utilities，
  * 因此每条覆盖都带 `!` 后缀，保持与原页面选择器同等的强制力。
  *
- * 规则按原生效顺序排列：基础 > ≤1366 > 901–1366 > ≤900 > ≤480。
+ * 规则按原生效顺序排列：基础 > ≤1200 > 901–1366 > ≤900 > ≤480。
  */
 
 const ROOT = [
   // 原 .pk-workspace.product-sku-page
   'box-border h-[calc(100vh_-_var(--workspace-topbar-height))]! min-h-[620px]!',
-  'grid grid-cols-[minmax(360px,432px)_minmax(0,1fr)_192px]! grid-rows-[minmax(0,1fr)]!',
+  'grid-cols-[minmax(360px,432px)_minmax(0,1fr)]! grid-rows-[minmax(0,1fr)]!',
   'gap-[var(--space-12)]! p-[var(--space-16)]! overflow-hidden!',
   'bg-[var(--page-bg)]! text-[color:var(--text-strong)]!',
   // 原 .product-sku-page .pk-input-pane / .pk-form-scroll
@@ -25,10 +28,8 @@ const ROOT = [
 ].join(' ');
 
 const NARROW_DESKTOP = [
-  // ≤1366 两栏（原规则同时覆盖 .pk-workspace-trailing / -collapsed）
-  'max-[1366px]:grid-cols-[216px_minmax(0,1fr)]!',
-  'max-[1366px]:[&_.product-sku-history-float-toggle]:z-[91]!',
-  'max-[1366px]:[&_.product-sku-history-float-toggle]:grid!',
+  // ≤1200 左栏收窄，右栏自适应（与局部重绘同一档）
+  'max-[1200px]:grid-cols-[minmax(340px,420px)_minmax(0,1fr)]!',
   // 901–1366 设置条两段式
   'min-[901px]:max-[1366px]:min-h-0! min-[901px]:max-[1366px]:px-[var(--space-24)]!',
   'min-[901px]:max-[1366px]:[&_.pk-input-pane]:h-full!',

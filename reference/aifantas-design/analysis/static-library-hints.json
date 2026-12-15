@@ -1,0 +1,28 @@
+{
+  "frameworks": [
+    "Antd",
+    "Monaco",
+    "NEXT",
+    "Next",
+    "Next.js",
+    "REACT",
+    "React",
+    "THREE",
+    "WEBPACK",
+    "antD",
+    "antd",
+    "clsx",
+    "fabric",
+    "immer",
+    "jQuery",
+    "lucide",
+    "next",
+    "react",
+    "react-dom",
+    "swr",
+    "three",
+    "webpack"
+  ],
+  "package_like_strings": [],
+  "font_urls": []
+}

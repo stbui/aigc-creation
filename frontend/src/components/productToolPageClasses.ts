@@ -1,7 +1,7 @@
 /**
  * 产品系工具页（翻译 / 精修 / 换色 / 旋转 / 扩图）的共享骨架皮肤。
  *
- * 这五页共用同一套三栏骨架与上传态，差异只在业务卡。此前差异写在一张
+ * 这五页共用同一套两栏骨架与上传态，差异只在业务卡。此前差异写在一张
  * 页面级样式表里，用 `.pk-workspace.product-retouch-page` 提升特异性；
  * 现在作为 `pageClass` / `UploadSpec.dropzoneClassName` 传入，由 Tailwind
  * 工具类表达，不再依赖某个路由的样式表是否已加载。
@@ -16,14 +16,10 @@ const PAGE_ROOT = [
   'box-border h-[calc(100vh_-_var(--workspace-topbar-height))]! min-h-[calc(100vh_-_var(--workspace-topbar-height))]! max-h-none',
   'py-4! px-4! gap-4! items-stretch! overflow-hidden! grid-rows-[minmax(0,1fr)]!',
   'bg-[var(--page-bg)] text-[color:var(--tool-text-1)]!',
-  // 栅格：432 / 1fr / 192；1366 收窄，1200 收起历史列，900 单列
-  'grid-cols-[432px_minmax(0,1fr)_192px]!',
-  'min-[1201px]:max-[1366px]:grid-cols-[minmax(340px,420px)_minmax(0,1fr)_192px]! min-[1201px]:max-[1366px]:gap-3!',
+  // 栅格：432 / 1fr；1366 收窄，900 单列
+  'grid-cols-[432px_minmax(0,1fr)]!',
+  'min-[1201px]:max-[1366px]:grid-cols-[minmax(340px,420px)_minmax(0,1fr)]! min-[1201px]:max-[1366px]:gap-3!',
   'min-[901px]:max-[1200px]:grid-cols-[minmax(340px,420px)_minmax(0,1fr)]!',
-  // 收起历史：宽屏释放第三列，1366 档左栏收成 216
-  '[&.pk-workspace-trailing-collapsed]:grid-cols-[432px_minmax(0,1fr)]!',
-  'min-[901px]:max-[1366px]:[&.pk-workspace-trailing-collapsed]:grid-cols-[216px_minmax(0,1fr)]!',
-  'max-[900px]:[&.pk-workspace-trailing-collapsed]:grid-cols-1!',
 ].join(' ');
 
 const PAGE_INNER = [

@@ -227,14 +227,17 @@ C 端页面**铺满** `.app-content`，不使用页面级 `max-width` 居中。�
 | 根内边距 | `16 24 16 16`（负 margin 抵消外壳内边距） | 跟随外壳，无负 margin |
 | 提交区 | sticky 底部 | sticky 底部 |
 
-去除水印与局部重绘的右栏是「创作画布 / 创作结果」两个 tab：同一位置切换，
-桌面与窄屏都不再有第三栏，也没有收起态与浮动抽屉入口。
+去除水印、局部重绘与商品 SKU 图的右栏是「创作画布 / 创作结果」两个 tab：
+同一位置切换，桌面与窄屏都不再有第三栏，也没有收起态与浮动抽屉入口。
+商品 SKU 图的框选与结果查看都在「创作画布」内就地完成 —— 不弹框、不开大图
+查看器；点历史批次会把整批结果切回画布那一侧。
 
 硬约束：
 
 - 根高度只走 `--workspace-topbar-height`，页面不另写 `calc(100vh - 56px)` 这类字面值。
 - 根必须 `box-sizing: border-box`（C 端 preflight / `base.css` 已全局兜底，页面不要改写盒模型）。
 - `≤900px` 时外壳 `.app-layout` 收敛为 `100vh` 且 `overflow: hidden`，滚动交给 `.app-content`；页面不得再产生第二层滚动。
+- 工具页自己的滚动面板（左栏表单、右栏结果）必须建立包含块（`position: relative`）：`sr-only` 图例等 `position: absolute` 元素找不到定位祖先时会以 `body` 为包含块按静态位置定位，绕过面板 `overflow` 裁剪并把文档撑到表单底部 —— 表现是面板滚到顶后继续滚动，整个页面（含顶栏）被推走。改完用 `document.scrollingElement.scrollHeight === innerHeight` 复核，不要只看面板自身是否出现滚动条。
 
 ---
 

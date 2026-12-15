@@ -118,7 +118,7 @@ export function LeftInputPane({
     >
       <ToolTypeTabs active="product-detail" />
 
-      <div className="grid min-h-0 flex-1 content-start gap-[var(--space-10)] overflow-y-auto max-[900px]:overflow-visible">
+      <div className="relative grid min-h-0 flex-1 content-start gap-[var(--space-10)] overflow-y-auto max-[900px]:overflow-visible">
         <ProductFormSection
           images={images}
           max={max}

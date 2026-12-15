@@ -1,0 +1,36 @@
+.outfit-flat-lay-page [data-slot='section-card'] {
+  border-color: var(--border-soft);
+  box-shadow: var(--shadow-1);
+}
+
+.outfit-flat-lay-page [data-slot='section-card-header'] {
+  letter-spacing: 0.01em;
+}
+
+.outfit-flat-lay-page [data-slot='tool-result-pane'] {
+  background: color-mix(in srgb, var(--surface) 72%, var(--card));
+  border-radius: var(--radius-panel);
+}
+
+@media (min-width: 901px) {
+  .outfit-flat-lay-page > section {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .outfit-flat-lay-page [data-slot='tabs'] {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .outfit-flat-lay-page [data-slot='tabs-content'] {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+  }
+
+  .outfit-flat-lay-page [data-slot='output-tab-panel'] {
+    min-height: 0;
+  }
+}

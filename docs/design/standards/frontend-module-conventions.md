@@ -188,7 +188,7 @@ pages/admin/channels/
   对应角色时，先在 `frontend/src/ui/primitives/` 封装语义组件（`TextAction` /
   `SegmentedControl` / `ImageUploadHeader` / `ImageUploadArea` / `ImageUploadPrompt` / `ImageUploadInput` / `ImageUploadTrigger` / `ImageUploadThumb` / `ImageUploadAddTile` / `ImageUploadLoading` / `ImageDropzone` / `IconInput` / `CharacterCountTextarea`），
   组件内部组合 shadcn 原子件，页面只使用语义组件，不在页里手写 class 拼控件外观。
-  参照 `pages/product-sku/`：其 `style.css` 只剩三栏列宽、窄屏折叠等**共享骨架覆盖**，
+  参照 `pages/product-sku/`：其 `pageClasses.ts` 只剩两栏列宽、窄屏设置条等**共享骨架覆盖**，
   组件相关的 `.sku-*` 选择器与 `--sku-*` 令牌已全部删除。
   营销首页 `pages/landing/` 是第二个参照。2026-12-12 首页改为**单屏游戏世界入口**
   「万象工坊 · 云上画境」（`.dream-gate-*` 选择器，占满一屏、无长页滚动、无顶部导航条、
@@ -333,7 +333,8 @@ import type { AdminChannelView } from './types';           // 跨模块类型（
     Zustand 草稿，输入栏与弹窗共享提示词、比例和画质，`page.tsx` 在提交时读取快照并负责删除操作）；
   - `frontend/src/pages/product-sku/__tests__/modules.test.ts` ——
     C 端商品 SKU 图目录（`src/pages/product-sku` / `src/components` / `src/hooks` /
-    `src/lib` / `src/context`；页面按板块拆成 `ProductSkuWorkspace`（三栏外壳）内的
+    `src/lib` / `src/context`；页面按板块拆成 `ProductSkuWorkspace`（两栏外壳，右栏页签
+    `ProductSkuWorkspaceTabs` 在同一位置切换 `SkuResultPanel` 与 `SkuHistoryContent`）内的
     `ProductSkuTemplateCard`（空态由共享 `ImageUploadArea` 承载 / 已选态
     `ProductSkuTemplatePreview`）/ `ProductSkuStepsCard` / `ProductSkuListSection`，
     清单再拆行 `ProductSkuListItem` → 区域 `ProductSkuVariantRow`（参考图原子件

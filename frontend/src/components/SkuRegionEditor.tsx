@@ -3,19 +3,9 @@ import {
   useEffect,
   useRef,
   useState,
+  type KeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
-import { RotateCcw } from 'lucide-react';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  TextAction,
-  useApp,
-} from '../ui';
 import {
   boundsOfPoints,
   clamp01,
@@ -25,13 +15,14 @@ import {
   normalizeBox,
   resizeBox,
   round4,
-  type SkuRegion,
   type Draft,
   type Interaction,
   type Point,
   type SkuHandle as Handle,
+  type SkuRegion,
   type SkuTool as Tool,
 } from '../lib/skuRegionGeometry';
+import { useApp } from '../ui';
 import { SkuRegionEditorToolbar } from './SkuRegionEditorToolbar';
 import { SkuRegionOverlay } from './SkuRegionOverlay';
 
@@ -39,32 +30,47 @@ import { SkuRegionOverlay } from './SkuRegionOverlay';
 export type { SkuRegion, SkuRegionPoint, SkuRegionType } from '../lib/skuRegionGeometry';
 
 interface Props {
-  open: boolean;
   url: string;
   alt?: string;
-  initialRegions: SkuRegion[];
+  regions: SkuRegion[];
   max?: number;
-  onClose: () => void;
-  onConfirm: (regions: SkuRegion[]) => void;
+  /** 区域提交即回调（拖动结束、新建、删除、撤销都会触发） */
+  onChange: (regions: SkuRegion[]) => void;
 }
 
-export function SkuRegionEditorModal({
-  open,
+/**
+ * 内嵌在「创作画布」里的模板图框选编辑器。
+ *
+ * 2026-12-14 由 `SkuRegionEditorModal` 的对话框体内联而来：操作条、画布与
+ * 状态提示都留在画布页签内，区域变化即时回写草稿，不再经由弹窗确认。
+ * 区域本身受控（`regions` + `onChange`），内部只保留绘制工具、选中项、
+ * 撤销栈与拖动过程中的临时几何。
+ *
+ * 画布按归一化坐标叠加区域框，因此帧尺寸必须等于图片「contain」后的实际
+ * 显示尺寸：用舞台尺寸与原图尺寸反算等比缩放后的媒体框，区域框相对它定位。
+ */
+export function SkuRegionEditor({
   url,
   alt = 'SKU 模板图',
-  initialRegions,
+  regions,
   max = 3,
-  onClose,
-  onConfirm,
+  onChange,
 }: Props) {
   const { message } = useApp();
-  const frameRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
-  const draftRef = useRef<Draft | null>(null);
+  const frameRef = useRef<HTMLSpanElement>(null);
   const interactionRef = useRef<Interaction | null>(null);
   const panRef = useRef<{ pointerId: number; x: number; y: number; left: number; top: number } | null>(null);
+  const draftRef = useRef<Draft | null>(null);
 
-  const [regions, setRegions] = useState<SkuRegion[]>(initialRegions);
+  const regionsRef = useRef(regions);
+  regionsRef.current = regions;
+
+  /** 拖动 / 缩放过程中的临时几何，松手后回写 `onChange` */
+  const [live, setLive] = useState<SkuRegion[] | null>(null);
+  const liveRef = useRef<SkuRegion[] | null>(null);
+
   const [past, setPast] = useState<SkuRegion[][]>([]);
   const [future, setFuture] = useState<SkuRegion[][]>([]);
   const [tool, setTool] = useState<Tool>('rect');
@@ -72,82 +78,81 @@ export function SkuRegionEditorModal({
   const [brushSize, setBrushSize] = useState(18);
   const [zoom, setZoom] = useState(1);
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [natural, setNatural] = useState<{ width: number; height: number } | null>(null);
+  const [stage, setStage] = useState<{ width: number; height: number } | null>(null);
+
+  const shown = live ?? regions;
 
   useEffect(() => {
-    if (!open) return;
-    setRegions(initialRegions);
-    setPast([]);
-    setFuture([]);
-    setSelectedId(initialRegions[0]?.id ?? null);
-    setTool('rect');
-    setZoom(1);
-    setDraft(null);
-    draftRef.current = null;
-    interactionRef.current = null;
-    panRef.current = null;
-  }, [initialRegions, open]);
+    const element = stageRef.current;
+    if (!element) return;
+    const observer = new ResizeObserver((entries) => {
+      const box = entries[0]?.contentRect;
+      if (box) setStage({ width: box.width, height: box.height });
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  const media =
+    natural && stage && stage.width > 0 && stage.height > 0
+      ? (() => {
+          const scale = Math.min(stage.width / natural.width, stage.height / natural.height);
+          return { width: natural.width * scale, height: natural.height * scale };
+        })()
+      : null;
 
   const commit = useCallback(
     (next: SkuRegion[]) => {
-      setPast((items) => [...items, regions].slice(-MAX_HISTORY));
+      setPast((items) => [...items, regionsRef.current].slice(-MAX_HISTORY));
       setFuture([]);
-      setRegions(next);
+      onChange(next);
     },
-    [regions],
+    [onChange],
   );
 
   const removeRegion = useCallback(
     (id: string) => {
-      commit(regions.filter((region) => region.id !== id));
+      commit(regionsRef.current.filter((region) => region.id !== id));
       setSelectedId((current) => (current === id ? null : current));
     },
-    [commit, regions],
+    [commit],
   );
 
   const undo = useCallback(() => {
-    setPast((items) => {
-      const previous = items[items.length - 1];
-      if (!previous) return items;
-      setFuture((next) => [regions, ...next].slice(0, MAX_HISTORY));
-      setRegions(previous);
-      if (selectedId && !previous.some((region) => region.id === selectedId)) setSelectedId(null);
-      return items.slice(0, -1);
-    });
-  }, [regions, selectedId]);
+    const previous = past[past.length - 1];
+    if (!previous) return;
+    setPast(past.slice(0, -1));
+    setFuture([regionsRef.current, ...future].slice(0, MAX_HISTORY));
+    onChange(previous);
+    setSelectedId((current) => (current && previous.some((region) => region.id === current) ? current : null));
+  }, [future, onChange, past]);
 
   const redo = useCallback(() => {
-    setFuture((items) => {
-      const next = items[0];
-      if (!next) return items;
-      setPast((previous) => [...previous, regions].slice(-MAX_HISTORY));
-      setRegions(next);
-      if (selectedId && !next.some((region) => region.id === selectedId)) setSelectedId(null);
-      return items.slice(1);
-    });
-  }, [regions, selectedId]);
+    const next = future[0];
+    if (!next) return;
+    setFuture(future.slice(1));
+    setPast([...past, regionsRef.current].slice(-MAX_HISTORY));
+    onChange(next);
+    setSelectedId((current) => (current && next.some((region) => region.id === current) ? current : null));
+  }, [future, onChange, past]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      // Esc 由 Radix Dialog 负责关闭与焦点归位，这里只处理编辑器快捷键。
-      if ((event.key === 'Delete' || event.key === 'Backspace') && selectedId) {
-        const target = event.target as HTMLElement | null;
-        if (target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA') return;
-        event.preventDefault();
-        removeRegion(selectedId);
-        return;
-      }
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z') {
-        event.preventDefault();
-        if (event.shiftKey) redo();
-        else undo();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, redo, removeRegion, selectedId, undo]);
+  const focusCanvas = () => rootRef.current?.focus({ preventScroll: true });
 
-  if (!open) return null;
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const target = event.target as HTMLElement | null;
+    if (target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA') return;
+    if ((event.key === 'Delete' || event.key === 'Backspace') && selectedId) {
+      event.preventDefault();
+      removeRegion(selectedId);
+      return;
+    }
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z') {
+      event.preventDefault();
+      if (event.shiftKey) redo();
+      else undo();
+    }
+  };
 
   const pointOf = (event: ReactPointerEvent<HTMLElement>): Point => {
     const rect = frameRef.current?.getBoundingClientRect();
@@ -158,21 +163,21 @@ export function SkuRegionEditorModal({
     };
   };
 
-  const startPan = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const stage = stageRef.current;
-    if (!stage) return;
+  const startPan = (event: ReactPointerEvent<HTMLElement>) => {
+    const element = stageRef.current;
+    if (!element) return;
     panRef.current = {
       pointerId: event.pointerId,
       x: event.clientX,
       y: event.clientY,
-      left: stage.scrollLeft,
-      top: stage.scrollTop,
+      left: element.scrollLeft,
+      top: element.scrollTop,
     };
     event.currentTarget.setPointerCapture(event.pointerId);
   };
 
   const startDraft = (event: ReactPointerEvent<HTMLDivElement>, type: 'rect' | 'ellipse' | 'brush') => {
-    if (regions.length >= max) {
+    if (regionsRef.current.length >= max) {
       message.warning(`最多框选 ${max} 个变体区域`);
       return;
     }
@@ -192,6 +197,7 @@ export function SkuRegionEditorModal({
   };
 
   const onFramePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    focusCanvas();
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     if (tool === 'hand') {
       startPan(event);
@@ -204,6 +210,7 @@ export function SkuRegionEditorModal({
 
   const onRegionPointerDown = (event: ReactPointerEvent<HTMLDivElement>, region: SkuRegion) => {
     event.stopPropagation();
+    focusCanvas();
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     setSelectedId(region.id);
     if (tool === 'eraser') {
@@ -217,7 +224,7 @@ export function SkuRegionEditorModal({
       pointerId: event.pointerId,
       start: pointOf(event),
       original: region,
-      snapshot: regions,
+      snapshot: regionsRef.current,
     };
     event.currentTarget.setPointerCapture(event.pointerId);
   };
@@ -228,6 +235,7 @@ export function SkuRegionEditorModal({
     handle: Handle,
   ) => {
     event.stopPropagation();
+    focusCanvas();
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     setSelectedId(region.id);
     interactionRef.current = {
@@ -236,19 +244,24 @@ export function SkuRegionEditorModal({
       pointerId: event.pointerId,
       start: pointOf(event),
       original: region,
-      snapshot: regions,
+      snapshot: regionsRef.current,
       handle,
     };
     event.currentTarget.setPointerCapture(event.pointerId);
   };
 
+  const setLiveRegions = (next: SkuRegion[]) => {
+    liveRef.current = next;
+    setLive(next);
+  };
+
   const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     const pan = panRef.current;
     if (pan && pan.pointerId === event.pointerId) {
-      const stage = stageRef.current;
-      if (!stage) return;
-      stage.scrollLeft = pan.left - (event.clientX - pan.x);
-      stage.scrollTop = pan.top - (event.clientY - pan.y);
+      const element = stageRef.current;
+      if (!element) return;
+      element.scrollLeft = pan.left - (event.clientX - pan.x);
+      element.scrollTop = pan.top - (event.clientY - pan.y);
       return;
     }
 
@@ -257,8 +270,9 @@ export function SkuRegionEditorModal({
       const point = pointOf(event);
       const dx = point.x - interaction.start.x;
       const dy = point.y - interaction.start.y;
-      setRegions((current) =>
-        current.map((region) => {
+      const base = liveRef.current ?? regionsRef.current;
+      setLiveRegions(
+        base.map((region) => {
           if (region.id !== interaction.id) return region;
           if (interaction.kind === 'move') {
             const x = round4(Math.min(1 - interaction.original.width, Math.max(0, interaction.original.x + dx)));
@@ -293,8 +307,14 @@ export function SkuRegionEditorModal({
     const interaction = interactionRef.current;
     if (!interaction) return;
     interactionRef.current = null;
+    const next = liveRef.current;
+    liveRef.current = null;
+    setLive(null);
+    /* 只是点选、没有拖动时不写入撤销栈，也不回写草稿 */
+    if (!next) return;
     setPast((items) => [...items, interaction.snapshot].slice(-MAX_HISTORY));
     setFuture([]);
+    onChange(next);
   };
 
   const finishDraft = () => {
@@ -328,7 +348,7 @@ export function SkuRegionEditorModal({
       message.warning('框选区域太小，请拖拽出更大的范围');
       return;
     }
-    commit([...regions, next]);
+    commit([...regionsRef.current, next]);
     setSelectedId(next.id);
   };
 
@@ -349,13 +369,18 @@ export function SkuRegionEditorModal({
     panRef.current = null;
     interactionRef.current = null;
     draftRef.current = null;
+    liveRef.current = null;
+    setLive(null);
     setDraft(null);
   };
 
-  const draftBox = draft && draft.type !== 'brush' ? normalizeBox(
-    { x: draft.startX, y: draft.startY },
-    { x: draft.currentX, y: draft.currentY },
-  ) : null;
+  const draftBox =
+    draft && draft.type !== 'brush'
+      ? normalizeBox(
+          { x: draft.startX, y: draft.startY },
+          { x: draft.currentX, y: draft.currentY },
+        )
+      : null;
 
   const frameCursor: Record<Tool, string> = {
     hand: 'cursor-grab',
@@ -365,97 +390,70 @@ export function SkuRegionEditorModal({
     eraser: 'cursor-crosshair',
   };
 
-  const dialog = (
-    <Dialog open onOpenChange={(next) => !next && onClose()}>
-      <DialogContent
-        showCloseButton={false}
-        overlayClassName="z-[2400] bg-[var(--overlay-mask-strong)]"
-        className="z-[2400] flex h-[min(800px,calc(100vh-48px))] min-h-0 w-[min(1200px,calc(100%-48px))] max-w-none flex-col gap-0 rounded-3xl border-0 bg-page px-8 pt-[33px] pb-[22px] sm:max-w-none max-[900px]:rounded-[18px] max-[900px]:px-3.5 max-[900px]:py-5"
-        aria-describedby="product-sku-region-desc"
+  return (
+    <div
+      ref={rootRef}
+      tabIndex={-1}
+      onKeyDown={onKeyDown}
+      aria-label="框选 SKU 变体区域"
+      data-testid="sku-region-editor"
+      className="relative flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded-[var(--radius-panel)] bg-[var(--card-bg)] outline-none"
+    >
+      <SkuRegionEditorToolbar
+        tool={tool}
+        onToolChange={setTool}
+        brushSize={brushSize}
+        onBrushSizeChange={setBrushSize}
+        canUndo={past.length > 0}
+        canRedo={future.length > 0}
+        canClear={shown.length > 0}
+        onUndo={undo}
+        onRedo={redo}
+        onClear={() => {
+          commit([]);
+          setSelectedId(null);
+        }}
+        zoom={zoom}
+        onZoomChange={setZoom}
+      />
+
+      <div
+        ref={stageRef}
+        className="absolute inset-0 flex touch-none items-center justify-center overflow-auto bg-[var(--card-bg)] p-0"
       >
-        <DialogHeader className="gap-1.5">
-          <DialogTitle className="text-center text-base leading-[22px] font-semibold text-foreground">
-            框选 SKU 变体区域
-          </DialogTitle>
-          <DialogDescription
-            id="product-sku-region-desc"
-            className="text-center text-xs leading-[18px] text-muted-foreground max-[480px]:mx-auto max-[480px]:max-w-[270px]"
-          >
-            在模板图上框选需要跟随 SKU 变化的位置，最多 3 个区域；框外内容保持不变。
-          </DialogDescription>
-        </DialogHeader>
-
-        <SkuRegionEditorToolbar
-          tool={tool}
-          onToolChange={setTool}
-          brushSize={brushSize}
-          onBrushSizeChange={setBrushSize}
-          canUndo={past.length > 0}
-          canRedo={future.length > 0}
-          canClear={regions.length > 0}
-          onUndo={undo}
-          onRedo={redo}
-          onClear={() => {
-            commit([]);
-            setSelectedId(null);
-          }}
-          zoom={zoom}
-          onZoomChange={setZoom}
-          count={regions.length}
-          onConfirm={() => onConfirm(regions)}
-        />
-
-        <div
-          ref={stageRef}
-          className="flex min-h-0 flex-1 items-center justify-center overflow-auto pt-[23px] pb-[9px] max-[900px]:h-[min(60vh,500px)] max-[900px]:p-2.5"
+        <span
+          ref={frameRef}
+          className={`relative m-auto block flex-none origin-center overflow-hidden rounded-[var(--radius-card)] border border-[var(--border-soft)] bg-[var(--card-bg)] leading-none transition-transform duration-[160ms] select-none motion-reduce:transition-none ${frameCursor[tool]}`}
+          style={{ width: media?.width, height: media?.height, transform: `scale(${zoom})` }}
+          onPointerDown={onFramePointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={cancelPointer}
         >
-          <div
-            ref={frameRef}
-            className={`relative inline-block max-h-full max-w-full flex-none origin-center leading-none transition-transform duration-[160ms] touch-none select-none motion-reduce:transition-none ${frameCursor[tool]}`}
-            style={{ transform: `scale(${zoom})` }}
-            onPointerDown={onFramePointerDown}
-            onPointerMove={onPointerMove}
-            onPointerUp={onPointerUp}
-            onPointerCancel={cancelPointer}
-          >
-            <img
-              src={url}
-              alt={alt}
-              draggable={false}
-              className="pointer-events-none block h-auto w-auto max-h-[min(510px,calc(100vh-290px))] max-w-[min(100%,1100px)] object-contain select-none max-[900px]:max-h-[min(54vh,440px)]"
-            />
-            <SkuRegionOverlay
-              regions={regions}
-              selectedId={selectedId}
-              draftBox={draftBox}
-              draft={draft}
-              brushSize={brushSize}
-              onRegionPointerDown={onRegionPointerDown}
-              onHandlePointerDown={onHandlePointerDown}
-              onRemoveRegion={removeRegion}
-            />
-          </div>
-        </div>
-
-        <DialogFooter className="mt-2 items-center justify-between gap-2 max-[900px]:flex-wrap">
-          <TextAction
-            icon={<RotateCcw size={13} aria-hidden />}
-            disabled={regions.length === 0}
-            onClick={() => {
-              commit([]);
-              setSelectedId(null);
+          <img
+            src={url}
+            alt={alt}
+            draggable={false}
+            className="pointer-events-none block size-full object-contain select-none"
+            onLoad={(event) => {
+              const { naturalWidth, naturalHeight } = event.currentTarget;
+              if (naturalWidth > 0 && naturalHeight > 0) {
+                setNatural({ width: naturalWidth, height: naturalHeight });
+              }
             }}
-          >
-            清空全部区域
-          </TextAction>
-          <p className="m-0 text-center text-xs leading-4 text-muted-foreground">
-            抓手可移动区域或画布 · Delete 删除选中区域 · Ctrl/⌘ + Z 撤销
-          </p>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          />
+          <SkuRegionOverlay
+            regions={shown}
+            selectedId={selectedId}
+            draftBox={draftBox}
+            draft={draft}
+            brushSize={brushSize}
+            onRegionPointerDown={onRegionPointerDown}
+            onHandlePointerDown={onHandlePointerDown}
+            onRemoveRegion={removeRegion}
+          />
+        </span>
+      </div>
+    </div>
   );
-
-  return dialog;
 }
-

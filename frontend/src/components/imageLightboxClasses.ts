@@ -51,7 +51,7 @@ export const IV_FAILED_BUTTON =
   'h-7 px-[var(--space-16)] border-0 rounded-full bg-[var(--brand)] text-[color:var(--card-bg)] text-xs cursor-pointer hover:bg-[var(--brand-hover)]';
 
 export const IV_BAR =
-  'absolute left-1/2 bottom-5 flex items-center justify-center flex-wrap gap-[var(--space-16)] row-gap-[var(--space-4)] w-max max-w-[calc(100%-32px)] py-[var(--space-6)] px-[var(--space-8)] pl-[var(--space-16)] rounded-full bg-[var(--viewer-control-muted)] backdrop-blur-[12px] text-[color:var(--viewer-text)] text-xs [@media(max-width:640px)]:bottom-3 [@media(max-width:640px)]:gap-[var(--space-10)] [@media(max-width:640px)]:pl-[var(--space-12)] [@media(max-width:640px)]:w-[calc(100%-24px)] [@media(max-width:640px)]:max-w-none [@media(max-width:640px)]:rounded-[18px]';
+  'absolute left-1/2 bottom-5 -translate-x-1/2 flex items-center justify-center flex-wrap gap-[var(--space-16)] row-gap-[var(--space-4)] w-max max-w-[calc(100%-32px)] py-[var(--space-6)] px-[var(--space-8)] pl-[var(--space-16)] rounded-full bg-[var(--viewer-control-muted)] backdrop-blur-[12px] text-[color:var(--viewer-text)] text-xs [@media(max-width:640px)]:bottom-3 [@media(max-width:640px)]:gap-[var(--space-10)] [@media(max-width:640px)]:pl-[var(--space-12)] [@media(max-width:640px)]:w-[calc(100%-24px)] [@media(max-width:640px)]:max-w-none [@media(max-width:640px)]:rounded-[18px]';
 
 export const IV_META =
   'min-w-0 max-w-[min(420px,36vw)] whitespace-nowrap overflow-hidden text-ellipsis [@media(max-width:640px)]:hidden';

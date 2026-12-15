@@ -77,6 +77,7 @@ const ResetPasswordPage = lazyRoute(
   'ResetPasswordPage',
 );
 const LandingPage = lazyRoute('/', () => import('./pages/landing'), 'LandingPage');
+const DesignPage = lazyRoute('/design', () => import('./pages/design'), 'DesignPage');
 const SitemapPage = lazyRoute('/sitemap.html', () => import('./pages/sitemap'), 'SitemapPage');
 const WorkbenchPage = lazyRoute('/workbench', () => import('./pages/workbench'), 'WorkbenchPage');
 const ProductKitPage = lazyRoute('/product-kit', () => import('./pages/product-kit'), 'ProductKitPage');
@@ -96,6 +97,7 @@ const CreativeImagePage = lazyRoute(
 const MobileUploadPage = lazyRoute('/mobile-upload', () => import('./pages/mobile-upload'), 'MobileUploadPage');
 const MultiFusionPage = lazyRoute('/multi-image-fusion', () => import('./pages/multi-image-fusion'), 'MultiFusionPage');
 const ProductSkuPage = lazyRoute('/product-sku', () => import('./pages/product-sku'), 'ProductSkuPage');
+const OutfitFlatLayPage = lazyRoute('/outfit-flat-lay', () => import('./pages/outfit-flat-lay'), 'OutfitFlatLayPage');
 const LocalRedrawPage = lazyRoute('/local-redraw', () => import('./pages/local-redraw'), 'LocalRedrawPage');
 const BackgroundRemovePage = lazyRoute('/background-remove', () => import('./pages/background-remove'), 'BackgroundRemovePage');
 const WatermarkRemovePage = lazyRoute('/watermark-remove', () => import('./pages/watermark-remove'), 'WatermarkRemovePage');
@@ -157,6 +159,7 @@ function Shell() {
   // 营销首页 / 站点索引走独立全宽外壳 (无侧栏), 与线上实拍一致
   const isBare =
     location.pathname === '/' ||
+    location.pathname === '/design' ||
     location.pathname.startsWith('/sitemap.html');
 
   if (isBare) {
@@ -164,6 +167,7 @@ function Shell() {
       <Suspense fallback={<RouteFallback />}>
         <Routes>
           <Route path="/" element={<LandingPage />} />
+          <Route path="/design" element={<DesignPage />} />
           <Route path="/sitemap.html" element={<SitemapPage />} />
           {/* 前缀匹配会把 /sitemap.html/x 也送进裸外壳；
               没有 catch-all 时 <Routes> 返回 null，整页空白且无返回入口 */}
@@ -271,6 +275,12 @@ function Shell() {
               path="/product-sku"
               element={
                   <ProductSkuPage />
+              }
+            />
+            <Route
+              path="/outfit-flat-lay"
+              element={
+                <OutfitFlatLayPage />
               }
             />
             <Route

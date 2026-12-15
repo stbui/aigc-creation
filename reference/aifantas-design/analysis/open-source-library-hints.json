@@ -1,0 +1,126 @@
+[
+  {
+    "file": "_app-2ed370196749ba04.js",
+    "hits": {
+      "frameworks": [
+        "Antd",
+        "Interact",
+        "Material",
+        "NEXT",
+        "Next",
+        "React",
+        "THREE",
+        "VITE",
+        "antD",
+        "antd",
+        "immer",
+        "interact",
+        "jQuery",
+        "material",
+        "next",
+        "react",
+        "swr",
+        "three",
+        "vite",
+        "webpack"
+      ],
+      "icons": [
+        "ant-design-icons"
+      ],
+      "fonts": [
+        "otF"
+      ]
+    }
+  },
+  {
+    "file": "_buildManifest.js",
+    "hits": {
+      "frameworks": [
+        "vite"
+      ]
+    }
+  },
+  {
+    "file": "da7413e23a951ffa.css",
+    "hits": {
+      "frameworks": [
+        "immer",
+        "lucide",
+        "next",
+        "react",
+        "vite"
+      ],
+      "icons": [
+        "lucide"
+      ],
+      "fonts": [
+        "font-family"
+      ]
+    }
+  },
+  {
+    "file": "design-c341e7ad04a41a36.js",
+    "hits": {
+      "frameworks": [
+        "NEXT",
+        "webpack"
+      ]
+    }
+  },
+  {
+    "file": "framework-2687972b7e27c108.js",
+    "hits": {
+      "frameworks": [
+        "FrameR",
+        "REACT",
+        "React",
+        "next",
+        "react",
+        "webpack"
+      ],
+      "fonts": [
+        "font-family"
+      ]
+    }
+  },
+  {
+    "file": "main-22763940e18e2c69.js",
+    "hits": {
+      "frameworks": [
+        "Interact",
+        "NEXT",
+        "Next",
+        "Next.js",
+        "REACT",
+        "React",
+        "WEBPACK",
+        "next",
+        "react",
+        "three",
+        "webpack"
+      ],
+      "fonts": [
+        "TTF",
+        "otF"
+      ]
+    }
+  },
+  {
+    "file": "polyfills-42372ed130431b0a.js",
+    "hits": {
+      "frameworks": [
+        "next",
+        "react"
+      ]
+    }
+  },
+  {
+    "file": "webpack-0711213e30b2d019.js",
+    "hits": {
+      "frameworks": [
+        "next",
+        "webpack"
+      ]
+    }
+  }
+]

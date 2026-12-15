@@ -107,7 +107,10 @@ describe('GenerateService 任务读取与重试', () => {
     service = new GenerateService(
       prisma as never,
       { readUrl: vi.fn(async () => null) } as never,
-      { resolve: vi.fn(async (asset: { sourceUrl: string }) => asset.sourceUrl) } as never,
+      {
+        resolve: vi.fn(async (asset: { sourceUrl: string }) => asset.sourceUrl),
+        thumb: vi.fn(async () => null),
+      } as never,
       signedUrl as never,
       { readUrl: vi.fn(async () => null) } as never,
       {} as never,

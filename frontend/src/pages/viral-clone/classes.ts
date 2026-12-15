@@ -182,7 +182,7 @@ export const VC_INPUT_PANE = [
 ].join(' ');
 export const VC_FORM_CARD = 'flex h-full! min-h-0! flex-col max-[900px]:h-auto!';
 export const VC_FORM_SCROLL = [
-  'grid min-h-0! flex-1! content-start gap-[var(--space-10)]! overflow-y-auto!',
+  'relative grid min-h-0! flex-1! content-start gap-[var(--space-10)]! overflow-y-auto!',
   'max-[900px]:h-auto! max-[900px]:overflow-visible!',
 ].join(' ');
 export const VC_RESULT_PANE = 'flex h-full! min-h-0! min-w-0! flex-col max-[900px]:h-auto! max-[900px]:min-h-[480px]!';

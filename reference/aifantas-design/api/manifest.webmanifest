@@ -1,0 +1,23 @@
+{
+  "name": "AI Fantas",
+  "short_name": "AI Fantas",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#181818",
+  "background_color": "#FBFBF8",
+  "icons": [
+    {
+      "src": "/favicon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/logo-aifantas-icon-light.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

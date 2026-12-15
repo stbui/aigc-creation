@@ -611,6 +611,7 @@ export class GenerateService {
    *
    * 云端素材的 sourceUrl 是写入时的预签名链接，过期后 OSS 返回 403；
    * 下发前按 storageKey 重签，sourceUrl 与 signedUrl 都是此刻可用的地址。
+   * 缩略图同理：处理参数必须随签名一起生成，前端不能自己往链接上追加。
    */
   private async serializeOutputAsset(
     output: {
@@ -632,6 +633,8 @@ export class GenerateService {
       id: output.id,
       sourceUrl,
       signedUrl: this.signedUrl.sign(sourceUrl, { userId: ownerId }),
+      // 列表网格只渲染缩略图；云端为带图片处理参数的签名地址，本地与视频为 null
+      thumbUrl: await this.assetUrls.thumb(output, 640, { userId: ownerId }),
       // 前端据此判断地址是预签名（会过期）还是站内 /uploads；过期后走 /assets/:id/url 重签
       storageBackend: output.storageBackend ?? null,
       aigc: parseAigcMeta(output.aigcMeta),

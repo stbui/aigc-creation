@@ -125,10 +125,10 @@ export function useSkuDraft({ onResetBatch }: UseSkuDraftOptions) {
     }
   }, [allowedLabel, ensureProject, isSupportedImageFile, message, reportError, setVariantReference, validateImageFile]);
 
-  const confirmRegions = useCallback((next: SkuRegion[]) => {
+  /** 画布内框选即时回写：区域变化后重排每行变体，保留仍然存在的区域内容 */
+  const updateRegions = useCallback((next: SkuRegion[]) => {
     setRegions(next);
     setItems((current) => syncVariants(current.length > 0 ? current : [createSkuItem(next)], next));
-    setEditorOpen(false);
   }, []);
 
   const closeEditor = useCallback(() => setEditorOpen(false), []);
@@ -209,7 +209,7 @@ export function useSkuDraft({ onResetBatch }: UseSkuDraftOptions) {
     uploadTemplate,
     setVariantReference,
     uploadReferenceFile,
-    confirmRegions,
+    updateRegions,
     closeEditor,
     updateItemName,
     updateInstruction,

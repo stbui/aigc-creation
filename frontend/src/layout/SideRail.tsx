@@ -16,6 +16,7 @@ import {
   Palette,
   RotateCcw,
   Scissors,
+  Shirt,
   Sparkles,
   type LucideIcon,
 } from 'lucide-react';
@@ -57,6 +58,7 @@ const SIDEBAR_ITEM_ORDER: Record<string, string[]> = {
     'hot_remake',
     'multi_fusion',
     'sku_image',
+    'outfit_flat_lay',
     'shoppable_carousel',
     'template',
   ],

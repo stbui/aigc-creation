@@ -125,6 +125,7 @@ export function toolPath(id: string): string {
   if (id === 'free_create') return '/free-creation';
   if (id === 'multi_fusion') return '/multi-image-fusion';
   if (id === 'sku_image') return '/product-sku';
+  if (id === 'outfit_flat_lay') return '/outfit-flat-lay';
   if (id === 'local_redraw') return '/local-redraw';
   if (id === 'matting') return '/background-remove';
   if (id === 'remove_watermark') return '/watermark-remove';

@@ -1,0 +1,9 @@
+https://aifantas.com/_next/static/chunks/framework-2687972b7e27c108.js
+https://aifantas.com/_next/static/chunks/main-22763940e18e2c69.js
+https://aifantas.com/_next/static/chunks/pages/_app-2ed370196749ba04.js
+https://aifantas.com/_next/static/chunks/pages/design-c341e7ad04a41a36.js
+https://aifantas.com/_next/static/chunks/polyfills-42372ed130431b0a.js
+https://aifantas.com/_next/static/chunks/webpack-0711213e30b2d019.js
+https://aifantas.com/_next/static/css/da7413e23a951ffa.css
+https://aifantas.com/_next/static/zsU64VNRsiSryZT2rI5Kz/_buildManifest.js
+https://aifantas.com/_next/static/zsU64VNRsiSryZT2rI5Kz/_ssgManifest.js

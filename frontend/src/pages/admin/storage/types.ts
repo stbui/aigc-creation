@@ -17,6 +17,9 @@ export type {
   AdminStorageProbeResult,
 } from '../../../types/api';
 
+/** 云端对象存储厂商。与后端 `cloud-vendors.ts` 的 CloudVendorId 对齐。 */
+export type CloudVendorId = 'aliyun' | 'tencent' | 'qiniu';
+
 /** 单个存储后端的状态行（凭据、连通性、是否默认）。 */
 export type StorageBackendRow = AdminStorageStatus['backends'][number];
 
@@ -31,4 +34,28 @@ export interface DistributionRow {
 export interface StorageOverview {
   status: AdminStorageStatus;
   stats: AdminAssetStats | null;
+}
+
+/** 抽屉内的草稿测试结果；stale = 测试后字段又被改动。 */
+export interface StorageTestResult {
+  ok: boolean;
+  message: string;
+  latencyMs?: number;
+  stale?: boolean;
+}
+
+/** 云端接入清单的单步状态。 */
+export type ReadinessState = 'done' | 'pending' | 'failed';
+
+export interface ReadinessStep {
+  key: string;
+  title: string;
+  desc: string;
+  state: ReadinessState;
+}
+
+/** 链接示例：当前草稿会生成的素材地址。 */
+export interface AddressExample {
+  url: string;
+  note: string;
 }

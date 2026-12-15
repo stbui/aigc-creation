@@ -27,7 +27,9 @@ export function useStorageActions(reload: () => void | Promise<void>) {
     try {
       const res = await adminStorageApi.probe(backend);
       if (res.ok) {
-        toast.success(`${META[backend].label} 连通正常${res.latencyMs ? ` (${res.latencyMs}ms)` : ''}`);
+        toast.success(
+          `${META[backend].label} 连通正常${res.latencyMs ? `（${res.latencyMs}ms）` : ''}，已写入并读回测试对象`,
+        );
       } else {
         toast.error(res.message);
       }
@@ -44,7 +46,7 @@ export function useStorageActions(reload: () => void | Promise<void>) {
     setBusy(true);
     try {
       const res = await adminStorageApi.setActive(backend);
-      toast.success(`默认后端已切到 ${META[backend].label} — ${res.note}`);
+      toast.success(`默认写入后端已切换到 ${META[backend].label}。${res.note}`);
       await reload();
     } catch (e) {
       toast.error((e as Error).message);

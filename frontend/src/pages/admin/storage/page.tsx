@@ -10,48 +10,40 @@ import {
   StaleError,
 } from './components';
 import { useAdmin } from './hooks';
-import { StorageBackendList } from './StorageBackendList';
+import { StorageBackupLane } from './StorageBackupLane';
 import { StorageCapacitySection } from './StorageCapacitySection';
 import { StorageConfigDrawer } from './StorageConfigDrawer';
-import { StorageCredentialNotice } from './StorageCredentialNotice';
-import { useStorageActions } from './useStorageActions';
+import { StoragePrimaryLane } from './StoragePrimaryLane';
+import { StorageReference } from './StorageReference';
 import { useList } from './useList';
+import { useStorageActions } from './useStorageActions';
 
 /**
- * 存储后端配置 (B-62/B-63)。
+ * 存储配置 (B-62/B-63)。
  *
- * 2026-11 起凭据改为页面可编辑、加密落库（见 docs/non-upstream-extensions.md）：
- * 卡片支持「编辑配置」抽屉，展示脱敏值 + 连通性 + 切换默认后端。明文密钥不回传。
+ * 三层结构：
+ *   1. 主区 —— 当前写入线路，唯一使用大标题与实心主按钮；
+ *   2. 次区 —— 素材容量与非默认线路，行内指标与紧凑操作；
+ *   3. 参考区 —— 云端接入、地址规则与厂商差异，收进页签。
  *
  * 容量统计复用素材域 `GET /admin/assets/stats`（后台唯一的容量事实源），
- * 不在存储域另写一份聚合 —— 两处 groupBy 迟早和素材管理页的数字对不上。
- *
- * 页面只负责组合守卫与各板块：取数落 `useList`，探测 / 切换落
- * `useStorageActions`，展示细节由 `StorageXxx` 组件承载。
+ * 不在存储域另写一份聚合。
  */
 export function AdminStoragePage() {
   const { can } = useAdmin();
   const { data, loading, error, reload } = useList(can('asset.read'));
   const actions = useStorageActions(reload);
 
-  /*
-   * 守卫只在「还没有数据」时替换**正文**。探测/切换后端之后要重拉状态 ——
-   * 无条件替换会让用户刚点的后端卡片闪一下消失，看起来像操作失败重载。
-   *
-   * 页头照常渲染：加载期间标题与「刷新」按钮就该在位，否则首屏先闪一段
-   * 没有标题的灰条，再突然冒出完整页面 —— 版面跳两次比跳一次更难接受。
-   */
   if (loading && !data) {
     return (
       <PageSkeleton
         title="存储配置"
-        description="素材文件的存放位置。切换只影响新上传，已写入的素材仍按原后端读取。"
+        description="素材写入与读取的唯一配置入口。切换默认后端只影响新上传；历史素材按写入时的后端读取。"
         actions={<RefreshButton disabled />}
-        notice={<StorageCredentialNotice loading />}
         body={
           <>
-            <SkeletonStats className="mt-4" count={4} />
-            <SkeletonPanel rows={3} />
+            <SkeletonPanel rows={4} />
+            <SkeletonStats count={4} />
             <SkeletonCards count={2} />
           </>
         }
@@ -62,36 +54,48 @@ export function AdminStoragePage() {
   if (!data) return <EmptyState title="暂无存储后端信息" />;
 
   const { status, stats } = data;
+  const activeRow = status.backends.find((item) => item.active) ?? status.backends[0];
+  const backupRow = status.backends.find((item) => !item.active);
+  const cloudRow = status.backends.find((item) => item.backend === 's3');
+
+  if (!activeRow) return <EmptyState title="暂无存储后端信息" />;
 
   return (
     <AdminPage
       title="存储配置"
-      description="素材文件的存放位置。切换只影响新上传，已写入的素材仍按原后端读取。"
+      description="素材写入与读取的唯一配置入口。切换默认后端只影响新上传；历史素材按写入时的后端读取。"
       actions={<RefreshButton loading={loading} onRefresh={reload} />}
     >
-
-      {/*
-       * 有数据时的刷新**不塌页面**：卡片留在原位，只是「刷新」按钮禁用。
-       * 探测/切换后端之后要重拉状态 —— 无条件替换会让用户刚点的后端卡片闪一下
-       * 消失，看起来像操作失败重载。
-       */}
       {error && <StaleError error={error} onRetry={() => void reload()} />}
 
-      <StorageCredentialNotice loading={false} credentialSource={status.credentialSource} />
-
-      <StorageCapacitySection stats={stats} active={status.active} />
-
-      <StorageBackendList
-        backends={status.backends}
-        probing={actions.probing}
+      <StoragePrimaryLane
+        row={activeRow}
+        probing={actions.probing === activeRow.backend}
         busy={actions.busy}
         canProbe={can('channel.test')}
-        canSwitch={can('setting.write')}
         canEdit={status.editable && can('setting.write')}
-        onProbe={actions.probe}
-        onSwitch={actions.doSwitch}
-        onEdit={actions.openEditor}
+        onProbe={() => void actions.probe(activeRow.backend)}
+        onEdit={() => actions.openEditor(activeRow.backend, activeRow.config)}
       />
+
+      <div className="mb-4 grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] items-start gap-4">
+        <StorageCapacitySection stats={stats} />
+        {backupRow && (
+          <StorageBackupLane
+            row={backupRow}
+            probing={actions.probing === backupRow.backend}
+            busy={actions.busy}
+            canProbe={can('channel.test')}
+            canSwitch={can('setting.write')}
+            canEdit={status.editable && can('setting.write')}
+            onProbe={() => void actions.probe(backupRow.backend)}
+            onSwitch={() => void actions.doSwitch(backupRow.backend)}
+            onEdit={() => actions.openEditor(backupRow.backend, backupRow.config)}
+          />
+        )}
+      </div>
+
+      <StorageReference status={status} cloudRow={cloudRow} />
 
       {actions.editing && (
         <StorageConfigDrawer

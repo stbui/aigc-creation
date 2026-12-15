@@ -73,18 +73,18 @@ const WORKSPACE_ROOT = `${PAGE_ROOT} overflow-x-hidden overflow-y-hidden max-[90
 
 /**
  * 工作区两列：控制列 360-432px + 结果列；高度扣掉标题行（38px + 12px 外边距）。
- * 901-1200px（小笔记本档）控制列压到 216px；≤900 退回单列文档流。
+ * 901-1200px（小笔记本档）控制列收窄到 340-420px，不再压缩到放不下上传卡；
+ * ≤900 退回单列文档流。
  */
 const LAYOUT = [
   'grid h-[calc(100%-50px)] min-h-0 grid-cols-[minmax(360px,432px)_minmax(0,1fr)]',
   'items-stretch gap-[var(--space-16)]',
-  'min-[901px]:max-[1201px]:grid-cols-[216px_minmax(0,1fr)]',
+  'min-[901px]:max-[1201px]:grid-cols-[minmax(340px,420px)_minmax(0,1fr)]',
   'max-[901px]:h-auto max-[901px]:min-h-0 max-[901px]:grid-cols-1 max-[901px]:gap-2.5',
 ].join(' ');
 
 const CONTROL_COLUMN = [
   'flex h-full min-h-0 flex-col gap-2.5 overflow-y-auto [scrollbar-gutter:stable]',
-  'min-[901px]:max-[1201px]:w-[216px] min-[901px]:max-[1201px]:max-w-[216px]',
   'max-[901px]:h-auto max-[901px]:max-h-none max-[901px]:w-full max-[901px]:max-w-none',
   'max-[901px]:overflow-visible',
 ].join(' ');

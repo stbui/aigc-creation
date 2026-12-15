@@ -59,7 +59,9 @@ const BASELINE = {
   // 拆到 `types/admin-credits.ts`，本文件回落到 611 行，基线随之下调。
   'src/types/admin-console.ts': 611,
   'src/types/admin-support.ts': 542,
-  'src/types/api.d.ts': 615,
+  // 2026-12-14 生成任务类型（Task / Generate* / TaskStatus）拆到 `types/task.ts`，
+  // 本文件回落到 515 行；基线随之下调。
+  'src/types/api.d.ts': 515,
   'src/types/model.ts': 577,
 };
 

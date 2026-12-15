@@ -36,7 +36,7 @@
 
 ### 1.3 组件层为什么仍在 `:root`
 
-组件令牌没有下沉到 `.multi-image-fusion-page` / `.product-sku-page` 等页面根，原因是弹层：`ToolSettingsPopover`、`AssetLibraryModal`、`SkuRegionEditorModal` 等通过 portal 渲染到 `body`，页面根上的自定义属性不会继承过去，下沉会静默丢色。
+组件令牌没有下沉到 `.multi-image-fusion-page` / `.product-sku-page` 等页面根，原因是弹层：`ToolSettingsPopover`、`AssetLibraryModal`、`MobileUploadModal` 等通过 portal 渲染到 `body`，页面根上的自定义属性不会继承过去，下沉会静默丢色。
 
 隔离靠 **前缀约定**，不靠作用域：
 
