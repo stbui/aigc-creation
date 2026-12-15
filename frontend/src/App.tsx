@@ -125,6 +125,7 @@ const ProductRetouchPage = lazyRoute('/product-retouch', () => import('./pages/p
 const ImageTranslatePage = lazyRoute('/image-translate', () => import('./pages/image-translate'), 'ImageTranslatePage');
 const ImageExpandPage = lazyRoute('/image-expand', () => import('./pages/image-expand'), 'ImageExpandPage');
 const ProductRecolorPage = lazyRoute('/product-recolor', () => import('./pages/product-recolor'), 'ProductRecolorPage');
+const VirtualTryonPage = lazyRoute('/virtual-tryon', () => import('./pages/virtual-tryon'), 'VirtualTryonPage');
 const RotateAnglePage = lazyRoute('/rotate-angle', () => import('./pages/rotate-angle'), 'RotateAnglePage');
 const ImageToVideoPage = lazyRoute(
   '/tools/image_to_video',
@@ -354,6 +355,12 @@ function Shell() {
               path="/product-recolor"
               element={
                   <ProductRecolorPage />
+              }
+            />
+            <Route
+              path="/virtual-tryon"
+              element={
+                  <VirtualTryonPage />
               }
             />
             <Route
