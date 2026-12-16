@@ -1,56 +1,9 @@
 import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
 
-import { Button, SectionCard, TextAction, cn } from '../../ui';
-import {
-  STUDIO_BACK_LABEL,
-  STUDIO_BACK_TO,
-  STUDIO_MEMBER_UNIT_CREDITS,
-  STUDIO_PENDING_NOTICE,
-} from './constants';
+import { Button, SectionCard, cn } from '../../ui';
+import { STUDIO_MEMBER_UNIT_CREDITS } from './constants';
 import { StudioFieldView } from './fields';
 import type { StudioSection, StudioValue, StudioValues } from './types';
-
-export interface StudioHeaderProps {
-  title: string;
-  help?: string;
-  onReset: () => void;
-}
-
-/** 页头：标题 + 说明 + 返回图片创作 + 新建任务。 */
-export function StudioHeader({ title, help, onReset }: StudioHeaderProps) {
-  return (
-    <header className="flex flex-wrap items-start justify-between gap-3">
-      <div className="grid gap-1">
-        <h1 className="m-0 text-xl leading-7 font-bold text-foreground">{title}</h1>
-        {help ? (
-          <p className="m-0 max-w-[560px] text-xs leading-5 text-[color:var(--text-desc)]">{help}</p>
-        ) : null}
-      </div>
-      <div className="flex items-center gap-3">
-        <Link
-          to={STUDIO_BACK_TO}
-          className="text-xs text-[var(--alp-text-7)] no-underline hover:text-brand"
-        >
-          ← {STUDIO_BACK_LABEL}
-        </Link>
-        <TextAction onClick={onReset}>新建任务</TextAction>
-      </div>
-    </header>
-  );
-}
-
-export function StudioPendingNotice({ text = STUDIO_PENDING_NOTICE }: { text?: string }) {
-  return (
-    <p
-      role="note"
-      data-slot="studio-pending-notice"
-      className="m-0 rounded-lg border border-dashed border-[var(--border-soft)] bg-[var(--surface-4)] px-3 py-2 text-xs leading-5 text-[color:var(--text-desc)]"
-    >
-      {text}
-    </p>
-  );
-}
 
 export interface StudioFormProps {
   sections: StudioSection[];
@@ -131,10 +84,7 @@ export interface StudioSubmitBarProps {
 }
 
 /**
- * 底部生成区。
- *
- * 后端未接入：按钮在表单未完成时置灰，完成时保持可点击，点击只给出
- * 「后端待接入」的说明，不创建任务、不显示积分已扣。
+ * 底部生成区：展示表单校验提示与费用估算。
  */
 export function StudioSubmitBar({
   hint,

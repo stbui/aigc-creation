@@ -1,161 +1,985 @@
-import { useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import {
-  AlignCenter, ArrowDown, ArrowLeftRight, Baseline, ChevronLeft, CircleHelp, Cloud, Copy, Eye, EyeOff,
-  FolderOpen, Grid3X3, Image as ImageIcon, Layers3, Library, Lock, Maximize2, Palette, PanelRight,
-  Plus, Save, Search, Sparkles, SquareDashedMousePointer, SunMedium, Trash2, Unlock, Upload, WandSparkles,
-  X, ZoomIn, ZoomOut,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type ReactNode,
+} from 'react';
+import {
+  Camera,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Crown,
+  FolderOpen,
+  Image as ImageIcon,
+  Layers,
+  LayoutTemplate,
+  Plus,
+  Save,
+  Search,
+  Shapes,
+  Sparkles,
+  Trash2,
+  Type as TypeIcon,
+  Upload,
+  Wallpaper,
+  WandSparkles,
+  X,
 } from 'lucide-react';
-import { ARTBOARD_LAYERS, RATIO_FILTERS, TEMPLATES, TOOL_ITEMS, type DesignToolId, type DesignTemplate, type TemplateRatio } from './constants';
-import type { DesignBoard, DesignDraft, DesignEditorState, DesignElement } from './types';
+import {
+  BACKGROUND_PRESETS,
+  TEMPLATES,
+  TEXT_PRESETS,
+  VECTOR_ASSETS,
+} from './data';
+import {
+  RATIO_FILTERS,
+  RAIL_ITEMS,
+  SHAPE_PRESETS,
+  TEMPLATE_CATEGORIES,
+  type DesignToolId,
+} from './constants';
+import type {
+  BackgroundPreset,
+  DesignBoard,
+  DesignLayer,
+  DesignTemplate,
+  SavedDraft,
+  ShapePreset,
+  TextPreset,
+  VectorAsset,
+} from './types';
+import {
+  compactDimensions,
+  svgToDataUrl,
+  templateCategories,
+  templateDimensions,
+  templateMatchesRatio,
+} from './utils';
 
-const SHAPE_PRESETS = [
-  { id: 'rect', label: '圆角矩形', shapeKind: 'rect' as const, fill: '#18181b', borderRadius: 24, width: 420, height: 180 },
-  { id: 'pill', label: '胶囊标签', shapeKind: 'rect' as const, fill: '#b91c1c', borderRadius: 999, width: 460, height: 112 },
-  { id: 'circle', label: '正圆形', shapeKind: 'circle' as const, fill: '#f59e0b', borderRadius: 0, width: 280, height: 280 },
-  { id: 'outline', label: '极简线框', shapeKind: 'rect' as const, fill: 'transparent', stroke: '#18181b', strokeWidth: 4, borderRadius: 16, width: 640, height: 420 },
-];
+const cx = (...items: Array<string | false | null | undefined>) => items.filter(Boolean).join(' ');
 
-const svgDataUrl = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-
-const BACKGROUND_PRESETS = [
-  { id: 'bg-ivory', label: '宣纸暖白', color: '#f4ebe4', imageUrl: svgDataUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1242 2688"><defs><radialGradient id="g" cx="50%" cy="46%" r="68%"><stop offset="0%" stop-color="#fffdf9"/><stop offset="55%" stop-color="#f6eae2"/><stop offset="100%" stop-color="#ead7cc"/></radialGradient></defs><rect width="1242" height="2688" fill="url(#g)"/></svg>') },
-  { id: 'bg-crimson', label: '红金庆典', color: '#8b1414', imageUrl: svgDataUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1242 2688"><defs><radialGradient id="c" cx="50%" cy="44%" r="65%"><stop offset="0%" stop-color="#fde68a" stop-opacity="0.35"/><stop offset="35%" stop-color="#dc2626"/><stop offset="100%" stop-color="#6b0f12"/></radialGradient></defs><rect width="1242" height="2688" fill="url(#c)"/></svg>') },
-  { id: 'bg-ink', label: '高级黑曜', color: '#111214', imageUrl: svgDataUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1242 2688"><defs><radialGradient id="dk" cx="50%" cy="32%" r="68%"><stop offset="0%" stop-color="#27272a"/><stop offset="100%" stop-color="#09090b"/></radialGradient></defs><rect width="1242" height="2688" fill="url(#dk)"/></svg>') },
-  { id: 'bg-cream', label: '极简米白', color: '#f7f5f0', imageUrl: svgDataUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1242 2688"><rect width="1242" height="2688" fill="#f7f5f0"/><circle cx="621" cy="840" r="460" fill="#efeae0"/></svg>') },
-  { id: 'bg-sage', label: '松石茶青', color: '#e6eee9', imageUrl: svgDataUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1242 2688"><defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f2f7f4"/><stop offset="100%" stop-color="#d4e4da"/></linearGradient></defs><rect width="1242" height="2688" fill="url(#sg)"/></svg>') },
-  { id: 'bg-amber', label: '焦糖琥珀', color: '#3b2416', imageUrl: svgDataUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1242 2688"><defs><radialGradient id="am" cx="50%" cy="42%" r="64%"><stop offset="0%" stop-color="#92400e"/><stop offset="65%" stop-color="#451a03"/><stop offset="100%" stop-color="#1c0d04"/></radialGradient></defs><rect width="1242" height="2688" fill="url(#am)"/></svg>') },
-  { id: 'bg-grid', label: '建筑方格', color: '#fafafa', imageUrl: svgDataUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800"><rect width="800" height="800" fill="#fafafa"/><path d="M0 100 H800 M0 200 H800 M0 300 H800 M0 400 H800 M0 500 H800 M0 600 H800 M0 700 H800 M100 0 V800 M200 0 V800 M300 0 V800 M400 0 V800 M500 0 V800 M600 0 V800 M700 0 V800" stroke="#e4e4e7" stroke-width="1.5"/></svg>') },
-  { id: 'bg-peach', label: '暖粉晨曦', color: '#fff1f2', imageUrl: svgDataUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1242 2688"><defs><linearGradient id="pc" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fff5f5"/><stop offset="60%" stop-color="#ffe4e6"/><stop offset="100%" stop-color="#fecdd3"/></linearGradient></defs><rect width="1242" height="2688" fill="url(#pc)"/></svg>') },
-];
-
-const TOOL_ICONS: Record<DesignToolId, typeof Plus> = {
-  add: Plus, templates: Library, assets: FolderOpen, text: Baseline, images: ImageIcon,
-  background: Palette, ai: WandSparkles, mine: Cloud,
+const RAIL_ICONS: Record<string, typeof Plus> = {
+  add: Plus,
+  templates: LayoutTemplate,
+  elements: Shapes,
+  text: TypeIcon,
+  photos: ImageIcon,
+  background: Wallpaper,
+  magic: Sparkles,
+  mine: FolderOpen,
 };
-const TOOL_HEADINGS: Record<DesignToolId, string> = {
-  add: '添加', templates: '模板', assets: '素材', text: '文字', images: '图片', background: '背景', ai: 'AI妙笔', mine: '我的',
-};
 
-export function ToolRail({ activeTool, onToolChange }: { activeTool: string; onToolChange: (tool: string) => void }) {
-  return <nav className="designStudio_verticalRail" aria-label="设计工具导航">
-    {TOOL_ITEMS.map((tool) => { const Icon = TOOL_ICONS[tool.id]; return <button className={`designStudio_railBtn ${activeTool === tool.id ? 'designStudio_railBtnActive' : ''}`} type="button" key={tool.id} aria-label={tool.label} onClick={() => onToolChange(tool.id)}><span className="designStudio_railIconBox"><Icon size={18} strokeWidth={1.7} /></span><span className="designStudio_railBtnLabel">{tool.label}</span></button>; })}
-  </nav>;
+function useElementWidth<T extends HTMLElement>() {
+  const ref = useRef<T | null>(null);
+  const [width, setWidth] = useState(123);
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    const measure = () => {
+      const value = node.getBoundingClientRect().width;
+      if (value > 40) setWidth(value);
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  return [ref, width] as const;
 }
 
-function TemplateCard({ template, active, onSelect }: { template: DesignTemplate; active: boolean; onSelect: () => void }) {
-  return <button className={`designStudio_templateCardBtn ${active ? 'designStudio_templateCardBtnActive' : ''} ${template.available === false ? 'designStudio_templateCardBtnUnavailable' : ''}`} type="button" onClick={onSelect}>
-    <span className="designStudio_templateThumbCanvas">{template.image ? <img src={template.image} alt="" loading="lazy" /> : <span className="designStudio_missingTemplateThumb"><ImageIcon size={20} /><small>资源未下载</small></span>}</span>
-    {template.badge ? <span className="designStudio_templateCrownCorner">{template.badge}</span> : null}
-    <span className="designStudio_templateHoverScrim"><strong>{template.title}</strong><small>{template.size}</small></span>
-  </button>;
-}
-
-function BackgroundPresetPanel({ onApply, onUpload }: { onApply: (preset: typeof BACKGROUND_PRESETS[number]) => void; onUpload: (file: File) => void }) {
-  const inputRef = useRef<HTMLInputElement>(null);
-  return <div className="designStudio_resourcePresetPanel"><div className="designStudio_drawerTitle">画板背景预设</div><button className="designStudio_resourcePrimaryBtn" type="button" onClick={() => inputRef.current?.click()}><Upload size={15} />上传自定义背景图</button><input ref={inputRef} className="designStudio_hiddenFileInput" type="file" accept="image/*" onChange={(event) => { const file = event.target.files?.[0]; if (file) onUpload(file); event.target.value = ''; }} /><div className="designStudio_subSectionLabel">配色与质感肌理</div><div className="designStudio_assetGrid">{BACKGROUND_PRESETS.map((preset) => <button className="designStudio_assetTile" type="button" key={preset.id} onClick={() => onApply(preset)}><span className="designStudio_bgPresetSwatch" style={{ backgroundColor: preset.color, backgroundImage: `url(${preset.imageUrl})`, backgroundSize: 'cover' }} /><span>{preset.label}</span></button>)}</div></div>;
-}
-
-function ShapePresetPanel({ onAdd }: { onAdd: (preset: typeof SHAPE_PRESETS[number]) => void }) {
-  return <div className="designStudio_resourcePresetPanel"><div className="designStudio_drawerTitle">矢量装饰素材库</div><div className="designStudio_assetGrid">{SHAPE_PRESETS.map((preset) => <button className="designStudio_assetTile" type="button" key={preset.id} onClick={() => onAdd(preset)}><span className="designStudio_shapeThumb" style={{ backgroundColor: preset.fill, border: preset.stroke ? `2px solid ${preset.stroke}` : undefined, borderRadius: preset.shapeKind === 'circle' ? '999px' : `${Math.min(preset.borderRadius, 24)}px` }} /><span>{preset.label}</span></button>)}</div></div>;
-}
-
-function PhotoPanel({ onUpload, onAddTemplateImage }: { onUpload: () => void; onAddTemplateImage: (template: DesignTemplate) => void }) {
-  const photos = TEMPLATES.filter((template) => Boolean(template.image)).slice(0, 6);
-  return <div className="designStudio_resourcePresetPanel"><div className="designStudio_drawerTitle">图片素材</div><button className="designStudio_resourcePrimaryBtn" type="button" onClick={onUpload}><Upload size={15} />上传本地图片 (PNG/JPG/SVG)</button><div className="designStudio_subSectionLabel">内置主图与插画</div><div className="designStudio_assetGrid">{photos.map((template) => <button className="designStudio_assetTile" type="button" key={template.id} onClick={() => onAddTemplateImage(template)}><img src={template.image} alt={template.title} /><span>{template.title.split('·')[0].trim()}</span></button>)}</div></div>;
-}
-
-function DraftPanel({ drafts, onSave, onSelect, onDelete }: { drafts: DesignDraft[]; onSave: () => void; onSelect: (draft: DesignDraft) => void; onDelete: (id: string) => void }) {
-  return <div className="designStudio_resourcePresetPanel"><div className="designStudio_drawerTitle">我的设计工程</div><button className="designStudio_resourcePrimaryBtn" type="button" onClick={onSave}><Save size={15} />保存当前作品到草稿箱</button><div className="designStudio_subSectionLabel">已保存草稿</div>{drafts.length ? <div className="designStudio_draftList">{drafts.map((draft) => <div className="designStudio_draftRow" key={draft.id}><button type="button" onClick={() => onSelect(draft)}><strong>{draft.title}</strong><small>{draft.width}×{draft.height} · {new Date(draft.updatedAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}</small></button><button type="button" aria-label={`删除草稿 ${draft.title}`} onClick={() => onDelete(draft.id)}><Trash2 size={13} /></button></div>)}</div> : <div className="designStudio_emptyNoticeInline">暂无手动保存的工程，画布已自动本地缓存。</div>}</div>;
-}
-
-function ActionPanel({ title, actions, onAction }: { title: string; actions: string[]; onAction: (action: string) => void }) {
-  return <div className="designStudio_actionPanel"><div className="designStudio_sectionHeaderRow"><span className="designStudio_sectionTitle">{title}</span></div><div className="designStudio_actionGrid">{actions.map((action) => <button className="designStudio_actionTileWrap" type="button" key={action} onClick={() => onAction(action)}><span className="designStudio_actionIconBox"><Sparkles size={18} /></span><span className="designStudio_actionTileLabel">{action}</span></button>)}</div></div>;
-}
-
-export function ResourceDrawer({ state, collapsed, selectedTemplateId, query, ratio, drafts, onToolChange, onCollapse, onQueryChange, onRatioChange, onTemplateSelect, onAction, onUploadImage, onUploadBackground, onAddShape, onApplyBackground, onAddTemplateImage, onSaveDraft, onSelectDraft, onDeleteDraft }: {
-  state: DesignEditorState; collapsed: boolean; selectedTemplateId: string; query: string; ratio: TemplateRatio; drafts: DesignDraft[];
-  onToolChange: (tool: string) => void; onCollapse: () => void; onQueryChange: (query: string) => void;
-  onRatioChange: (ratio: TemplateRatio) => void; onTemplateSelect: (template: DesignTemplate) => void; onAction: (action: string) => void;
-  onUploadImage: (file: File) => void; onUploadBackground: (file: File) => void; onAddShape: (preset: typeof SHAPE_PRESETS[number]) => void; onApplyBackground: (preset: typeof BACKGROUND_PRESETS[number]) => void;
-  onAddTemplateImage: (template: DesignTemplate) => void; onSaveDraft: () => void; onSelectDraft: (draft: DesignDraft) => void; onDeleteDraft: (id: string) => void;
+export function TemplateThumb({
+  template,
+  compact = false,
+  cardWidth,
+}: {
+  template: DesignTemplate;
+  compact?: boolean;
+  cardWidth?: number;
 }) {
-  const activeTool = (state.activeTool || 'templates') as DesignToolId;
-  const [showCategories, setShowCategories] = useState(false);
-  const uploadInputRef = useRef<HTMLInputElement>(null);
-  const normalized = query.trim().toLowerCase();
-  const categories = [...new Set(TEMPLATES.map((template) => template.category))];
-  const templates = TEMPLATES.filter((template) => {
-    const matchesRatio = ratio === 'all' || template.ratio === ratio;
-    const matchesCategory = !showCategories || !query || template.category === query;
-    const matchesQuery = !normalized || `${template.title} ${template.category} ${template.keywords ?? ''} ${template.copy.join(' ')}`.toLowerCase().includes(normalized);
-    return matchesRatio && matchesCategory && matchesQuery;
-  });
-  const handleAction = (action: string) => {
-    if (action === '上传图片' || action === '上传素材') { uploadInputRef.current?.click(); return; }
-    onAction(action);
+  const width = Number(template.width) || 1242;
+  const height = Number(template.height) || 2208;
+  const [canvasRef, measuredWidth] = useElementWidth<HTMLDivElement>();
+  const [imageState, setImageState] = useState<'loading' | 'ready' | 'failed'>(
+    template.backgroundImage ? 'loading' : 'ready',
+  );
+  useEffect(() => {
+    setImageState(template.backgroundImage ? 'loading' : 'ready');
+  }, [template.backgroundImage]);
+  const scale = (cardWidth ?? measuredWidth) / Math.max(1, width);
+  return (
+    <div
+      ref={canvasRef}
+      className="designStudio_templateThumbCanvas"
+      style={{ aspectRatio: `${width} / ${height}`, height: compact ? '100%' : 'auto' }}
+      aria-busy={imageState === 'loading'}
+    >
+      {template.backgroundImage ? (
+        <img
+          src={template.backgroundImage}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
+          onLoad={() => setImageState('ready')}
+          onError={() => setImageState('failed')}
+        />
+      ) : null}
+      {imageState === 'loading' ? <span className="designStudio_templateThumbLoading" /> : null}
+      {imageState === 'failed' ? (
+        <span className="designStudio_templateThumbFailed">预览暂不可用</span>
+      ) : null}
+      <div
+        className="designStudio_templateThumbInner"
+        aria-hidden={imageState !== 'ready'}
+        style={{
+          visibility: imageState === 'ready' ? 'visible' : 'hidden',
+          width,
+          height,
+          transform: `scale(${scale})`,
+          transformOrigin: 'top left',
+          pointerEvents: 'none',
+          backgroundColor: template.backgroundColor || '#ffffff',
+        }}
+      >
+        {(template.layers || []).map((layer) =>
+          layer.visible === false ? null : (
+            <TemplateThumbLayer key={layer.id} layer={layer} />
+          ),
+        )}
+      </div>
+      {template.badge ? (
+        <>
+          <span className="designStudio_templateCrownCorner" />
+          <span className="designStudio_templateCrownDot">
+            <Crown size={compact ? 9 : 10} />
+          </span>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+function TemplateThumbLayer({ layer }: { layer: DesignLayer }) {
+  const style: React.CSSProperties = {
+    position: 'absolute',
+    left: layer.x,
+    top: layer.y,
+    width: layer.width,
+    height: layer.height,
+    transform: `rotate(${layer.rotation || 0}deg) scale(${layer.flipX ? -1 : 1}, ${layer.flipY ? -1 : 1})`,
+    opacity: layer.opacity ?? 1,
+    pointerEvents: 'none',
   };
-  return <div className={`designStudio_leftShell ${collapsed ? 'designStudio_leftShellCollapsed' : ''}`}>
-    <ToolRail activeTool={activeTool} onToolChange={onToolChange} />
-    <aside className="designStudio_resourceDrawer" aria-label="模板和素材" aria-hidden={collapsed}><div className="designStudio_drawerInner">
-      <div className="designStudio_drawerTitle"><strong>{TOOL_HEADINGS[activeTool]}</strong><button className="designStudio_iconActionBtn" type="button" aria-label="上传参考海报图并一键 AI 图文分层" onClick={() => uploadInputRef.current?.click()}><Upload size={16} /></button></div>
-      <div className="designStudio_searchInputWrap"><Search size={16} className="designStudio_searchIcon" /><input className="designStudio_searchInput" aria-label="搜索模板 / 场景 / 尺寸" placeholder="搜索模板 / 场景 / 尺寸" value={query} onChange={(event) => onQueryChange(event.target.value)} /><button className="designStudio_clearSearchBtn" type="button" aria-label="清空搜索" onClick={() => onQueryChange('')}>清空</button><button className="designStudio_inlineCameraBtn" type="button" aria-label="上传参考海报图" onClick={() => uploadInputRef.current?.click()}><Upload size={14} /></button><input ref={uploadInputRef} className="designStudio_hiddenFileInput" type="file" accept="image/*" onChange={(event) => { const file = event.target.files?.[0]; if (file) onUploadImage(file); event.target.value = ''; }} /></div>
-      {activeTool === 'templates' ? <div className="designStudio_templateBrowser">
-        <div className="designStudio_sectionHeaderRow"><span className="designStudio_sectionTitle">同套模板</span><button className="designStudio_sectionLinkBtn" type="button">查看全部</button></div>
-        <div className="designStudio_seriesCompactRow">{TEMPLATES.slice(0, 2).map((template) => <button className="designStudio_seriesMiniCardBtn" type="button" key={template.id} onClick={() => onTemplateSelect(template)}><img src={template.image} alt="" /><span>{template.title}</span></button>)}</div>
-        <div className="designStudio_segmentedRow"><button className={`designStudio_segBtn ${!showCategories ? 'designStudio_segBtnActive' : ''}`} type="button" onClick={() => setShowCategories(false)}>推荐模板</button><button className={`designStudio_segBtn ${showCategories ? 'designStudio_segBtnActive' : ''}`} type="button" onClick={() => setShowCategories(true)}>分类</button><span className="designStudio_filterCountMeta">104 款</span></div>
-        {showCategories ? <div className="designStudio_categoryStrip" role="listbox" aria-label="模板分类"><button className={`designStudio_categoryChip ${!query ? 'designStudio_categoryChipActive' : ''}`} type="button" onClick={() => onQueryChange('')}>全部分类</button>{categories.map((category) => <button className={`designStudio_categoryChip ${query === category ? 'designStudio_categoryChipActive' : ''}`} type="button" key={category} onClick={() => onQueryChange(category)}>{category}</button>)}</div> : null}
-        <div className="designStudio_ratioFilterStrip" role="tablist" aria-label="尺寸比例筛选">{RATIO_FILTERS.map((filter) => <button className={`designStudio_ratioChip ${ratio === filter.id ? 'designStudio_ratioChipActive' : ''}`} type="button" role="tab" aria-selected={ratio === filter.id} key={filter.id} onClick={() => onRatioChange(filter.id)}>{filter.label}</button>)}</div>
-        <div className="designStudio_templateGridScroll"><div className="designStudio_templateMasonryGrid">{templates.map((template) => <TemplateCard key={template.id} template={template} active={template.id === selectedTemplateId} onSelect={() => onTemplateSelect(template)} />)}</div></div>
-      </div> : activeTool === 'add' ? <ActionPanel title="添加" actions={['上传图片', '添加文字', '添加形状', '添加画板']} onAction={handleAction} /> : activeTool === 'text' ? <ActionPanel title="文字" actions={['添加标题', '添加副标题', '添加正文', '文字模板']} onAction={handleAction} /> : activeTool === 'assets' ? <ShapePresetPanel onAdd={onAddShape} /> : activeTool === 'images' ? <PhotoPanel onUpload={() => uploadInputRef.current?.click()} onAddTemplateImage={onAddTemplateImage} /> : activeTool === 'background' ? <BackgroundPresetPanel onApply={onApplyBackground} onUpload={onUploadBackground} /> : activeTool === 'mine' ? <DraftPanel drafts={drafts} onSave={onSaveDraft} onSelect={onSelectDraft} onDelete={onDeleteDraft} /> : activeTool === 'ai' ? <ActionPanel title="AI妙笔" actions={['AI 抠图', 'AI 变清晰', 'AI 扩图', 'AI 改图', 'AI 消除', 'AI 改字', '图文分层', '转矢量']} onAction={handleAction} /> : <ActionPanel title={TOOL_HEADINGS[activeTool]} actions={['上传素材', '从素材库选择', '最近使用', '我的收藏']} onAction={handleAction} />}
-    </div></aside>
-    <button className="designStudio_drawerCollapseHandle" type="button" aria-label="收起左侧资源栏" onClick={onCollapse}><ChevronLeft size={14} /></button>
-  </div>;
+  if (layer.type === 'shape') {
+    return (
+      <div
+        style={{
+          ...style,
+          backgroundColor: layer.fill,
+          border: layer.stroke && layer.strokeWidth ? `${layer.strokeWidth}px solid ${layer.stroke}` : undefined,
+          borderRadius: layer.shapeKind === 'circle' ? '9999px' : layer.borderRadius,
+          boxSizing: 'border-box',
+        }}
+      />
+    );
+  }
+  if (layer.type === 'image') {
+    return (
+      <img
+        src={layer.src}
+        alt=""
+        style={{
+          ...style,
+          objectFit: (layer.objectFit as React.CSSProperties['objectFit']) || 'contain',
+          borderRadius: layer.borderRadius,
+        }}
+      />
+    );
+  }
+  return (
+    <div
+      style={{
+        ...style,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent:
+          layer.textAlign === 'left' ? 'flex-start' : layer.textAlign === 'right' ? 'flex-end' : 'center',
+        fontFamily: layer.fontFamily,
+        fontSize: layer.fontSize,
+        fontWeight: layer.fontWeight,
+        fontStyle: layer.fontStyle,
+        textDecoration: layer.textDecoration,
+        color: layer.color,
+        backgroundColor: layer.backgroundColor && layer.backgroundColor !== 'transparent' ? layer.backgroundColor : 'transparent',
+        borderRadius: layer.borderRadius,
+        padding: `${layer.paddingY || 0}px ${layer.paddingX || 0}px`,
+        textAlign: (layer.textAlign as React.CSSProperties['textAlign']) || 'center',
+        writingMode: layer.writingMode as React.CSSProperties['writingMode'],
+        letterSpacing: layer.letterSpacing,
+        lineHeight: layer.lineHeight,
+        overflow: 'hidden',
+        whiteSpace: 'pre-wrap',
+        wordBreak: 'break-word',
+        boxSizing: 'border-box',
+      }}
+    >
+      {layer.text}
+    </div>
+  );
 }
 
-function ElementControls({ element, onChange }: { element: DesignElement; onChange: (patch: Partial<DesignElement>) => void }) {
-  return <div className="designStudio_fourGridInputs">{(['x', 'y', 'width', 'height'] as const).map((field) => <label className="designStudio_compactField" key={field}><span>{field === 'width' ? '宽' : field === 'height' ? '高' : field.toUpperCase()}</span><input type="number" value={Math.round(element[field])} onChange={(event) => onChange({ [field]: Number(event.target.value) })} /></label>)}</div>;
+interface ResourceDrawerProps {
+  activeTab: DesignToolId;
+  onChangeTab: (tab: DesignToolId) => void;
+  collapsed: boolean;
+  onToggleCollapse: () => void;
+  activeTemplateId?: string;
+  activeSeriesId: string;
+  onSelectTemplate: (template: DesignTemplate) => void;
+  onAddTextPreset: (preset: TextPreset) => void;
+  onAddShapeLayer: (preset: ShapePreset) => void;
+  onAddAssetElement: (asset: VectorAsset & { src: string }) => void;
+  onAddImageFile: (src: string, name?: string, width?: number, height?: number) => void;
+  onApplyBackgroundPreset: (preset: BackgroundPreset) => void;
+  onUploadBackgroundImage: (file: File) => void;
+  onStartLayeringFromFile: (file: File) => void;
+  onAiMagicGenerate: (input: { prompt: string; target: 'background' | 'layer' }) => void;
+  aiBusy: boolean;
+  savedDrafts: SavedDraft[];
+  onSaveCurrentDraft: () => void;
+  onLoadSavedDraft: (draft: SavedDraft) => void;
+  onDeleteSavedDraft: (id: string) => void;
+  onAddBlankBoard: () => void;
 }
 
-export function Inspector({ board, selectedElement, onChangeElement, onChangeBoard, onDeleteElement, onDuplicateElement, onSelectElement, onMode, onUnavailable }: {
-  board: DesignBoard; selectedElement: DesignElement | null; onChangeElement: (patch: Partial<DesignElement>) => void;
-  onChangeBoard: (patch: Partial<DesignBoard>) => void; onDeleteElement: () => void; onDuplicateElement: () => void; onSelectElement: (id: string) => void;
-  onMode: (mode: 'crop' | 'mask') => void; onUnavailable: (message: string) => void;
-}) {
-  const backgroundInputRef = useRef<HTMLInputElement>(null);
-  const [sizePanel, setSizePanel] = useState<'resize' | 'extend' | null>(null);
-  const [extendRatio, setExtendRatio] = useState('9:16');
-  const handleBackgroundUpload = (file: File | undefined) => {
+export function ResourceDrawer(props: ResourceDrawerProps) {
+  const {
+    activeTab,
+    onChangeTab,
+    collapsed,
+    onToggleCollapse,
+    activeTemplateId,
+    activeSeriesId,
+    onSelectTemplate,
+    onAddTextPreset,
+    onAddShapeLayer,
+    onAddAssetElement,
+    onAddImageFile,
+    onApplyBackgroundPreset,
+    onUploadBackgroundImage,
+    onStartLayeringFromFile,
+    onAiMagicGenerate,
+    aiBusy,
+    savedDrafts,
+    onSaveCurrentDraft,
+    onLoadSavedDraft,
+    onDeleteSavedDraft,
+    onAddBlankBoard,
+  } = props;
+  const [search, setSearch] = useState('');
+  const [category, setCategory] = useState('全部');
+  const [ratio, setRatio] = useState('all');
+  const [showAllSeries, setShowAllSeries] = useState(false);
+  const [categoryOpen, setCategoryOpen] = useState(false);
+  const [gridWidth, setGridWidth] = useState(123);
+  const [magicPrompt, setMagicPrompt] = useState(
+    '高端商业海报背景，暖金与深绯红流光质感，中心构图，留白充足便于放标题文字',
+  );
+  const [magicTarget, setMagicTarget] = useState<'background' | 'layer'>('background');
+  const [uploads, setUploads] = useState<Array<{ id: string; name: string; src: string }>>([]);
+  const [magicOpen, setMagicOpen] = useState(false);
+  const fileRef = useRef<HTMLInputElement | null>(null);
+  const searchFileRef = useRef<HTMLInputElement | null>(null);
+  const backgroundFileRef = useRef<HTMLInputElement | null>(null);
+  const categoryButtonRef = useRef<HTMLButtonElement | null>(null);
+  const categoryMenuRef = useRef<HTMLDivElement | null>(null);
+  const gridRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!categoryOpen) return;
+    const selected = categoryMenuRef.current?.querySelector<HTMLElement>('[aria-selected="true"]');
+    selected?.focus({ preventScroll: true });
+    selected?.scrollIntoView({ block: 'nearest' });
+    const onOutside = (event: Event) => {
+      if (
+        categoryMenuRef.current?.contains(event.target as Node) ||
+        categoryButtonRef.current?.contains(event.target as Node)
+      )
+        return;
+      setCategoryOpen(false);
+    };
+    document.addEventListener('pointerdown', onOutside, true);
+    document.addEventListener('focusin', onOutside, true);
+    return () => {
+      document.removeEventListener('pointerdown', onOutside, true);
+      document.removeEventListener('focusin', onOutside, true);
+    };
+  }, [categoryOpen]);
+
+  useEffect(() => {
+    if (collapsed || activeTab !== 'templates') return;
+    const measure = () => {
+      const width = gridRef.current?.getBoundingClientRect().width || 0;
+      if (width > 40) setGridWidth(Math.max(80, (width - 10) / 2));
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    if (gridRef.current) observer.observe(gridRef.current);
+    return () => observer.disconnect();
+  }, [collapsed, activeTab]);
+
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, number> = { 全部: TEMPLATES.length };
+    for (const item of TEMPLATE_CATEGORIES) {
+      if (item === '全部') continue;
+      counts[item] = TEMPLATES.filter((template) => templateCategories(template).includes(item)).length;
+    }
+    return counts;
+  }, []);
+
+  const seriesTemplates = useMemo(() => {
+    const list = TEMPLATES.filter((template) => template.seriesId === activeSeriesId);
+    return list.length >= 2 ? list : TEMPLATES.slice(0, 2);
+  }, [activeSeriesId]);
+
+  const filtered = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return TEMPLATES.filter((template) => {
+      const categories = templateCategories(template);
+      if (category !== '全部' && !categories.includes(category)) return false;
+      if (!templateMatchesRatio(template, ratio)) return false;
+      if (!query) return true;
+      return `${template.title} ${categories.join(' ')} ${template.keywords || ''} ${templateDimensions(template)}`
+        .toLowerCase()
+        .includes(query);
+    });
+  }, [search, category, ratio]);
+
+  const columns = useMemo(() => {
+    const left: DesignTemplate[] = [];
+    const right: DesignTemplate[] = [];
+    let leftHeight = 0;
+    let rightHeight = 0;
+    for (const template of filtered) {
+      const ratioValue = (Number(template.height) || 2208) / Math.max(1, Number(template.width) || 1242);
+      if (leftHeight <= rightHeight) {
+        left.push(template);
+        leftHeight += ratioValue + 0.08;
+      } else {
+        right.push(template);
+        rightHeight += ratioValue + 0.08;
+      }
+    }
+    return [left, right];
+  }, [filtered]);
+
+  const chooseCategory = (value: string) => {
+    setCategory(value);
+    setCategoryOpen(false);
+    if (ratio !== 'all') {
+      const exists = TEMPLATES.some(
+        (template) =>
+          (value === '全部' || templateCategories(template).includes(value)) &&
+          templateMatchesRatio(template, ratio),
+      );
+      if (!exists) setRatio('all');
+    }
+  };
+
+  const handleFile = (event: ChangeEvent<HTMLInputElement>, purpose: 'layer' | 'background' | 'layering') => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
     if (!file) return;
-    onChangeBoard({ backgroundImage: URL.createObjectURL(file), backgroundOpacity: 100, backgroundFlipX: false });
+    if (purpose === 'layering') {
+      onStartLayeringFromFile(file);
+      return;
+    }
+    if (purpose === 'background') {
+      onUploadBackgroundImage(file);
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const src = String(reader.result || '');
+      if (!src) return;
+      setUploads((prev) => [{ id: `up_${Date.now()}`, name: file.name, src }, ...prev.slice(0, 11)]);
+      onAddImageFile(src, file.name);
+    };
+    reader.readAsDataURL(file);
   };
-  const handleCrop = () => {
-    if (selectedElement?.kind === 'image') onMode('crop');
-    else onUnavailable('背景图裁剪暂未接入当前编辑器，请先将图片作为图层添加后再裁剪。');
-  };
-  return <aside className="designStudio_rightInspector" aria-label="画布属性"><div className="designStudio_inspectorHeaderRow"><strong className="designStudio_inspectorMainTitle">{selectedElement ? selectedElement.name : '画板'}</strong><button className="designStudio_iconActionBtn" type="button" aria-label="更多属性" onClick={() => onUnavailable('更多属性面板当前没有额外可编辑项。')}><PanelRight size={16} /></button></div><div className="designStudio_inspectorScrollBody" key={selectedElement ? 'element' : 'board'}>
-    {selectedElement ? <><section className="designStudio_inspectorSection"><div className="designStudio_fieldLabel">位置与尺寸</div><ElementControls element={selectedElement} onChange={onChangeElement} /><div className="designStudio_subPanelBtnRow"><button type="button" onClick={() => onChangeElement({ x: (board.width - selectedElement.width) / 2 })}><AlignCenter size={14} />水平居中</button><button type="button" onClick={() => onChangeElement({ zIndex: 0 })}><ArrowDown size={14} />置底</button></div></section><section className="designStudio_inspectorSection"><div className="designStudio_sliderLabel"><span>不透明度</span><output>{selectedElement.opacity}%</output></div><input className="designStudio_sliderInput" type="range" min="0" max="100" value={selectedElement.opacity} onChange={(event) => onChangeElement({ opacity: Number(event.target.value) })} /></section>{selectedElement.kind === 'text' ? <section className="designStudio_inspectorSection"><div className="designStudio_fieldLabel">文字内容</div><textarea className="designStudio_inspectorTextarea" value={selectedElement.text ?? ''} onChange={(event) => onChangeElement({ text: event.target.value, name: event.target.value })} /><div className="designStudio_fourGridInputs"><label className="designStudio_compactField"><span>字号</span><input type="number" value={selectedElement.fontSize ?? 18} onChange={(event) => onChangeElement({ fontSize: Number(event.target.value) })} /></label><label className="designStudio_compactField"><span>字距</span><input type="number" value={selectedElement.letterSpacing ?? 0} onChange={(event) => onChangeElement({ letterSpacing: Number(event.target.value) })} /></label><label className="designStudio_compactField"><span>行高</span><input type="number" min="0.5" step="0.05" value={selectedElement.lineHeight ?? 1.2} onChange={(event) => onChangeElement({ lineHeight: Number(event.target.value) })} /></label></div><div className="designStudio_textStyleRow"><label className="designStudio_colorRow"><span>颜色</span><input aria-label="文字颜色" type="color" value={selectedElement.color?.startsWith('#') ? selectedElement.color : '#111111'} onChange={(event) => onChangeElement({ color: event.target.value })} /></label><label className="designStudio_selectField"><span>字体</span><select aria-label="文字字体" value={selectedElement.fontFamily ?? 'system-ui, sans-serif'} onChange={(event) => onChangeElement({ fontFamily: event.target.value })}><option value="system-ui, sans-serif">现代黑体</option><option value={'"Noto Serif SC", serif'}>优雅宋体</option><option value="Georgia, serif">经典衬线</option><option value="monospace">科技等宽</option></select></label></div><div className="designStudio_alignmentRow" aria-label="文字对齐"><span>对齐</span>{(['left', 'center', 'right'] as const).map((align) => <button className={selectedElement.align === align ? 'is-active' : ''} type="button" key={align} aria-label={align === 'left' ? '左对齐' : align === 'center' ? '居中对齐' : '右对齐'} onClick={() => onChangeElement({ align })}>{align === 'left' ? '左' : align === 'center' ? '中' : '右'}</button>)}</div></section> : null}{selectedElement.kind === 'image' ? <section className="designStudio_inspectorSection"><div className="designStudio_fieldLabel">图片操作</div><div className="designStudio_actionMatrix"><button type="button" onClick={() => onMode('crop')}><SquareDashedMousePointer size={14} />裁剪</button><button type="button" onClick={() => onMode('mask')}><Sparkles size={14} />遮罩</button></div></section> : null}<section className="designStudio_inspectorSection"><div className="designStudio_fieldLabel">图层操作</div><div className="designStudio_subPanelBtnRow"><button type="button" onClick={() => onChangeElement({ visible: !selectedElement.visible })}>{selectedElement.visible ? <EyeOff size={14} /> : <Eye size={14} />}{selectedElement.visible ? '隐藏' : '显示'}</button><button type="button" onClick={() => onChangeElement({ locked: !selectedElement.locked })}>{selectedElement.locked ? <Unlock size={14} /> : <Lock size={14} />}{selectedElement.locked ? '解锁' : '锁定'}</button><button type="button" onClick={onDuplicateElement}><Copy size={14} />复制</button><button type="button" onClick={onDeleteElement}><Trash2 size={14} />删除</button></div></section></> : <><section className="designStudio_inspectorBoardHeader"><div className="designStudio_sizeHeaderRow"><strong className="designStudio_inspectorMainTitle">画板</strong><span className="designStudio_topSizeBadge">{board.width} × {board.height} px</span></div><div className="designStudio_sizeBtnRow">{(['resize', 'extend'] as const).map((panel) => <button key={panel} className={`designStudio_sizeActionBtn ${sizePanel === panel ? 'designStudio_sizeActionBtnActive' : ''}`} type="button" aria-pressed={sizePanel === panel} onClick={() => setSizePanel(sizePanel === panel ? null : panel)}>{panel === 'resize' ? '调整尺寸' : '尺寸延展'}</button>)}</div>{sizePanel === 'resize' ? <div className="designStudio_subPanelCard"><span className="designStudio_sectionMiniLabel">调整画板尺寸</span><div className="designStudio_fourGridInputs"><label className="designStudio_compactField"><span>宽</span><input type="number" min="120" value={board.width} onChange={(event) => onChangeBoard({ width: Math.max(120, Number(event.target.value) || board.width) })} /></label><label className="designStudio_compactField"><span>高</span><input type="number" min="120" value={board.height} onChange={(event) => onChangeBoard({ height: Math.max(120, Number(event.target.value) || board.height) })} /></label></div></div> : null}{sizePanel === 'extend' ? <div className="designStudio_subPanelCard"><span className="designStudio_sectionMiniLabel">AI 智能尺寸延展</span><div className="designStudio_chipRow">{['9:16', '3:4', '1:1', '4:3', '16:9'].map((ratio) => <button key={ratio} type="button" className={`designStudio_pillChip ${extendRatio === ratio ? 'designStudio_pillChipActive' : ''}`} onClick={() => setExtendRatio(ratio)}>{ratio}</button>)}</div><button type="button" className="designStudio_sizeActionBtn" onClick={() => onUnavailable(`尺寸延展需要真实 AI 扩图能力，当前没有可用的后端能力线路，未生成 ${extendRatio} 版式。`)}>延展生成 {extendRatio} 版式</button></div> : null}</section><section className="designStudio_inspectorSection"><div className="designStudio_fieldLabel">背景图</div><input ref={backgroundInputRef} className="designStudio_hiddenFileInput" type="file" accept="image/*" onChange={(event) => { handleBackgroundUpload(event.target.files?.[0]); event.target.value = ''; }} /><div className="designStudio_bgPreviewCard">{board.backgroundImage ? <img className="designStudio_bgThumbImg" src={board.backgroundImage} alt="" /> : <span className="designStudio_bgThumbEmpty">暂无背景图</span>}{board.backgroundImage ? <div className="designStudio_bgCardToolbar"><button className="designStudio_tinyBgToolBtn" type="button" aria-label="水平翻转" title="水平翻转" onClick={() => onChangeBoard({ backgroundFlipX: !board.backgroundFlipX })}><ArrowLeftRight size={14} /></button><button className="designStudio_tinyBgToolBtn" type="button" aria-label="替换背景图" title="替换背景图" onClick={() => backgroundInputRef.current?.click()}><ImageIcon size={14} /></button><button className="designStudio_tinyBgToolBtn" type="button" aria-label="清除背景图" title="清除背景图" onClick={() => onChangeBoard({ backgroundImage: undefined, backgroundFlipX: false })}><X size={14} /></button></div> : null}</div><div className="designStudio_sliderLabel"><span>背景图不透明度</span></div><div className="designStudio_sliderRow"><input className="designStudio_sliderInput" type="range" min="0" max="100" disabled={!board.backgroundImage} value={board.backgroundImageOpacity ?? board.backgroundOpacity} onChange={(event) => onChangeBoard({ backgroundImageOpacity: Number(event.target.value) })} /><input className="designStudio_sliderValInput" type="number" min="0" max="100" aria-label="背景图不透明度" disabled={!board.backgroundImage} value={board.backgroundImageOpacity ?? board.backgroundOpacity} onChange={(event) => onChangeBoard({ backgroundImageOpacity: Math.max(0, Math.min(100, Number(event.target.value) || 0)) })} /></div><div className="designStudio_actionMatrix"><button type="button" onClick={handleCrop}><SquareDashedMousePointer size={14} />裁剪</button><button type="button" onClick={() => onUnavailable('AI 抠图当前没有可用的后端能力线路。')}><WandSparkles size={14} />AI 抠图</button><button type="button" onClick={() => onUnavailable('调色工具尚未接入当前编辑器能力。')}><SunMedium size={14} />调色</button><button type="button" onClick={() => onUnavailable('AI 改图当前没有可用的后端能力线路。')}><Sparkles size={14} />AI 改图</button></div></section><section className="designStudio_inspectorSection"><div className="designStudio_bgColorHeaderRow"><span className="designStudio_sectionMiniLabel">背景色</span><input aria-label="背景色" type="color" value={board.backgroundColor} onChange={(event) => onChangeBoard({ backgroundColor: event.target.value })} /></div><div className="designStudio_sliderLabel"><span>不透明度</span><output>{board.backgroundColorOpacity ?? 100}%</output></div><div className="designStudio_sliderRow"><input className="designStudio_sliderInput" type="range" min="0" max="100" value={board.backgroundColorOpacity ?? 100} onChange={(event) => onChangeBoard({ backgroundColorOpacity: Number(event.target.value) })} /><input className="designStudio_sliderValInput" type="number" min="0" max="100" aria-label="背景色不透明度" value={board.backgroundColorOpacity ?? 100} onChange={(event) => onChangeBoard({ backgroundColorOpacity: Math.max(0, Math.min(100, Number(event.target.value) || 0)) })} /></div></section></>}
-    <section className="designStudio_inspectorSection"><div className="designStudio_sectionHeaderRow"><span className="designStudio_fieldLabel">图层</span><span>{board.elements.length}</span></div><div className="designStudio_layersListScroll">{[...board.elements].sort((a, b) => b.zIndex - a.zIndex).map((element) => <button className={`designStudio_layerListRow ${element.id === selectedElement?.id ? 'designStudio_layerListRowActive' : ''}`} type="button" key={element.id} onClick={() => onSelectElement(element.id)}><Layers3 size={14} /><span className="designStudio_layerListName">{element.name}</span>{element.locked ? <Lock size={12} /> : null}</button>)}</div></section>
-  </div></aside>;
+
+  const isActiveRail = (id: Exclude<DesignToolId, 'ai_text'>) =>
+    activeTab === id && !collapsed;
+
+  return (
+    <div className="designStudio_leftShell">
+      <nav className="designStudio_verticalRail" aria-label="设计工具导航">
+        {RAIL_ITEMS.map((item) => {
+          const Icon = RAIL_ICONS[item.id] || Plus;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              data-rail-tab={item.id}
+              className={cx('designStudio_railBtn', isActiveRail(item.id) && 'designStudio_railBtnActive')}
+              onClick={() => {
+                if (activeTab === item.id && collapsed) onToggleCollapse();
+                else {
+                  onChangeTab(item.id);
+                  if (collapsed) onToggleCollapse();
+                  setMagicOpen(false);
+                }
+              }}
+            >
+              <span className="designStudio_railIconBox">
+                <Icon size={17} strokeWidth={1.8} />
+              </span>
+              <span className="designStudio_railBtnLabel">{item.label}</span>
+            </button>
+          );
+        })}
+      </nav>
+      <aside className={cx('designStudio_resourceDrawer', collapsed && 'designStudio_resourceDrawerCollapsed')}>
+        {!collapsed ? (
+          <div className="designStudio_drawerInner">
+            {activeTab === 'templates' ? (
+              <>
+                <div className="designStudio_drawerSearchRow">
+                  <div className="designStudio_searchInputWrap">
+                    <Search size={14} className="designStudio_searchIcon" />
+                    <input
+                      type="text"
+                      value={search}
+                      onChange={(event) => setSearch(event.target.value)}
+                      placeholder="搜索模板 / 场景 / 尺寸"
+                      className="designStudio_searchInput"
+                    />
+                    {search ? (
+                      <button
+                        type="button"
+                        className="designStudio_inlineClearBtn"
+                        aria-label="清空搜索"
+                        onClick={() => setSearch('')}
+                      >
+                        <X size={13} />
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      className="designStudio_inlineCameraBtn"
+                      title="上传参考海报图并一键 AI 图文分层"
+                      onClick={() => searchFileRef.current?.click()}
+                    >
+                      <Camera size={15} />
+                    </button>
+                  </div>
+                  <input
+                    ref={searchFileRef}
+                    type="file"
+                    accept="image/*"
+                    className="designStudio_hiddenInput"
+                    onChange={(event) => handleFile(event, 'layering')}
+                  />
+                </div>
+                <div className="designStudio_sectionHeaderRow">
+                  <span className="designStudio_sectionTitle">同套模板</span>
+                  <button
+                    type="button"
+                    className="designStudio_sectionLinkBtn"
+                    onClick={() => {
+                      setShowAllSeries((v) => !v);
+                      setCategory('全部');
+                    }}
+                  >
+                    {showAllSeries ? '收起' : '查看全部'}
+                  </button>
+                </div>
+                <div className="designStudio_seriesCompactRow">
+                  {(showAllSeries ? TEMPLATES.slice(0, 4) : seriesTemplates).map((template) => {
+                    const size = compactDimensions(template);
+                    return (
+                      <button
+                        key={`series-${template.id}`}
+                        type="button"
+                        className={cx(
+                          'designStudio_seriesMiniCardBtn',
+                          template.id === activeTemplateId && 'designStudio_templateCardBtnActive',
+                        )}
+                        style={{ width: `${size.width}px`, height: `${size.height}px` }}
+                        onClick={() => onSelectTemplate(template)}
+                        title={`${template.title} (${templateDimensions(template)})`}
+                      >
+                        <TemplateThumb template={template} compact />
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="designStudio_templateBrowser">
+                  <div
+                    className="designStudio_filterPillsRow"
+                    onKeyDown={(event) => {
+                      if (!categoryOpen) return;
+                      event.stopPropagation();
+                      if (event.key === 'Escape') {
+                        event.preventDefault();
+                        setCategoryOpen(false);
+                        categoryButtonRef.current?.focus({ preventScroll: true });
+                        return;
+                      }
+                      const steps: Record<string, number> = {
+                        ArrowRight: 1,
+                        ArrowLeft: -1,
+                        ArrowUp: -2,
+                        ArrowDown: 2,
+                        Home: 0,
+                        End: 0,
+                      };
+                      if (!Object.prototype.hasOwnProperty.call(steps, event.key)) return;
+                      event.preventDefault();
+                      const options = Array.from(
+                        categoryMenuRef.current?.querySelectorAll<HTMLElement>('[role="option"]') || [],
+                      );
+                      const index = options.indexOf(event.target as HTMLElement);
+                      const nextIndex =
+                        event.key === 'Home'
+                          ? 0
+                          : event.key === 'End'
+                            ? options.length - 1
+                            : (index + steps[event.key] + options.length) % options.length;
+                      options[nextIndex]?.focus();
+                    }}
+                  >
+                    <button
+                      type="button"
+                      className={cx('designStudio_pillChip', category === '全部' && 'designStudio_pillChipActive')}
+                      onClick={() => chooseCategory('全部')}
+                    >
+                      推荐模板
+                    </button>
+                    <button
+                      type="button"
+                      ref={categoryButtonRef}
+                      className={cx('designStudio_pillChip', category !== '全部' && 'designStudio_pillChipActive')}
+                      aria-haspopup="listbox"
+                      aria-controls={categoryOpen ? 'design-categories' : undefined}
+                      onClick={() => setCategoryOpen((v) => !v)}
+                      onKeyDown={(event) => {
+                        if (!categoryOpen && ['ArrowDown', 'ArrowUp'].includes(event.key)) {
+                          event.preventDefault();
+                          event.stopPropagation();
+                          setCategoryOpen(true);
+                        }
+                      }}
+                      aria-expanded={categoryOpen}
+                    >
+                      <span>{category === '全部' ? '分类' : category}</span>
+                      <ChevronDown size={13} className={categoryOpen ? 'designStudio_chevronOpen' : undefined} />
+                    </button>
+                    <span className="designStudio_filterCountMeta">{filtered.length} 款</span>
+                    {categoryOpen ? (
+                      <div
+                        ref={categoryMenuRef}
+                        id="design-categories"
+                        className="designStudio_categoryPopoverMenu"
+                        role="listbox"
+                        aria-label="模板分类"
+                      >
+                        {TEMPLATE_CATEGORIES.map((item) => (
+                          <button
+                            key={item}
+                            type="button"
+                            role="option"
+                            aria-selected={category === item}
+                            className={cx(
+                              'designStudio_categoryPopoverItem',
+                              category === item && 'designStudio_categoryPopoverItemActive',
+                            )}
+                            onClick={() => {
+                              chooseCategory(item);
+                              categoryButtonRef.current?.focus({ preventScroll: true });
+                            }}
+                          >
+                            <span className="designStudio_categoryPopoverLabel">{item}</span>
+                            <span className="designStudio_categoryPopoverCount">{categoryCounts[item] ?? 0}</span>
+                          </button>
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
+                  <div className="designStudio_ratioFilterStrip" role="tablist" aria-label="尺寸比例筛选">
+                    {RATIO_FILTERS.map((item) => {
+                      const active = ratio === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={active}
+                          className={cx('designStudio_ratioChip', active && 'designStudio_ratioChipActive')}
+                          onClick={() => {
+                            setRatio(item.id);
+                            if (
+                              category !== '全部' &&
+                              item.id !== 'all' &&
+                              !TEMPLATES.some(
+                                (template) =>
+                                  templateCategories(template).includes(category) &&
+                                  templateMatchesRatio(template, item.id),
+                              )
+                            ) {
+                              setCategory('全部');
+                            }
+                          }}
+                        >
+                          {item.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="designStudio_templateGridScroll">
+                    <div ref={gridRef} className="designStudio_templateMasonryGrid">
+                      {columns.map((column, columnIndex) => (
+                        <div key={`masonry-col-${columnIndex}`} className="designStudio_templateMasonryCol">
+                          {column.map((template) => (
+                            <button
+                              key={template.id}
+                              type="button"
+                              className={cx(
+                                'designStudio_templateCardBtn',
+                                template.id === activeTemplateId && 'designStudio_templateCardBtnActive',
+                              )}
+                              onClick={() => onSelectTemplate(template)}
+                              title={`${template.title} (${templateDimensions(template)})`}
+                            >
+                              <TemplateThumb template={template} cardWidth={gridWidth} />
+                              <div
+                                className={cx(
+                                  'designStudio_templateHoverScrim',
+                                  (Number(template.width) || 1242) > (Number(template.height) || 2208) &&
+                                    'designStudio_templateHoverScrimLandscape',
+                                )}
+                              >
+                                <span className="designStudio_templateHoverTitle">{template.title}</span>
+                                <span className="designStudio_templateHoverSize">{templateDimensions(template)}</span>
+                              </div>
+                            </button>
+                          ))}
+                        </div>
+                      ))}
+                    </div>
+                    {!filtered.length ? (
+                      <div className="designStudio_emptyNotice">
+                        <div>未找到匹配的模板，试试更换关键词或筛选条件。</div>
+                        <button
+                          type="button"
+                          className="designStudio_emptyResetBtn"
+                          onClick={() => {
+                            setSearch('');
+                            setCategory('全部');
+                            setRatio('all');
+                            setCategoryOpen(false);
+                          }}
+                        >
+                          重置筛选
+                        </button>
+                      </div>
+                    ) : null}
+                  </div>
+                </div>
+              </>
+            ) : null}
+
+            {activeTab === 'add' ? (
+              <div className="designStudio_drawerScrollBody">
+                <div className="designStudio_drawerTitle">快速添加元素</div>
+                <button type="button" className="designStudio_primaryDrawerBtn" onClick={() => fileRef.current?.click()}>
+                  <Upload size={15} />
+                  <span>上传本地图片到画布</span>
+                </button>
+                <button
+                  type="button"
+                  className="designStudio_secondaryDrawerBtn"
+                  onClick={() => onAddTextPreset(TEXT_PRESETS[0])}
+                >
+                  <TypeIcon size={15} />
+                  <span>添加可编辑标题文字</span>
+                </button>
+                <button type="button" className="designStudio_secondaryDrawerBtn" onClick={onAddBlankBoard}>
+                  <Plus size={15} />
+                  <span>新建空白画板</span>
+                </button>
+                <div className="designStudio_subSectionLabel">基础几何形状</div>
+                <div className="designStudio_twoColGrid">
+                  {SHAPE_PRESETS.map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      className="designStudio_assetTileBtn"
+                      onClick={() => onAddShapeLayer(preset)}
+                    >
+                      <div
+                        className="designStudio_shapeThumb"
+                        style={{
+                          backgroundColor: preset.fill,
+                          border: preset.stroke ? `2px solid ${preset.stroke}` : undefined,
+                          borderRadius: preset.shapeKind === 'circle' ? '999px' : '6px',
+                        }}
+                      />
+                      <span>{preset.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
+            {activeTab === 'elements' ? (
+              <div className="designStudio_drawerScrollBody">
+                <div className="designStudio_drawerTitle">矢量装饰素材库</div>
+                <div className="designStudio_twoColGrid">
+                  {VECTOR_ASSETS.map((asset) => {
+                    const src = svgToDataUrl(asset.svg);
+                    return (
+                      <button
+                        key={asset.id}
+                        type="button"
+                        className="designStudio_assetTileBtn"
+                        onClick={() => onAddAssetElement({ ...asset, src })}
+                      >
+                        <img src={src} alt={asset.label} className="designStudio_assetPreviewImg" />
+                        <span>{asset.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
+
+            {activeTab === 'text' ? (
+              <div className="designStudio_drawerScrollBody">
+                <div className="designStudio_drawerTitle">文字预设组合</div>
+                <div className="designStudio_textPresetStack">
+                  {TEXT_PRESETS.map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      className="designStudio_textPresetBtn"
+                      onClick={() => onAddTextPreset(preset)}
+                    >
+                      <span className="designStudio_textPresetPreview">{preset.preview}</span>
+                      <span className="designStudio_textPresetLabel">{preset.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
+            {activeTab === 'photos' ? (
+              <div className="designStudio_drawerScrollBody">
+                <div className="designStudio_drawerTitle">图片素材</div>
+                <button type="button" className="designStudio_primaryDrawerBtn" onClick={() => fileRef.current?.click()}>
+                  <Upload size={15} />
+                  <span>上传本地图片 (PNG/JPG/SVG)</span>
+                </button>
+                <div className="designStudio_subSectionLabel">内置主图与插画</div>
+                <div className="designStudio_twoColGrid">
+                  {TEMPLATES.slice(0, 6).map((template) => (
+                    <button
+                      key={`photo-${template.id}`}
+                      type="button"
+                      className="designStudio_assetTileBtn"
+                      onClick={() =>
+                        onAddImageFile(template.backgroundImage, template.title, template.width, template.height)
+                      }
+                    >
+                      <img
+                        src={template.backgroundImage}
+                        alt={template.title}
+                        className="designStudio_photoThumbImg"
+                      />
+                      <span>{template.title.split('·')[0]}</span>
+                    </button>
+                  ))}
+                </div>
+                {uploads.length ? (
+                  <>
+                    <div className="designStudio_subSectionLabel">本次已上传</div>
+                    <div className="designStudio_twoColGrid">
+                      {uploads.map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          className="designStudio_assetTileBtn"
+                          onClick={() => onAddImageFile(item.src, item.name)}
+                        >
+                          <img src={item.src} alt={item.name} className="designStudio_photoThumbImg" />
+                          <span>{item.name}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                ) : null}
+              </div>
+            ) : null}
+
+            {activeTab === 'background' ? (
+              <div className="designStudio_drawerScrollBody">
+                <div className="designStudio_drawerTitle">画板背景预设</div>
+                <button
+                  type="button"
+                  className="designStudio_secondaryDrawerBtn"
+                  onClick={() => backgroundFileRef.current?.click()}
+                >
+                  <Upload size={15} />
+                  <span>上传自定义背景图</span>
+                </button>
+                <input
+                  ref={backgroundFileRef}
+                  type="file"
+                  accept="image/*"
+                  className="designStudio_hiddenInput"
+                  onChange={(event) => handleFile(event, 'background')}
+                />
+                <div className="designStudio_subSectionLabel">配色与质感肌理</div>
+                <div className="designStudio_twoColGrid">
+                  {BACKGROUND_PRESETS.map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      className="designStudio_assetTileBtn"
+                      onClick={() => onApplyBackgroundPreset(preset)}
+                    >
+                      <div
+                        className="designStudio_bgPresetSwatch"
+                        style={{
+                          backgroundColor: preset.color,
+                          backgroundImage: preset.imageUrl ? `url("${preset.imageUrl}")` : undefined,
+                          backgroundSize: 'cover',
+                        }}
+                      />
+                      <span>{preset.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
+            {activeTab === 'magic' ? (
+              <div className="designStudio_drawerScrollBody">
+                <div className="designStudio_drawerTitle">AI 妙笔生图</div>
+                <p className="designStudio_drawerHint">
+                  接入站内真实生图通道，可直接生成海报错落背景或独立配图图层。
+                </p>
+                <label className="designStudio_fieldLabel">生成内容描述</label>
+                <textarea
+                  rows={4}
+                  value={magicPrompt}
+                  onChange={(event) => setMagicPrompt(event.target.value)}
+                  placeholder="描述画面主题、配色、构图氛围..."
+                  className="designStudio_drawerTextarea"
+                />
+                <div className="designStudio_segmentedRow">
+                  <button
+                    type="button"
+                    className={cx('designStudio_segBtn', magicTarget === 'background' && 'designStudio_segBtnActive')}
+                    onClick={() => setMagicTarget('background')}
+                  >
+                    设为海报背景
+                  </button>
+                  <button
+                    type="button"
+                    className={cx('designStudio_segBtn', magicTarget === 'layer' && 'designStudio_segBtnActive')}
+                    onClick={() => setMagicTarget('layer')}
+                  >
+                    插入配图图层
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  disabled={aiBusy || !magicPrompt.trim()}
+                  className="designStudio_primaryDrawerBtn"
+                  onClick={() => onAiMagicGenerate({ prompt: magicPrompt.trim(), target: magicTarget })}
+                >
+                  <Sparkles size={15} />
+                  <span>{aiBusy ? 'AI 生成中...' : '立即 AI 生成'}</span>
+                </button>
+              </div>
+            ) : null}
+
+            {activeTab === 'mine' ? (
+              <div className="designStudio_drawerScrollBody">
+                <div className="designStudio_drawerTitle">我的设计工程</div>
+                <button type="button" className="designStudio_primaryDrawerBtn" onClick={onSaveCurrentDraft}>
+                  <Save size={15} />
+                  <span>保存当前作品到草稿箱</span>
+                </button>
+                <div className="designStudio_draftsStack">
+                  {savedDrafts.map((draft) => (
+                    <div key={draft.id} className="designStudio_draftRowCard">
+                      <button
+                        type="button"
+                        className="designStudio_draftSelectBtn"
+                        onClick={() => onLoadSavedDraft(draft)}
+                      >
+                        <span className="designStudio_draftName">{draft.title}</span>
+                        <span className="designStudio_draftMeta">
+                          {draft.width}×{draft.height} ·{' '}
+                          {new Date(draft.updatedAt).toLocaleTimeString('zh-CN', {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        className="designStudio_draftDeleteBtn"
+                        title="删除草稿"
+                        onClick={() => onDeleteSavedDraft(draft.id)}
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+                  ))}
+                  {!savedDrafts.length ? (
+                    <div className="designStudio_emptyNotice">暂无手动保存的工程，画布已自动本地缓存。</div>
+                  ) : null}
+                </div>
+              </div>
+            ) : null}
+
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              className="designStudio_hiddenInput"
+              onChange={(event) => handleFile(event, 'layer')}
+            />
+          </div>
+        ) : null}
+        <button
+          type="button"
+          className="designStudio_drawerCollapseHandle"
+          aria-label={collapsed ? '展开左侧资源栏' : '收起左侧资源栏'}
+          onClick={onToggleCollapse}
+        >
+          {collapsed ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
+        </button>
+      </aside>
+    </div>
+  );
 }
 
-export function Popover({ name, state, boards, onClose, onSetZoom, onSetBoard, onAddBoard, onDuplicateBoard, onDeleteBoard, onExport, onUnavailable }: { name: NonNullable<DesignEditorState['openPopover']>; state: DesignEditorState; boards: DesignBoard[]; onClose: () => void; onSetZoom: (zoom: number) => void; onSetBoard: (id: string) => void; onAddBoard: () => void; onDuplicateBoard: (id: string) => void; onDeleteBoard: (id: string) => void; onExport: (format: 'png' | 'jpg' | 'svg') => void; onUnavailable: (message: string) => void }) {
-  if (name === 'export') return <div className="designStudio_exportMenu" role="menu"><strong>导出下载</strong><div className="designStudio_exportOptions"><button type="button" onClick={() => onExport('png')}><span>PNG 图片</span><span>免费</span></button><button type="button" onClick={() => onExport('jpg')}><span>JPG 图片</span><span>免费</span></button><button type="button" onClick={() => onExport('svg')}><span>SVG 矢量</span><span>免费</span></button><button type="button" onClick={() => onExport('png')}><span>高清无水印导出</span><span>PNG</span></button><button className="is-disabled" type="button" onClick={() => onUnavailable('PSD 分层文件暂未接入本地导出能力。')}><span>PSD 分层文件</span><span>不可用</span></button><button className="is-disabled" type="button" onClick={() => onUnavailable('ZIP 素材包暂未接入本地导出能力。')}><span>ZIP 素材包</span><span>不可用</span></button></div><p className="designStudio_exportHint">普通 PNG 和 JPG 导出免费</p></div>;
-  if (name === 'boards') return <div className="designStudio_boardsPopover"><div className="designStudio_popoverHeader"><strong>画板总览</strong><button type="button" onClick={onAddBoard}><Plus size={14} />新增</button></div><div className="designStudio_boardOverviewGrid">{boards.map((board) => <div className={`designStudio_boardOverviewCard ${board.id === state.activeBoardId ? 'designStudio_boardOverviewCardActive' : ''}`} key={board.id}><button className="designStudio_boardOverviewSelect" type="button" onClick={() => onSetBoard(board.id)}><span className="designStudio_boardOverviewThumb"><img src={board.backgroundImage} alt="" /></span><span className="designStudio_boardOverviewName">{board.name}</span><small>{board.width}×{board.height}</small></button><div className="designStudio_boardOverviewActions"><button type="button" aria-label={`复制${board.name}`} onClick={() => onDuplicateBoard(board.id)}><Copy size={13} /></button><button type="button" aria-label={`删除${board.name}`} onClick={() => onDeleteBoard(board.id)}><Trash2 size={13} /></button></div></div>)}</div></div>;
-  if (name === 'zoom') return <div className="designStudio_zoomPopover"><div className="designStudio_zoomStepRow"><button type="button" className="designStudio_tinyIconBtn" aria-label="缩小" onClick={() => onSetZoom(Math.max(0.15, Number((state.zoom - 0.1).toFixed(2))))}><ZoomOut size={13} /></button><span>{Math.round(state.zoom * 100)}%</span><button type="button" className="designStudio_tinyIconBtn" aria-label="放大" onClick={() => onSetZoom(Math.min(2.5, Number((state.zoom + 0.1).toFixed(2))))}><ZoomIn size={13} /></button></div><button type="button" className="designStudio_floatingMenuItem" onClick={() => { onSetZoom(0.26); onClose(); }}>适应屏幕画幅</button>{[0.1, 0.26, 0.5, 0.68, 1].map((zoom) => <button className={`designStudio_floatingMenuItem ${Math.abs(state.zoom - zoom) < 0.02 ? 'designStudio_floatingMenuItemActive' : ''}`} type="button" key={zoom} onClick={() => { onSetZoom(zoom); onClose(); }}>{Math.round(zoom * 100)}%</button>)}</div>;
-  if (name === 'layers') return <div className="designStudio_layersPopover"><strong>图层面板 ({boards.find((board) => board.id === state.activeBoardId)?.elements.length ?? 0})</strong><p>从右侧检查器选择图层并编辑。</p></div>;
-  if (name === 'help') return <div className="designStudio_helpPopover"><strong>快捷键与操作指南</strong><p>拖动元素移动，拖动圆形手柄旋转，Delete 删除，⌘Z 撤销。</p></div>;
-  return <div className="designStudio_floatingMenu"><button type="button" onClick={onClose}>重置画板样式</button><button type="button" onClick={onClose}>复制当前画板</button><button type="button" onClick={onClose}>智能居中对齐辅助线</button></div>;
+export function panelIconFor(id: string) {
+  const Icon = RAIL_ICONS[id] || Sparkles;
+  return <Icon size={14} />;
 }
 
-export function StageElement({ element, selected, zoom, onSelect, onPointerDown, onTransform, onDuplicate, onToggleVisible }: { element: DesignElement; selected: boolean; zoom: number; onSelect: () => void; onPointerDown: (event: ReactPointerEvent) => void; onTransform: (event: ReactPointerEvent, operation: 'resize' | 'rotate', handle?: 'nw' | 'ne' | 'sw' | 'se') => void; onDuplicate: () => void; onToggleVisible: () => void }) {
-  if (!element.visible) return null;
-  const style = { left: `${element.x}px`, top: `${element.y}px`, width: `${element.width}px`, height: `${element.height}px`, opacity: element.opacity / 100, transform: `rotate(${element.rotation}deg)`, zIndex: element.zIndex };
-  const textStyle = { color: element.color, backgroundColor: element.backgroundColor, borderRadius: element.borderRadius, padding: `${element.paddingY ?? 0}px ${element.paddingX ?? 0}px`, fontSize: element.fontSize, fontWeight: element.fontWeight, letterSpacing: element.letterSpacing, lineHeight: element.lineHeight, textAlign: element.align, fontFamily: element.fontFamily, writingMode: element.writingMode, whiteSpace: 'pre-line' as const };
-  const shapeStyle = { backgroundColor: element.fill ?? element.color, border: element.stroke ? `${element.strokeWidth ?? 1}px solid ${element.stroke}` : undefined, borderRadius: element.borderRadius, opacity: element.opacity / 100 };
-  return <div className={`designStudio_stageLayerBox ${selected ? 'is-selected' : ''} ${element.locked ? 'is-locked' : ''}`} style={{ ...style, ...({ '--inv-zoom': 1 / Math.max(zoom, 0.05) } as React.CSSProperties) }} onPointerDown={onPointerDown} onClick={(event) => { event.stopPropagation(); onSelect(); }}>
-    {element.kind === 'image' ? <img src={element.src} alt="" draggable={false} /> : element.kind === 'shape' ? <span className={`designStudio_shapeElement ${element.shapeKind === 'line' ? 'is-line' : ''}`} style={shapeStyle} /> : <span className="designStudio_stageTextContent" style={textStyle}>{element.text}</span>}
-    {selected ? <><span className="designStudio_selectionOverlay" /><button className="designStudio_rotateHandleBtn" type="button" aria-label="旋转" onPointerDown={(event) => onTransform(event, 'rotate')} /><button className="designStudio_resizeHandle designStudio_handle_nw" type="button" aria-label="左上缩放" onPointerDown={(event) => onTransform(event, 'resize', 'nw')} /><button className="designStudio_resizeHandle designStudio_handle_ne" type="button" aria-label="右上缩放" onPointerDown={(event) => onTransform(event, 'resize', 'ne')} /><button className="designStudio_resizeHandle designStudio_handle_sw" type="button" aria-label="左下缩放" onPointerDown={(event) => onTransform(event, 'resize', 'sw')} /><button className="designStudio_resizeHandle designStudio_handle_se" type="button" aria-label="右下缩放" onPointerDown={(event) => onTransform(event, 'resize', 'se')} /><span className="designStudio_layerQuickBar" style={{ transform: `translate(-50%, calc(-100% - ${32 / Math.max(zoom, 0.05)}px))` }}><button type="button" aria-label="复制" onPointerDown={(event) => event.stopPropagation()} onClick={onDuplicate}><Copy size={13} /></button><button type="button" aria-label="显隐" onPointerDown={(event) => event.stopPropagation()} onClick={onToggleVisible}>{element.visible ? <Eye size={13} /> : <EyeOff size={13} />}</button></span></> : null}
-  </div>;
+export function IconSlot({ children }: { children: ReactNode }) {
+  return <span>{children}</span>;
 }
 
-export function EmptyState({ children }: { children: ReactNode }) { return <div className="designStudio_emptyNotice">{children}</div>; }
+export { WandSparkles, Layers };

@@ -1,14 +1,4 @@
-/**
- * 万物上身页面的常量与表单模型 —— 目录内唯一常量入口。
- *
- * 后端尚未注册 `virtual_tryon` 能力（2026-12-15）。本文件里的能力 id、
- * 比例 / 张数 / 分辨率选项都按 `docs/002.md` 的界面语义落前端默认值；
- * 待 S1 冻结契约、后端注册能力后，应以能力参数表为准回填，不在页面里
- * 另造一份后端字段。
- */
-
-/** 能力 id；与后端注册表对齐前，页面只做参数配置，不提交任务 */
-export const CAPABILITY = 'virtual_tryon';
+/** 万物上身页面的常量与表单模型 —— 目录内唯一常量入口。 */
 
 export const PAGE_TITLE = '万物上身';
 
@@ -21,40 +11,8 @@ export const REFERENCE_MAX = 1;
 /** 商品卖点 & 要求最大长度（页面级前置约束，后端契约未冻结） */
 export const BRIEF_MAX = 2000;
 
-/** 模特 / 场景额外描述最大长度 */
+/** 额外描述最大长度 */
 export const MODEL_DESC_MAX = 500;
-
-/**
- * 生成张数区间。
- *
- * docs/002.md 只要求「生成张数」字段，没有给区间；这里先用 1–4 的保守区间，
- * TODO(002): 后端能力注册时以参数表为准，若区间不同只改这里。
- */
-export const MIN_COUNT = 1;
-export const MAX_COUNT = 4;
-export const DEFAULT_COUNT = 1;
-
-export const DEFAULT_RATIO = '3:4';
-export const DEFAULT_RESOLUTION = '1k';
-
-/**
- * 画面比例候选。
- *
- * TODO(002): 与后端能力参数表对齐后再决定是否保留 / 扩展；当前按商拍常用比例。
- */
-export const RATIO_OPTIONS = [
-  { value: '1:1', label: '1:1' },
-  { value: '3:4', label: '3:4' },
-  { value: '4:5', label: '4:5' },
-  { value: '9:16', label: '9:16' },
-] as const;
-
-/** 画质档位；与全站生图能力一致 */
-export const RESOLUTION_OPTIONS = [
-  { value: '1k', label: '1K (1024px)' },
-  { value: '2k', label: '2K (2048px)' },
-  { value: '4k', label: '4K (4096px)' },
-] as const;
 
 export type ModelMode = 'smart' | 'reference';
 export type StylePreset = 'campaign' | 'balanced' | 'tryon';
@@ -80,6 +38,36 @@ export const MODEL_MODES: ReadonlyArray<{
     description: '上传 1 张模特参考图，沿用其身份与气质',
   },
 ];
+
+export const BRIEF_VOCABULARY = [
+  { label: '产品名称', value: '产品名称：' },
+  { label: '核心卖点', value: '核心卖点：' },
+  { label: '适用人群', value: '适用人群：' },
+  { label: '期望场景', value: '期望场景：' },
+  { label: '具体参数', value: '具体参数：' },
+  { label: '款式细节', value: '款式细节：' },
+  { label: '下装细节', value: '下装细节：' },
+  { label: '上衣 / 外套 / 马甲', value: '上衣 / 外套 / 马甲' },
+  { label: '连衣裙', value: '连衣裙' },
+  { label: '有袖 / 无袖', value: '有袖 / 无袖' },
+  { label: '仿皮草 / 抓绒', value: '仿皮草 / 抓绒' },
+  { label: '蕾丝 / 磨毛', value: '蕾丝 / 磨毛' },
+  { label: '拼接 / 抽褶 / 肩带', value: '拼接 / 抽褶 / 肩带' },
+  { label: '领型 / 拉链 / 袢带', value: '领型 / 图上可见的拉链 / 袢带' },
+  { label: '裤型 / 裙型', value: '裤型 / 裙型' },
+  { label: '长度 / 腰头', value: '长度 / 腰头' },
+  { label: '满印花色 / 纯色', value: '满印花色 / 纯色' },
+  { label: '颜色名', value: '颜色名：' },
+] as const;
+
+export const EXTRA_DESCRIPTION_VOCABULARY = [
+  { label: '模特身份', value: '模特：年轻女性，中国面孔' },
+  { label: '身材', value: '身材：' },
+  { label: '姿态', value: '姿态：自然站姿' },
+  { label: '场景', value: '场景：城市街头，晴天' },
+  { label: '风格', value: '风格：休闲通勤，简约时尚' },
+  { label: '色调', value: '色调：美拉德色系' },
+] as const;
 
 export const STYLE_PRESETS: ReadonlyArray<{
   value: StylePreset;
@@ -136,7 +124,7 @@ export const PHOTO_CONTROLS: ReadonlyArray<PhotoControl> = [
   },
   {
     key: 'shot',
-    label: '景别',
+    label: '景别（镜头拉近拉远）',
     options: [
       ...INHERIT_OPTIONS,
       { value: 'long', label: '远景' },
@@ -163,7 +151,7 @@ export const PHOTO_CONTROLS: ReadonlyArray<PhotoControl> = [
   },
   {
     key: 'lens',
-    label: '镜头',
+    label: '镜头（焦段 / 机位）',
     options: [
       ...INHERIT_OPTIONS,
       { value: 'standard', label: '标准机位' },
@@ -202,10 +190,8 @@ export interface VirtualTryonForm extends Record<PhotoKey, string> {
   mode: ModelMode;
   modelDescription: string;
   keepConsistency: boolean;
+  preserveStructure: boolean;
   style: StylePreset;
-  ratio: string;
-  count: number;
-  resolution: string;
 }
 
 export const DEFAULT_FORM: VirtualTryonForm = {
@@ -213,10 +199,8 @@ export const DEFAULT_FORM: VirtualTryonForm = {
   mode: 'smart',
   modelDescription: '',
   keepConsistency: true,
+  preserveStructure: false,
   style: 'balanced',
-  ratio: DEFAULT_RATIO,
-  count: DEFAULT_COUNT,
-  resolution: DEFAULT_RESOLUTION,
   angle: 'main',
   shot: 'main',
   lighting: 'main',
@@ -225,7 +209,7 @@ export const DEFAULT_FORM: VirtualTryonForm = {
   background: 'main',
 };
 
-/** 模特 / 场景描述的示例，只描述人和场景，不写商品面料与款式 */
+/** 额外描述示例，只描述人和场景，不写商品面料与款式 */
 export const MODEL_DESC_PLACEHOLDER =
   '例如：\n模特：年轻女性，中国面孔，长发，自然站姿\n场景：城市街头，晴天\n风格：休闲通勤，简约时尚\n色调：美拉德色系';
 

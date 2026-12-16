@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 
 import { SideRail } from '../SideRail';
 import { STUDIO_NAV_ITEMS, STUDIO_NAV_SECTION } from '../studioNav';
+import { SOURCE_TOOL_GROUPS } from '../../pages/source-tools/constants';
 
 /**
  * 003-009 前端一期：七个创作页的侧栏入口。
@@ -44,17 +45,6 @@ describe('侧栏 003-009 新创作入口', () => {
     }
   });
 
-  it('入口标注待接入，窄屏用无障碍文本保留该信息', () => {
-    renderRail('/workbench');
-
-    const section = screen.getByTestId('app-sidebar-studio-section');
-    expect(within(section).getAllByTestId('app-sidebar-badge')).toHaveLength(7);
-    for (const item of STUDIO_NAV_ITEMS) {
-      const link = within(section).getByRole('link', { name: new RegExp(item.label) });
-      expect(link).toHaveTextContent('待接入');
-    }
-  });
-
   it('当前页面对应的入口高亮', () => {
     renderRail('/ai-try-on');
 
@@ -68,5 +58,16 @@ describe('侧栏 003-009 新创作入口', () => {
 
     const section = screen.getByTestId('app-sidebar-studio-section');
     expect(within(section).getAllByTestId('app-sidebar-item')).toHaveLength(7);
+  });
+
+  it('源工具按三个分组出现在左侧导航并链接到页面路由', () => {
+    renderRail('/source-tools/ai-edit');
+
+    for (const group of SOURCE_TOOL_GROUPS) {
+      expect(screen.getByText(group.label)).toBeInTheDocument();
+      for (const item of group.items) {
+        expect(screen.getByRole('link', { name: new RegExp(item.name) })).toHaveAttribute('href', `/source-tools/${item.slug}`);
+      }
+    }
   });
 });

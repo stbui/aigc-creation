@@ -1,7 +1,7 @@
-/** 创作表单共用层（后端未接入的一期页面）唯一取用入口。 */
+/** 创作表单共用层唯一取用入口。 */
 
-export { STUDIO_RATIO_OPTIONS, STUDIO_PHOTO_CONTROL_GROUPS, STUDIO_PENDING_NOTICE, STUDIO_UNIT_CREDITS } from './constants';
-export { StudioForm, StudioHeader, StudioPendingNotice, StudioSubmitBar } from './form';
+export { STUDIO_RATIO_OPTIONS, STUDIO_PHOTO_CONTROL_GROUPS, STUDIO_UNIT_CREDITS } from './constants';
+export { StudioForm, StudioSubmitBar } from './form';
 export { StudioWorkspace, type StudioWorkspaceProps } from './workspace';
 export { PillGroup, MultiPillGroup, RatioGrid, StudioFieldView } from './fields';
 export {

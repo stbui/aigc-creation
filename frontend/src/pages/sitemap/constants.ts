@@ -6,6 +6,8 @@
  * 不存在页面的链接。带 `capability` 的条目会跟随能力运行时可见性隐藏。
  */
 
+import { SOURCE_TOOLS } from '../source-tools/constants';
+
 export const SITEMAP_PAGE_META = {
   title: '网站地图 · 货觉AI',
   description: '货觉AI 全部页面与工具入口索引。',
@@ -89,14 +91,21 @@ export const SECTIONS: SitemapSection[] = [
       { name: '投诉举报', to: '/tickets?type=complaint&compose=1', path: '/tickets?type=complaint&compose=1' },
     ],
   },
-  /*
-   * docs/003-009 的前端一期页面：表单与前端校验已完成，后端能力尚未注册，
-   * 因此不带 capability（能力清单到达前也不会被过滤掉），页面内自行标注待接入。
-   */
   {
     no: '05',
+    label: 'SOURCE TOOLS',
+    title: '模特图、POD 与图像工具',
+    accent: 1,
+    links: SOURCE_TOOLS.map((tool) => ({
+      name: tool.name,
+      to: `/source-tools/${tool.slug}`,
+      path: `/source-tools/${tool.slug}`,
+    })),
+  },
+  {
+    no: '06',
     label: 'NEW TOOLS',
-    title: '新创作页（前端一期）',
+    title: '新创作工具',
     accent: 2,
     links: [
       { name: '专属模特套拍', to: '/model-shoot', path: '/model-shoot' },

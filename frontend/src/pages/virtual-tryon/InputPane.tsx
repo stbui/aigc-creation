@@ -1,10 +1,6 @@
-import { Sparkles } from 'lucide-react';
-
 import {
-  Button,
-  CharacterCountTextarea,
-  NumberStepper,
-  ModelPicker,
+  Checkbox,
+  TextInput,
   SectionCard,
   Select,
   SelectContent,
@@ -19,17 +15,14 @@ import {
 } from './components';
 import {
   BRIEF_MAX,
-  CAPABILITY,
-  MAX_COUNT,
-  MIN_COUNT,
+  BRIEF_VOCABULARY,
+  EXTRA_DESCRIPTION_VOCABULARY,
   MODEL_DESC_MAX,
   MODEL_DESC_PLACEHOLDER,
   MODEL_MODES,
   PHOTO_CONTROLS,
   PRODUCT_MAX,
-  RATIO_OPTIONS,
   REFERENCE_MAX,
-  RESOLUTION_OPTIONS,
   STYLE_PRESETS,
   type ModelMode,
 } from './constants';
@@ -51,7 +44,6 @@ import {
   VT_TOGGLE_ROW,
   VT_TRIGGER,
 } from './classes';
-import { clampCount } from './utils';
 
 interface InputPaneProps {
   controller: VirtualTryonController;
@@ -68,9 +60,9 @@ function FieldLabel({ children, required }: { children: string; required?: boole
   );
 }
 
-/** 左栏：商品图 → 卖点 → 摄影控制 → 模特 → 画面取向 → 生成格式。 */
+/** 左栏：商品图 → 卖点 → 摄影控制 → 模特 → 画面取向。 */
 export function InputPane({ controller }: InputPaneProps) {
-  const { form, setField, product, reference, errors, ai, capability } = controller;
+  const { form, setField, product, reference, errors, ai } = controller;
   const productHint = `同一款商品的不同角度 / 细节，最多 ${PRODUCT_MAX} 张；先传整件挂拍或平铺`;
   const referenceHint = `模特参考决定「谁穿」，最多 ${REFERENCE_MAX} 张；原有衣物会被整件替换`;
 
@@ -78,7 +70,7 @@ export function InputPane({ controller }: InputPaneProps) {
     <aside className={VT_LEFT_PANE} data-testid="virtual-tryon-input-pane">
       <div className={VT_FORM_CARD}>
         <div className={VT_FORM_SCROLL}>
-          <SectionCard title={<>01 商品图 {REQUIRED_STAR}</>}>
+          <SectionCard title={<>商品图 {REQUIRED_STAR}</>}>
             <div data-role="product-upload">
               <ToolImageDropzone
                 title="上传商品图"
@@ -103,34 +95,30 @@ export function InputPane({ controller }: InputPaneProps) {
             </ul>
           </SectionCard>
 
-          <SectionCard
-            title="02 商品卖点 & 要求"
-            extra={
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="h-7 gap-1 px-2 text-xs"
-                disabled={ai.writing !== null || product.images.length === 0}
-                onClick={() => void ai.writeBrief()}
-              >
-                <Sparkles size={12} />
-                {ai.writing === 'brief' ? '生成中…' : 'AI 帮写'}
-              </Button>
-            }
-          >
-            <CharacterCountTextarea
+          <SectionCard title="商品卖点 & 要求">
+            <TextInput
               value={form.brief}
               maxLength={BRIEF_MAX}
               rows={5}
               placeholder="写清产品名称、核心卖点、适用人群、期望场景、款式与下装细节。"
               aria-label="商品卖点与要求"
-              onChange={(event) => setField.brief(event.target.value)}
+              onValueChange={setField.brief}
+              aiWrite={{
+                disabled: ai.writing !== null || product.images.length === 0,
+                loading: ai.writing === 'brief',
+                onGenerate: ai.writeBrief,
+                onBeforeReplace: ai.confirmReplaceBrief,
+                successMessage: '商品卖点已写入，可继续编辑。',
+              }}
+              vocabulary={{ items: BRIEF_VOCABULARY, separator: '、' }}
             />
+            <p className={VT_FIELD_HINT}>
+              建议写明产品名称、核心卖点、适用人群、期望场景与具体参数；款式写清品类、有袖 / 无袖、面料家族、拼接、抽褶、肩带、领型及图中可见的拉链 / 袢带。下装补充裤型 / 裙型、长度、腰头，以及满印花色或纯色和颜色名。
+            </p>
             {errors.brief && <p className={VT_FIELD_ERROR}>{errors.brief}</p>}
           </SectionCard>
 
-          <SectionCard title="03 专业摄影控制">
+          <SectionCard title="专业摄影控制（机位 / 景别 / 布光 / 镜头 / 景深 / 背景）">
             <div className={VT_FIELD_GRID}>
               {PHOTO_CONTROLS.map((control) => (
                 <div key={control.key} className={VT_FIELD}>
@@ -160,7 +148,7 @@ export function InputPane({ controller }: InputPaneProps) {
             </p>
           </SectionCard>
 
-          <SectionCard title="04 参考模特">
+          <SectionCard title="参考模特">
             <div className="grid gap-2">
               {MODEL_MODES.map((mode) => {
                 const active = form.mode === mode.value;
@@ -205,30 +193,27 @@ export function InputPane({ controller }: InputPaneProps) {
             )}
 
             <div className={cn(VT_FIELD, 'mt-3')}>
-              <div className="flex items-center justify-between gap-2">
-                <FieldLabel>模特 / 场景额外描述</FieldLabel>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="h-7 gap-1 px-2 text-xs"
-                  disabled={
-                    ai.writing !== null ||
-                    (form.mode === 'reference' ? reference.images.length === 0 : product.images.length === 0)
-                  }
-                  onClick={() => void ai.writeModel()}
-                >
-                  <Sparkles size={12} />
-                  {ai.writing === 'model' ? '生成中…' : 'AI 帮写'}
-                </Button>
-              </div>
-              <CharacterCountTextarea
+              <FieldLabel>额外描述</FieldLabel>
+              <TextInput
                 value={form.modelDescription}
                 maxLength={MODEL_DESC_MAX}
                 rows={4}
                 placeholder={MODEL_DESC_PLACEHOLDER}
-                aria-label="模特与场景额外描述"
-                onChange={(event) => setField.modelDescription(event.target.value)}
+                aria-label="额外描述"
+                onValueChange={setField.modelDescription}
+                showCount
+                aiWrite={{
+                  disabled:
+                    ai.writing !== null ||
+                    (form.mode === 'reference'
+                      ? reference.images.length === 0
+                      : product.images.length === 0),
+                  loading: ai.writing === 'model',
+                  onGenerate: ai.writeModel,
+                  onBeforeReplace: ai.confirmReplaceModel,
+                  successMessage: '额外描述已写入，可继续编辑。',
+                }}
+                vocabulary={{ items: EXTRA_DESCRIPTION_VOCABULARY, separator: '；' }}
               />
               <p className={cn(VT_FIELD_HINT, 'm-0')}>
                 只写模特身份、身材、姿态与场景；面料和款式请写在商品卖点。
@@ -251,9 +236,22 @@ export function InputPane({ controller }: InputPaneProps) {
                 onCheckedChange={(checked) => setField.keepConsistency(checked)}
               />
             </div>
+            <label className={cn(VT_TOGGLE_ROW, 'mt-2 cursor-pointer')}>
+              <div className={VT_TOGGLE_COPY}>
+                <span className={VT_FIELD_LABEL}>人物 / 商品结构保真</span>
+                <span className={VT_FIELD_HINT}>
+                  减少多手多脚、比例失衡，商品形态、Logo 与文字无故改变。
+                </span>
+              </div>
+              <Checkbox
+                checked={form.preserveStructure}
+                onCheckedChange={(checked) => setField.preserveStructure(checked === true)}
+                aria-label="人物 / 商品结构保真"
+              />
+            </label>
           </SectionCard>
 
-          <SectionCard title="05 画面取向">
+          <SectionCard title="画面取向">
             <div className="grid gap-2">
               {STYLE_PRESETS.map((style) => {
                 const active = form.style === style.value;
@@ -272,87 +270,12 @@ export function InputPane({ controller }: InputPaneProps) {
               })}
             </div>
           </SectionCard>
-
-          <SectionCard title={<>06 生成格式 {REQUIRED_STAR}</>}>
-            <div className={VT_FIELD_GRID}>
-              <div className={VT_FIELD}>
-                <FieldLabel required>生成比例</FieldLabel>
-                <Select value={form.ratio} onValueChange={setField.ratio}>
-                  <SelectTrigger className={VT_TRIGGER} aria-label="生成比例">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      {RATIO_OPTIONS.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-                {errors.ratio && <p className={VT_FIELD_ERROR}>{errors.ratio}</p>}
-              </div>
-
-              <div className={VT_FIELD}>
-                <FieldLabel>生成张数</FieldLabel>
-                <NumberStepper
-                  label="生成张数"
-                  value={form.count}
-                  min={MIN_COUNT}
-                  max={MAX_COUNT}
-                  onChange={(value) => setField.count(clampCount(value))}
-                />
-                {errors.count && <p className={VT_FIELD_ERROR}>{errors.count}</p>}
-              </div>
-            </div>
-
-            <div className={VT_FIELD}>
-              <FieldLabel>出图模型</FieldLabel>
-              <div data-testid="model-picker-slot">
-                <ModelPicker
-                  capability={CAPABILITY}
-                  options={{ ratio: form.ratio, resolution: form.resolution }}
-                  onQuoteChange={controller.onModelQuoteChange}
-                />
-              </div>
-            </div>
-
-            <div className={VT_FIELD}>
-              <FieldLabel required>分辨率</FieldLabel>
-              <Select value={form.resolution} onValueChange={setField.resolution}>
-                <SelectTrigger className={VT_TRIGGER} aria-label="分辨率">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    {RESOLUTION_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-              {errors.resolution && <p className={VT_FIELD_ERROR}>{errors.resolution}</p>}
-            </div>
-          </SectionCard>
-
-          {capability.missing && (
-            <p className={VT_FIELD_HINT} role="status" data-testid="capability-missing-note">
-              后端尚未接入万物上身生成能力，当前仅支持配置与校验。
-            </p>
-          )}
         </div>
-
         <ToolSubmitBar
           submitting={false}
-          disabled={Boolean(controller.hint)}
+          disabled
           label="立即生成"
-          creditLabel={controller.creditLabel ?? undefined}
-          hint={controller.hint}
-          desc="提交后按张数计费，具体价格以能力接入后的报价为准。"
-          onSubmit={controller.onSubmit}
+          onSubmit={() => undefined}
         />
       </div>
     </aside>

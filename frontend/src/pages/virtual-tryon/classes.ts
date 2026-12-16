@@ -18,11 +18,6 @@ export const VT_FORM_SCROLL = [
   'min-[901px]:gap-2.5 max-[901px]:mb-3 max-[901px]:flex-none max-[901px]:overflow-visible',
 ].join(' ');
 
-export const VT_NOTICE = [
-  'm-0 rounded-[var(--radius-control)] bg-[var(--warn-bg)]',
-  'px-[var(--space-10)] py-[var(--space-6)] text-xs leading-5 text-[color:var(--warn-text)]',
-].join(' ');
-
 export const VT_FIELD_GRID = 'grid grid-cols-2 gap-x-2.5 gap-y-3 max-[640px]:grid-cols-1';
 
 export const VT_FIELD = 'grid min-w-0 gap-1.5';

@@ -1,42 +1,18 @@
-import type { DesignTemplate } from './constants';
+export type DesignLayerType = 'text' | 'image' | 'shape';
 
-export type DesignElementKind = 'text' | 'image' | 'shape';
+export interface DesignAdjustments {
+  brightness: number;
+  contrast: number;
+  saturate: number;
+  hueRotate: number;
+  sepia: number;
+  blur: number;
+}
 
-export type DesignTemplateLayer = {
+export interface DesignLayer {
   id: string;
-  type: 'text' | 'shape' | 'image';
-  name?: string;
-  text?: string;
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  fontSize?: number;
-  fontWeight?: number;
-  color?: string;
-  backgroundColor?: string;
-  borderRadius?: number;
-  paddingX?: number;
-  paddingY?: number;
-  textAlign?: 'left' | 'center' | 'right';
-  fontFamily?: string;
-  letterSpacing?: number;
-  lineHeight?: number;
-  writingMode?: 'horizontal-tb' | 'vertical-rl';
-  shapeKind?: 'rect' | 'circle' | 'line';
-  fill?: string;
-  stroke?: string;
-  strokeWidth?: number;
-};
-
-export type DesignElement = {
-  id: string;
-  kind: DesignElementKind;
+  type: DesignLayerType;
   name: string;
-  text?: string;
-  src?: string;
-  crop?: { x: number; y: number; width: number; height: number; aspectRatio: number | null };
-  maskDataUrl?: string;
   x: number;
   y: number;
   width: number;
@@ -45,78 +21,211 @@ export type DesignElement = {
   opacity: number;
   visible: boolean;
   locked: boolean;
-  zIndex: number;
-  color?: string;
-  backgroundColor?: string;
-  borderRadius?: number;
-  paddingX?: number;
-  paddingY?: number;
-  fontSize?: number;
-  fontWeight?: number;
-  fontFamily?: string;
-  letterSpacing?: number;
-  lineHeight?: number;
-  writingMode?: 'horizontal-tb' | 'vertical-rl';
-  align?: 'left' | 'center' | 'right';
-  shapeKind?: 'rect' | 'circle' | 'line';
-  fill?: string;
-  stroke?: string;
-  strokeWidth?: number;
-};
+  flipX: boolean;
+  flipY: boolean;
+  borderRadius: number;
+  filterPreset: string;
+  adjustments: DesignAdjustments;
+  shadow: string;
+  text: string;
+  fontFamily: string;
+  fontSize: number;
+  fontWeight: number;
+  fontStyle: string;
+  textDecoration: string;
+  color: string;
+  backgroundColor: string;
+  paddingX: number;
+  paddingY: number;
+  textAlign: string;
+  writingMode: string;
+  letterSpacing: number;
+  lineHeight: number;
+  src: string;
+  objectFit: string;
+  shapeKind: string;
+  fill: string;
+  stroke: string;
+  strokeWidth: number;
+}
 
-export type DesignBoard = {
+export type LayerPatch = Partial<DesignLayer>;
+
+export interface BackgroundCrop {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface DesignBoard {
   id: string;
+  templateId: string;
+  seriesId: string;
   name: string;
   width: number;
   height: number;
-  templateId: string;
   backgroundColor: string;
-  backgroundOpacity: number;
-  backgroundColorOpacity?: number;
-  backgroundImage?: string;
-  backgroundImageOpacity?: number;
-  backgroundFlipX?: boolean;
-  elements: DesignElement[];
-};
+  backgroundColorOpacity: number;
+  backgroundImage: string;
+  backgroundImageOpacity: number;
+  backgroundFlipX: boolean;
+  backgroundFlipY: boolean;
+  backgroundCrop: BackgroundCrop | null;
+  filterPreset: string;
+  adjustments: DesignAdjustments;
+  layers: DesignLayer[];
+}
 
-export type DesignDraft = {
+export interface DesignTemplate {
+  id: string;
+  seriesId: string;
+  title: string;
+  category: string;
+  extraCategories?: string[];
+  badge?: string;
+  keywords?: string;
+  width: number;
+  height: number;
+  backgroundColor: string;
+  backgroundImage: string;
+  layers: DesignLayer[];
+}
+
+export interface FontOption {
+  id: string;
+  label: string;
+  value: string;
+}
+
+export interface SizePreset {
+  id: string;
+  label: string;
+  width: number;
+  height: number;
+  category: string;
+}
+
+export interface FilterPreset {
+  id: string;
+  label: string;
+  previewBg: string;
+  adjustments: DesignAdjustments;
+}
+
+export interface TextPreset {
+  id: string;
+  label: string;
+  preview: string;
+  patch: LayerPatch;
+}
+
+export interface VectorAsset {
+  id: string;
+  label: string;
+  category: string;
+  width: number;
+  height: number;
+  svg: string;
+}
+
+export interface BackgroundPreset {
+  id: string;
+  label: string;
+  color: string;
+  imageUrl: string;
+}
+
+export interface ShapePreset {
+  id: string;
+  label: string;
+  shapeKind: 'rect' | 'circle';
+  fill: string;
+  stroke?: string;
+  strokeWidth?: number;
+  borderRadius: number;
+  width: number;
+  height: number;
+}
+
+export interface SavedDraft {
   id: string;
   title: string;
   width: number;
   height: number;
   updatedAt: number;
-  board: DesignBoard;
-};
+  artboards: DesignBoard[];
+}
 
-export type DesignEditorState = {
-  boards: DesignBoard[];
-  activeBoardId: string;
-  selectedElementId: string | null;
-  theme: 'light' | 'dark';
-  zoom: number;
-  activeTool: string;
-  openPopover: 'layers' | 'boards' | 'zoom' | 'help' | 'more' | 'export' | null;
-  mode: 'select' | 'crop' | 'mask' | 'text';
-  history: DesignBoard[][];
-  future: DesignBoard[][];
-};
+export interface CropState {
+  active: boolean;
+}
 
-export type DesignTemplateWithElements = DesignTemplate & {
+export interface MaskMode {
+  active: boolean;
+  action: 'ai_erase' | 'ai_edit';
+  prompt: string;
+}
+
+export interface OcrItem {
+  text: string;
+  translatedText?: string;
+  [key: string]: unknown;
+}
+
+export interface LayeringResult {
+  layers: Array<Partial<DesignLayer> & { type?: DesignLayerType }>;
+  zipUrl?: string;
+  psdUrl?: string;
+  width?: number;
+  height?: number;
+}
+
+export interface VectorResult {
+  dataUrl: string;
   width: number;
   height: number;
-  elements: DesignElement[];
-};
+  colorLevels?: number;
+  colorCount?: number;
+}
 
-export type DragSession = {
-  elementId: string;
+export interface ToastState {
+  message: string;
+  needsLogin?: boolean;
+  needsCredits?: boolean;
+}
+
+export interface AiTaskResult {
+  status: 'idle' | 'loading' | 'success' | 'error';
+  url?: string;
+  assetId?: string;
+  width?: number;
+  height?: number;
+  errorCode?: number;
+  errorMessage?: string;
+}
+
+export type TransformKind = 'move' | 'resize' | 'rotate' | 'crop-move' | 'crop-se';
+
+export interface TransformSession {
+  kind: TransformKind;
+  dir: string;
+  didMove: boolean;
+  layerId: string;
+  layerType: DesignLayerType;
   startX: number;
   startY: number;
-  originX: number;
-  originY: number;
-  originWidth: number;
-  originHeight: number;
-  originRotation: number;
-  operation: 'move' | 'resize' | 'rotate';
-  handle?: 'nw' | 'ne' | 'sw' | 'se';
-  beforeBoards: DesignBoard[];
-};
+  origX: number;
+  origY: number;
+  origW: number;
+  origH: number;
+  origFontSize: number;
+  centerX: number;
+  centerY: number;
+  origCrop?: BackgroundCrop;
+}
+
+export interface SnapGuides {
+  v: number | null;
+  h: number | null;
+}

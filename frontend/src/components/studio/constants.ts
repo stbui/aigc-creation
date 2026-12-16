@@ -141,12 +141,6 @@ export const STUDIO_MEMBER_UNIT_CREDITS = 9;
 
 export const STUDIO_UPLOAD_HINT = 'JPG / PNG / WebP，单张 ≤10MB，合计最多 6 张';
 
-export const STUDIO_PENDING_NOTICE = '后端能力尚未接入，本页暂不可提交';
-
-export const STUDIO_BACK_LABEL = '图片创作';
-
-export const STUDIO_BACK_TO = '/workbench';
-
 export const STUDIO_BACKGROUND_SWATCHES: StudioSwatchOption[] = [
   { value: 'white', label: '纯白', hex: '#FFFFFF' },
   { value: 'light-gray', label: '浅灰', hex: '#E6E6E6' },

@@ -1,10 +1,11 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Mail } from 'lucide-react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { Form, FormControl, FormField, FormItem, FormLabel, useForm } from '../../index';
 import { CharacterCountTextarea } from '../character-count-textarea';
 import { IconInput } from '../icon-input';
+import { TextInput } from '../text-input';
 
 function IconInputHarness() {
   const form = useForm({ defaultValues: { email: '' } });
@@ -54,5 +55,53 @@ describe('输入语义组件', () => {
     expect(textarea).toHaveAttribute('maxlength', '10');
     expect(count).toHaveAttribute('data-slot', 'field-description');
     expect(textarea.getAttribute('aria-describedby')).toContain(count.id);
+  });
+
+  it('TextInput 可按配置生成文本并显示可选字数统计', async () => {
+    const onValueChange = vi.fn();
+    const onGenerate = vi.fn().mockResolvedValue('AI 生成的商品描述');
+
+    render(
+      <TextInput
+        aria-label="商品卖点"
+        value=""
+        maxLength={100}
+        showCount
+        onValueChange={onValueChange}
+        aiWrite={{
+          onGenerate,
+          onBeforeReplace: vi.fn().mockResolvedValue(true),
+        }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'AI 帮写' }));
+
+    await waitFor(() => {
+      expect(onValueChange).toHaveBeenCalledWith('AI 生成的商品描述');
+    });
+    expect(onGenerate).toHaveBeenCalledOnce();
+    expect(screen.getByText('0/100')).toBeInTheDocument();
+  });
+
+  it('TextInput 词库选项追加到现有内容', () => {
+    const onValueChange = vi.fn();
+
+    render(
+      <TextInput
+        aria-label="额外描述"
+        value="城市街头"
+        onValueChange={onValueChange}
+        vocabulary={{
+          items: [{ label: '晴天', value: '晴天' }],
+          separator: '，',
+        }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: '词库' }));
+    fireEvent.click(screen.getByRole('button', { name: '晴天' }));
+
+    expect(onValueChange).toHaveBeenCalledWith('城市街头，晴天');
   });
 });

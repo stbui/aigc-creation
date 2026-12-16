@@ -5,10 +5,6 @@ import { DEFAULT_FORM } from '../constants';
 import type { VirtualTryonController } from '../hooks';
 import { InputPane } from '../InputPane';
 
-vi.mock('../../../components/ModelPicker', () => ({
-  ModelPicker: () => <div data-testid="model-picker-slot" />,
-}));
-
 vi.mock('../../../context/AuthContext', () => ({
   useAuth: () => ({ token: null, openLogin: vi.fn() }),
 }));
@@ -49,12 +45,7 @@ function controllerOf(overrides: Partial<VirtualTryonController> = {}) {
     product: uploadStub(),
     reference: uploadStub(),
     errors: {},
-    capability: { loading: false, blocked: false, missing: false, reason: null },
-    creditLabel: null,
-    hint: undefined,
-    onSubmit: vi.fn(),
     ai: { writing: null, writeBrief: vi.fn(), writeModel: vi.fn() },
-    onModelQuoteChange: vi.fn(),
     summary: [],
     ...overrides,
   } as unknown as VirtualTryonController & { setField: { mode: ReturnType<typeof vi.fn> } };
@@ -88,20 +79,17 @@ describe('万物上身输入区', () => {
     expect(controller.setField.mode).toHaveBeenCalledWith('reference');
   });
 
-  it('能力缺失时显示说明并禁用提交', () => {
-    render(
-      <InputPane
-        controller={controllerOf({
-          capability: { loading: false, blocked: false, missing: true, reason: null },
-          hint: '万物上身能力尚未接入：当前可配置参数，暂不可提交生成',
-          creditLabel: '计费待后端接入',
-        })}
-      />,
-    );
+  it('摄影控制补充标题说明并提供结构保真复选框', () => {
+    render(<InputPane controller={controllerOf()} />);
 
-    expect(screen.getByTestId('capability-missing-note')).toBeInTheDocument();
-    expect(screen.getByText('计费待后端接入')).toBeInTheDocument();
+    expect(
+      screen.getByText('专业摄影控制（机位 / 景别 / 布光 / 镜头 / 景深 / 背景）'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: '人物 / 商品结构保真' })).toBeInTheDocument();
+    expect(screen.queryByText('生成格式')).not.toBeInTheDocument();
+    expect(screen.queryByText('0/2000')).not.toBeInTheDocument();
     expect(screen.getByTestId('tool-primary-button')).toBeDisabled();
+    expect(screen.queryByText(/能力尚未接入/)).not.toBeInTheDocument();
   });
 
   it('参考模特模式缺图时给出必填错误', () => {
@@ -110,7 +98,6 @@ describe('万物上身输入区', () => {
         controller={controllerOf({
           form: { ...DEFAULT_FORM, mode: 'reference' },
           errors: { reference: '参考模特模式需要上传 1 张模特参考图' },
-          hint: '参考模特模式需要上传 1 张模特参考图',
         })}
       />,
     );
@@ -118,7 +105,6 @@ describe('万物上身输入区', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(
       '参考模特模式需要上传 1 张模特参考图',
     );
-    expect(screen.getByTestId('tool-primary-button')).toBeDisabled();
   });
 });
 

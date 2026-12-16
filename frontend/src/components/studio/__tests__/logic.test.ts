@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import {
   STUDIO_COUNT_OPTIONS,
   STUDIO_PHOTO_CONTROL_GROUPS,
-  STUDIO_PENDING_NOTICE,
   STUDIO_UNIT_CREDITS,
 } from '../constants';
 import {
@@ -79,6 +78,27 @@ const SECTIONS: StudioSection[] = [
 ];
 
 describe('studio 表单默认值', () => {
+  it('保留选项组显式指定的空默认值', () => {
+    const values = createInitialValues([
+      {
+        id: 'model',
+        title: '选择模特',
+        required: true,
+        fields: [
+          {
+            kind: 'pills',
+            name: 'model',
+            label: '选择模特',
+            required: true,
+            default: '',
+            options: [{ value: 'library', label: '模特库' }],
+          },
+        ],
+      },
+    ]);
+    expect(values.model).toBe('');
+  });
+
   it('按控件类型给出默认值', () => {
     const values = createInitialValues(SECTIONS);
     expect(values.outfits).toEqual([]);
@@ -185,10 +205,9 @@ describe('积分换算与文案', () => {
     expect(creditsOf('')).toBe(0);
   });
 
-  it('数值文本口径与待接入文案固定', () => {
+  it('数值文本口径与默认张数固定', () => {
     expect(isValidNumberText('168')).toBe(true);
     expect(isValidNumberText('168.5')).toBe(false);
-    expect(STUDIO_PENDING_NOTICE).toContain('后端');
     expect(STUDIO_COUNT_OPTIONS[0]?.value).toBe('1');
   });
 });

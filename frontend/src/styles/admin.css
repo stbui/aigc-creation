@@ -407,6 +407,14 @@
     color: var(--brand-hover);
   }
 }
+
+/* 整屏异常页在后台内容区铺满：去掉内容区默认内边距，高度跟随内容区而非 100vh */
+.adm-content:has(> [data-exception-full]) {
+  padding: 0;
+}
+.adm-content > [data-exception-full] {
+  min-height: 100%;
+}
 /* Sidebar 的运行时变量。颜色继续复用全站令牌，避免引入第二套灰/紫色。 */
 :root {
   --sidebar: var(--surface);

@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { ExceptionPage } from './ExceptionPage';
+import { EXC_BTN_PRIMARY } from './exceptionPageClasses';
 import { IS_PROD } from '../lib/constants';
 
 interface Props {
@@ -80,7 +81,7 @@ export class ErrorBoundary extends Component<Props, State> {
         detail={IS_PROD ? undefined : [error.message, error.stack, stack].filter(Boolean).join('\n\n')}
         footnote="重试只会重新渲染本页，已上传的素材与已生成的作品不会丢失。"
         action={
-          <button type="button" className="exc-btn is-primary" onClick={this.reset}>
+          <button type="button" className={EXC_BTN_PRIMARY} onClick={this.reset}>
             重试
           </button>
         }

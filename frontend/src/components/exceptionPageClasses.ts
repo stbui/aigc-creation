@@ -2,8 +2,8 @@
  * ExceptionPage 的类串 —— 原 `./ExceptionPage.css` 转为 Tailwind。
  *
  * 2026-11-30 去手写 CSS：组件不再有样式表。全站只剩这一套异常页，
- * 色值全部引用语义 token。两种容器：`EXC_FULL` 撑满视口（路由级），
- * `EXC` 嵌内容区（局部失败态）。
+ * 色值全部引用语义 token。两种容器：`EXC_FULL` 撑满视口（路由级，
+ * 外壳内由 AppLayout.css 收成内容区满高），`EXC` 嵌内容区（局部失败态）。
  */
 
 export const EXC = 'flex min-h-[60vh] items-center justify-center px-6 py-12';

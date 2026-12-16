@@ -10,8 +10,8 @@ export interface ImageUploadHeaderProps {
   required?: boolean;
   /** 右侧计数，如 `2/4`；缺省不渲染 */
   count?: ReactNode;
-  onOpenLibrary: () => void;
-  onOpenMobile: () => void;
+  onOpenLibrary?: () => void;
+  onOpenMobile?: () => void;
   /** 手机上传按钮的 title 提示，说明图片回填位置 */
   mobileHint?: string;
   /** 追加到标题行的 class */
@@ -50,15 +50,19 @@ export function ImageUploadHeader({
         )}
         {title}
       </strong>
-      <div data-slot="image-upload-actions" className="flex items-center gap-2.5">
-        <TextAction onClick={onOpenLibrary}>从素材库导入</TextAction>
-        <TextAction onClick={onOpenMobile} title={mobileHint}>
-          手机上传
-        </TextAction>
-        {count ? (
-          <span className="text-base leading-6 text-foreground tabular-nums">{count}</span>
-        ) : null}
-      </div>
+      {onOpenLibrary || onOpenMobile || count ? (
+        <div data-slot="image-upload-actions" className="flex items-center gap-2.5">
+          {onOpenLibrary && <TextAction onClick={onOpenLibrary}>从素材库导入</TextAction>}
+          {onOpenMobile && (
+            <TextAction onClick={onOpenMobile} title={mobileHint}>
+              手机上传
+            </TextAction>
+          )}
+          {count ? (
+            <span className="text-base leading-6 text-foreground tabular-nums">{count}</span>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

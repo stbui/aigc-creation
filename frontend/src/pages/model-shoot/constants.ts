@@ -3,14 +3,15 @@ import type { StudioOption, StudioSection } from '../../components/studio';
 export const PAGE_TITLE = '专属模特套拍';
 
 export const PAGE_HELP =
-  '上传 1～5 款服装，选定专属模特与机位手势，一次批量生成整组商拍图，同一模特身份与体型保持一致。';
+  '上传最多 5 款服装，配置专属模特、体型与机位手势，一次生成完整的商拍套图。';
 
-export const MAX_OUTFITS = 6;
+export const MAX_OUTFITS = 5;
 
 export const MODEL_OPTIONS: StudioOption[] = [
-  { value: 'design', label: '＋设计专属' },
-  { value: 'mine', label: '我的定制' },
+  { value: 'library', label: '模特库' },
+  { value: 'mine', label: '我的模特' },
   { value: 'upload', label: '上传模特图' },
+  { value: 'design', label: '设计专属' },
 ];
 
 export const SIZE_OPTIONS: StudioOption[] = [
@@ -34,6 +35,7 @@ export const CAMERA_OPTIONS: StudioOption[] = [
 export const GESTURE_OPTIONS: StudioOption[] = [
   { value: 'natural', label: '自然垂手' },
   { value: 'hand-on-hip', label: '单手叉腰' },
+  { value: 'look-back', label: '回望' },
   { value: 'hand-in-pocket', label: '单手插兜' },
   { value: 'hold-hem', label: '轻捏衣角' },
   { value: 'touch-hair', label: '轻拨头发' },
@@ -66,7 +68,11 @@ export const HEADWEAR_OPTIONS: StudioOption[] = [
 
 export const JEWELRY_OPTIONS: StudioOption[] = HAIR_OPTIONS;
 
-export const BAG_OPTIONS: StudioOption[] = HEADWEAR_OPTIONS;
+export const BAG_OPTIONS: StudioOption[] = [
+  { value: 'none', label: '不拿包' },
+  { value: 'text', label: '文字描述' },
+  { value: 'reference', label: '参考图取' },
+];
 
 export const SHOES_OPTIONS: StudioOption[] = [
   { value: 'auto', label: 'AI 搭配' },
@@ -91,6 +97,12 @@ export const GESTURE_RULES = [
   '整理衣领：不遮挡领型',
 ];
 
+export const OUTFIT_TIPS = [
+  '每张图算一款服装，最多上传 5 款。',
+  '建议上传能看清整件服装的主图，款式、颜色与面料以主图为准。',
+  '支持 JPG / PNG / WebP，单张不超过 10MB。',
+];
+
 export const SECTIONS: StudioSection[] = [
   {
     id: 'outfits',
@@ -98,6 +110,7 @@ export const SECTIONS: StudioSection[] = [
     label: 'REFERENCE',
     title: '上传服装',
     required: true,
+    help: OUTFIT_TIPS.join(' '),
     fields: [
       {
         kind: 'upload',
@@ -105,7 +118,7 @@ export const SECTIONS: StudioSection[] = [
         label: '上传服装',
         required: true,
         max: MAX_OUTFITS,
-        hint: '1～5 款；JPG / PNG / WebP，单张 ≤10MB',
+        hint: '支持多款（最多 5 款）；JPG / PNG / WebP，单张 ≤10MB、≤36MP',
       },
     ],
   },
@@ -122,7 +135,24 @@ export const SECTIONS: StudioSection[] = [
         name: 'model',
         label: '选择专属模特',
         required: true,
+        default: '',
         options: MODEL_OPTIONS,
+      },
+      {
+        kind: 'upload',
+        name: 'modelImage',
+        label: '上传模特图',
+        required: true,
+        max: 1,
+        hint: 'JPG / PNG / WebP，单张 ≤10MB',
+      },
+      {
+        kind: 'text',
+        name: 'designNote',
+        label: '模特设计要求',
+        maxLength: 300,
+        rows: 3,
+        placeholder: '描述模特外形、气质与身份特征',
       },
     ],
   },
@@ -170,7 +200,7 @@ export const SECTIONS: StudioSection[] = [
         label: '机位',
         required: true,
         options: CAMERA_OPTIONS,
-        defaults: ['back'],
+        defaults: ['front', 'side', 'back'],
       },
       {
         kind: 'multi-pills',
@@ -180,15 +210,28 @@ export const SECTIONS: StudioSection[] = [
         options: GESTURE_OPTIONS,
         defaults: ['natural'],
       },
-      { kind: 'pills', name: 'combine', label: '组合', options: COMBINE_OPTIONS },
+      {
+        kind: 'pills',
+        name: 'combine',
+        label: '组合方式',
+        options: COMBINE_OPTIONS,
+        default: 'pair',
+      },
       { kind: 'pills', name: 'shot', label: '景别', options: SHOT_OPTIONS },
+      {
+        kind: 'upload',
+        name: 'poseReference',
+        label: '参考动作（选填）',
+        max: 1,
+        hint: '上传图片对准复杂姿势，也可只填写动作描述',
+      },
       {
         kind: 'text',
         name: 'poseText',
-        label: '动作文字',
+        label: '动作描述（选填）',
         maxLength: 200,
         rows: 3,
-        placeholder: '不上传动作参考图时，这里的文字动作同样会执行',
+        placeholder: '描述希望模特呈现的动作，上传参考图后也可补充说明',
       },
     ],
   },
@@ -251,27 +294,6 @@ export const SECTIONS: StudioSection[] = [
         maxLength: 500,
         rows: 3,
         placeholder: '例：面料特写那张不要出现人脸；腰头细节保持原样',
-      },
-    ],
-  },
-  {
-    id: 'format',
-    no: '08',
-    label: 'FORMAT',
-    title: '生成比例',
-    required: true,
-    fields: [{ kind: 'ratio', name: 'ratio', required: true }],
-  },
-  {
-    id: 'output',
-    title: '生成设置',
-    fields: [
-      {
-        kind: 'output',
-        name: 'output',
-        countName: 'count',
-        modelName: 'model-key',
-        resolutionName: 'resolution',
       },
     ],
   },
