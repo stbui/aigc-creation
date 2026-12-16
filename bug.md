@@ -1,6 +1,12 @@
 用 ocra内置浏览器
 
 
+用这个页面风格，改造页面布局
+https://shoe.pop-aigc.com/
+
+https://www.douhuiai.com/
+https://www.imgak.com/create
+
 https://github.com/10291124jcjc-dotcom/guiji-wedding-photo
 https://github.com/freestylefly/awesome-gpt-image-2/blob/main/README.zh-CN.md
 https://aifantas.com/ecommerce?tool=suite
@@ -23,6 +29,10 @@ https://thai.quantv.com/image-creation
 
 
 https://mp.weixin.qq.com/s/oH1ce7uivmn3pZQyLy9LAw
+
+
+https://www.qiyinai.com/
+
 
 todo：
 
@@ -91,139 +101,65 @@ postgres
 统一画布背景：SKU 编辑态的舞台背景与局部重绘使用同一套背景层级，避免外层卡片、中央舞台出现两种底色。
 
 
-实拍转平铺
 
-实拍转平铺
-上传模特图 / 买家秀 / 街拍图，勾选要提取的单品（上衣 / 下装 / 鞋 / 包 / 配饰，也可自由点名），AI 拆成完整成衣，以平铺 / 挂拍 / 隐形人台呈现，还能一次排成 OOTD 拼版图
+将源站的功能配置搬迁到本站
 
+模特图
+真人图试衣: https://www.kkfapiao.com/tools/real-tryon/
+AI换模特：https://www.kkfapiao.com/tools/swap-model/
+AI 换脸：https://www.kkfapiao.com/tools/face-swap/
+模拍换景：https://www.kkfapiao.com/tools/scene-swap/
+服饰商拍套图：https://www.kkfapiao.com/tools/garment-set/
+服饰种草图：https://www.kkfapiao.com/tools/lookbook/
+AI配景：https://www.kkfapiao.com/tools/scene-match/
+套图裂变：https://www.kkfapiao.com/tools/set-fission/
+服饰换色：https://www.kkfapiao.com/tools/garment-recolor/
+模特塑形：https://www.kkfapiao.com/tools/body-adjust/
+模特换姿势：https://www.kkfapiao.com/tools/change-pose/
+相机镜头：https://www.kkfapiao.com/tools/camera-lens/
+鞋靴试穿：https://www.kkfapiao.com/tools/shoe-tryon/
 
-上传穿搭图：
-- 上传图片
-- 最多 3 张
-
-注意：请上传同一款产品的不同角度 / 细节图，请勿混传不同类型产品，以免 AI 识别混乱
-请上传清晰且能够尽量展示商品全貌的图片
-
-推荐示例
-
-
-要提取的单品：
-- 上衣
-- 下装
-- 连衣裙
-- 外套
-- 鞋履
-- 包袋
-- 帽子
-- 配饰
-- 袜品
-- 自定义
-
-勾一件出一张。可再传 1-2 张同一套穿搭的其它角度，帮 AI 补全背面与被挡住的地方。
-
-展示方式
-- 平铺俯拍
-- 衣架悬挂
-- 隐形人台
-
-朝向依据
-- 以上传图为准
-- 按提示词为准
-
-上传图是背面，成图就出背面；是正面就出正面。不要把看不见的另一面脑补出来。
-
-呈现效果
-- 棚拍平光
-- 立体质感
-- 立体拍摄
-
-棚拍平光更干净、适合上架；立体质感是正俯视、有厚度和落影的静物实拍；立体拍摄更像手机随手拍。移到小眼睛上看示例。
-
-布光
-- 沿用主图
-- 柔光顺光
-- 逆光
-- 侧逆光
-- 侧光
-- 自然窗光
-- 黄昏暖光
-- 棚拍均匀光
-- 硬光高对比
-- 默认沿用呈现效果自带的光，衣服颜色跟着原图走。指定布光后会覆盖棚拍平光 / 立体质感 / 立体拍摄里的默认光线：侧光看织纹，柔光看颜色。不设景深、景别。
+图片POD
+1	图案裁剪	https://www.kkfapiao.com/tools/print-crop/
+2	印花提取	https://www.kkfapiao.com/tools/pattern-extract/
+3	满印提取	https://www.kkfapiao.com/tools/allover-extract/
+4	素材粘合	https://www.kkfapiao.com/tools/material-bond/
+5	四方连续图	https://www.kkfapiao.com/tools/seamless-pattern/
+6	AI 印花设计	https://www.kkfapiao.com/tools/print-design/
+7	产品皮肤设计	https://www.kkfapiao.com/tools/skin-design/
+8	履约制图	https://www.kkfapiao.com/tools/fulfillment-art/
+9	图裂变	https://www.kkfapiao.com/tools/image-variant/
+10	风格转绘	https://www.kkfapiao.com/tools/style-transfer/
+11	局部替换	https://www.kkfapiao.com/tools/local-replace/
+12	印花效果图	https://www.kkfapiao.com/tools/print-mockup/
+13	智能抠图	https://www.kkfapiao.com/tools/smart-cutout/
+14	商品主图	https://www.kkfapiao.com/tools/product-main/
+15	定向替换图	https://www.kkfapiao.com/tools/targeted-replace/
+16	商品尺寸图	https://www.kkfapiao.com/tools/product-size/
+17	场景图	https://www.kkfapiao.com/tools/scene-image/
+18	POD 标题提取	https://www.kkfapiao.com/tools/pod-title/
+19	印花侵权检测	https://www.kkfapiao.com/tools/print-ip-check/
 
 
-输出形式
-- 逐件单图
-每件单品单独一张，适合上架与 SKU
-
-- 搭配拼版
-所有单品排成一张 OOTD 平铺图
-
-- 两者都要
-逐件单图 + 一张拼版图
-
-
-遮挡补全强度
-- 轻度补全
-- 标准补全
-- 强力补全
-
-被头发、手臂、包带压住的部分由 AI 补出来；挡得越多，档位调得越高。
-
-
-输出底色
-- 纯白底
-- 浅灰底
-- 米色底
-- 原图色调
-
-生成模型出不了透明底 PNG。需要透明底，请把成图再过一道「AI 抠图」。
-
-必须保留
-- 面料纹理
-- 印花图案
-- 褶皱垂坠
-- 五金辅料
-- 吊牌 Logo
-
-补充描述
-
-生成套数
-- 每件单品生成 1 张
-
-配图文案
-只使用你填写的文案，留空则保持画面留白。
-
-
-
-# 百变服饰图
-
-上传服饰图，选择服饰类型，勾选生成样式（平铺 / 3D /挂拍等，可多选或自定义），一键出百变服饰图
-
-## 服饰类型
-
-- 上装
-- 下装
-- 连体衣
-- 上+下装
-
-## 生成样式
-
-- **推荐样式**：系统内置样式仅供参考，最终效果以实际结果为准
-- **自定义样式**：上传图片
-
-## 补充描述
-
-## 布光
-
-- 沿用主图
-- 柔光顺光
-- 逆光
-- 侧逆光
-- 侧光
-- 自然窗光
-- 黄昏暖光
-- 棚拍均匀光
-- 硬光高对比
-
-默认沿用主图光线，衣服颜色也跟着原图走。平铺、3D、挂拍和面料特写受布光影响大：侧光看织纹，柔光看颜色。不设景深、景别。
+图片工具
+1	AI 万能改图	https://www.kkfapiao.com/tools/ai-edit/
+2	通用多图融合	https://www.kkfapiao.com/tools/multi-image-fusion/
+3	通用风格转换	https://www.kkfapiao.com/tools/photo-style-transfer/
+4	线稿提取与上色	https://www.kkfapiao.com/tools/lineart-studio/
+5	产品分解图	https://www.kkfapiao.com/tools/product-explode/
+6	商品堆品图	https://www.kkfapiao.com/tools/product-pile/
+7	投前检测	https://www.kkfapiao.com/tools/pre-check/
+8	AI 抠图	https://www.kkfapiao.com/tools/ai-cutout/
+9	设计 Logo	https://www.kkfapiao.com/tools/logo-design/
+10	智能版式适配	https://www.kkfapiao.com/tools/smart-layout/
+11	商品白底图（批量）	https://www.kkfapiao.com/tools/white-bg-pro/
+12	证件照制作	https://www.kkfapiao.com/tools/id-photo/
+13	手脚修复	https://www.kkfapiao.com/tools/hand-foot-repair/
+14	服饰修复	https://www.kkfapiao.com/tools/garment-repair/
+15	鞋靴修复	https://www.kkfapiao.com/tools/shoe-repair/
+16	无损改尺寸	https://www.kkfapiao.com/tools/lossless-resize/
+17	无痕改字	https://www.kkfapiao.com/tools/text-retouch/
+18	消除笔	https://www.kkfapiao.com/tools/eraser-pen/
+19	通用图片翻译	https://www.kkfapiao.com/tools/image-translate-pro/
+20	AI职业形象照	https://www.kkfapiao.com/tools/profile-photo/
+21	AI艺术写真照	https://www.kkfapiao.com/tools/art-portrait/

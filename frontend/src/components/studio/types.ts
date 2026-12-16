@@ -1,5 +1,5 @@
 /**
- * 创作表单（studio）通用类型 —— 后端尚未接入的图片创作页共用一套字段契约。
+ * 创作表单（studio）通用类型。
  */
 
 export interface StudioImage {

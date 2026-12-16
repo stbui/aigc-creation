@@ -100,25 +100,4 @@ export const SECTIONS: StudioSection[] = [
       { kind: 'photo-controls', name: 'controls', preserveName: 'preserve' },
     ],
   },
-  {
-    id: 'format',
-    no: '05',
-    label: 'FORMAT',
-    title: '生成比例',
-    required: true,
-    fields: [{ kind: 'ratio', name: 'ratio', required: true }],
-  },
-  {
-    id: 'output',
-    title: '生成设置',
-    fields: [
-      {
-        kind: 'output',
-        name: 'output',
-        countName: 'count',
-        modelName: 'model-key',
-        resolutionName: 'resolution',
-      },
-    ],
-  },
 ];

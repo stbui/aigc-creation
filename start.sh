@@ -143,17 +143,48 @@ kill_tree() {
   kill "$pid" 2>/dev/null || true
 }
 
+kill_tree_force() {
+  local pid="${1:-}"
+  [ -z "$pid" ] && return 0
+  local kids
+  kids="$(pgrep -P "$pid" 2>/dev/null || true)"
+  local k
+  for k in $kids; do kill_tree_force "$k"; done
+  kill -KILL "$pid" 2>/dev/null || true
+}
+
+wait_pid_exit() {
+  local pid="${1:-}" tries="${2:-20}" i
+  [ -z "$pid" ] && return 0
+  for i in $(seq 1 "$tries"); do
+    kill -0 "$pid" 2>/dev/null || return 0
+    sleep 0.1
+  done
+  return 1
+}
+
+stop_tree() {
+  local pid="${1:-}" label="${2:-服务}"
+  [ -z "$pid" ] && return 0
+  kill_tree "$pid"
+  if ! wait_pid_exit "$pid" 20; then
+    c_warn "  $label未在 2 秒内退出，强制停止 PID $pid"
+    kill_tree_force "$pid"
+  fi
+  # 只等待脚本自己启动的已知子进程；绝不对所有后台作业做无界 wait。
+  wait "$pid" 2>/dev/null || true
+}
+
 cleanup() {
   trap - EXIT INT TERM
-  [ -n "$TAIL_PID" ] && kill "$TAIL_PID" 2>/dev/null || true
+  [ -n "$TAIL_PID" ] && stop_tree "$TAIL_PID" '日志跟随进程'
   if [ -n "$FRONT_PID" ] || [ -n "$BACK_PID" ]; then
     printf '\n'
     c_info '正在停止前后端服务…'
-    [ -n "$FRONT_PID" ] && kill_tree "$FRONT_PID"
-    [ -n "$BACK_PID" ]  && kill_tree "$BACK_PID"
+    [ -n "$FRONT_PID" ] && stop_tree "$FRONT_PID" '前端服务'
+    [ -n "$BACK_PID" ]  && stop_tree "$BACK_PID" '后端服务'
   fi
   rm -f "$PID_FILE"
-  wait 2>/dev/null || true
   c_ok '已退出。'
 }
 

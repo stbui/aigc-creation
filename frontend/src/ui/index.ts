@@ -74,6 +74,17 @@ export {
   type CharacterCountTextareaProps,
 } from './primitives/character-count-textarea';
 export {
+  TextInput,
+  type TextInputAiWriteConfig,
+  type TextInputProps,
+  type TextInputVocabularyConfig,
+  type TextInputVocabularyItem,
+} from './primitives/text-input';
+export {
+  VocabularyPicker,
+  type VocabularyPickerProps,
+} from './primitives/vocabulary-picker';
+export {
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,

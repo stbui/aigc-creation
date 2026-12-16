@@ -29,7 +29,6 @@ import {
   SB_ICON_ACTIVE,
   SB_ITEM,
   SB_ITEM_ACTIVE,
-  SB_ITEM_BADGE,
   SB_ITEM_DISABLED,
   SB_LABEL,
   SB_LIST,
@@ -42,6 +41,7 @@ import {
   SB_SECTIONS_HAS_MORE,
 } from './appSidebarClasses';
 import { STUDIO_NAV_ITEMS, STUDIO_NAV_SECTION, STUDIO_NAV_SECTION_ID } from './studioNav';
+import { SOURCE_TOOL_GROUPS } from '../pages/source-tools/constants';
 
 /**
  * 侧边菜单。
@@ -231,6 +231,41 @@ export function SideRail({ groups, items, activePath, onNavigate }: Props) {
           </div>
         </section>
 
+        {SOURCE_TOOL_GROUPS.map((group) => {
+          const sectionId = `source-tools-${group.id}`;
+          const open = !closedSections[sectionId];
+          const panelId = `${uid}-${sectionId}`;
+          return (
+            <section key={group.id} className={SB_SECTION} data-open={open ? 'true' : 'false'}>
+              <button
+                type="button"
+                className={`${SB_SECTION_TOGGLE}${open ? '' : ` ${SB_SECTION_TOGGLE_CLOSED}`}`}
+                aria-expanded={open}
+                data-testid="app-sidebar-section-toggle"
+                aria-controls={panelId}
+                onClick={() => toggleSection(sectionId)}
+              >
+                <span className={SB_SECTION_LABEL}>{group.label}</span>
+                <ChevronUp size={14} aria-hidden="true" />
+              </button>
+              {open && (
+                <div id={panelId} className={SB_LIST} data-testid="app-sidebar-list">
+                  {group.items.map((item) => (
+                    <SideMenuItem
+                      key={item.slug}
+                      to={`/source-tools/${item.slug}`}
+                      label={item.name}
+                      icon={<item.icon size={20} />}
+                      active={activePath === `/source-tools/${item.slug}`}
+                      onNavigate={onNavigate}
+                    />
+                  ))}
+                </div>
+              )}
+            </section>
+          );
+        })}
+
         {sections.map((group) => {
           const open = !closedSections[group.id];
           const panelId = `${uid}-app-sidebar-section-${group.id}`;
@@ -256,7 +291,7 @@ export function SideRail({ groups, items, activePath, onNavigate }: Props) {
           );
         })}
 
-        {/* 003-009 前端一期：后端能力清单还没有这七项，用前端声明的配置态分组兜住入口。 */}
+        {/* 新创作入口分组。 */}
         <section
           className={SB_SECTION}
           data-open={studioOpen ? 'true' : 'false'}
@@ -285,7 +320,6 @@ export function SideRail({ groups, items, activePath, onNavigate }: Props) {
                   to={item.to}
                   label={item.label}
                   icon={<item.icon size={20} />}
-                  badge="待接入"
                   active={activePath === item.to}
                   onNavigate={onNavigate}
                 />
@@ -369,7 +403,6 @@ function SideMenuItem({
   label,
   icon,
   iconSrc,
-  badge,
   active,
   onNavigate,
   cap,
@@ -378,8 +411,6 @@ function SideMenuItem({
   label: string;
   icon?: ReactNode;
   iconSrc?: string;
-  /* 能力尚未接入后端时的角标，例如 003-009 前端一期的「待接入」 */
-  badge?: string;
   active: boolean;
   onNavigate?: (to: string) => void;
   cap?: CapabilityDef;
@@ -402,15 +433,6 @@ function SideMenuItem({
         {glyph}
       </span>
       <span className={SB_LABEL} data-testid="app-sidebar-label">{label}</span>
-      {badge ? (
-        <>
-          <span className={SB_ITEM_BADGE} data-testid="app-sidebar-badge">
-            {badge}
-          </span>
-          {/* 垂直轨/窄屏不显示角标，用无障碍文本保留「未接入」信息 */}
-          <span className="sr-only">（{badge}）</span>
-        </>
-      ) : null}
     </>
   );
 

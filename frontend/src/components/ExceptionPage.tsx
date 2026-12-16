@@ -178,7 +178,11 @@ export function ExceptionPage({
     ) : null;
 
   return (
-    <div className={`${EXC}${fullScreen ? ` ${EXC_FULL}` : ''}`} role="alert">
+    <div
+      className={`${EXC}${fullScreen ? ` ${EXC_FULL}` : ''}`}
+      data-exception-full={fullScreen ? '' : undefined}
+      role="alert"
+    >
       <div className={EXC_INNER}>
         {kind === 'not-found' ? <NotFoundCode /> : <StateIllustration kind={kind} />}
         <h2 className={EXC_TITLE}>{title}</h2>

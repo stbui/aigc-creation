@@ -68,8 +68,14 @@
 .app-content:has(> [data-testid='workbench-content']),
 .app-content:has(> [data-testid='works-page']),
 .app-content:has(> .pk-workspace),
-.app-content:has(> [data-tool-workspace]) {
+.app-content:has(> [data-tool-workspace]),
+.app-content:has(> [data-exception-full]) {
   padding: 0;
+}
+
+/* 整屏异常页在壳内铺满内容区：高度扣掉顶栏，避免 100vh 撑出第二屏滚动 */
+.app-content:has(> [data-exception-full]) > [data-exception-full] {
+  min-height: calc(100vh - var(--workspace-topbar-height, 56px));
 }
 
 @media (max-width: 900px) {

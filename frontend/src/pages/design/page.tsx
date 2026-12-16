@@ -1,350 +1,974 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
-  AlignCenter, ArrowLeft, Check, ChevronDown, CircleHelp, Download, Grid3X3, Layers3, Redo2, Sparkles,
-  SunMedium, Undo2, X,
+  ArrowLeft,
+  ChevronDown,
+  Download,
+  Images,
+  Layers3,
+  Moon,
+  Redo2,
+  SlidersHorizontal,
+  Sun,
+  Undo2,
+  X,
 } from 'lucide-react';
-import { ARTBOARD_LAYERS, TEMPLATES, type TemplateRatio } from './constants';
-import {
-  EmptyState, Inspector, Popover, ResourceDrawer, StageElement,
-} from './components';
+import { useAuth } from '../../context/AuthContext';
+import { ApiError } from '../../lib/api';
+import { taskErrorText } from '../../lib/constants';
+import { EXPORT_OPTIONS } from './constants';
+import { ResourceDrawer } from './components';
 import { useDesignEditor } from './hooks';
-import type { DesignBoard, DesignDraft, DesignEditorState, DesignElement } from './types';
+import { Inspector } from './Inspector';
+import { Stage } from './Stage';
+import { useDesignAiTask, type DesignTaskResult } from './useDesignAiTask';
+import { useDesignTheme } from './useDesignTheme';
+import {
+  boardDataUrl,
+  compositeOnColor,
+  downloadBlob,
+  downloadBoard,
+  downloadUrl,
+} from './exporter';
+import { blankBoard, imageSize, normalizeLayer } from './utils';
+import type {
+  DesignBoard,
+  DesignTemplate,
+  LayeringResult,
+  OcrItem,
+  VectorResult,
+} from './types';
 import './style.css';
 
-function downloadBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = filename;
-  anchor.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 500);
+type AiAction =
+  | 'ai_cutout'
+  | 'ai_white_bg'
+  | 'ai_edit'
+  | 'ai_erase'
+  | 'ai_expand'
+  | 'ai_size_reflow'
+  | 'ai_text_repaint'
+  | 'ai_magic';
+
+interface AiActionOptions {
+  prompt?: string;
+  aspectRatio?: string;
+  maskDataUrl?: string;
+  targetIsSelectedLayer?: boolean;
 }
 
-function escapeXml(value: string) {
-  return value.replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[character] ?? character));
+interface ResolvedSource {
+  src: string;
+  isLayer: boolean;
+  layerId: string;
 }
 
-function svgTextLines(element: DesignElement) {
-  const lines = (element.text ?? '').split('\n');
-  const lineHeight = (element.fontSize ?? 18) * (element.lineHeight ?? 1.2);
-  const x = element.align === 'center' ? element.width / 2 : element.align === 'right' ? element.width : (element.paddingX ?? 0);
-  const anchor = element.align === 'center' ? 'middle' : element.align === 'right' ? 'end' : 'start';
-  const startY = (element.fontSize ?? 18) + (element.paddingY ?? 0);
-  return lines.map((line, index) => `<tspan x="${x}" dy="${index === 0 ? 0 : lineHeight}">${escapeXml(line)}</tspan>`).join('');
+interface ClassifiedError {
+  message: string;
+  needsLogin?: boolean;
+  needsCredits?: boolean;
 }
 
-function roundedRectPath(x: number, y: number, width: number, height: number, radius = 0) {
-  const r = Math.min(radius, width / 2, height / 2);
-  if (!r) return `M ${x} ${y} H ${x + width} V ${y + height} H ${x} Z`;
-  return `M ${x + r} ${y} H ${x + width - r} Q ${x + width} ${y} ${x + width} ${y + r} V ${y + height - r} Q ${x + width} ${y + height} ${x + width - r} ${y + height} H ${x + r} Q ${x} ${y + height} ${x} ${y + height - r} V ${y + r} Q ${x} ${y} ${x + r} ${y} Z`;
-}
+const NO_LAYERING_MESSAGE =
+  '当前没有可用的 AI 图文分层能力，未创建任务，未扣除积分。可继续使用 PNG / JPG 导出或联系客服。';
+const NO_OCR_MESSAGE =
+  '当前没有可用的画面文字识别能力，未创建任务，未扣除积分。请稍后再试或联系客服。';
+const NO_VECTOR_MESSAGE =
+  '当前没有可用的 SVG 矢量化能力，未创建任务，未扣除积分。请稍后再试或联系客服。';
+const NO_SIZE_REFLOW_MESSAGE =
+  '当前没有可用的 AI 尺寸重排能力，未创建任务，未扣除积分。请改用画板尺寸调整。';
+const NO_TEXT_REPAINT_MESSAGE =
+  '当前没有可用的 AI 原位改字能力，未创建任务，未扣除积分。可改为手动编辑文字图层。';
 
-async function exportBoard(board: DesignBoard, format: 'png' | 'jpg' | 'svg') {
-  const visibleElements = board.elements.filter((element) => element.visible).sort((a, b) => a.zIndex - b.zIndex);
-  if (format === 'svg') {
-    const elements = visibleElements.map((element) => {
-      const transform = `translate(${element.x} ${element.y}) rotate(${element.rotation} ${element.width / 2} ${element.height / 2})`;
-      if (element.kind === 'image' && element.src) return `<image href="${escapeXml(element.src)}" x="0" y="0" width="${element.width}" height="${element.height}" preserveAspectRatio="xMidYMid slice" opacity="${element.opacity / 100}" transform="${transform}"/>`;
-      if (element.kind === 'shape') return `<path d="${roundedRectPath(0, 0, element.width, element.height, element.borderRadius)}" fill="${escapeXml(element.fill ?? element.color ?? 'none')}" stroke="${escapeXml(element.stroke ?? 'none')}" stroke-width="${element.strokeWidth ?? 0}" opacity="${element.opacity / 100}" transform="${transform}"/>`;
-      const fontSize = element.fontSize ?? 18;
-      return `<text x="0" y="${fontSize}" fill="${escapeXml(element.color ?? '#111111')}"${element.backgroundColor ? ` style="paint-order:stroke;"` : ''} font-family="${escapeXml(element.fontFamily ?? 'system-ui, sans-serif')}" font-size="${fontSize}" font-weight="${element.fontWeight ?? 500}" letter-spacing="${element.letterSpacing ?? 0}" text-anchor="${element.align === 'center' ? 'middle' : element.align === 'right' ? 'end' : 'start'}" opacity="${element.opacity / 100}" transform="${transform}">${svgTextLines(element)}</text>`;
-    }).join('');
-  const background = board.backgroundColor ? `<rect width="100%" height="100%" fill="${escapeXml(board.backgroundColor)}" opacity="${(board.backgroundColorOpacity ?? 100) / 100}"/>` : '';
-    const backgroundImage = board.backgroundImage ? `<image href="${escapeXml(board.backgroundImage)}" x="0" y="0" width="${board.width}" height="${board.height}" preserveAspectRatio="xMidYMid slice" opacity="${(board.backgroundImageOpacity ?? board.backgroundOpacity) / 100}"/>` : '';
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${board.width}" height="${board.height}" viewBox="0 0 ${board.width} ${board.height}">${background}${backgroundImage}${elements}</svg>`;
-    downloadBlob(new Blob([svg], { type: 'image/svg+xml' }), `${board.name}.svg`);
-    return;
-  }
-
-  const canvas = document.createElement('canvas');
-  canvas.width = board.width;
-  canvas.height = board.height;
-  const context = canvas.getContext('2d');
-  if (!context) return;
-  context.fillStyle = board.backgroundColor;
-  context.globalAlpha = (board.backgroundColorOpacity ?? 100) / 100;
-  context.fillRect(0, 0, board.width, board.height);
-  if (board.backgroundImage) {
-    const backgroundImage = new Image();
-    backgroundImage.src = board.backgroundImage;
-    await new Promise<void>((resolve) => { backgroundImage.onload = () => resolve(); backgroundImage.onerror = () => resolve(); });
-    if (backgroundImage.complete && backgroundImage.naturalWidth) {
-      context.globalAlpha = (board.backgroundImageOpacity ?? board.backgroundOpacity) / 100;
-      context.drawImage(backgroundImage, 0, 0, board.width, board.height);
+function classifyError(error: unknown): ClassifiedError {
+  if (error instanceof ApiError) {
+    if (error.status === 402 || error.code === 40201) {
+      return { message: '积分不足，请充值后再试', needsCredits: true };
     }
-  }
-  context.globalAlpha = 1;
-  for (const element of visibleElements) {
-    context.save();
-    context.globalAlpha = element.opacity / 100;
-    context.translate(element.x + element.width / 2, element.y + element.height / 2);
-    context.rotate((element.rotation * Math.PI) / 180);
-    if (element.kind === 'image' && element.src) {
-      const image = new Image();
-      image.src = element.src;
-      await new Promise<void>((resolve) => { image.onload = () => resolve(); image.onerror = () => resolve(); });
-      if (image.complete && image.naturalWidth) context.drawImage(image, -element.width / 2, -element.height / 2, element.width, element.height);
-    } else if (element.kind === 'shape') {
-      const x = -element.width / 2;
-      const y = -element.height / 2;
-      context.beginPath();
-      const radius = Math.min(element.borderRadius ?? 0, element.width / 2, element.height / 2);
-      if (radius) context.roundRect(x, y, element.width, element.height, radius);
-      else context.rect(x, y, element.width, element.height);
-      context.fillStyle = element.fill ?? element.color ?? 'transparent';
-      context.fill();
-      if (element.stroke) { context.lineWidth = element.strokeWidth ?? 1; context.strokeStyle = element.stroke; context.stroke(); }
-    } else {
-      const fontSize = element.fontSize ?? 18;
-      const lineHeight = fontSize * (element.lineHeight ?? 1.2);
-      const lines = (element.text ?? '').split('\n');
-      context.fillStyle = element.color ?? '#111111';
-      context.font = `${element.fontWeight ?? 500} ${fontSize}px ${element.fontFamily ?? 'system-ui, sans-serif'}`;
-      context.textAlign = element.align ?? 'left';
-      context.textBaseline = 'top';
-      const x = element.align === 'center' ? 0 : element.align === 'right' ? element.width / 2 : -element.width / 2 + (element.paddingX ?? 0);
-      const y = -element.height / 2 + (element.paddingY ?? 0);
-      if (element.backgroundColor) {
-        context.fillStyle = element.backgroundColor;
-        context.beginPath();
-        context.roundRect(-element.width / 2, -element.height / 2, element.width, element.height, Math.min(element.borderRadius ?? 0, element.width / 2, element.height / 2));
-        context.fill();
-        context.fillStyle = element.color ?? '#111111';
-      }
-      lines.forEach((line, index) => context.fillText(line, x, y + index * lineHeight));
+    if (error.status === 401 || (error.code !== null && error.code >= 40100 && error.code <= 40103)) {
+      return { message: '登录已失效，请重新登录', needsLogin: true };
     }
-    context.restore();
+    return { message: error.message || '操作未完成，请稍后重试' };
   }
-  const mime = format === 'jpg' ? 'image/jpeg' : 'image/png';
-  canvas.toBlob((blob) => { if (blob) downloadBlob(blob, `${board.name}.${format}`); }, mime, 0.92);
+  if (error instanceof Error && error.message) return { message: error.message };
+  return { message: '操作未完成，请稍后重试' };
 }
 
-type CropRect = { x: number; y: number; width: number; height: number };
-
-function ModeOverlay({ mode, board, cropRatio, onCropRatioChange, onApplyCrop, onApplyMask, onCancel }: {
-  mode: 'crop' | 'mask'; board: DesignBoard; cropRatio: number | null;
-  onCropRatioChange: (ratio: number | null) => void;
-  onApplyCrop: (rect: CropRect) => void; onApplyMask: (maskDataUrl?: string) => void; onCancel: () => void;
-}) {
-  const cropOptions = [{ id: 'free', label: '自由', value: null as number | null }, { id: '1:1', label: '1:1', value: 1 }, { id: '3:4', label: '3:4', value: 3 / 4 }, { id: '9:16', label: '9:16', value: 9 / 16 }, { id: '16:9', label: '16:9', value: 16 / 9 }];
-  const [cropId, setCropId] = useState('free');
-  const [rect, setRect] = useState({ x: 0.12, y: 0.12, w: 0.76, h: 0.76 });
-  const dragRef = useRef<{ kind: 'move' | 'se'; startX: number; startY: number; origin: { x: number; y: number; w: number; h: number } } | null>(null);
-  const overlayRef = useRef<HTMLDivElement>(null);
-  const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
-  const applyCropRatio = (option: { id: string; value: number | null }) => {
-    setCropId(option.id);
-    onCropRatioChange(option.value);
-    if (!option.value) return;
-    const boardRatio = board.width / Math.max(board.height, 1);
-    let w = 0.78;
-    let h = (0.78 * boardRatio) / option.value;
-    if (h > 0.86) { h = 0.86; w = (0.86 * option.value) / boardRatio; }
-    setRect({ x: (1 - w) / 2, y: (1 - h) / 2, w, h });
-  };
-  const startDrag = (kind: 'move' | 'se', event: React.PointerEvent<HTMLElement>) => {
-    event.stopPropagation();
-    event.currentTarget.setPointerCapture(event.pointerId);
-    dragRef.current = { kind, startX: event.clientX, startY: event.clientY, origin: rect };
-  };
-  const moveDrag = (event: React.PointerEvent<HTMLElement>) => {
-    const drag = dragRef.current;
-    const bounds = overlayRef.current?.getBoundingClientRect();
-    if (!drag || !bounds || !bounds.width || !bounds.height) return;
-    const dx = (event.clientX - drag.startX) / bounds.width;
-    const dy = (event.clientY - drag.startY) / bounds.height;
-    if (drag.kind === 'move') setRect({ ...drag.origin, x: clamp(drag.origin.x + dx, 0, 1 - drag.origin.w), y: clamp(drag.origin.y + dy, 0, 1 - drag.origin.h) });
-    else setRect({ ...drag.origin, w: clamp(drag.origin.w + dx, 0.05, 1 - drag.origin.x), h: clamp(drag.origin.h + dy, 0.05, 1 - drag.origin.y) });
-  };
-  const endDrag = () => { dragRef.current = null; };
-  const maskCanvasRef = useRef<HTMLCanvasElement>(null);
-  const paintingRef = useRef(false);
-  const lastPointRef = useRef<{ x: number; y: number } | null>(null);
-  const [brushSize, setBrushSize] = useState(36);
-  const [hasMask, setHasMask] = useState(false);
-  const getCanvasPoint = (event: React.PointerEvent<HTMLCanvasElement>) => {
-    const canvas = maskCanvasRef.current;
-    if (!canvas) return null;
-    const rect = canvas.getBoundingClientRect();
-    return { x: ((event.clientX - rect.left) / rect.width) * canvas.width, y: ((event.clientY - rect.top) / rect.height) * canvas.height };
-  };
-  const paintMask = (event: React.PointerEvent<HTMLCanvasElement>) => {
-    const canvas = maskCanvasRef.current;
-    const point = getCanvasPoint(event);
-    if (!canvas || !point || !paintingRef.current) return;
-    const context = canvas.getContext('2d');
-    if (!context) return;
-    context.strokeStyle = '#ffffff';
-    context.lineWidth = brushSize;
-    context.lineCap = 'round';
-    context.lineJoin = 'round';
-    const previous = lastPointRef.current ?? point;
-    context.beginPath();
-    context.moveTo(previous.x, previous.y);
-    context.lineTo(point.x, point.y);
-    context.stroke();
-    lastPointRef.current = point;
-    setHasMask(true);
-  };
-  const clearMask = () => {
-    const canvas = maskCanvasRef.current;
-    const context = canvas?.getContext('2d');
-    if (canvas && context) context.clearRect(0, 0, canvas.width, canvas.height);
-    setHasMask(false);
-  };
-  if (mode === 'crop') return <div ref={overlayRef} className="designStudio_cropStageOverlay" role="dialog" aria-label="裁剪模式" onPointerDown={(event) => event.stopPropagation()} onClick={(event) => event.stopPropagation()} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerLeave={endDrag}>
-    <div className="designStudio_cropBox" style={{ left: `${rect.x * 100}%`, top: `${rect.y * 100}%`, width: `${rect.w * 100}%`, height: `${rect.h * 100}%` }} onPointerDown={(event) => startDrag('move', event)}>
-      <span className="designStudio_cropGridRuleH1" /><span className="designStudio_cropGridRuleH2" /><span className="designStudio_cropGridRuleV1" /><span className="designStudio_cropGridRuleV2" />
-      <span className="designStudio_cropCornerSe" onPointerDown={(event) => startDrag('se', event)} />
-    </div>
-    <div className="designStudio_cropFloatingBar">{cropOptions.map((option) => <button type="button" key={option.id} className={`designStudio_cropRatioChip ${cropId === option.id ? 'designStudio_cropRatioChipActive' : ''}`} onClick={() => applyCropRatio(option)}>{option.label}</button>)}<button type="button" className="designStudio_cropConfirmBtn" onClick={() => onApplyCrop({ x: Math.round(rect.x * board.width), y: Math.round(rect.y * board.height), width: Math.round(rect.w * board.width), height: Math.round(rect.h * board.height) })}><Check size={13} /><span>确认裁剪</span></button><button type="button" className="designStudio_cropCancelBtn" aria-label="取消裁剪" onClick={onCancel}><X size={13} /></button></div>
-  </div>;
-  return <div className="designStudio_maskOverlayWrap" role="dialog" aria-label="遮罩模式" onPointerDown={(event) => event.stopPropagation()} onClick={(event) => event.stopPropagation()}>
-    <canvas ref={maskCanvasRef} className="designStudio_maskCanvas" width={board.width} height={board.height} aria-label="遮罩涂抹画布" onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); paintingRef.current = true; lastPointRef.current = getCanvasPoint(event); paintMask(event); }} onPointerMove={paintMask} onPointerUp={() => { paintingRef.current = false; lastPointRef.current = null; }} onPointerLeave={() => { paintingRef.current = false; lastPointRef.current = null; }} />
-    <div className="designStudio_maskFloatingBar"><span className="designStudio_maskBarLabel">涂抹要 AI 修改的区域</span><input className="designStudio_maskBrushRange" type="range" min="10" max="80" value={brushSize} title={`画笔大小 ${brushSize}px`} aria-label="画笔大小" onChange={(event) => setBrushSize(Number(event.target.value))} /><button type="button" className="designStudio_cropRatioChip" onClick={clearMask}>清空</button><button type="button" className="designStudio_cropConfirmBtn" disabled={!hasMask} onClick={() => onApplyMask(maskCanvasRef.current?.toDataURL('image/png'))}><Sparkles size={13} /><span>生成效果</span></button><button type="button" className="designStudio_cropCancelBtn" aria-label="取消遮罩" onClick={onCancel}><X size={13} /></button></div>
-  </div>;
+function inferAspect(width: number, height: number): string {
+  const ratio = (Number(width) || 1) / Math.max(1, Number(height) || 1);
+  const near = (target: number) => Math.abs(ratio - target);
+  if (near(9 / 16) < 0.14) return '9:16';
+  if (near(3 / 4) < 0.12) return '3:4';
+  if (near(1) < 0.12) return '1:1';
+  if (near(4 / 3) < 0.12) return '4:3';
+  if (near(16 / 9) < 0.15) return '16:9';
+  return ratio < 1 ? '9:16' : '16:9';
 }
 
-function Artboard({ board, zoom, selectedId, onSelect, onPointerDown, onTransform, onDuplicate, onToggleVisible, children }: {
-  board: DesignBoard; zoom: number; selectedId: string | null;
-  onSelect: (id: string | null) => void; onPointerDown: (event: React.PointerEvent, element: DesignElement) => void;
-  onTransform: (event: React.PointerEvent, element: DesignElement, operation: 'resize' | 'rotate', handle?: 'nw' | 'ne' | 'sw' | 'se') => void;
-  onDuplicate: (id: string) => void; onToggleVisible: (id: string) => void; children?: React.ReactNode;
-}) {
-  const sortedElements = [...board.elements].sort((a, b) => a.zIndex - b.zIndex);
-  return <div className="designStudio_stageScrollCanvas"><div className="designStudio_artboardFrame" style={{ width: board.width * zoom, height: board.height * zoom }} onPointerDown={() => onSelect(null)}><div className="designStudio_artboardChecker" />{board.backgroundColor ? <div className="designStudio_artboardFillLayer" style={{ backgroundColor: board.backgroundColor, opacity: (board.backgroundColorOpacity ?? 100) / 100 }} /> : null}{board.backgroundImage ? <img className="designStudio_artboardBgImageLayer" src={board.backgroundImage} alt="" draggable={false} style={{ opacity: (board.backgroundImageOpacity ?? board.backgroundOpacity) / 100, transform: `scaleX(${board.backgroundFlipX ? -1 : 1})` }} /> : null}<div className="designStudio_artboardLogicalPlane" style={{ width: board.width, height: board.height, transform: `scale(${zoom})` }}>
-    {sortedElements.map((element) => element.id === 'hero' ? null : <StageElement key={element.id} element={element} selected={element.id === selectedId} zoom={zoom} onSelect={() => onSelect(element.id)} onPointerDown={(event) => onPointerDown(event, element)} onTransform={(event, operation, handle) => onTransform(event, element, operation, handle)} onDuplicate={() => onDuplicate(element.id)} onToggleVisible={() => onToggleVisible(element.id)} />)}
-  </div>{children}</div></div>;
+function expandedSize(ratio: string): { width: number; height: number } | null {
+  switch (ratio) {
+    case '9:16':
+      return { width: 1242, height: 2208 };
+    case '3:4':
+      return { width: 1200, height: 1600 };
+    case '1:1':
+      return { width: 1200, height: 1200 };
+    case '4:3':
+      return { width: 1600, height: 1200 };
+    case '16:9':
+      return { width: 1920, height: 1080 };
+    default:
+      return null;
+  }
+}
+
+function taskUrl(result: DesignTaskResult): string {
+  if (result.status === 'succeeded' && result.url) return result.url;
+  const code = result.errorCode || (result.status === 'cancelled' ? 'CANCELLED' : undefined);
+  throw new Error(taskErrorText(code));
+}
+
+function mapTranslateLanguage(lang: string): string {
+  switch (lang) {
+    case 'en':
+      return 'en-US';
+    case 'ja':
+      return 'ja-JP';
+    case 'ko':
+      return 'ko-KR';
+    case 'zh-CN':
+      return 'zh-CN';
+    default:
+      return lang || 'zh-CN';
+  }
 }
 
 export function DesignPage() {
-  const editor = useDesignEditor();
-  const { state, board, selectedElement } = editor;
-  const [query, setQuery] = useState('');
-  const [ratio, setRatio] = useState<TemplateRatio>('all');
-  const [drawerCollapsed, setDrawerCollapsed] = useState(false);
-  const [projectName, setProjectName] = useState('12.10 世界人权日 · 商业海报');
-  const [notice, setNotice] = useState<string | null>(null);
-  const [drafts, setDrafts] = useState<DesignDraft[]>([]);
-  const [cropRatio, setCropRatio] = useState<number | null>(null);
-  const selectedTemplate = TEMPLATES.find((template) => template.id === board.templateId) ?? TEMPLATES[0];
+  const navigate = useNavigate();
+  const { token, email, openLogin } = useAuth();
+  const userId = token ? email || 'user' : undefined;
+  const editor = useDesignEditor(userId);
+  const { theme, toggleAppTheme } = useDesignTheme();
+  const { uploadFile, run: runDesignTask } = useDesignAiTask();
+
+  const { activeBoard, selectedLayer, toast } = editor;
+  const boardRef = useRef<DesignBoard>(activeBoard);
+  boardRef.current = activeBoard;
+
+  const [inspectorTool, setInspectorTool] = useState('');
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiStatusText, setAiStatusText] = useState('');
+  const aiGateRef = useRef(false);
+  const [ocrResult, setOcrResult] = useState<{ items?: OcrItem[] } | null>(null);
+  const [layeringState, setLayeringState] = useState<{
+    board: DesignBoard;
+    result: LayeringResult;
+  } | null>(null);
+  const [vectorResult, setVectorResult] = useState<VectorResult | null>(null);
+  const [exportOpen, setExportOpen] = useState(false);
+  const exportButtonRef = useRef<HTMLButtonElement | null>(null);
+  const exportAnchorRef = useRef<HTMLDivElement | null>(null);
+
+  const layeringResult = layeringState && layeringState.board === activeBoard ? layeringState.result : null;
+  const isDark = theme === 'dark';
 
   useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z') { event.preventDefault(); event.shiftKey ? editor.redo() : editor.undo(); }
-      if (event.key === 'Escape') { editor.togglePopover(null); setCropRatio(null); editor.setMode('select'); }
-      if (event.key === 'Delete' && selectedElement && !selectedElement.locked) editor.deleteElement(selectedElement.id);
+    if (!exportOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (exportAnchorRef.current?.contains(event.target as Node)) return;
+      setExportOpen(false);
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [editor, selectedElement]);
+    document.addEventListener('pointerdown', onPointerDown, true);
+    return () => document.removeEventListener('pointerdown', onPointerDown, true);
+  }, [exportOpen]);
 
-  const togglePopover = useCallback((name: NonNullable<typeof state.openPopover>) => editor.togglePopover(name), [editor]);
-  const activeTemplateId = selectedTemplate.id;
-  const handleTemplateSelect = useCallback((template: typeof selectedTemplate) => editor.selectTemplate(template), [editor]);
-  const handleExport = useCallback((format: 'png' | 'jpg' | 'svg') => { void exportBoard(board, format); editor.togglePopover(null); }, [board, editor]);
-  const handleAction = useCallback((action: string) => {
-    if (action === '添加文字' || action === '添加标题' || action === '添加副标题' || action === '添加正文' || action === '文字模板') {
-      editor.addElement('text', { text: action === '添加标题' ? '新标题' : action === '添加副标题' ? '新副标题' : '双击编辑文字', name: action });
-      return;
-    }
-    if (action === '添加形状') { editor.addElement('shape'); return; }
-    if (action === '添加画板') { editor.addBoard(); return; }
-    if (action === '裁剪') { editor.setMode('crop'); return; }
-    if (action === '遮罩') { editor.setMode('mask'); return; }
-    setNotice(`${action}当前没有可用的后端能力线路。`);
-    window.setTimeout(() => setNotice(null), 3000);
-  }, [editor]);
-  const handleUploadImage = useCallback((file: File) => {
-    const src = URL.createObjectURL(file);
-    editor.addElement('image', { name: file.name, src, width: 420, height: 320, x: (board.width - 420) / 2, y: (board.height - 320) / 2 });
-    setNotice(`已添加图片：${file.name}`);
-    window.setTimeout(() => setNotice(null), 2200);
-  }, [board.height, board.width, editor]);
-  const handleAddShape = useCallback((preset: { label: string; shapeKind: 'rect' | 'circle'; fill: string; stroke?: string; strokeWidth?: number; borderRadius: number; width: number; height: number }) => {
-    editor.addElement('shape', { name: preset.label, shapeKind: preset.shapeKind, fill: preset.fill, color: preset.fill, stroke: preset.stroke, strokeWidth: preset.strokeWidth, borderRadius: preset.borderRadius, width: preset.width, height: preset.height });
-    setNotice(`已添加素材：${preset.label}`);
-    window.setTimeout(() => setNotice(null), 1800);
-  }, [editor]);
-  const handleApplyBackground = useCallback((preset: { color: string; imageUrl: string }) => {
-    editor.patchBoard({ backgroundColor: preset.color, backgroundImage: preset.imageUrl, backgroundImageOpacity: 100, backgroundFlipX: false });
-    setNotice('已应用背景预设。');
-    window.setTimeout(() => setNotice(null), 1800);
-  }, [editor]);
-  const handleUploadBackground = useCallback((file: File) => {
-    editor.patchBoard({ backgroundImage: URL.createObjectURL(file), backgroundImageOpacity: 100, backgroundFlipX: false });
-  }, [editor]);
-  const handleAddTemplateImage = useCallback((template: typeof selectedTemplate) => {
-    if (!template.image) return;
-    editor.addElement('image', { name: `${template.title} 图片`, src: template.image, width: 420, height: 320, x: (board.width - 420) / 2, y: (board.height - 320) / 2 });
-    setNotice(`已添加图片素材：${template.title}`);
-    window.setTimeout(() => setNotice(null), 1800);
-  }, [board.height, board.width, editor]);
-  const handleSaveDraft = useCallback(() => {
-    const draft: DesignDraft = { id: `draft-${Date.now()}`, title: projectName || board.name, width: board.width, height: board.height, updatedAt: Date.now(), board: structuredClone(board) };
-    setDrafts((current) => [draft, ...current.filter((item) => item.title !== draft.title)].slice(0, 12));
-    setNotice('已保存到当前标签页草稿箱。');
-    window.setTimeout(() => setNotice(null), 1800);
-  }, [board, projectName]);
-  const handleSelectDraft = useCallback((draft: DesignDraft) => {
-    editor.restoreBoard(draft.board);
-    setProjectName(draft.title);
-    setNotice(`已恢复草稿：${draft.title}`);
-    window.setTimeout(() => setNotice(null), 1800);
-  }, [editor]);
-  const handleDeleteDraft = useCallback((id: string) => {
-    setDrafts((current) => current.filter((draft) => draft.id !== id));
-  }, []);
-  const handleTransform = useCallback((event: React.PointerEvent, element: DesignElement, operation: 'resize' | 'rotate', handle?: 'nw' | 'ne' | 'sw' | 'se') => editor.startTransform(event, element, operation, handle), [editor]);
-  const handleUnavailable = useCallback((message: string) => {
-    setNotice(message);
-    window.setTimeout(() => setNotice(null), 3000);
-  }, []);
-  const handleMode = useCallback((mode: 'crop' | 'mask') => {
-    if (mode === 'crop' && selectedElement?.kind === 'image') {
-      setCropRatio(selectedElement.crop?.aspectRatio ?? selectedElement.width / Math.max(selectedElement.height, 1));
-    }
-    editor.setMode(mode);
-  }, [editor, selectedElement]);
-  const handleCancelMode = useCallback(() => {
-    setCropRatio(null);
-    editor.setMode('select');
-  }, [editor]);
-  const handleApplyCrop = useCallback((rect: CropRect) => {
-    if (selectedElement?.kind !== 'image') {
-      handleUnavailable('请先选中一个图片图层，再拖动裁剪框确认裁剪。');
-      return;
-    }
-    const left = Math.max(rect.x, selectedElement.x);
-    const top = Math.max(rect.y, selectedElement.y);
-    const right = Math.min(rect.x + rect.width, selectedElement.x + selectedElement.width);
-    const bottom = Math.min(rect.y + rect.height, selectedElement.y + selectedElement.height);
-    if (right - left < 8 || bottom - top < 8) {
-      handleUnavailable('裁剪框需要与选中的图片图层有足够的重叠区域。');
-      return;
-    }
-    editor.patchElement(selectedElement.id, {
-      x: left,
-      y: top,
-      width: right - left,
-      height: bottom - top,
-      crop: { x: left - selectedElement.x, y: top - selectedElement.y, width: selectedElement.width, height: selectedElement.height, aspectRatio: cropRatio },
+  const showError = (error: unknown) => {
+    const classified = classifyError(error);
+    editor.showToast(classified.message, {
+      needsLogin: classified.needsLogin,
+      needsCredits: classified.needsCredits,
     });
-    setNotice('裁剪已应用。');
-    window.setTimeout(() => setNotice(null), 1800);
-    setCropRatio(null);
-    editor.setMode('select');
-  }, [cropRatio, editor, handleUnavailable, selectedElement]);
+  };
 
-  const activeBoardIndex = state.boards.findIndex((item) => item.id === state.activeBoardId) + 1;
-  const popoverFor = (name: NonNullable<DesignEditorState['openPopover']>) => (
-    <Popover name={name} state={state} boards={state.boards} onClose={() => editor.togglePopover(null)} onSetZoom={editor.setZoom} onSetBoard={editor.setActiveBoard} onAddBoard={editor.addBoard} onDuplicateBoard={editor.duplicateBoard} onDeleteBoard={editor.deleteBoard} onExport={handleExport} onUnavailable={handleUnavailable} />
+  const confirmAi = (label: string): boolean => {
+    if (aiGateRef.current || aiBusy) return false;
+    if (!userId) {
+      openLogin();
+      return false;
+    }
+    const confirmed = window.confirm(
+      `${label} 将调用 AI 图文分层并消耗积分，按实际用量结算。普通 PNG 和 JPG 导出免费。确认继续吗？`,
+    );
+    if (!confirmed) return false;
+    aiGateRef.current = true;
+    setAiBusy(true);
+    return true;
+  };
+
+  const toggleMobilePanel = (panel: string) => {
+    editor.cancelCrop();
+    editor.toggleMobilePanel(panel);
+  };
+
+  const resolveSource = async (preferSelected = true): Promise<ResolvedSource> => {
+    if (preferSelected && selectedLayer?.type === 'image' && selectedLayer.src) {
+      return { src: selectedLayer.src, isLayer: true, layerId: selectedLayer.id };
+    }
+    const scale = Math.min(1, 1600 / Math.max(activeBoard.width, activeBoard.height));
+    const src = await boardDataUrl(activeBoard, scale, true);
+    if (!src) throw new Error('画板快照生成失败，未创建任务，未扣除积分。');
+    return { src, isLayer: false, layerId: '' };
+  };
+
+  const uploadDataUrl = async (dataUrl: string, name: string): Promise<string> => {
+    const response = await fetch(dataUrl);
+    if (!response.ok) throw new Error('遮罩图读取失败，未创建任务，未扣除积分。');
+    const blob = await response.blob();
+    const file = new File([blob], name, { type: blob.type || 'image/png' });
+    const asset = await uploadFile(file);
+    return asset.id;
+  };
+
+  const runAction = async (
+    action: AiAction,
+    options: AiActionOptions = {},
+  ): Promise<void> => {
+    setAiBusy(true);
+    setAiStatusText('AI 正在生成处理结果...');
+    try {
+      if (action === 'ai_magic') {
+        const ratio = options.aspectRatio || inferAspect(activeBoard.width, activeBoard.height);
+        const result = await runDesignTask('free_create', null, {
+          prompt: options.prompt || '',
+          ratio,
+          size: '2k',
+        });
+        const url = taskUrl(result);
+        if (options.targetIsSelectedLayer) {
+          await editor.addImageLayer(url, 'AI 妙笔生图');
+        } else {
+          editor.updateBoard((board) => ({
+            ...board,
+            backgroundImage: url,
+            backgroundImageOpacity: 100,
+            backgroundCrop: null,
+          }));
+        }
+        editor.showToast('AI 妙笔生图完成');
+        return;
+      }
+
+      if (action === 'ai_size_reflow') throw new Error(NO_SIZE_REFLOW_MESSAGE);
+      if (action === 'ai_text_repaint') throw new Error(NO_TEXT_REPAINT_MESSAGE);
+
+      const source = await resolveSource(options.targetIsSelectedLayer !== false);
+
+      if (action === 'ai_cutout' || action === 'ai_white_bg') {
+        const result = await runDesignTask(
+          'matting',
+          { src: source.src, width: activeBoard.width, height: activeBoard.height },
+          {
+            bgColor: action === 'ai_white_bg' ? '#FFFFFF' : 'transparent',
+            ratio: 'original',
+            resolution: '2k',
+          },
+        );
+        let url = taskUrl(result);
+        if (action === 'ai_white_bg') {
+          url = await compositeOnColor(url, '#FFFFFF');
+        }
+        if (source.isLayer) {
+          editor.updateLayer(source.layerId, { src: url });
+        } else {
+          await editor.addImageLayer(
+            url,
+            action === 'ai_cutout' ? 'AI 抠图主体' : '商品白底图',
+          );
+        }
+        editor.showToast(action === 'ai_cutout' ? 'AI 抠图完成，已插入画布' : '白底图生成完成');
+        return;
+      }
+
+      if (action === 'ai_expand') {
+        const ratio = options.aspectRatio || inferAspect(activeBoard.width, activeBoard.height);
+        const result = await runDesignTask(
+          'expand',
+          { src: source.src, width: activeBoard.width, height: activeBoard.height },
+          { occupy: 80, position: 'center', ratio, size: '2k' },
+        );
+        const url = taskUrl(result);
+        const nextSize = expandedSize(options.aspectRatio || ratio);
+        const hideLayers = !source.isLayer;
+        editor.updateBoard((board) => ({
+          ...board,
+          ...(nextSize || {}),
+          backgroundImage: url,
+          backgroundImageOpacity: 100,
+          backgroundCrop: null,
+          ...(hideLayers
+            ? { layers: (board.layers || []).map((layer) => ({ ...layer, visible: false })) }
+            : {}),
+        }));
+        if (nextSize) {
+          editor.userZoomedRef.current = false;
+          editor.applyFitZoom({ ...activeBoard, ...nextSize });
+        }
+        editor.showToast('AI 图像处理完成并已更新到画板');
+        return;
+      }
+
+      if (action === 'ai_edit' || action === 'ai_erase') {
+        if (action === 'ai_erase' && !options.prompt?.trim() && !options.maskDataUrl) {
+          const result = await runDesignTask(
+            'remove_watermark',
+            { src: source.src, width: activeBoard.width, height: activeBoard.height },
+            {
+              mode: 'auto',
+              region: 'bottom_right',
+              detectionMode: 'AUTO',
+              outputFormat: 'PNG',
+            },
+          );
+          const url = taskUrl(result);
+          editor.updateBoard((board) => ({
+            ...board,
+            backgroundImage: url,
+            backgroundImageOpacity: 100,
+            backgroundCrop: null,
+          }));
+          editor.showToast('AI 图像处理完成并已更新到画板');
+          return;
+        }
+        const params: Record<string, unknown> = {
+          region: 'full',
+          prompt: options.prompt || '',
+          ratio: 'original',
+          outputCount: 1,
+          strength: 0.5,
+          size: '2k',
+        };
+        if (options.maskDataUrl) {
+          const maskAssetId = await uploadDataUrl(options.maskDataUrl, 'design-mask.png');
+          params.maskAssetId = maskAssetId;
+          params.modelGuideAssetId = maskAssetId;
+        }
+        const result = await runDesignTask(
+          'local_redraw',
+          { src: source.src, width: activeBoard.width, height: activeBoard.height },
+          params,
+        );
+        const url = taskUrl(result);
+        const hideLayers = !source.isLayer;
+        editor.updateBoard((board) => ({
+          ...board,
+          backgroundImage: url,
+          backgroundImageOpacity: 100,
+          backgroundCrop: null,
+          ...(hideLayers
+            ? { layers: (board.layers || []).map((layer) => ({ ...layer, visible: false })) }
+            : {}),
+        }));
+        editor.showToast('AI 图像处理完成并已更新到画板');
+        return;
+      }
+
+      throw new Error('当前操作没有可用的真实模型能力，未创建任务，未扣除积分。');
+    } catch (error) {
+      showError(error);
+    } finally {
+      setAiBusy(false);
+      setAiStatusText('');
+      editor.cancelMask();
+    }
+  };
+
+  const runUpscale = async (scale: number): Promise<void> => {
+    setAiBusy(true);
+    setAiStatusText(`正在进行 ${scale}× AI 高清放大...`);
+    try {
+      const source = await resolveSource(true);
+      const result = await runDesignTask(
+        'enhance',
+        { src: source.src, width: activeBoard.width, height: activeBoard.height },
+        {
+          mode: 'clarity',
+          note: '',
+          ratio: 'original',
+          size: scale >= 4 ? '4k' : '2k',
+          templateCode: 'IT_PR_COMPREHENSIVE',
+          additionalRequirement: '',
+          imageRatio: '',
+        },
+      );
+      const url = taskUrl(result);
+      if (source.isLayer) {
+        editor.updateLayer(source.layerId, { src: url });
+      } else {
+        editor.updateBoard((board) => ({
+          ...board,
+          backgroundImage: url,
+          backgroundImageOpacity: 100,
+          backgroundCrop: null,
+          layers: (board.layers || []).map((layer) => ({ ...layer, visible: false })),
+        }));
+      }
+      editor.showToast(`${scale}× AI 变清晰完成`);
+    } catch (error) {
+      showError(error);
+    } finally {
+      setAiBusy(false);
+      setAiStatusText('');
+    }
+  };
+
+  const runTextOcr = async (lang = ''): Promise<void> => {
+    setAiBusy(true);
+    setAiStatusText(lang ? '正在 AI 识别并翻译文字...' : '正在识别画面中的可编辑文字...');
+    try {
+      await resolveSource(true);
+      // 仓库内没有 OCR / 文字识别能力：只保留目标交互结构和明确失败边界，不伪造识别结果。
+      // 有图片翻译能力 image_translate，但其契约是重绘图片而非返回可编辑文字，不能冒充 OCR。
+      void mapTranslateLanguage(lang);
+      throw new Error(NO_OCR_MESSAGE);
+    } catch (error) {
+      showError(error);
+    } finally {
+      setAiBusy(false);
+      setAiStatusText('');
+    }
+  };
+
+  const applyTextRepaint = (items: OcrItem[], edits: Record<number, string>): void => {
+    const changes = items
+      .map((item, index) => {
+        const next = String(edits[index] ?? item.text).trim();
+        return next && next !== item.text ? `将「${item.text}」替换为「${next}」` : '';
+      })
+      .filter(Boolean);
+    if (!changes.length) {
+      editor.showToast('请先修改至少一处文字内容后再点击原位改字');
+      return;
+    }
+    void runAction('ai_text_repaint', {
+      prompt: changes.join('；'),
+      targetIsSelectedLayer: true,
+    });
+  };
+
+  const convertOcrToTextLayers = (items: OcrItem[], edits: Record<number, string>): void => {
+    const width = activeBoard.width || 1242;
+    const height = activeBoard.height || 2208;
+    const layers = items.map((item, index) =>
+      normalizeLayer(
+        {
+          type: 'text',
+          name: `识别文字 ${index + 1}`,
+          text: String(edits[index] ?? item.text ?? ''),
+          x: Math.round(0.14 * width),
+          y: Math.round(height * (0.14 + (index % 6) * 0.11)),
+          width: Math.round(0.72 * width),
+          height: 92,
+          fontSize: Math.max(36, Math.round(0.042 * width)),
+          fontWeight: 700,
+          color: '#18181b',
+          backgroundColor: 'rgba(255,255,255,0.72)',
+          borderRadius: 12,
+          paddingX: 16,
+          paddingY: 10,
+        },
+        index,
+      ),
+    );
+    editor.updateBoard((board) => ({
+      ...board,
+      layers: [...(board.layers || []), ...layers],
+    }));
+    if (layers[0]) editor.setSelectedLayerId(layers[0].id);
+    editor.showToast(`已将 ${layers.length} 段文字转为可编辑图层`);
+  };
+
+  const requestLayerDecompose = async (input: {
+    imageUrl: string;
+    title: string;
+    layerCount: number;
+  }): Promise<LayeringResult> => {
+    // 仓库没有 AI 图文分层能力定义：不创建任务、不扣积分、不生成假 PSD/ZIP。
+    void input;
+    throw new Error(NO_LAYERING_MESSAGE);
+  };
+
+  const runLayerDecompose = async (
+    count: number,
+    preferSelected = false,
+  ): Promise<void> => {
+    if (!confirmAi('拆分图层')) return;
+    setAiStatusText('正在拆解图层并生成 PSD/ZIP 资源...');
+    try {
+      const source = await resolveSource(!preferSelected);
+      await requestLayerDecompose({
+        imageUrl: source.src,
+        title: editor.projectTitle || 'aifantas-poster',
+        layerCount: count,
+      });
+    } catch (error) {
+      showError(error);
+    } finally {
+      aiGateRef.current = false;
+      setAiBusy(false);
+      setAiStatusText('');
+    }
+  };
+
+  const layerDecomposeFromFile = async (file: File): Promise<void> => {
+    if (!confirmAi('拆分图片')) return;
+    setAiStatusText('正在上传并分析图片进行 AI 图文分层...');
+    const snapshot = activeBoard;
+    try {
+      const asset = await uploadFile(file);
+      const size = await imageSize(asset.url);
+      const nextBoard = blankBoard(
+        size.width,
+        size.height,
+        file.name.replace(/\.[^.]+$/, ''),
+      );
+      nextBoard.backgroundImage = asset.url;
+      if (boardRef.current !== snapshot) return;
+      const result = await requestLayerDecompose({
+        imageUrl: asset.url,
+        title: nextBoard.name,
+        layerCount: 4,
+      });
+      if (boardRef.current !== snapshot) return;
+      if (result.layers?.length) {
+        const layers = result.layers.map((layer, index) =>
+          normalizeLayer(
+            {
+              type: 'image',
+              name: layer.name || `分层 ${index + 1}`,
+              src: layer.src,
+              x: 0,
+              y: 0,
+              width: nextBoard.width,
+              height: nextBoard.height,
+            },
+            index,
+          ),
+        );
+        nextBoard.layers = layers;
+        editor.updateBoard(() => nextBoard);
+        setLayeringState({ board: nextBoard, result });
+        editor.userZoomedRef.current = false;
+        editor.applyFitZoom(nextBoard);
+        editor.showToast(`AI 图文分层完成，已生成 ${layers.length} 个可独立编辑图层`);
+      }
+    } catch (error) {
+      showError(error);
+    } finally {
+      aiGateRef.current = false;
+      setAiBusy(false);
+      setAiStatusText('');
+    }
+  };
+
+  const runVectorize = async (levels: number): Promise<void> => {
+    setAiBusy(true);
+    setAiStatusText('正在矢量化生成 SVG 路径...');
+    try {
+      await resolveSource(true);
+      void levels;
+      throw new Error(NO_VECTOR_MESSAGE);
+    } catch (error) {
+      showError(error);
+    } finally {
+      setAiBusy(false);
+      setAiStatusText('');
+    }
+  };
+
+  const handleAiMagicGenerate = (input: { prompt: string; target: 'background' | 'layer' }) => {
+    void runAction('ai_magic', {
+      prompt: input.prompt,
+      targetIsSelectedLayer: input.target === 'layer',
+    });
+  };
+
+  const handleExportJsonProject = () => {
+    const blob = new Blob(
+      [JSON.stringify({ projectTitle: editor.projectTitle, artboards: editor.boards }, null, 2)],
+      { type: 'application/json' },
+    );
+    downloadBlob(blob, `${editor.projectTitle || 'design-project'}.json`);
+  };
+
+  const insertVectorSvg = () => {
+    if (!vectorResult?.dataUrl) return;
+    void editor.addImageLayer(
+      vectorResult.dataUrl,
+      'SVG 矢量图',
+      vectorResult.width,
+      vectorResult.height,
+    );
+  };
+
+  const downloadVectorSvg = () => {
+    if (!vectorResult?.dataUrl) return;
+    downloadUrl(vectorResult.dataUrl, `${editor.projectTitle || 'design'}-vector.svg`);
+  };
+
+  const handleExport = async (format: string): Promise<void> => {
+    setExportOpen(false);
+    const filename = (editor.projectTitle || 'aifantas-poster').replace(/\s+/g, '-');
+    if (format === 'png' || format === 'jpg') {
+      try {
+        await downloadBoard(activeBoard, format, filename, 1, true);
+        editor.showToast(`已导出无水印高清 ${format.toUpperCase()} 海报`);
+      } catch (error) {
+        showError(error);
+      }
+      return;
+    }
+    if (format === 'transparent') {
+      try {
+        await downloadBoard(activeBoard, 'png', `${filename}-transparent`, 1, false);
+        editor.showToast('已导出透明底 PNG（仅保留图层）');
+      } catch (error) {
+        showError(error);
+      }
+      return;
+    }
+    const isPsd = format === 'psd';
+    const existingUrl = isPsd ? layeringResult?.psdUrl : layeringResult?.zipUrl;
+    if (existingUrl) {
+      downloadUrl(existingUrl, `${filename}.${isPsd ? 'psd' : 'zip'}`);
+      editor.showToast(`${isPsd ? 'PSD' : 'ZIP'} 分层文件已开始下载`);
+      return;
+    }
+    if (!confirmAi(isPsd ? '导出 PSD' : '导出 ZIP')) return;
+    setAiStatusText(`正在通过 AI 图文分层生成 ${isPsd ? 'PSD' : 'ZIP'} 文件...`);
+    try {
+      const png = await boardDataUrl(activeBoard, 1, true);
+      if (boardRef.current !== activeBoard) return;
+      const result = await requestLayerDecompose({
+        imageUrl: png,
+        title: filename,
+        layerCount: 4,
+      });
+      if (boardRef.current !== activeBoard) return;
+      setLayeringState({ board: activeBoard, result });
+      const url = isPsd ? result.psdUrl : result.zipUrl;
+      if (!url) throw new Error('本次分层未返回对应的下载文件，请核对使用记录。');
+      downloadUrl(url, `${filename}.${isPsd ? 'psd' : 'zip'}`);
+      editor.showToast(`${isPsd ? 'PSD' : 'ZIP'} 文件导出完成`);
+    } catch (error) {
+      showError(error);
+    } finally {
+      aiGateRef.current = false;
+      setAiBusy(false);
+      setAiStatusText('');
+    }
+  };
+
+  const closeExport = (focusTrigger: boolean) => {
+    setExportOpen(false);
+    if (focusTrigger) exportButtonRef.current?.focus({ preventScroll: true });
+  };
+
+  const handleExportMenuKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    event.stopPropagation();
+    if (event.key === 'Escape' || event.key === 'Tab') {
+      closeExport(true);
+      return;
+    }
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const buttons = Array.from(
+      event.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'),
+    );
+    if (!buttons.length) return;
+    const current = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    const nextIndex =
+      event.key === 'Home'
+        ? 0
+        : event.key === 'End'
+          ? buttons.length - 1
+          : (current + (event.key === 'ArrowUp' ? -1 : 1) + buttons.length) % buttons.length;
+    buttons[nextIndex]?.focus();
+  };
+
+  const selectTemplate = (template: DesignTemplate) => {
+    editor.setMobilePanel('');
+    editor.selectTemplate(template);
+    setOcrResult(null);
+    setLayeringState(null);
+    setVectorResult(null);
+  };
+
+  return (
+    <div
+      className={`designStudio_studioRoot ${isDark ? 'designStudio_studioRootDark' : ''} design-control-surface`}
+      data-testid="design-studio-root"
+    >
+      <header className="designStudio_topbar">
+        <div className="designStudio_topbarLeft">
+          <a href="/workbench" aria-label="工作台" className="designStudio_backHomeBtn">
+            <ArrowLeft size={15} />
+            <span>工作台</span>
+          </a>
+          <span className="designStudio_topbarDivider" />
+          <input
+            type="text"
+            value={editor.projectTitle}
+            onChange={(event) => editor.setProjectTitle(event.target.value)}
+            className="designStudio_projectTitleInput"
+            aria-label="设计作品名称"
+          />
+          <span className="designStudio_autosaveBadge">{editor.autosave}</span>
+        </div>
+        <button
+          type="button"
+          className="designStudio_compactToggle"
+          aria-expanded={editor.mobilePanel === 'assets'}
+          onClick={() => toggleMobilePanel('assets')}
+        >
+          {editor.mobilePanel === 'assets' ? <X size={15} /> : <Images size={15} />}
+          {editor.mobilePanel === 'assets' ? '收起' : '素材'}
+        </button>
+        <div className="designStudio_topbarCenter">
+          <div className="designStudio_undoRedoCapsule">
+            <button
+              type="button"
+              className="designStudio_iconActionBtn"
+              disabled={!editor.historyCount}
+              onClick={editor.undo}
+              title="撤销 (⌘Z)"
+            >
+              <Undo2 size={15} />
+            </button>
+            <span className="designStudio_capsuleDivider" />
+            <button
+              type="button"
+              className="designStudio_iconActionBtn"
+              disabled={!editor.futureCount}
+              onClick={editor.redo}
+              title="重做 (⌘⇧Z)"
+            >
+              <Redo2 size={15} />
+            </button>
+          </div>
+          <span className="designStudio_topSizeBadge">
+            {activeBoard?.width || 1242} × {activeBoard?.height || 2208} px
+          </span>
+        </div>
+        <div className="designStudio_topbarRight">
+          <button
+            type="button"
+            className="designStudio_themeToggleBtn"
+            onClick={toggleAppTheme}
+            data-testid="design-theme-toggle"
+            title="切换浅色 / 深色主题"
+          >
+            {isDark ? <Sun size={14} /> : <Moon size={14} />}
+            <span>{isDark ? '浅色' : '深色'}</span>
+          </button>
+          <button
+            type="button"
+            className="designStudio_secondaryTopBtn"
+            disabled={aiBusy}
+            title="AI 图文分层"
+            aria-label="AI 图文分层"
+            onClick={() => {
+              editor.setSelectedLayerId('');
+              setInspectorTool('ai_layering');
+              void runLayerDecompose(4, true);
+            }}
+          >
+            <Layers3 size={14} />
+            <span>AI 图文分层</span>
+          </button>
+          <div className="designStudio_popoverAnchor" ref={exportAnchorRef}>
+            <button
+              type="button"
+              className="designStudio_primaryExportBtn"
+              ref={exportButtonRef}
+              data-testid="design-export-btn"
+              aria-haspopup="menu"
+              aria-expanded={exportOpen}
+              aria-controls={exportOpen ? 'design-export-menu' : undefined}
+              onKeyDown={(event) => {
+                if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  editor.setMobilePanel('');
+                  setExportOpen(true);
+                }
+              }}
+              onClick={() => {
+                editor.setMobilePanel('');
+                setExportOpen((open) => !open);
+              }}
+            >
+              <Download size={14} />
+              <span>导出下载</span>
+              <ChevronDown size={13} />
+            </button>
+            {exportOpen ? (
+              <div
+                id="design-export-menu"
+                role="menu"
+                aria-label="导出下载"
+                className="designStudio_exportMenu"
+                style={{ width: 264, overflowY: 'auto', overscrollBehavior: 'contain' }}
+              >
+                <div className="designStudio_exportOptions" onKeyDown={handleExportMenuKeyDown}>
+                  {EXPORT_OPTIONS.map((option, index) => (
+                    <button
+                      key={option.id}
+                      type="button"
+                      role="menuitem"
+                      autoFocus={index === 0}
+                      disabled={aiBusy && (option.id === 'package' || option.id === 'psd')}
+                      onClick={() => {
+                        exportButtonRef.current?.focus({ preventScroll: true });
+                        void handleExport(option.id);
+                      }}
+                    >
+                      <span>{option.label}</span>
+                      <span>{option.hint}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+          </div>
+        </div>
+        <button
+          type="button"
+          className="designStudio_compactToggle"
+          aria-expanded={editor.mobilePanel === 'tools'}
+          onClick={() => toggleMobilePanel('tools')}
+        >
+          {editor.mobilePanel === 'tools' ? <X size={15} /> : <SlidersHorizontal size={15} />}
+          {editor.mobilePanel === 'tools' ? '收起' : '编辑'}
+        </button>
+      </header>
+
+      <div className="designStudio_workspaceBody" data-panel={editor.mobilePanel}>
+        {editor.mobilePanel ? (
+          <button
+            type="button"
+            className="designStudio_panelShade"
+            aria-label="关闭侧栏"
+            onClick={() => editor.setMobilePanel('')}
+          />
+        ) : null}
+        <ResourceDrawer
+          activeTab={editor.activeTool}
+          onChangeTab={editor.setActiveTool}
+          collapsed={editor.collapsed}
+          onToggleCollapse={() => editor.setCollapsed((value) => !value)}
+          activeTemplateId={activeBoard?.templateId}
+          activeSeriesId={activeBoard?.seriesId || 'human-rights'}
+          onSelectTemplate={selectTemplate}
+          onAddTextPreset={editor.addTextPreset}
+          onAddShapeLayer={editor.addShapeLayer}
+          onAddAssetElement={editor.addAssetElement}
+          onAddImageFile={(src, name, width, height) => {
+            void editor.addImageLayer(src, name, width, height);
+          }}
+          onApplyBackgroundPreset={editor.applyBackgroundPreset}
+          onUploadBackgroundImage={(file) => {
+            void editor.uploadBackgroundImage(file);
+          }}
+          onStartLayeringFromFile={(file) => {
+            void layerDecomposeFromFile(file);
+          }}
+          onAiMagicGenerate={handleAiMagicGenerate}
+          aiBusy={aiBusy}
+          savedDrafts={editor.savedDrafts}
+          onSaveCurrentDraft={editor.saveDraft}
+          onLoadSavedDraft={editor.loadDraft}
+          onDeleteSavedDraft={editor.deleteDraft}
+          onAddBlankBoard={editor.addNewBoard}
+        />
+        <Stage
+          editor={editor}
+          onQuickAiEditLayer={() => {
+            setInspectorTool('ai_edit');
+            editor.setMobilePanel('tools');
+          }}
+          onQuickWatermarkFreeExport={() => {
+            void handleExport('png');
+          }}
+          onSubmitMask={(maskDataUrl) => {
+            void runAction(editor.maskMode.action, {
+              prompt: editor.maskMode.prompt,
+              maskDataUrl,
+            });
+          }}
+          aiBusy={aiBusy}
+        />
+        <Inspector
+          editor={editor}
+          activeTool={inspectorTool}
+          onSelectTool={setInspectorTool}
+          aiBusy={aiBusy}
+          aiStatusText={aiStatusText}
+          ocrResult={ocrResult}
+          layeringResult={layeringResult}
+          vectorResult={vectorResult}
+          onRunAiAction={(action, options) => {
+            void runAction(action as AiAction, options);
+          }}
+          onRunUpscale={(scale) => {
+            void runUpscale(scale);
+          }}
+          onRunTextOcr={(lang) => {
+            void runTextOcr(lang);
+          }}
+          onApplyTextRepaint={applyTextRepaint}
+          onConvertOcrToTextLayers={convertOcrToTextLayers}
+          onRunLayerDecompose={(count) => {
+            void runLayerDecompose(count);
+          }}
+          onRunVectorize={(levels) => {
+            void runVectorize(levels);
+          }}
+          onInsertVectorSvg={insertVectorSvg}
+          onDownloadVectorSvg={downloadVectorSvg}
+          onExportJsonProject={handleExportJsonProject}
+        />
+      </div>
+
+      {toast ? (
+        <div className="designStudio_toastBanner" role="status">
+          <span>{toast.message}</span>
+          {toast.needsLogin ? (
+            <button
+              type="button"
+              className="designStudio_toastActionBtn"
+              onClick={() => openLogin()}
+            >
+              立即登录
+            </button>
+          ) : null}
+          {toast.needsCredits ? (
+            <button
+              type="button"
+              className="designStudio_toastActionBtn"
+              onClick={() => navigate('/packages')}
+            >
+              升级 / 充值
+            </button>
+          ) : null}
+          <button
+            type="button"
+            className="designStudio_tinyIconBtn"
+            onClick={() => editor.setToast(null)}
+          >
+            <X size={13} />
+          </button>
+        </div>
+      ) : null}
+    </div>
   );
-
-  return <div className={`designStudio_page ${state.theme === 'dark' ? 'designStudio_pageDark' : ''}`}>
-    <header className="designStudio_topbar"><div className="designStudio_topbarLeft"><a className="designStudio_backHomeBtn" href="/workbench"><ArrowLeft size={16} />工作台</a><span className="designStudio_topbarDivider" /><input className="designStudio_projectTitleInput" aria-label="设计作品名称" value={projectName} onChange={(event) => setProjectName(event.target.value)} /><span className="designStudio_autosaveBadge">仅保存在本标签页</span></div><div className="designStudio_topbarCenter"><div className="designStudio_undoRedoCapsule"><button type="button" aria-label="撤销" disabled={!editor.canUndo} onClick={editor.undo}><Undo2 size={16} /></button><button type="button" aria-label="重做" disabled={!editor.canRedo} onClick={editor.redo}><Redo2 size={16} /></button></div><span className="designStudio_topSizeBadge">{board.width} × {board.height} px</span></div><div className="designStudio_topbarRight"><button className="designStudio_themeToggleBtn" type="button" onClick={editor.setTheme}><SunMedium size={15} />{state.theme === 'dark' ? '浅色' : '深色'}</button><button className="designStudio_secondaryTopBtn" type="button" onClick={() => togglePopover('more')}><Sparkles size={15} />AI 图文分层</button><div className="designStudio_exportAnchor"><button className="designStudio_primaryExportBtn" type="button" onClick={() => togglePopover('export')}><Download size={15} />导出下载</button>{state.openPopover === 'export' ? <Popover name="export" state={state} boards={state.boards} onClose={() => editor.togglePopover(null)} onSetZoom={editor.setZoom} onSetBoard={editor.setActiveBoard} onAddBoard={editor.addBoard} onDuplicateBoard={editor.duplicateBoard} onDeleteBoard={editor.deleteBoard} onExport={handleExport} onUnavailable={handleUnavailable} /> : null}</div></div></header>
-    <main className="designStudio_main"><ResourceDrawer state={state} collapsed={drawerCollapsed} selectedTemplateId={activeTemplateId} query={query} ratio={ratio} drafts={drafts} onToolChange={editor.setTool} onCollapse={() => setDrawerCollapsed((value) => !value)} onQueryChange={setQuery} onRatioChange={setRatio} onTemplateSelect={handleTemplateSelect} onAction={handleAction} onUploadImage={handleUploadImage} onUploadBackground={handleUploadBackground} onAddShape={handleAddShape} onApplyBackground={handleApplyBackground} onAddTemplateImage={handleAddTemplateImage} onSaveDraft={handleSaveDraft} onSelectDraft={handleSelectDraft} onDeleteDraft={handleDeleteDraft} />
-      <section className="designStudio_stageViewport" aria-label="平面设计操作区"><Artboard board={board} zoom={state.zoom} selectedId={state.selectedElementId} onSelect={editor.selectElement} onPointerDown={editor.startTransform} onTransform={handleTransform} onDuplicate={editor.duplicateElement} onToggleVisible={(id) => selectedElement?.id === id && editor.patchElement(id, { visible: !selectedElement.visible })}>{state.mode === 'crop' || state.mode === 'mask' ? <ModeOverlay mode={state.mode} board={board} cropRatio={cropRatio} onCropRatioChange={setCropRatio} onApplyCrop={handleApplyCrop} onApplyMask={(maskDataUrl) => { if (selectedElement?.kind === 'image' && maskDataUrl) editor.patchElement(selectedElement.id, { maskDataUrl }); editor.setMode('select'); handleUnavailable('遮罩已保存；当前没有可用的 AI 后端能力线路，未生成替换结果。'); }} onCancel={handleCancelMode} /> : null}</Artboard><div className="designStudio_guides"><span className="designStudio_guideHorizontal" /><span className="designStudio_guideVertical" /></div><div className="designStudio_stageBottomBar"><div className="designStudio_stageBottomGroup"><div className="designStudio_bottomCapsuleGroup"><div className="designStudio_popoverAnchor"><button type="button" className={`designStudio_capsuleSegmentBtn ${state.openPopover === 'layers' ? 'designStudio_capsuleSegmentBtnActive' : ''}`} title={`图层面板 (${board.elements.length})`} onClick={() => togglePopover('layers')}><Layers3 size={15} /></button>{state.openPopover === 'layers' ? popoverFor('layers') : null}</div><button type="button" className={`designStudio_capsuleSegmentBtn ${state.openPopover === 'boards' ? 'designStudio_capsuleSegmentBtnActive' : ''}`} title="多画板网格总览" onClick={() => togglePopover('boards')}><Grid3X3 size={15} /></button><div className="designStudio_popoverAnchor"><button type="button" className={`designStudio_capsuleTextBtn ${state.openPopover === 'boards' ? 'designStudio_capsuleSegmentBtnActive' : ''}`} onClick={() => togglePopover('boards')}><span>画板 {activeBoardIndex}/{state.boards.length}</span><ChevronDown size={13} /></button>{state.openPopover === 'boards' ? popoverFor('boards') : null}</div><span className="designStudio_capsuleDivider" /><button type="button" className={`designStudio_capsuleSegmentBtn ${state.openPopover === 'more' ? 'designStudio_capsuleSegmentBtnActive' : ''}`} title="智能居中对齐辅助线" onClick={() => togglePopover('more')}><AlignCenter size={14} /></button></div><button type="button" className="designStudio_watermarkFreePill" title="当前版本无官方水印，点击立即导出高清 PNG" onClick={() => handleExport('png')}><Download size={13} /><span>无水印高清导出</span></button></div><div className="designStudio_stageBottomGroup"><div className="designStudio_bottomCapsuleGroup"><div className="designStudio_popoverAnchor"><button type="button" className={`designStudio_capsuleTextBtn ${state.openPopover === 'zoom' ? 'designStudio_capsuleSegmentBtnActive' : ''}`} onClick={() => togglePopover('zoom')}><span>{Math.round(state.zoom * 100)}%</span><ChevronDown size={13} /></button>{state.openPopover === 'zoom' ? popoverFor('zoom') : null}</div><span className="designStudio_capsuleDivider" /><div className="designStudio_popoverAnchor"><button type="button" className={`designStudio_capsuleSegmentBtn ${state.openPopover === 'help' ? 'designStudio_capsuleSegmentBtnActive' : ''}`} title="快捷键与操作指南" onClick={() => togglePopover('help')}><CircleHelp size={15} /></button>{state.openPopover === 'help' ? popoverFor('help') : null}</div></div></div></div></section>
-      <Inspector board={board} selectedElement={selectedElement} onChangeElement={(patch) => selectedElement && editor.patchElement(selectedElement.id, patch)} onChangeBoard={editor.patchBoard} onDeleteElement={() => selectedElement && editor.deleteElement(selectedElement.id)} onDuplicateElement={() => selectedElement && editor.duplicateElement(selectedElement.id)} onSelectElement={editor.selectElement} onMode={handleMode} onUnavailable={handleUnavailable} />
-    </main>{notice ? <div className="designStudio_notice" role="alert">{notice}</div> : null}<div className="designStudio_promoBar" role="status"><span>限时优惠</span><strong>专属优惠限时开放</strong><span>Seedance 2.5 已上线，现在升级可享受活动权益。</span><a href="/pricing">立即查看</a></div></div>;
 }

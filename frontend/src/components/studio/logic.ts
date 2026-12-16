@@ -29,7 +29,9 @@ export function defaultValueOf(field: StudioField): StudioValue {
     case 'upload':
       return [];
     case 'pills':
-      return field.default ?? field.options[0]?.value ?? '';
+      return Object.prototype.hasOwnProperty.call(field, 'default')
+        ? (field.default ?? '')
+        : field.options[0]?.value ?? '';
     case 'multi-pills':
       return field.defaults ?? [];
     case 'text':

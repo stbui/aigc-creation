@@ -1,7 +1,6 @@
 import { useId, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 
-import { ExpandTextModal } from '../ExpandTextModal';
 import {
   CharacterCountTextarea,
   Checkbox,
@@ -12,7 +11,6 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  TextAction,
   cn,
 } from '../../ui';
 import {
@@ -21,7 +19,6 @@ import {
   STUDIO_COUNT_OPTIONS,
   STUDIO_MEMBER_UNIT_CREDITS,
   STUDIO_MODEL_OPTIONS,
-  STUDIO_PENDING_NOTICE,
   STUDIO_PHOTO_CONTROL_GROUPS,
   STUDIO_RATIO_OPTIONS,
   STUDIO_RESOLUTION_OPTIONS,
@@ -203,7 +200,6 @@ export function RatioGrid({
 function UploadField({
   field,
   value,
-  onChange,
   addFiles,
   removeImage,
 }: StudioFieldProps) {
@@ -225,22 +221,6 @@ function UploadField({
       <div className="flex items-center justify-between gap-2">
         <FieldHead label={field.label} required={field.required} />
         <div className="flex items-center gap-2.5">
-          <TextAction
-            aria-disabled
-            title={STUDIO_PENDING_NOTICE}
-            className="cursor-not-allowed opacity-50"
-            onClick={() => setErrors([STUDIO_PENDING_NOTICE])}
-          >
-            从素材库导入
-          </TextAction>
-          <TextAction
-            aria-disabled
-            title={STUDIO_PENDING_NOTICE}
-            className="cursor-not-allowed opacity-50"
-            onClick={() => setErrors([STUDIO_PENDING_NOTICE])}
-          >
-            手机上传
-          </TextAction>
           <span className="text-sm text-foreground tabular-nums">
             {images.length}/{field.max}
           </span>
@@ -298,7 +278,6 @@ function UploadField({
 }
 
 function TextField({ field, value, onChange }: StudioFieldProps) {
-  const [open, setOpen] = useState(false);
   const id = useId();
   const text = asString(value);
   if (field.kind !== 'text') return null;
@@ -313,19 +292,6 @@ function TextField({ field, value, onChange }: StudioFieldProps) {
         rows={field.rows ?? 4}
         placeholder={field.placeholder}
         onChange={(event) => onChange(event.target.value)}
-      />
-      <div className="flex items-center justify-end gap-2.5">
-        <TextAction onClick={() => setOpen(true)}>放大编辑</TextAction>
-        <TextAction onClick={() => onChange('')}>清空</TextAction>
-      </div>
-      <ExpandTextModal
-        open={open}
-        title={field.label}
-        value={text}
-        maxLength={field.maxLength}
-        placeholder={field.placeholder ?? ''}
-        onChange={onChange}
-        onClose={() => setOpen(false)}
       />
     </div>
   );

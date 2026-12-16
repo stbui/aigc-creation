@@ -9,6 +9,7 @@ import { LoginModalHost } from './components/LoginModal';
 import { ForcePasswordChangeModal } from './components/ForcePasswordChangeModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ExceptionPage, NotFoundPage } from './components/ExceptionPage';
+import { EXC_BTN_PRIMARY } from './components/exceptionPageClasses';
 import { useCapabilities } from './hooks/useCapabilities';
 import { StateLoading } from './components/StateViews';
 import { IS_PROD } from './lib/constants';
@@ -99,10 +100,7 @@ const MultiFusionPage = lazyRoute('/multi-image-fusion', () => import('./pages/m
 const ProductSkuPage = lazyRoute('/product-sku', () => import('./pages/product-sku'), 'ProductSkuPage');
 const OutfitFlatLayPage = lazyRoute('/outfit-flat-lay', () => import('./pages/outfit-flat-lay'), 'OutfitFlatLayPage');
 const EndorsementImagePage = lazyRoute('/endorsement-image', () => import('./pages/endorsement-image'), 'EndorsementImagePage');
-/*
- * 003-009 前端一期：七张创作表单页。后端能力尚未注册，页面内统一标注
- * 「后端待接入」并只做前端校验，不创建任务、不报价扣费。
- */
+/* 003-009 七个创作表单页。 */
 const ModelShootPage = lazyRoute('/model-shoot', () => import('./pages/model-shoot'), 'ModelShootPage');
 const AiOutfitPage = lazyRoute('/ai-outfit', () => import('./pages/ai-outfit'), 'AiOutfitPage');
 const ModelImagePage = lazyRoute('/model-image', () => import('./pages/model-image'), 'ModelImagePage');
@@ -133,6 +131,11 @@ const ImageToVideoPage = lazyRoute(
   'ImageToVideoPage',
 );
 const ToolPage = lazyRoute('/tools/*', () => import('./pages/tool'), 'ToolPage');
+const SourceToolPage = lazyRoute(
+  '/source-tools/:slug',
+  () => import('./pages/source-tools'),
+  'SourceToolPage',
+);
 const WorksPage = lazyRoute(['/works', '/my-works'], () => import('./pages/works'), 'WorksPage');
 const LibraryPage = lazyRoute(['/library', '/asset-library'], () => import('./pages/library'), 'LibraryPage');
 const StatsPage = lazyRoute('/stats', () => import('./pages/stats'), 'StatsPage');
@@ -203,7 +206,7 @@ function Shell() {
    * 不依赖它 —— 清单接口挂了不能让它们一起白屏 (曾整壳拦截)。
    */
   const capabilityIndependent =
-    /^\/(account|credits|orders|tickets|help-center|packages|checkout|works|my-works|library|asset-library|stats)(\/|$)/.test(
+    /^\/(account|credits|orders|tickets|help-center|packages|checkout|works|my-works|library|asset-library|stats|source-tools)(\/|$)/.test(
       location.pathname,
     );
 
@@ -237,7 +240,7 @@ function Shell() {
       detail={IS_PROD ? undefined : error ?? undefined}
       footnote={`默认后端地址 http://localhost:4100，如已改端口请检查 .env 的 VITE_API_BASE 配置。`}
       action={
-        <button type="button" className="exc-btn is-primary" onClick={() => window.location.reload()}>
+        <button type="button" className={EXC_BTN_PRIMARY} onClick={() => window.location.reload()}>
           重新加载
         </button>
       }
@@ -374,6 +377,10 @@ function Shell() {
               element={
                   <ImageToVideoPage />
               }
+            />
+            <Route
+              path="/source-tools/:slug"
+              element={<SourceToolPage />}
             />
             <Route
               path="/tools/:capability"

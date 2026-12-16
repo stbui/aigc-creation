@@ -13,9 +13,8 @@ export { SplitPanel } from '../../components/SplitPanel';
 /** 图片上传区：商品图与模特参考图共用，靠 props 区分角色与上限 */
 export { ToolImageDropzone } from '../../components/ToolImageDropzone';
 
-/** 提交区与模型选择器 */
+/** 底部通用生成按钮 */
 export { ToolSubmitBar } from '../../components/ToolSubmitBar';
-export { ModelPicker } from '../../components/ModelPicker';
 
 /** 素材库 / 手机上传弹窗 */
 export { AssetLibraryModal } from '../../components/AssetLibraryModal';
@@ -23,9 +22,7 @@ export { MobileUploadModal } from '../../components/MobileUploadModal';
 
 /** 表单原语 */
 export {
-  Button,
-  CharacterCountTextarea,
-  NumberStepper,
+  Checkbox,
   SectionCard,
   Select,
   SelectContent,
@@ -34,6 +31,7 @@ export {
   SelectTrigger,
   SelectValue,
   Switch,
+  TextInput,
   cn,
 } from '../../ui';
 export type { SelectOption } from '../../ui';

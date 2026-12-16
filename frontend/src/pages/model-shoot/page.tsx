@@ -1,15 +1,14 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 
 import {
   STUDIO_UNIT_CREDITS,
   StudioWorkspace,
   evaluateStudioForm,
   imagesOfValue,
-  recordOfValue,
   stringsOfValue,
   useStudioForm,
 } from '../../components/studio';
-import type { StudioValues } from '../../components/studio';
+import type { StudioSection, StudioValues } from '../../components/studio';
 import {
   CAMERA_OPTIONS,
   GESTURE_OPTIONS,
@@ -69,10 +68,25 @@ function ComboPreview({ values }: { values: StudioValues }) {
 
 export function ModelShootPage() {
   const form = useStudioForm(SECTIONS);
-  const [submitted, setSubmitted] = useState(false);
-  const evaluation = evaluateStudioForm(SECTIONS, form.values);
-  const output = recordOfValue(form.values.output);
-  const count = output.count ?? '1';
+  const modelMode = typeof form.values.model === 'string' ? form.values.model : '';
+  const sections = useMemo<StudioSection[]>(
+    () =>
+      SECTIONS.map((section) =>
+        section.id === 'model'
+          ? {
+              ...section,
+              fields: section.fields.filter((field) => {
+                if (field.name === 'modelImage') return modelMode === 'upload';
+                if (field.name === 'designNote') return modelMode === 'design';
+                return true;
+              }),
+            }
+          : section,
+      ),
+    [modelMode],
+  );
+  const evaluation = evaluateStudioForm(sections, form.values);
+  const count = '1';
   const outfits = imagesOfValue(form.values.outfits).length;
   const groups = poseCombos(form.values).length;
   const quantity = Number.parseInt(count, 10) || 0;
@@ -88,7 +102,7 @@ export function ModelShootPage() {
     <StudioWorkspace
       title={PAGE_TITLE}
       help={PAGE_HELP}
-      sections={SECTIONS}
+      sections={sections}
       values={form.values}
       onChange={form.setValue}
       addFiles={form.addFiles}
@@ -98,12 +112,6 @@ export function ModelShootPage() {
       count={count}
       unitCredits={STUDIO_UNIT_CREDITS}
       submitDisabled={!evaluation.ok}
-      submitted={submitted}
-      onSubmit={() => setSubmitted(true)}
-      onReset={() => {
-        form.reset();
-        setSubmitted(false);
-      }}
     />
   );
 }
