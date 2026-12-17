@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
   ArrowLeft,
   ChevronDown,
   Download,
-  Images,
-  Layers3,
+  LayoutGrid,
+  Layers2,
   Moon,
   Redo2,
   SlidersHorizontal,
@@ -13,8 +13,10 @@ import {
   Undo2,
   X,
 } from 'lucide-react';
-import { useAuth } from '../../context/AuthContext';
-import { ApiError } from '../../lib/api';
+import { useAuth, useLoginModalState } from '../../context/AuthContext';
+import { meApi } from '../../lib/api';
+import { DesignSkeleton } from './DesignSkeleton';
+import { StudioPopover } from './StudioPopover';
 import { taskErrorText } from '../../lib/constants';
 import { EXPORT_OPTIONS } from './constants';
 import { ResourceDrawer } from './components';
@@ -22,13 +24,13 @@ import { useDesignEditor } from './hooks';
 import { Inspector } from './Inspector';
 import { Stage } from './Stage';
 import { useDesignAiTask, type DesignTaskResult } from './useDesignAiTask';
-import { useDesignTheme } from './useDesignTheme';
 import {
   boardDataUrl,
   compositeOnColor,
   downloadBlob,
   downloadBoard,
   downloadUrl,
+  vectorizeImage,
 } from './exporter';
 import { blankBoard, imageSize, normalizeLayer } from './utils';
 import type {
@@ -69,29 +71,63 @@ interface ClassifiedError {
   needsCredits?: boolean;
 }
 
-const NO_LAYERING_MESSAGE =
-  '当前没有可用的 AI 图文分层能力，未创建任务，未扣除积分。可继续使用 PNG / JPG 导出或联系客服。';
-const NO_OCR_MESSAGE =
-  '当前没有可用的画面文字识别能力，未创建任务，未扣除积分。请稍后再试或联系客服。';
-const NO_VECTOR_MESSAGE =
-  '当前没有可用的 SVG 矢量化能力，未创建任务，未扣除积分。请稍后再试或联系客服。';
-const NO_SIZE_REFLOW_MESSAGE =
-  '当前没有可用的 AI 尺寸重排能力，未创建任务，未扣除积分。请改用画板尺寸调整。';
-const NO_TEXT_REPAINT_MESSAGE =
-  '当前没有可用的 AI 原位改字能力，未创建任务，未扣除积分。可改为手动编辑文字图层。';
+// 这五个动作都用参考图和文字指令重绘；只有遮罩编辑另外提交蒙版。
+function redrawPrompt(action: Exclude<AiAction, 'ai_cutout' | 'ai_white_bg' | 'ai_magic'>, prompt: string, ratio: string) {
+  switch (action) {
+    case 'ai_expand':
+      return [
+        `将参考图智能向外延展扩展至 ${ratio || '3:4'} 画幅比例。`,
+        '原图主体和版式居中完整保留，边缘区域自然延展背景肌理、氛围光线、装饰延伸元素，无缝衔接无生硬拼缝。',
+        prompt && `画面延伸补充说明：${prompt}`,
+      ].filter(Boolean).join('\n');
+    case 'ai_size_reflow':
+      return [
+        `将当前商业海报智能延展重构为 ${ratio || '16:9'} 尺寸版式。`,
+        '保留核心视觉主题、色彩体系、主标题层级与品牌调性，重新合理排布留白与画面呼吸感，不裁切关键文字与主体。',
+        prompt && `版式要求：${prompt}`,
+      ].filter(Boolean).join('\n');
+    case 'ai_text_repaint':
+      return [
+        '请在原图基础上进行原位高保真改字替换：严格保持原有字体风格、字号层级、排版位置、颜色质感与背景纹理不变，仅按以下对应关系准确替换文字内容：',
+        prompt || '保持版式完整、字体清晰无错别字。',
+      ].join('\n');
+    case 'ai_erase':
+      return [
+        '请精准消除画面中遮罩标记或指定的不需要物体/文字/瑕疵，并用自然连贯的背景纹理、光影和色彩无缝修补。',
+        prompt ? `需消除对象说明：${prompt}` : '如果存在红色涂抹遮罩，请消除遮罩覆盖内容并自然补全背景。',
+        '保持画面其他部分与原图 100% 一致，不要改变主体构图或整体色调。',
+      ].join('\n');
+    case 'ai_edit':
+      return [
+        '基于原图与编辑要求进行高保真局部或整体视觉修改：',
+        prompt || '优化整体画面光影质感与商业设计美感，保留主体结构与布局节奏。',
+        '保持未要求修改区域的构图、清晰度、字体美感与色彩平衡一致。',
+      ].join('\n');
+  }
+}
 
 function classifyError(error: unknown): ClassifiedError {
-  if (error instanceof ApiError) {
-    if (error.status === 402 || error.code === 40201) {
-      return { message: '积分不足，请充值后再试', needsCredits: true };
-    }
-    if (error.status === 401 || (error.code !== null && error.code >= 40100 && error.code <= 40103)) {
-      return { message: '登录已失效，请重新登录', needsLogin: true };
-    }
-    return { message: error.message || '操作未完成，请稍后重试' };
-  }
-  if (error instanceof Error && error.message) return { message: error.message };
-  return { message: '操作未完成，请稍后重试' };
+  const failure = error as {
+    classified?: ClassifiedError;
+    statusCode?: number;
+    status?: number;
+    code?: string | number;
+    errorCode?: string;
+    message?: string;
+    payload?: { errorCode?: string; code?: string | number; message?: string; error?: string };
+  } | null;
+  if (failure?.classified) return failure.classified;
+  const payload = failure?.payload;
+  const status = Number(failure?.statusCode || failure?.status || 0);
+  const code = String(payload?.errorCode || payload?.code || failure?.code || failure?.errorCode || '').trim();
+  const message = String(payload?.message || payload?.error || failure?.message || '请求处理失败，请稍后重试').trim();
+  const detail = `${message} ${code}`;
+  const needsLogin = status === 401 || /^4010[0-3]$|auth|login/i.test(code)
+    || /登录|无权访问|authentication required|unauthorized|license/i.test(detail);
+  const needsCredits = status === 402 || /^40201$|insufficient|credit/i.test(code)
+    || (status === 403 && /积分|余额|quota|credit/i.test(detail))
+    || /积分不足|余额不足|insufficient credits/i.test(detail);
+  return { message, needsLogin, needsCredits };
 }
 
 function inferAspect(width: number, height: number): string {
@@ -122,44 +158,73 @@ function expandedSize(ratio: string): { width: number; height: number } | null {
   }
 }
 
-function taskUrl(result: DesignTaskResult): string {
-  if (result.status === 'succeeded' && result.url) return result.url;
-  const code = result.errorCode || (result.status === 'cancelled' ? 'CANCELLED' : undefined);
-  throw new Error(taskErrorText(code));
-}
-
-function mapTranslateLanguage(lang: string): string {
-  switch (lang) {
-    case 'en':
-      return 'en-US';
-    case 'ja':
-      return 'ja-JP';
-    case 'ko':
-      return 'ko-KR';
-    case 'zh-CN':
-      return 'zh-CN';
-    default:
-      return lang || 'zh-CN';
+function taskUrl(result: DesignTaskResult, missingUrl = 'AI 生成完成但未返回可用图片地址'): string {
+  if (result.status === 'succeeded') {
+    if (!result.url) throw new Error(missingUrl);
+    return result.url;
   }
+  const code = result.errorCode || (result.status === 'cancelled' ? 'CANCELLED' : undefined);
+  throw Object.assign(new Error(taskErrorText(code)), { code });
 }
 
-export function DesignPage() {
-  const navigate = useNavigate();
-  const { token, email, openLogin } = useAuth();
-  const userId = token ? email || 'user' : undefined;
+export interface StudioProps {
+  theme: 'light' | 'dark';
+  toggleAppTheme: () => void;
+  onPricing: () => void;
+}
+
+export function DesignStudioPage(props: StudioProps) {
+  const { token } = useAuth();
+  const { authEpoch } = useLoginModalState();
+  if (!token) return <DesignStudio key="guest" {...props} />;
+  return <MemberStudio key={authEpoch} {...props} />;
+}
+
+function MemberStudio(props: StudioProps) {
+  const [userId, setUserId] = useState('');
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let current = true;
+    let retry: number | undefined;
+    let delay = 1500;
+    const confirmSession = async () => {
+      try {
+        const profile = await meApi.profile();
+        const id = String(profile?.id ?? '').trim();
+        if (id) {
+          if (current) setUserId(id);
+          return;
+        }
+      } catch {
+        // 401 交给 AuthContext 切回访客；其它失败保留确认页并退避重试。
+      }
+      if (!current) return;
+      setFailed(true);
+      retry = window.setTimeout(confirmSession, delay);
+      delay = Math.min(30_000, delay * 2);
+    };
+    void confirmSession();
+    return () => {
+      current = false;
+      window.clearTimeout(retry);
+    };
+  }, []);
+  if (!userId) return <DesignSkeleton message={failed ? '正在重新确认登录状态' : undefined} />;
+  return <DesignStudio key={`user:${userId}`} userId={userId} {...props} />;
+}
+
+function DesignStudio({ userId, theme, toggleAppTheme, onPricing }: StudioProps & { userId?: string }) {
+  const { openLogin } = useAuth();
   const editor = useDesignEditor(userId);
-  const { theme, toggleAppTheme } = useDesignTheme();
-  const { uploadFile, run: runDesignTask } = useDesignAiTask();
+  const { uploadFile, run: runDesignTask, readText, splitImage } = useDesignAiTask();
 
   const { activeBoard, selectedLayer, toast } = editor;
-  const boardRef = useRef<DesignBoard>(activeBoard);
-  boardRef.current = activeBoard;
 
   const [inspectorTool, setInspectorTool] = useState('');
   const [aiBusy, setAiBusy] = useState(false);
   const [aiStatusText, setAiStatusText] = useState('');
   const aiGateRef = useRef(false);
-  const [ocrResult, setOcrResult] = useState<{ items?: OcrItem[] } | null>(null);
+  const [ocrResult, setOcrResult] = useState<{ items: OcrItem[] } | null>(null);
   const [layeringState, setLayeringState] = useState<{
     board: DesignBoard;
     result: LayeringResult;
@@ -167,20 +232,14 @@ export function DesignPage() {
   const [vectorResult, setVectorResult] = useState<VectorResult | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
   const exportButtonRef = useRef<HTMLButtonElement | null>(null);
-  const exportAnchorRef = useRef<HTMLDivElement | null>(null);
-
-  const layeringResult = layeringState && layeringState.board === activeBoard ? layeringState.result : null;
+  const boardRef = useRef<DesignBoard | null>(activeBoard);
+  const layeringResult = layeringState?.board === activeBoard ? layeringState.result : null;
   const isDark = theme === 'dark';
 
   useEffect(() => {
-    if (!exportOpen) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (exportAnchorRef.current?.contains(event.target as Node)) return;
-      setExportOpen(false);
-    };
-    document.addEventListener('pointerdown', onPointerDown, true);
-    return () => document.removeEventListener('pointerdown', onPointerDown, true);
-  }, [exportOpen]);
+    boardRef.current = activeBoard;
+    return () => { boardRef.current = null; };
+  }, [activeBoard]);
 
   const showError = (error: unknown) => {
     const classified = classifyError(error);
@@ -206,7 +265,7 @@ export function DesignPage() {
   };
 
   const toggleMobilePanel = (panel: string) => {
-    editor.cancelCrop();
+    setExportOpen(false);
     editor.toggleMobilePanel(panel);
   };
 
@@ -220,15 +279,6 @@ export function DesignPage() {
     return { src, isLayer: false, layerId: '' };
   };
 
-  const uploadDataUrl = async (dataUrl: string, name: string): Promise<string> => {
-    const response = await fetch(dataUrl);
-    if (!response.ok) throw new Error('遮罩图读取失败，未创建任务，未扣除积分。');
-    const blob = await response.blob();
-    const file = new File([blob], name, { type: blob.type || 'image/png' });
-    const asset = await uploadFile(file);
-    return asset.id;
-  };
-
   const runAction = async (
     action: AiAction,
     options: AiActionOptions = {},
@@ -236,10 +286,14 @@ export function DesignPage() {
     setAiBusy(true);
     setAiStatusText('AI 正在生成处理结果...');
     try {
+      const source = action === 'ai_magic'
+        ? { src: '', isLayer: false, layerId: '' }
+        : await resolveSource(options.targetIsSelectedLayer !== false);
+      if (!userId) return openLogin();
+      const ratio = options.aspectRatio || inferAspect(activeBoard.width, activeBoard.height);
       if (action === 'ai_magic') {
-        const ratio = options.aspectRatio || inferAspect(activeBoard.width, activeBoard.height);
         const result = await runDesignTask('free_create', null, {
-          prompt: options.prompt || '',
+          prompt: `商业级平面海报视觉创作：\n${options.prompt || '高级感极简商业海报背景视觉，细腻光影，留白充足便于文字排版，无乱码文字'}`,
           ratio,
           size: '2k',
         });
@@ -258,15 +312,10 @@ export function DesignPage() {
         return;
       }
 
-      if (action === 'ai_size_reflow') throw new Error(NO_SIZE_REFLOW_MESSAGE);
-      if (action === 'ai_text_repaint') throw new Error(NO_TEXT_REPAINT_MESSAGE);
-
-      const source = await resolveSource(options.targetIsSelectedLayer !== false);
-
       if (action === 'ai_cutout' || action === 'ai_white_bg') {
         const result = await runDesignTask(
           'matting',
-          { src: source.src, width: activeBoard.width, height: activeBoard.height },
+          source.src,
           {
             bgColor: action === 'ai_white_bg' ? '#FFFFFF' : 'transparent',
             ratio: 'original',
@@ -289,90 +338,34 @@ export function DesignPage() {
         return;
       }
 
-      if (action === 'ai_expand') {
-        const ratio = options.aspectRatio || inferAspect(activeBoard.width, activeBoard.height);
-        const result = await runDesignTask(
-          'expand',
-          { src: source.src, width: activeBoard.width, height: activeBoard.height },
-          { occupy: 80, position: 'center', ratio, size: '2k' },
-        );
-        const url = taskUrl(result);
-        const nextSize = expandedSize(options.aspectRatio || ratio);
-        const hideLayers = !source.isLayer;
-        editor.updateBoard((board) => ({
-          ...board,
-          ...(nextSize || {}),
-          backgroundImage: url,
-          backgroundImageOpacity: 100,
-          backgroundCrop: null,
-          ...(hideLayers
-            ? { layers: (board.layers || []).map((layer) => ({ ...layer, visible: false })) }
-            : {}),
-        }));
-        if (nextSize) {
-          editor.userZoomedRef.current = false;
-          editor.applyFitZoom({ ...activeBoard, ...nextSize });
-        }
-        editor.showToast('AI 图像处理完成并已更新到画板');
-        return;
+      // expand 仅接收位置和占比，不消费延伸说明。整图重绘接收原图、指令和目标画幅。
+      const result = await runDesignTask('local_redraw', source.src, {
+        region: 'full',
+        prompt: redrawPrompt(action, options.prompt || '', ratio),
+        ratio,
+        imageRatio: ratio,
+        outputCount: 1,
+        strength: 0.5,
+        size: '2k',
+      }, options.maskDataUrl);
+      const url = taskUrl(result);
+      const nextSize = action === 'ai_expand' || action === 'ai_size_reflow' ? expandedSize(ratio) : null;
+      // 选层处理也写回背景，只有整板快照需要隐藏原图层。
+      editor.updateBoard((board) => ({
+        ...board,
+        ...nextSize,
+        backgroundImage: url,
+        backgroundImageOpacity: 100,
+        backgroundCrop: null,
+        layers: source.isLayer
+          ? board.layers
+          : (board.layers || []).map((layer) => ({ ...layer, visible: false })),
+      }));
+      if (nextSize) {
+        editor.userZoomedRef.current = false;
+        editor.applyFitZoom({ ...activeBoard, ...nextSize });
       }
-
-      if (action === 'ai_edit' || action === 'ai_erase') {
-        if (action === 'ai_erase' && !options.prompt?.trim() && !options.maskDataUrl) {
-          const result = await runDesignTask(
-            'remove_watermark',
-            { src: source.src, width: activeBoard.width, height: activeBoard.height },
-            {
-              mode: 'auto',
-              region: 'bottom_right',
-              detectionMode: 'AUTO',
-              outputFormat: 'PNG',
-            },
-          );
-          const url = taskUrl(result);
-          editor.updateBoard((board) => ({
-            ...board,
-            backgroundImage: url,
-            backgroundImageOpacity: 100,
-            backgroundCrop: null,
-          }));
-          editor.showToast('AI 图像处理完成并已更新到画板');
-          return;
-        }
-        const params: Record<string, unknown> = {
-          region: 'full',
-          prompt: options.prompt || '',
-          ratio: 'original',
-          outputCount: 1,
-          strength: 0.5,
-          size: '2k',
-        };
-        if (options.maskDataUrl) {
-          const maskAssetId = await uploadDataUrl(options.maskDataUrl, 'design-mask.png');
-          params.maskAssetId = maskAssetId;
-          params.modelGuideAssetId = maskAssetId;
-        }
-        const result = await runDesignTask(
-          'local_redraw',
-          { src: source.src, width: activeBoard.width, height: activeBoard.height },
-          params,
-        );
-        const url = taskUrl(result);
-        const hideLayers = !source.isLayer;
-        editor.updateBoard((board) => ({
-          ...board,
-          backgroundImage: url,
-          backgroundImageOpacity: 100,
-          backgroundCrop: null,
-          ...(hideLayers
-            ? { layers: (board.layers || []).map((layer) => ({ ...layer, visible: false })) }
-            : {}),
-        }));
-        editor.showToast('AI 图像处理完成并已更新到画板');
-        return;
-      }
-
-      throw new Error('当前操作没有可用的真实模型能力，未创建任务，未扣除积分。');
+      editor.showToast('AI 图像处理完成并已更新到画板');
     } catch (error) {
       showError(error);
     } finally {
@@ -387,9 +380,10 @@ export function DesignPage() {
     setAiStatusText(`正在进行 ${scale}× AI 高清放大...`);
     try {
       const source = await resolveSource(true);
+      if (!userId) return openLogin();
       const result = await runDesignTask(
         'enhance',
-        { src: source.src, width: activeBoard.width, height: activeBoard.height },
+        source.src,
         {
           mode: 'clarity',
           note: '',
@@ -400,7 +394,7 @@ export function DesignPage() {
           imageRatio: '',
         },
       );
-      const url = taskUrl(result);
+      const url = taskUrl(result, '高清放大未返回结果地址');
       if (source.isLayer) {
         editor.updateLayer(source.layerId, { src: url });
       } else {
@@ -425,11 +419,16 @@ export function DesignPage() {
     setAiBusy(true);
     setAiStatusText(lang ? '正在 AI 识别并翻译文字...' : '正在识别画面中的可编辑文字...');
     try {
-      await resolveSource(true);
-      // 仓库内没有 OCR / 文字识别能力：只保留目标交互结构和明确失败边界，不伪造识别结果。
-      // 有图片翻译能力 image_translate，但其契约是重绘图片而非返回可编辑文字，不能冒充 OCR。
-      void mapTranslateLanguage(lang);
-      throw new Error(NO_OCR_MESSAGE);
+      const source = await resolveSource(true);
+      if (!userId) return openLogin();
+      const result = await readText(source.src, lang);
+      setOcrResult(result);
+      if (result.items.length) {
+        setInspectorTool('ai_text');
+        editor.showToast(`已识别 ${result.items.length} 段文字，可编辑后重绘或转为文字层`);
+      } else {
+        editor.showToast('未从底图中识别到文字，您可直接双击画布上的文字层进行修改');
+      }
     } catch (error) {
       showError(error);
     } finally {
@@ -487,79 +486,43 @@ export function DesignPage() {
     editor.showToast(`已将 ${layers.length} 段文字转为可编辑图层`);
   };
 
-  const requestLayerDecompose = async (input: {
-    imageUrl: string;
-    title: string;
-    layerCount: number;
-  }): Promise<LayeringResult> => {
-    // 仓库没有 AI 图文分层能力定义：不创建任务、不扣积分、不生成假 PSD/ZIP。
-    void input;
-    throw new Error(NO_LAYERING_MESSAGE);
-  };
-
-  const runLayerDecompose = async (
-    count: number,
-    preferSelected = false,
-  ): Promise<void> => {
-    if (!confirmAi('拆分图层')) return;
-    setAiStatusText('正在拆解图层并生成 PSD/ZIP 资源...');
+  const runLayerDecompose = async (count: number, wholeBoard = false, file?: File): Promise<void> => {
+    if (!confirmAi(file ? '拆分图片' : '拆分图层')) return;
+    setAiStatusText(file ? '正在上传并分析图片进行 AI 图文分层...' : '正在拆解图层并生成 PSD/ZIP 资源...');
     try {
-      const source = await resolveSource(!preferSelected);
-      await requestLayerDecompose({
-        imageUrl: source.src,
-        title: editor.projectTitle || 'aifantas-poster',
+      let base = activeBoard;
+      let imageUrl: string;
+      let isLayer = false;
+      if (file) {
+        imageUrl = await uploadFile(file);
+        const size = await imageSize(imageUrl);
+        base = blankBoard(size.width, size.height, file.name.replace(/\.[^.]+$/, ''));
+        base.backgroundImage = imageUrl;
+      } else {
+        const source = await resolveSource(!wholeBoard);
+        imageUrl = source.src;
+        isLayer = source.isLayer;
+      }
+      if (boardRef.current !== activeBoard) return;
+      const result = await splitImage({
+        imageUrl,
+        title: file ? base.name : editor.projectTitle || 'aifantas-poster',
         layerCount: count,
       });
-    } catch (error) {
-      showError(error);
-    } finally {
-      aiGateRef.current = false;
-      setAiBusy(false);
-      setAiStatusText('');
-    }
-  };
-
-  const layerDecomposeFromFile = async (file: File): Promise<void> => {
-    if (!confirmAi('拆分图片')) return;
-    setAiStatusText('正在上传并分析图片进行 AI 图文分层...');
-    const snapshot = activeBoard;
-    try {
-      const asset = await uploadFile(file);
-      const size = await imageSize(asset.url);
-      const nextBoard = blankBoard(
-        size.width,
-        size.height,
-        file.name.replace(/\.[^.]+$/, ''),
-      );
-      nextBoard.backgroundImage = asset.url;
-      if (boardRef.current !== snapshot) return;
-      const result = await requestLayerDecompose({
-        imageUrl: asset.url,
-        title: nextBoard.name,
-        layerCount: 4,
-      });
-      if (boardRef.current !== snapshot) return;
-      if (result.layers?.length) {
-        const layers = result.layers.map((layer, index) =>
-          normalizeLayer(
-            {
-              type: 'image',
-              name: layer.name || `分层 ${index + 1}`,
-              src: layer.src,
-              x: 0,
-              y: 0,
-              width: nextBoard.width,
-              height: nextBoard.height,
-            },
-            index,
-          ),
-        );
-        nextBoard.layers = layers;
-        editor.updateBoard(() => nextBoard);
-        setLayeringState({ board: nextBoard, result });
+      if (boardRef.current !== activeBoard || !result.layers.length) return;
+      const layers = result.layers.map(({ label, url }, index) => normalizeLayer({
+        type: 'image', name: label || `${file ? '' : 'AI '}分层 ${index + 1}`, src: url,
+        x: 0, y: 0, width: base.width, height: base.height,
+      }, index));
+      const board = { ...base, layers: file ? layers : [...(base.layers || []), ...layers] };
+      editor.updateBoard(() => board);
+      if (!isLayer) setLayeringState({ board, result });
+      if (file) {
         editor.userZoomedRef.current = false;
-        editor.applyFitZoom(nextBoard);
+        editor.applyFitZoom(board);
         editor.showToast(`AI 图文分层完成，已生成 ${layers.length} 个可独立编辑图层`);
+      } else {
+        editor.showToast(`AI 图文分层成功！已加入 ${layers.length} 个图层并生成 PSD`);
       }
     } catch (error) {
       showError(error);
@@ -574,9 +537,10 @@ export function DesignPage() {
     setAiBusy(true);
     setAiStatusText('正在矢量化生成 SVG 路径...');
     try {
-      await resolveSource(true);
-      void levels;
-      throw new Error(NO_VECTOR_MESSAGE);
+      const source = await resolveSource(true);
+      const result = await vectorizeImage(source.src, { levels, maxDim: 180 });
+      setVectorResult(result);
+      editor.showToast(`SVG 矢量化完成（${result.colorCount} 色路径）`);
     } catch (error) {
       showError(error);
     } finally {
@@ -646,13 +610,9 @@ export function DesignPage() {
     if (!confirmAi(isPsd ? '导出 PSD' : '导出 ZIP')) return;
     setAiStatusText(`正在通过 AI 图文分层生成 ${isPsd ? 'PSD' : 'ZIP'} 文件...`);
     try {
-      const png = await boardDataUrl(activeBoard, 1, true);
+      const imageUrl = await boardDataUrl(activeBoard, 1, true);
       if (boardRef.current !== activeBoard) return;
-      const result = await requestLayerDecompose({
-        imageUrl: png,
-        title: filename,
-        layerCount: 4,
-      });
+      const result = await splitImage({ imageUrl, title: filename, layerCount: 4 });
       if (boardRef.current !== activeBoard) return;
       setLayeringState({ board: activeBoard, result });
       const url = isPsd ? result.psdUrl : result.zipUrl;
@@ -710,10 +670,10 @@ export function DesignPage() {
     >
       <header className="designStudio_topbar">
         <div className="designStudio_topbarLeft">
-          <a href="/workbench" aria-label="工作台" className="designStudio_backHomeBtn">
+          <Link to="/projects" aria-label="工作台" className="designStudio_backHomeBtn">
             <ArrowLeft size={15} />
             <span>工作台</span>
-          </a>
+          </Link>
           <span className="designStudio_topbarDivider" />
           <input
             type="text"
@@ -730,7 +690,7 @@ export function DesignPage() {
           aria-expanded={editor.mobilePanel === 'assets'}
           onClick={() => toggleMobilePanel('assets')}
         >
-          {editor.mobilePanel === 'assets' ? <X size={15} /> : <Images size={15} />}
+          {editor.mobilePanel === 'assets' ? <X size={15} /> : <LayoutGrid size={15} />}
           {editor.mobilePanel === 'assets' ? '收起' : '素材'}
         </button>
         <div className="designStudio_topbarCenter">
@@ -782,10 +742,10 @@ export function DesignPage() {
               void runLayerDecompose(4, true);
             }}
           >
-            <Layers3 size={14} />
+            <Layers2 size={14} />
             <span>AI 图文分层</span>
           </button>
-          <div className="designStudio_popoverAnchor" ref={exportAnchorRef}>
+          <div className="designStudio_popoverAnchor">
             <button
               type="button"
               className="designStudio_primaryExportBtn"
@@ -812,12 +772,14 @@ export function DesignPage() {
               <ChevronDown size={13} />
             </button>
             {exportOpen ? (
-              <div
+              <StudioPopover
+                anchor={exportButtonRef}
                 id="design-export-menu"
                 role="menu"
-                aria-label="导出下载"
-                className="designStudio_exportMenu"
-                style={{ width: 264, overflowY: 'auto', overscrollBehavior: 'contain' }}
+                label="导出下载"
+                placement="bottom-end"
+                width={264}
+                onClose={closeExport}
               >
                 <div className="designStudio_exportOptions" onKeyDown={handleExportMenuKeyDown}>
                   {EXPORT_OPTIONS.map((option, index) => (
@@ -825,6 +787,7 @@ export function DesignPage() {
                       key={option.id}
                       type="button"
                       role="menuitem"
+                      className="app-menu-item"
                       autoFocus={index === 0}
                       disabled={aiBusy && (option.id === 'package' || option.id === 'psd')}
                       onClick={() => {
@@ -837,7 +800,7 @@ export function DesignPage() {
                     </button>
                   ))}
                 </div>
-              </div>
+              </StudioPopover>
             ) : null}
           </div>
         </div>
@@ -880,7 +843,7 @@ export function DesignPage() {
             void editor.uploadBackgroundImage(file);
           }}
           onStartLayeringFromFile={(file) => {
-            void layerDecomposeFromFile(file);
+            void runLayerDecompose(4, false, file);
           }}
           onAiMagicGenerate={handleAiMagicGenerate}
           aiBusy={aiBusy}
@@ -891,6 +854,7 @@ export function DesignPage() {
           onAddBlankBoard={editor.addNewBoard}
         />
         <Stage
+          theme={theme}
           editor={editor}
           onQuickAiEditLayer={() => {
             setInspectorTool('ai_edit');
@@ -955,7 +919,7 @@ export function DesignPage() {
             <button
               type="button"
               className="designStudio_toastActionBtn"
-              onClick={() => navigate('/packages')}
+              onClick={onPricing}
             >
               升级 / 充值
             </button>

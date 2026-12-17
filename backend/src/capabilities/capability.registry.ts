@@ -66,9 +66,9 @@ export function getCapability(id: string): CapabilityPlugin | undefined {
 }
 
 export const CAPABILITY_GROUPS: Array<{ id: CapabilityGroup; name: string; desc: string }> = [
-  { id: 'ecommerce_gen', name: '电商生图', desc: '电商都在用，广大卖家优选' },
-  { id: 'ai_retouch', name: 'AI修图', desc: '存量图二次创作' },
-  { id: 'ai_video', name: 'AI视频', desc: '图生视频与短视频' },
+  { id: 'ecommerce_gen', name: '电商设计', desc: '电商都在用，广大卖家优选' },
+  { id: 'ai_retouch', name: '平面设计', desc: '存量图二次创作' },
+  { id: 'ai_video', name: '视频生成', desc: '图生视频与短视频' },
 ];
 
 /** 详情页模块解析 (定义已搬至 definitions/param-options, 此处转发) */

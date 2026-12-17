@@ -1,23 +1,11 @@
-import { useMemo, useState } from 'react';
-import {
-  Button,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '../ui';
-import { ChevronDown, Menu, Wallet } from 'lucide-react';
+import { Menu, Wallet } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import type { CapabilityDef, CapabilityGroup } from '../types/api';
-import { MODE_LABELS } from '../lib/constants';
 import { formatNumber } from '../lib/format';
-import { isCapabilityVisible, toolPath } from '../lib/capabilities';
 import { useAuth } from '../context/AuthContext';
 import { useCredits } from '../context/CreditsContext';
 import { useUploadLimits } from '../context/UploadLimitsContext';
 import { useHeaderElevated } from './hooks';
-import { CapabilityIcon } from './SideRail';
+import { CategoryNav, type CategoryNavProps } from './CategoryNav';
 import { NotificationBell } from './NotificationBell';
 import { UserAccountMenu } from './UserAccountMenu';
 import {
@@ -31,20 +19,13 @@ import {
   AH_HEADER_RIGHT,
   AH_HEADER_SCROLLED,
   AH_MOBILE_TOGGLE,
-  AH_MODE_TAG,
   AH_QUOTA,
   AH_QUOTA_LABEL,
   AH_QUOTA_NUM,
-  AH_TOPNAV,
-  AH_TOPNAV_DROPDOWN,
-  AH_TOPNAV_ITEM,
-  AH_TOPNAV_ITEM_ROW,
   AH_GUEST_LOGIN,
 } from './appHeaderClasses';
 
-interface Props {
-  groups: CapabilityGroup[];
-  items: CapabilityDef[];
+interface Props extends CategoryNavProps {
   mobileNavOpen: boolean;
   onOpenMobileNav: () => void;
 }
@@ -52,22 +33,14 @@ interface Props {
 /**
  * 顶部导航。
  *
- * 品牌区、能力分组下拉、余额与账户动作区；≤900px 只留品牌、账户与汉堡按钮，
+ * 品牌区、创作分类预览、余额与账户动作区；≤900px 只留品牌、账户与汉堡按钮，
  * 汉堡按钮唤起 `AppSidebar` 的移动抽屉。滚动阴影由 `useHeaderElevated` 托管。
  */
-export function AppHeader({ groups, items, mobileNavOpen, onOpenMobileNav }: Props) {
+export function AppHeader({ mobileNavOpen, onOpenMobileNav, ...nav }: Props) {
   const { token, openLogin } = useAuth();
   const { balance } = useCredits();
   const { brand } = useUploadLimits();
-  const [navOpen, setNavOpen] = useState<string | null>(null);
   const headerElevated = useHeaderElevated();
-
-  // 下架/规划中的能力不进顶导；分组随之收敛，避免出现空下拉。
-  const visibleItems = useMemo(() => items.filter(isCapabilityVisible), [items]);
-  const topGroups = useMemo(
-    () => groups.filter((g) => visibleItems.some((c) => c.group === g.id)),
-    [groups, visibleItems],
-  );
 
   return (
     <header
@@ -81,55 +54,7 @@ export function AppHeader({ groups, items, mobileNavOpen, onOpenMobileNav }: Pro
         <span className={AH_BRAND_TEXT}>{brand.name}</span>
       </Link>
 
-      <nav className={AH_TOPNAV} data-testid="app-topnav">
-        <Link to="/" className={AH_TOPNAV_ITEM}>
-          首页
-        </Link>
-        {topGroups.map((g) => (
-          <DropdownMenu
-            key={g.id}
-            open={navOpen === g.id}
-            onOpenChange={(v) => setNavOpen(v ? g.id : null)}
-          >
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className={AH_TOPNAV_ITEM}>
-                {<ChevronDown size={14} />}
-                {g.name}
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className={AH_TOPNAV_DROPDOWN}>
-              <DropdownMenuGroup>
-                {visibleItems
-                  .filter((c) => c.group === g.id)
-                  .map((c) => (
-                    <DropdownMenuItem key={c.id} disabled={c.mode === 'planned'} asChild>
-                      <Link to={toolPath(c.id)} className={AH_TOPNAV_ITEM_ROW}>
-                        <CapabilityIcon id={c.id} size={20} />
-                        {c.name}
-                        {c.mode === 'planned' && (
-                          <span className={AH_MODE_TAG}>{MODE_LABELS.planned}</span>
-                        )}
-                      </Link>
-                    </DropdownMenuItem>
-                  ))}
-              </DropdownMenuGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        ))}
-        <Link to="/works" className={AH_TOPNAV_ITEM}>
-          我的作品
-        </Link>
-        <Link to="/packages" className={AH_TOPNAV_ITEM}>
-          购买套餐
-        </Link>
-        <Link to="/invitations" className={AH_TOPNAV_ITEM}>
-          邀请奖励与签到
-        </Link>
-        <Link to="/tickets?type=consultation&compose=1" className={AH_TOPNAV_ITEM}>
-          联系客服
-        </Link>
-        {/* 数据中心只在侧栏，顶导不重复入口 */}
-      </nav>
+      <CategoryNav {...nav} />
 
       <div className={AH_HEADER_RIGHT}>
         {/* 顶导余额：未登录不显示，避免展示假的 0 */}

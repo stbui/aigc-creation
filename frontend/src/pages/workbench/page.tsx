@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
-import type { CapabilityGroup } from '../../types/api';
-import { capabilityById, isCapabilityVisible } from './utils';
+import type { CapabilityDef, CapabilityGroup } from '../../types/api';
+import { SOURCE_TOOL_GROUPS } from './constants';
+import { buildToolSections } from './utils';
 import { useAuth, useCredits, useOverview } from './hooks';
 import { WorkbenchToolGrid } from './ToolGrid';
 import { WorkbenchAccountPanel } from './AccountPanel';
@@ -23,9 +24,8 @@ import {
  *   内容宽 = 视口 − 侧栏 − 48 全宽无上限 (线上实拍同构, 2026-10-19 取消 1142 上限),
  *   hero 212 高 radius 16 padding 0 100px, 标题 32px/500 #000 lh20, 副标题 17px/400 #667085 lh31
  *   (文案块总高 75 = 20 + margin 24 + 31)
- *   工具网格 6 列 x 178px gap 16 / 卡片 178x197 radius 16 / 缩略图 2:1
- *   图标块 40x40 白底 radius 8 阴影, 跨在缩略图与文字区分界线上 (left 15 / top 69)
- *   标题 14px/600 #171A2B lh16 (旧基准 16px/#333 已按 10-17 实拍修正) / 描述 12px #86909C
+ *   工具目录按分组排列（能力组 + 源工具组），组内两列图文列表, 900 以下单列;
+ *   条目左侧缩略图, 右侧图标 + 标题 + 描述
  *   数据区 .wb-data-layout: 2:1 双面板 + 通栏, 白底 padding 24 高 268, margin-top 16,
  *   圆角 12 (账号/创作数据) 与 16 (最近任务) — 线上实拍两面板圆角本身不一致, 按实拍保留
  *
@@ -40,32 +40,27 @@ import {
  *     在 176px 侧栏下反而偏 16px); 轨态标题 x=208 / 横排态 x=300, 与线上实拍
  *     1280/1440 实测一致; 卡片宽随容器浮动, 1280 下 178 与线上实拍相同
  *
- * 卡片数据全部来自后端能力清单 (workbenchIds + registry items) 与真实产出
- * (byCapability.thumbnailUrl 取每项能力最近一次成功结果), 前端不硬编码任何能力。
+ * 工具目录 = 后端能力清单的全部可见项 + 前端 source-tools 配置，按分组的
+ * 图文列表呈现；不再受 workbenchIds 精选限制。downline 能力不出现在目录里。
  *
  * 分层（见 `docs/design/standards/frontend-module-conventions.md`）:
  * 统计请求由 useOverview 管理，工具网格 / 账号面板 / 最近任务 / 数据看板各自成组件，
  * 常量、接口、hook、纯函数分别走 `constants` / `api` / `hooks` / `utils`。
  */
 export function WorkbenchPage({
-  workbenchIds,
+  items,
   groups,
 }: {
-  workbenchIds: string[];
+  items: CapabilityDef[];
   groups: CapabilityGroup[];
 }) {
   const { token, email, openLogin } = useAuth();
   const { balance } = useCredits();
   const { store, load } = useOverview(token);
 
-  // 类型守卫: filter(Boolean) 不会收窄 undefined, 这里显式过滤
-  const cards = useMemo(
-    () =>
-      workbenchIds
-        .map((id) => capabilityById(id))
-        // 与侧栏/顶导同一口径：运营下线的能力不保留一张点不动的卡片。
-        .filter((c): c is NonNullable<typeof c> => Boolean(c) && isCapabilityVisible(c!)),
-    [workbenchIds],
+  const sections = useMemo(
+    () => buildToolSections(items, groups, SOURCE_TOOL_GROUPS),
+    [items, groups],
   );
 
   return (
@@ -77,7 +72,7 @@ export function WorkbenchPage({
         </div>
       </section>
 
-      <WorkbenchToolGrid cards={cards} />
+      <WorkbenchToolGrid sections={sections} />
 
       {/* 数据区: 上排 2:1 双面板 (账号 / 最近任务), 下排通栏数据面板
           数值全部来自线上实拍样式产物 `.wb-*` (2026-10-17 提取):

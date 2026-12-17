@@ -1,0 +1,48 @@
+.swap-model .swap-badge {display:block;width:fit-content;margin:0 0 8px auto;color:var(--text-brand-1);background:var(--brand-bg);padding:2px 8px;border-radius:6px;font-size:12px}
+.swap-upload {border:1px solid var(--border);border-radius:16px;padding:12px}
+.swap-upload .rt-images span {align-self:flex-end;font-size:12px;color:var(--source-muted)}
+.swap-upload .rt-images img+button {position:absolute;right:0;top:0;background:var(--card-bg);border-radius:50%;width:20px}
+.swap-upload .rt-images svg {position:absolute;bottom:4px;left:4px;color:var(--card-bg);background:var(--surface-ink);border-radius:50%}
+.swap-upload .rt-samples button span {display:block;font-size:12px}
+.swap-model .rt-actions .swap-drop {width:100%;border:1.5px dashed var(--border);border-radius:14px;background:var(--surface-soft);padding:12px 14px;font-size:13px}
+.swap-toggle,.swap-output,.swap-input>div,.swap-editor>div {display:flex;align-items:center;gap:8px;font-size:13px}
+.swap-toggle,.swap-input>div {justify-content:space-between}
+.swap-toggle button[aria-pressed] {width:36px;padding:2px;background:var(--border);border-radius:12px}
+.swap-toggle button[aria-pressed=true] {background:var(--brand)}
+.swap-toggle button[aria-pressed]:after {content:'';display:block;background:var(--card-bg);width:16px;height:16px;border-radius:100%;transition:transform .15s}
+.swap-toggle button[aria-pressed=true]:after {transform:translateX(16px)}
+.swap-output span:first-of-type,.swap-editor button:first-of-type {margin-left:auto}
+.swap-output [role=combobox] {width:auto;min-width:92px}
+.swap-input {border:1px solid var(--border);border-radius:12px;padding:10px}
+.swap-input:focus-within {border-color:var(--brand)}
+.swap-input>div button {display:flex;align-items:center;gap:4px;font-size:12px}
+.swap-input>div span {margin-left:auto;font-size:12px;color:var(--source-muted)}
+.swap-text .swap-input textarea {border:0;padding:0;outline:none;resize:vertical}
+.swap-text textarea,.swap-editor textarea {width:100%;min-height:72px;padding:10px;border:1px solid var(--border);border-radius:10px;font-size:13px}
+.swap-editor textarea {height:45vh}
+.swap-editor button:last-child {padding:8px 18px;border-radius:10px;background:var(--brand);color:var(--card-bg)}
+.swap-guide {max-width:624px;margin:auto;padding:64px 24px;min-height:calc(100% - 54px);display:flex;flex-direction:column;justify-content:center;text-align:center;font-size:12px;color:var(--source-muted)}
+.swap-guide article {background:var(--card-bg);padding:24px;border-radius:24px;border:1px solid var(--border);box-shadow:var(--shadow-1);margin-bottom:24px}
+.swap-guide h2 {font-size:16px;color:var(--source-ink);font-weight:600;margin-bottom:16px}
+.swap-guide article>div {display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:20px}
+.swap-guide article>div span,.swap-guide li {background:var(--surface-soft);padding:24px 12px;border-radius:12px}
+.swap-guide article>div span:nth-child(2) {background:var(--brand-bg);color:var(--text-brand-1)}
+.swap-guide li {padding:8px 12px;text-align:left;font-size:14px;margin-bottom:8px}
+.swap-guide figure {position:relative;margin:20px 0 10px}
+.swap-guide img {width:100%;border-radius:12px}
+.swap-guide figure span {position:absolute;top:10px;left:10px;border-radius:8px;background:var(--surface-ink);color:var(--card-bg);padding:4px 10px}
+.swap-guide figure span:last-child {left:auto;right:10px;background:var(--brand)}
+.swap-model .rt-result:has(.stlib) {overflow:hidden}
+.swap-model .rt-result {display:flex;flex-direction:column;overflow:hidden}
+.swap-model .rt-result>header {flex:none}
+.swap-model .swap-guide {overflow:auto;min-height:0;flex:1;width:100%;justify-content:safe center}
+.swap-confirm dl {display:grid;gap:10px;background:var(--surface-soft);border-radius:12px;padding:16px}
+.swap-confirm dl div {display:grid;grid-template-columns:64px 1fr;font-size:14px}
+.swap-confirm dd {white-space:pre-wrap;overflow-wrap:anywhere;max-height:22vh;overflow:auto}
+.swap-confirm dt {color:var(--text-muted)}
+.swap-confirm>div:last-of-type {display:flex;gap:12px;justify-content:flex-end}
+.swap-confirm>div button {padding:8px 16px;border-radius:10px;border:1px solid var(--border)}
+.swap-confirm>div button:last-child {background:var(--brand);color:var(--card-bg)}
+.swap-gallery [aria-label='上一张'],.swap-gallery [aria-label='下一张'] {position:absolute;top:50%;left:8px;background:var(--surface-ink);color:var(--card-bg);border-radius:50%;width:36px;height:36px;font-size:22px}
+.swap-gallery [aria-label='下一张'] {left:auto;right:8px}
+.swap-gallery img {width:100%}

@@ -4,14 +4,8 @@ import { resolveModelKey } from '../../lib/models';
 import { useProject } from '../../hooks/useProject';
 import { useTaskPoller } from '../../hooks/useTaskPoller';
 import { notifyCreditsChanged } from '../../context/CreditsContext';
-import type { ToolAsset } from '../../components/toolShellTypes';
 import type { TaskStatus } from '../../types/task';
-
-type DesignAssetInput = {
-  id?: string;
-  src?: string;
-  name?: string;
-};
+import type { LayeringResult, OcrItem } from './types';
 
 export type DesignTaskResult = {
   status: TaskStatus;
@@ -22,70 +16,118 @@ export type DesignTaskResult = {
   errorCode?: string | null;
 };
 
-export type DesignAiTarget = DesignAssetInput & {
-  elementId?: string;
-  isBackground?: boolean;
-  width?: number;
-  height?: number;
-  maskAssetId?: string;
-  modelGuideAssetId?: string;
-};
+const NO_LAYERING_MESSAGE =
+  '当前没有可用的 AI 图文分层能力，未创建任务，未扣除积分。可继续使用 PNG / JPG 导出或联系客服。';
+const NO_OCR_MESSAGE =
+  '当前没有可用的画面文字识别能力，未创建任务，未扣除积分。请稍后再试或联系客服。';
 
-function fileNameFromInput(input: DesignAssetInput) {
-  const name = input.name?.trim();
-  if (name) return name;
-  if (input.src?.startsWith('data:image/svg')) return 'design-source.svg';
-  return 'design-source.png';
+// 只接受本项目结构化能力的返回值，不能拿普通图片任务的 URL 代替文字或分层文件。
+interface StructuredActions {
+  recognize?: (input: {
+    image: string;
+    imageUrl: string;
+    targetLanguage?: string;
+  }) => Promise<{ items?: OcrItem[]; rawText?: string }>;
+  decompose?: (input: {
+    imageUrl: string;
+    sourceTitle: string;
+    layerCount: number;
+    sourceFeatureLabel: string;
+  }) => Promise<Partial<LayeringResult>>;
 }
 
-function extensionForMime(type: string) {
-  if (type === 'image/jpeg') return 'jpg';
-  if (type === 'image/webp') return 'webp';
-  if (type === 'image/svg+xml') return 'svg';
-  return 'png';
+interface DesignTasks {
+  run: (
+    capability: string,
+    src: string | null,
+    params: Record<string, unknown>,
+    maskDataUrl?: string,
+  ) => Promise<DesignTaskResult>;
+  readText: (src: string, targetLanguage: string) => Promise<{ items: OcrItem[]; rawText: string }>;
+  splitImage: (input: { imageUrl: string; title: string; layerCount: number }) => Promise<LayeringResult>;
+  uploadFile: (file: File) => Promise<string>;
 }
 
-export function useDesignAiTask() {
+async function uploadImage(src: string, name: string, projectId: string) {
+  const response = await fetch(src);
+  if (!response.ok) throw new Error('当前图片素材无法读取，未创建生成任务');
+  const blob = await response.blob();
+  const type = blob.type || 'image/png';
+  const extension = type === 'image/jpeg' ? 'jpg' : type === 'image/webp' ? 'webp' : type === 'image/svg+xml' ? 'svg' : 'png';
+  const file = new File([blob], `${name}.${extension}`, { type });
+  return assetsApi.upload(file, projectId);
+}
+
+export function useDesignAiTask({ recognize, decompose }: StructuredActions = {}): DesignTasks {
   const { ensureProject } = useProject();
   const poll = useTaskPoller();
 
-  const uploadFile = useCallback(async (file: File) => {
+  const uploadSource = async (src: string | File, name: string) => {
+    if (typeof src === 'string' && !/^(data|blob):/.test(src)) return src;
     const projectId = await ensureProject();
-    const asset = await assetsApi.upload(file, projectId);
+    const asset = typeof src === 'string'
+      ? await uploadImage(src, name, projectId)
+      : await assetsApi.upload(src, projectId);
     const url = assetSrc(asset);
     if (!url) throw new Error('素材上传成功，但没有可显示的素材地址');
-    return { id: asset.id, url, name: file.name } satisfies ToolAsset;
-  }, [ensureProject]);
+    return url;
+  };
 
-  const uploadInput = useCallback(async (input: DesignAssetInput): Promise<ToolAsset> => {
-    if (input.id && input.src) return { id: input.id, url: input.src, name: fileNameFromInput(input) };
-    if (!input.src) throw new Error('当前图层没有可提交的真实图片素材');
-    const response = await fetch(input.src);
-    if (!response.ok) throw new Error('当前图片素材无法读取，未创建生成任务');
-    const blob = await response.blob();
-    const type = blob.type || 'image/png';
-    const file = new File([blob], fileNameFromInput(input).includes('.') ? fileNameFromInput(input) : `${fileNameFromInput(input)}.${extensionForMime(type)}`, { type });
-    return uploadFile(file);
-  }, [uploadFile]);
+  const uploadFile = async (file: File) => {
+    if (!decompose) throw new Error(NO_LAYERING_MESSAGE);
+    return uploadSource(file, 'design_camera_layering');
+  };
 
-  const run = useCallback(async (capability: string, target: DesignAiTarget | null, params: Record<string, unknown>): Promise<DesignTaskResult> => {
+  const readText: DesignTasks['readText'] = async (src, targetLanguage) => {
+    if (!src) throw new Error('缺少需要识别文字的图片');
+    if (!recognize) throw new Error(NO_OCR_MESSAGE);
+    const imageUrl = await uploadSource(src, 'design_ocr_src');
+    const result = await recognize({ image: imageUrl, imageUrl, ...(targetLanguage ? { targetLanguage } : {}) });
+    return {
+      items: Array.isArray(result.items) ? result.items : [],
+      rawText: String(result.rawText ?? '').trim(),
+    };
+  };
+
+  const splitImage: DesignTasks['splitImage'] = async ({ imageUrl, title, layerCount }) => {
+    if (!imageUrl) throw new Error('缺少需要分层的图片');
+    if (!decompose) throw new Error(NO_LAYERING_MESSAGE);
+    const result = await decompose({
+      imageUrl: await uploadSource(imageUrl, 'design_layering_src'),
+      sourceTitle: title,
+      layerCount: Math.max(2, Math.min(8, Number(layerCount) || 4)),
+      sourceFeatureLabel: '平面设计图文分层',
+    });
+    return {
+      layers: Array.isArray(result.layers) ? result.layers : [],
+      zipUrl: String(result.zipUrl ?? '').trim(),
+      psdUrl: String(result.psdUrl ?? '').trim(),
+      width: Number(result.width) || 0,
+      height: Number(result.height) || 0,
+    };
+  };
+
+  const run = useCallback<DesignTasks['run']>(async (capability, src, params, maskDataUrl) => {
+    const required = src ? ['image'] : [];
+    if (maskDataUrl) required.push('mask');
+    const modelKey = await resolveModelKey(capability, required);
     const projectId = await ensureProject();
-    const input = target ? await uploadInput(target) : null;
-    const modelKey = await resolveModelKey(capability, typeof params.maskAssetId === 'string' || typeof params.modelGuideAssetId === 'string' ? ['mask'] : []);
-    const payload = {
+    const input = src ? await uploadImage(src, 'design-source', projectId) : null;
+    const mask = maskDataUrl ? await uploadImage(maskDataUrl, 'design-mask', projectId) : null;
+    const { taskId } = await generateApi.start({
       projectId,
       capability,
       modelKey,
       inputAssetIds: input ? [input.id] : [],
-      params,
-    };
-    const { taskId } = await generateApi.start({ ...payload, idempotencyKey: newIdempotencyKey() });
+      params: mask ? { ...params, maskAssetId: mask.id, modelGuideAssetId: mask.id } : params,
+      idempotencyKey: newIdempotencyKey(),
+    });
     try {
       return await poll(taskId);
     } finally {
       notifyCreditsChanged();
     }
-  }, [ensureProject, poll, uploadInput]);
+  }, [ensureProject, poll]);
 
-  return { uploadFile, run };
+  return { uploadFile, readText, splitImage, run };
 }

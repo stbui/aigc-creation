@@ -50,8 +50,6 @@ export const SB_ITEM = `${SB_ITEM_BASE} h-9 max-[1366px]:h-[60px]! max-[1366px]:
 
 export const SB_ITEM_ACTIVE = 'bg-[var(--brand-bg)]! text-[color:var(--brand)]';
 
-export const SB_ITEM_DISABLED = 'cursor-not-allowed opacity-55 hover:bg-none! hover:text-[color:var(--wb-text)]!';
-
 export const SB_LABEL =
   'min-w-0 overflow-hidden text-ellipsis whitespace-nowrap max-[1366px]:text-center! max-[1366px]:text-xs! max-[1366px]:font-medium! max-[1366px]:leading-[14px]! max-[901px]:text-left! max-[901px]:text-[13px]! max-[901px]:font-normal! max-[901px]:leading-5!';
 

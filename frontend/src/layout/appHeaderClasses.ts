@@ -36,10 +36,10 @@ export const AH_TOPNAV =
   'flex flex-1 items-center gap-2.5 max-[901px]:hidden min-[901px]:max-[1200px]:gap-0.5';
 
 export const AH_TOPNAV_ITEM =
-  'inline-flex h-8 flex-none cursor-pointer items-center gap-1 rounded-[var(--radius-control)] border-0 bg-transparent px-[14px] text-[13px] font-bold whitespace-nowrap no-underline text-[color:var(--text-muted)] hover:bg-[var(--brand-bg)] hover:text-[color:var(--brand)] max-[901px]:hidden min-[901px]:max-[1200px]:px-2 [&[data-slot=button]]:border-none [&[data-slot=button]]:bg-transparent';
+  'relative gap-1 has-[>svg]:px-3 max-[1201px]:has-[>svg]:px-1.5 text-[13px] font-bold text-[color:var(--text-muted)] enabled:hover:bg-[var(--brand-bg)] enabled:hover:text-[color:var(--brand)] aria-pressed:text-[color:var(--brand)] aria-pressed:after:absolute aria-pressed:after:inset-x-3 aria-pressed:after:-bottom-3 aria-pressed:after:h-0.5 aria-pressed:after:bg-[var(--brand)] aria-expanded:bg-[var(--brand-bg)] aria-expanded:text-[color:var(--brand)] aria-expanded:[&_svg]:rotate-180 motion-safe:[&_svg]:transition-transform';
 
-/** 下拉条目行：icon 20 ↔ 文字 gap 10 */
-export const AH_TOPNAV_ITEM_ROW = 'inline-flex items-center gap-2.5';
+export const AH_TOPNAV_ITEM_ROW =
+  'flex min-h-9 items-center gap-2.5 rounded-[var(--radius-control)] px-3 text-[13px] whitespace-nowrap text-[color:var(--text-strong)] no-underline hover:bg-[var(--brand-bg)] hover:text-[color:var(--brand)] focus-visible:bg-[var(--brand-bg)] aria-[current=page]:text-[color:var(--brand)]';
 
 /** 顶栏动作控件统一底座：32px 高、透明底、悬停品牌淡紫 */
 export const AH_HEADER_ACTION =
@@ -66,9 +66,6 @@ export const AH_QUOTA_LABEL = 'text-inherit';
 export const AH_MOBILE_TOGGLE =
   'hidden size-9 cursor-pointer items-center justify-center rounded-[var(--radius-control)] border-0 bg-transparent text-[color:var(--wb-text)] hover:bg-[var(--brand-bg)] hover:text-[color:var(--brand)] max-[901px]:inline-flex';
 
-/* ── 顶部导航下拉：Radix DropdownMenu Content ─────────────────────── */
+/* ── 顶部分类预览 ───────────────────────────────────────────────── */
 export const AH_TOPNAV_DROPDOWN =
-  'min-w-[137px] rounded-[var(--radius-card)] border border-[var(--border-2)] bg-[var(--card-bg)] p-1 py-2.5 shadow-[var(--shadow-3)] [[data-slot=dropdown-menu-content]_&]:bg-[var(--surface-brand-4)]';
-
-export const AH_MODE_TAG =
-  'ml-auto rounded-[var(--radius-tag)] bg-[var(--surface-soft)] px-1.5 py-0.5 text-xs text-[color:var(--text-desc)]';
+  'grid w-max min-w-44 max-h-[var(--radix-popover-content-available-height)] gap-x-2 overflow-y-auto rounded-[var(--radius-card)] border-[var(--border-soft)] bg-[var(--card-bg)] p-2 shadow-[var(--shadow-3)] max-[901px]:hidden motion-reduce:animate-none data-[state=closed]:animate-none';

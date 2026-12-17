@@ -107,6 +107,42 @@ interface Options {
   includeFailed?: boolean;
 }
 
+/**
+ * 复用上一次列表中的同一条目，避免轮询重签 URL 导致图片反复中断。
+ *
+ * 云端产出的 `signedUrl` 每次请求都会重新签名（`Expires` / `Signature` 变化），
+ * 若直接替换 items，`<img src>` 每轮轮询（约 1.2s）都会换地址：浏览器中止在途
+ * 请求重新下载，卡片一直停在占位骨架、看起来「图片没有显示出来」。同一任务
+ * 的产出与输入不可变，这里按 id + status + assetId 沿用旧对象（旧地址仍在有效期内时）。
+ */
+const SIGNED_URL_REUSE_MARGIN_SEC = 300;
+
+function reusableUrl(url: string | undefined, nowSec: number): boolean {
+  if (!url) return false;
+  const expires = /[?&]Expires=(\d+)/i.exec(url);
+  if (!expires) return true;
+  return Number(expires[1]) - nowSec > SIGNED_URL_REUSE_MARGIN_SEC;
+}
+
+function stabilizeGalleryItems(prev: GalleryItem[], next: GalleryItem[]): GalleryItem[] {
+  if (prev.length === 0) return next;
+  const nowSec = Math.floor(Date.now() / 1000);
+  const prevById = new Map(prev.map((item) => [item.id, item]));
+  let changed = prev.length !== next.length;
+  const merged = next.map((item, index) => {
+    const old = prevById.get(item.id);
+    const keep =
+      old !== undefined &&
+      old.status === item.status &&
+      old.assetId === item.assetId &&
+      (item.status !== 'succeeded' || reusableUrl(old.url, nowSec));
+    const value = keep ? old : item;
+    if (value !== prev[index]) changed = true;
+    return value;
+  });
+  return changed ? merged : prev;
+}
+
 export function useResultGallery({
   capability,
   token,
@@ -232,10 +268,10 @@ export function useResultGallery({
             height: t.outputAsset?.height ?? null,
           });
         }
-        setItems(next);
-        setError(null);
         const active = next.filter((x) => x.status === 'running' || x.status === 'queued').length;
         activeRef.current = active;
+        setError(null);
+        setItems((prev) => stabilizeGalleryItems(prev, next));
         return active;
       } catch (e) {
         // 旧请求的失败不覆盖新一轮的状态

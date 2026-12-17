@@ -5,7 +5,11 @@ import { SplitPanel } from '~/components/SplitPanel';
 import { SOURCE_TOOL_MAP } from './constants';
 import { SourceToolForm, SourceToolGuide, SourceToolResult } from './components';
 import { useSourceToolState } from './hooks';
+import { IdPhotoWorkspace } from './IdPhotoWorkspace';
 import { ProfilePhotoWorkspace } from './ProfilePhotoWorkspace';
+import { AiEditWorkspace } from './AiEditWorkspace';
+import { SchemaToolWorkspace } from './SchemaToolWorkspace';
+import { getSchemaTool } from './tool-schema';
 import type { SourceToolConfig } from './types';
 
 export function SourceToolPage() {
@@ -17,7 +21,12 @@ export function SourceToolPage() {
     return <main className="source-tool-not-found"><h1>找不到这个工具</h1><p>返回工具目录，选择其他创作方式。</p><Button onClick={() => navigate('/workbench')}>返回工作台</Button></main>;
   }
 
+  if (config.slug === 'ai-edit') return <AiEditWorkspace key={config.slug} config={config} />;
   if (config.slug === 'profile-photo') return <ProfilePhotoWorkspace key={config.slug} config={config} />;
+  if (config.slug === 'id-photo') return <IdPhotoWorkspace key={config.slug} config={config} />;
+
+  const schema = getSchemaTool(config.slug);
+  if (schema) return <SchemaToolWorkspace key={config.slug} config={config} tool={schema} />;
 
   return <SourceToolWorkspace key={config.slug} config={config} />;
 }

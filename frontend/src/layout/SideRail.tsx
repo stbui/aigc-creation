@@ -1,5 +1,5 @@
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import {
   BarChart3,
   Brush,
@@ -16,12 +16,14 @@ import {
   Palette,
   RotateCcw,
   Scissors,
-  Shirt,
+  Gift,
+  House,
+  Package,
   Sparkles,
   type LucideIcon,
 } from 'lucide-react';
-import type { CapabilityDef, CapabilityGroup } from '../types/api';
-import { isCapabilityVisible, toolPath } from '../lib/capabilities';
+import type { NavCategory } from './studioNav';
+import { cn } from '../ui';
 import {
   SB_FOOTER,
   SB_FOOTER_ITEM,
@@ -29,7 +31,6 @@ import {
   SB_ICON_ACTIVE,
   SB_ITEM,
   SB_ITEM_ACTIVE,
-  SB_ITEM_DISABLED,
   SB_LABEL,
   SB_LIST,
   SB_NAV,
@@ -40,47 +41,12 @@ import {
   SB_SECTIONS,
   SB_SECTIONS_HAS_MORE,
 } from './appSidebarClasses';
-import { STUDIO_NAV_ITEMS, STUDIO_NAV_SECTION, STUDIO_NAV_SECTION_ID } from './studioNav';
-import { SOURCE_TOOL_GROUPS } from '../pages/source-tools/constants';
-
 /**
  * 侧边菜单。
  *
  * 响应式由 CSS 托管：>1366px 横排 / ≤1366px 垂直轨 / ≤900px 走抽屉。
  * 侧栏不提供 hover 提示或浮层，避免遮挡主区。
  */
-
-const SIDEBAR_GROUP_ORDER = ['ai_video', 'ecommerce_gen', 'ai_retouch'];
-
-const SIDEBAR_ITEM_ORDER: Record<string, string[]> = {
-  ai_video: ['free_create', 'image_to_video'],
-  ecommerce_gen: [
-    'main_image',
-    'detail_image',
-    'hot_remake',
-    'multi_fusion',
-    'sku_image',
-    'outfit_flat_lay',
-    'endorsement_image',
-    'shoppable_carousel',
-    'template',
-  ],
-  ai_retouch: [
-    'local_redraw',
-    'matting',
-    'remove_watermark',
-    'enhance',
-    'image_translate',
-    'expand',
-    'recolor',
-    'rotate',
-  ],
-};
-
-/** 侧栏标签与能力注册表名称不一致的条目 */
-const SIDEBAR_LABELS: Record<string, string> = {
-  detail_image: '商品详情',
-};
 
 /** 菜单图标本地副本，运行时不请求外部资源 */
 const SIDEBAR_ICONS: Record<string, string> = {
@@ -127,22 +93,15 @@ export function CapabilityIcon({ id, size = 16 }: { id: string; size?: number })
 }
 
 interface Props {
-  groups: CapabilityGroup[];
-  items: CapabilityDef[];
+  categories: NavCategory[];
   activePath: string;
   onNavigate?: (to: string) => void;
 }
 
-export function SideRail({ groups, items, activePath, onNavigate }: Props) {
+export function SideRail({ categories, activePath, onNavigate }: Props) {
   const uid = useId();
-  const location = useLocation();
-  const activeLocation = `${location.pathname}${location.search}`;
   const [closedSections, setClosedSections] = useState<Record<string, boolean>>({});
-  /*
-   * 菜单内容在 900px 高的视口上放不下（紧凑化后全部展开约 1040px），中间区是滚动容器。
-   * macOS 默认 overlay 滚动条不滚动时不出现，截断处会像排版错误 —— 用底部渐隐
-   * 提示「下面还有」。滚到底后立刻撤掉，不遮住最后一个入口。
-   */
+  // 长分类超出视口时，底部渐隐提示可继续滚动。
   const sectionsRef = useRef<HTMLDivElement | null>(null);
   const [hasMoreBelow, setHasMoreBelow] = useState(false);
 
@@ -158,52 +117,14 @@ export function SideRail({ groups, items, activePath, onNavigate }: Props) {
     if (!element) return;
     window.addEventListener('resize', syncSectionsOverflow);
     return () => window.removeEventListener('resize', syncSectionsOverflow);
-  }, [closedSections, groups, items]);
-
-  const toolIsActive = (id: string) => {
-    const target = toolPath(id);
-    return target.includes('?') ? activeLocation === target : activePath === target;
-  };
-
-  const sections = useMemo(() => {
-    const groupRank = (id: string) => {
-      const index = SIDEBAR_GROUP_ORDER.indexOf(id);
-      return index === -1 ? SIDEBAR_GROUP_ORDER.length : index;
-    };
-    const itemRank = (groupId: string, id: string) => {
-      const order = SIDEBAR_ITEM_ORDER[groupId] ?? [];
-      const index = order.indexOf(id);
-      return index === -1 ? order.length : index;
-    };
-
-    return groups
-      .map((group) => ({
-        ...group,
-        items: items
-          .filter((item) => item.group === group.id && isCapabilityVisible(item))
-          .sort((a, b) => itemRank(group.id, a.id) - itemRank(group.id, b.id)),
-      }))
-      .filter((group) => group.items.length > 0)
-      .sort((a, b) => groupRank(a.id) - groupRank(b.id));
-  }, [groups, items]);
+  }, [closedSections, categories]);
 
   const toggleSection = (id: string) => {
     setClosedSections((previous) => ({ ...previous, [id]: !previous[id] }));
   };
 
-  const renderCapability = (cap: CapabilityDef) => (
-    <SideMenuItem
-      key={cap.id}
-      cap={cap}
-      label={SIDEBAR_LABELS[cap.id] ?? cap.name}
-      iconSrc={SIDEBAR_ICONS[cap.id]}
-      active={toolIsActive(cap.id)}
-      onNavigate={onNavigate}
-    />
-  );
-
   const dataCenterOpen = !closedSections.data_center;
-  const studioOpen = !closedSections[STUDIO_NAV_SECTION_ID];
+  const singleCategory = categories.length === 1;
 
   return (
     <nav className={SB_NAV} aria-label="侧边导航" data-testid="app-sidebar">
@@ -231,32 +152,41 @@ export function SideRail({ groups, items, activePath, onNavigate }: Props) {
           </div>
         </section>
 
-        {SOURCE_TOOL_GROUPS.map((group) => {
-          const sectionId = `source-tools-${group.id}`;
-          const open = !closedSections[sectionId];
-          const panelId = `${uid}-${sectionId}`;
+        {categories.map((group) => {
+          const open = singleCategory || !closedSections[group.id];
+          const panelId = `${uid}-app-sidebar-section-${group.id}`;
           return (
-            <section key={group.id} className={SB_SECTION} data-open={open ? 'true' : 'false'}>
-              <button
-                type="button"
-                className={`${SB_SECTION_TOGGLE}${open ? '' : ` ${SB_SECTION_TOGGLE_CLOSED}`}`}
-                aria-expanded={open}
-                data-testid="app-sidebar-section-toggle"
-                aria-controls={panelId}
-                onClick={() => toggleSection(sectionId)}
-              >
-                <span className={SB_SECTION_LABEL}>{group.label}</span>
-                <ChevronUp size={14} aria-hidden="true" />
-              </button>
+            <section key={group.id} className={SB_SECTION} data-open={open}>
+              {singleCategory ? (
+                <h2 className="flex h-6 items-center px-1 text-xs font-semibold text-[color:var(--brand)]">
+                  {group.label}
+                </h2>
+              ) : (
+                <button
+                  type="button"
+                  className={cn(SB_SECTION_TOGGLE, !open && SB_SECTION_TOGGLE_CLOSED)}
+                  aria-expanded={open}
+                  data-testid="app-sidebar-section-toggle"
+                  aria-controls={panelId}
+                  onClick={() => toggleSection(group.id)}
+                >
+                  <span className={SB_SECTION_LABEL}>{group.label}</span>
+                  <ChevronUp size={14} aria-hidden="true" />
+                </button>
+              )}
               {open && (
                 <div id={panelId} className={SB_LIST} data-testid="app-sidebar-list">
-                  {group.items.map((item) => (
+                  {group.items.length === 0 && (
+                    <span className="px-1 py-2 text-xs text-[color:var(--text-muted)]">暂无可用工具</span>
+                  )}
+                  {group.items.map(({ id, to, label, icon: Icon }) => (
                     <SideMenuItem
-                      key={item.slug}
-                      to={`/source-tools/${item.slug}`}
-                      label={item.name}
-                      icon={<item.icon size={20} />}
-                      active={activePath === `/source-tools/${item.slug}`}
+                      key={to}
+                      to={to}
+                      label={label}
+                      iconSrc={SIDEBAR_ICONS[id]}
+                      icon={Icon ? <Icon size={20} /> : <CapabilityIcon id={id} size={20} />}
+                      active={activePath === to}
                       onNavigate={onNavigate}
                     />
                   ))}
@@ -265,68 +195,6 @@ export function SideRail({ groups, items, activePath, onNavigate }: Props) {
             </section>
           );
         })}
-
-        {sections.map((group) => {
-          const open = !closedSections[group.id];
-          const panelId = `${uid}-app-sidebar-section-${group.id}`;
-          return (
-            <section key={group.id} className={SB_SECTION} data-open={open ? 'true' : 'false'}>
-              <button
-                type="button"
-                className={`${SB_SECTION_TOGGLE}${open ? '' : ` ${SB_SECTION_TOGGLE_CLOSED}`}`}
-                aria-expanded={open}
-                data-testid="app-sidebar-section-toggle"
-                aria-controls={panelId}
-                onClick={() => toggleSection(group.id)}
-              >
-                <span className={SB_SECTION_LABEL}>{group.name}</span>
-                <ChevronUp size={14} aria-hidden="true" />
-              </button>
-              {open && (
-                <div id={panelId} className={SB_LIST} data-testid="app-sidebar-list">
-                  {group.items.map(renderCapability)}
-                </div>
-              )}
-            </section>
-          );
-        })}
-
-        {/* 新创作入口分组。 */}
-        <section
-          className={SB_SECTION}
-          data-open={studioOpen ? 'true' : 'false'}
-          data-testid="app-sidebar-studio-section"
-        >
-          <button
-            type="button"
-            className={`${SB_SECTION_TOGGLE}${studioOpen ? '' : ` ${SB_SECTION_TOGGLE_CLOSED}`}`}
-            aria-expanded={studioOpen}
-            data-testid="app-sidebar-section-toggle"
-            aria-controls={`${uid}-app-sidebar-section-studio`}
-            onClick={() => toggleSection(STUDIO_NAV_SECTION_ID)}
-          >
-            <span className={SB_SECTION_LABEL}>{STUDIO_NAV_SECTION}</span>
-            <ChevronUp size={14} aria-hidden="true" />
-          </button>
-          {studioOpen && (
-            <div
-              id={`${uid}-app-sidebar-section-studio`}
-              className={SB_LIST}
-              data-testid="app-sidebar-list"
-            >
-              {STUDIO_NAV_ITEMS.map((item) => (
-                <SideMenuItem
-                  key={item.id}
-                  to={item.to}
-                  label={item.label}
-                  icon={<item.icon size={20} />}
-                  active={activePath === item.to}
-                  onNavigate={onNavigate}
-                />
-              ))}
-            </div>
-          )}
-        </section>
 
         <section className={SB_SECTION} data-open={dataCenterOpen ? 'true' : 'false'}>
           {/* 数据看板是本地真实 IA 增强；素材库保持线上实拍命名与顺序。 */}
@@ -366,6 +234,13 @@ export function SideRail({ groups, items, activePath, onNavigate }: Props) {
             </div>
           )}
         </section>
+        {singleCategory && (
+          <div className={SB_LIST}>
+            <SideMenuItem to="/" label="首页" icon={<House size={20} />} active={activePath === '/'} />
+            <SideMenuItem to="/packages" label="购买套餐" icon={<Package size={20} />} active={activePath === '/packages'} />
+            <SideMenuItem to="/invitations" label="邀请奖励与签到" icon={<Gift size={20} />} active={activePath === '/invitations'} />
+          </div>
+        )}
       </div>
 
       <div className={SB_FOOTER}>
@@ -405,24 +280,15 @@ function SideMenuItem({
   iconSrc,
   active,
   onNavigate,
-  cap,
 }: {
-  to?: string;
+  to: string;
   label: string;
   icon?: ReactNode;
   iconSrc?: string;
   active: boolean;
   onNavigate?: (to: string) => void;
-  cap?: CapabilityDef;
 }) {
-  const planned = cap?.mode === 'planned';
-  const path = to ?? (planned ? '#' : toolPath(cap!.id));
-  const glyph = iconSrc ? (
-    <img src={iconSrc} alt="" />
-  ) : (
-    (icon ?? <CapabilityIcon id={cap!.id} size={20} />)
-  );
-
+  const glyph = iconSrc ? <img src={iconSrc} alt="" /> : icon;
   const body = (
     <>
       <span
@@ -436,19 +302,11 @@ function SideMenuItem({
     </>
   );
 
-  return planned ? (
-    <span
-      className={`${SB_ITEM} ${SB_ITEM_DISABLED}${active ? ` ${SB_ITEM_ACTIVE}` : ''}`}
-      aria-disabled
-      data-testid="app-sidebar-item"
-    >
-      {body}
-    </span>
-  ) : (
+  return (
     <Link
-      to={path}
-      onClick={() => onNavigate?.(path)}
-      className={`${SB_ITEM}${active ? ` ${SB_ITEM_ACTIVE}` : ''}`}
+      to={to}
+      onClick={() => onNavigate?.(to)}
+      className={cn(SB_ITEM, active && SB_ITEM_ACTIVE)}
       aria-current={active ? 'page' : undefined}
       data-testid="app-sidebar-item"
     >

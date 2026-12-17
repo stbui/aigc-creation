@@ -14,6 +14,7 @@ import { useCapabilities } from './hooks/useCapabilities';
 import { StateLoading } from './components/StateViews';
 import { IS_PROD } from './lib/constants';
 import { registerRoutePreload } from './lib/routePreload';
+import { DesignPage, preloadDesign } from './pages/design';
 import {
   RF_CARD,
   RF_GRID,
@@ -78,9 +79,9 @@ const ResetPasswordPage = lazyRoute(
   'ResetPasswordPage',
 );
 const LandingPage = lazyRoute('/', () => import('./pages/landing'), 'LandingPage');
-const DesignPage = lazyRoute('/design', () => import('./pages/design'), 'DesignPage');
+registerRoutePreload('/design', preloadDesign);
 const SitemapPage = lazyRoute('/sitemap.html', () => import('./pages/sitemap'), 'SitemapPage');
-const WorkbenchPage = lazyRoute('/workbench', () => import('./pages/workbench'), 'WorkbenchPage');
+const WorkbenchPage = lazyRoute(['/workbench', '/projects'], () => import('./pages/workbench'), 'WorkbenchPage');
 const ProductKitPage = lazyRoute('/product-kit', () => import('./pages/product-kit'), 'ProductKitPage');
 const ShoppableCarouselPage = lazyRoute(
   '/shoppable-carousel',
@@ -129,6 +130,12 @@ const ImageToVideoPage = lazyRoute(
   '/tools/image_to_video',
   () => import('./pages/image-to-video'),
   'ImageToVideoPage',
+);
+/* 视频创作工作台：复刻参考站「中间工作台 + 右侧模板库」的两栏页面。 */
+const VideoStudioPage = lazyRoute(
+  '/video-studio',
+  () => import('./pages/video-studio'),
+  'VideoStudioPage',
 );
 const ToolPage = lazyRoute('/tools/*', () => import('./pages/tool'), 'ToolPage');
 const SourceToolPage = lazyRoute(
@@ -218,7 +225,6 @@ function Shell() {
 
   const groups = data?.groups ?? [];
   const items = data?.items ?? [];
-  const workbenchIds = data?.workbenchIds ?? [];
 
   /*
    * 能力清单只影响内容区与导航数据，不能把整个外壳一起替换掉。
@@ -251,8 +257,10 @@ function Shell() {
         <Routes>
           <Route
             path="/workbench"
-            element={<WorkbenchPage workbenchIds={workbenchIds} groups={groups} />}
+            element={<WorkbenchPage items={items} groups={groups} />}
           />
+          {/* /design 的工作台返回链接沿用原地址，直接显示本站工作台。 */}
+          <Route path="/projects" element={<WorkbenchPage items={items} groups={groups} />} />
             <Route
               path="/product-kit"
               element={
@@ -379,6 +387,12 @@ function Shell() {
               }
             />
             <Route
+              path="/video-studio"
+              element={
+                  <VideoStudioPage />
+              }
+            />
+            <Route
               path="/source-tools/:slug"
               element={<SourceToolPage />}
             />
@@ -489,6 +503,12 @@ function Shell() {
   );
 }
 
+function RouteGuestPromo() {
+  // 设计工作室使用自己的通栏，不叠加首访弹窗或写入「已展示」标记。
+  const { pathname } = useLocation();
+  return pathname === '/design' ? null : <GuestPromoDialog />;
+}
+
 export default function App() {
   return (
     <AuthProvider>
@@ -500,7 +520,7 @@ export default function App() {
             放在 AuthProvider 里 (Router 之外) 会让弹窗渲染即抛错、点登录毫无反应。 */}
         <LoginModalHost />
         {/* 游客首访福利弹层：与登录弹窗一样挂在 Router 之内，停留 6 秒后出现 */}
-        <GuestPromoDialog />
+        <RouteGuestPromo />
         {/* 后台重置密码后的强制改密：不可关闭，改密成功即登出重登 */}
         <ForcePasswordChangeModal />
         <RouteExperience />

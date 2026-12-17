@@ -145,7 +145,7 @@ export const HANDLE_CURSORS: Record<string, string> = {
 export const LAYER_TYPE_LABELS: Record<string, string> = {
   text: '文字图层',
   image: '图片图层',
-  shape: '图形图层',
+  shape: '形状图层',
 };
 
 export const EXPORT_OPTIONS: Array<{ id: string; label: string; hint: string }> = [

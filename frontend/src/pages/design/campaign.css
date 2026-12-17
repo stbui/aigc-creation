@@ -1,0 +1,182 @@
+body.has-global-marketing-countdown {
+  padding-top: calc(var(--site-ops-banner-height, 0px) + var(--global-marketing-countdown-height, 0px));
+}
+/* The target #__next uses min-height rather than a fixed height. The app-wide
+   #root height:100% would otherwise subtract the banner twice after body
+   padding creates the reserved top space. */
+body.has-global-marketing-countdown:has(.designCampaign) #root:where(:has(.designStudio_studioRoot),:has(.designLoading)) {
+  height: auto;
+  min-height: 100%;
+}
+.designCampaign {
+  position: fixed;
+  inset: var(--site-ops-banner-height, 0px) 0 auto;
+  z-index: 135;
+  display: flex;
+  justify-content: center;
+  padding-top: env(safe-area-inset-top, 0px);
+  isolation: isolate;
+  overflow: hidden;
+  color: white;
+  font-family: "Source Han Sans SC", "Noto Sans SC", system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  line-height: normal;
+  text-rendering: optimizeLegibility;
+  pointer-events: none;
+}
+.designCampaign:has(> .designCampaign_hit) { pointer-events: auto; cursor: pointer; }
+@media (prefers-reduced-motion: no-preference) {
+  .designCampaign, .designCampaign :is(.designCampaign_eyebrow, .designCampaign_copy > *, .designCampaign_group > span, .designCampaign_colon, .designCampaign_action) {
+    transition: background-color 400ms ease, color 400ms ease, border-color 400ms ease, box-shadow 400ms ease;
+  }
+  .designCampaign::before { transition: opacity 400ms ease; }
+}
+.designCampaign::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(95deg, rgb(8 10 18 / 68%), rgb(8 10 18 / 38%) 55%, rgb(8 10 18 / 72%)),
+    url('/design-posters/countdown-cosmos-gold.jpg') center / cover;
+}
+.designCampaign_hit { position: absolute; inset: 0; z-index: 1; }
+.designCampaign_hit:focus-visible { outline: 2px solid white; outline-offset: -4px; }
+.designCampaign_inner {
+  pointer-events: auto;
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: min(1280px, 100%);
+  min-height: 48px;
+  gap: 12px;
+  padding: 8px 18px;
+}
+.designCampaign_hit + .designCampaign_inner { pointer-events: none; }
+.designCampaign_eyebrow {
+  flex-shrink: 0;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 30%);
+  background: rgb(255 255 255 / 20%);
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1;
+  white-space: nowrap;
+}
+.designCampaign time { display: inline-flex; flex-shrink: 0; align-items: center; gap: 6px; line-height: 1; }
+.designCampaign_group { display: inline-flex; gap: 3px; }
+.designCampaign_group > span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 32px;
+  border-radius: 8px;
+  background: white;
+  color: oklch(22% 0 0);
+  font-size: 15px;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+}
+.designCampaign_colon { color: rgb(255 255 255 / 85%); font-size: 16px; font-weight: 800; }
+.designCampaign_copy { display: flex; align-items: baseline; min-width: 0; gap: 8px; }
+.designCampaign_copy > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.designCampaign_copy strong { font-size: 15px; line-height: 1.2; font-weight: 900; letter-spacing: 0; }
+.designCampaign_copy span { font-size: 13px; line-height: 1.3; font-weight: 700; }
+.designCampaign .designCampaign_action {
+  position: relative;
+  z-index: 3;
+  pointer-events: auto;
+  display: inline-flex;
+  flex-shrink: 0;
+  padding: 0 2px;
+  color: white;
+  font-size: 13px;
+  font-weight: 900;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 900px) {
+  .designCampaign_inner { justify-content: flex-start; min-height: 44px; gap: 8px; padding: 6px 10px; overflow: hidden; }
+  .designCampaign_eyebrow { display: none; }
+  .designCampaign_copy { flex: 1 1 auto; gap: 6px; overflow: hidden; white-space: nowrap; }
+  .designCampaign_copy > * { max-width: 100%; }
+  .designCampaign time { gap: 2px; }
+  .designCampaign_group { gap: 1px; }
+  .designCampaign_group > span { width: 16px; height: 24px; border-radius: 6px; font-size: 12px; }
+  .designCampaign_colon { font-size: 12px; font-weight: 850; }
+  .designCampaign .designCampaign_action { font-size: 12px; line-height: 1.2; }
+}
+@media (max-width: 600px) {
+  .designCampaign_copy span { display: none; }
+}
+
+.designPricing_backdrop[data-slot] { z-index: 2147483199; background: rgb(0 0 0 / 60%); backdrop-filter: blur(2px); animation: none; }
+/* Pricing is portalled outside the editor surface; mirror the target reset without
+   overriding the package page's explicit control styles. */
+:where(.designPricing_panel) :where(button) {
+  margin: revert;
+  padding: revert;
+  border-radius: revert;
+  background-color: revert;
+  color: inherit;
+  font: inherit;
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0;
+}
+.designPricing_panel[data-slot] {
+  display: block;
+  z-index: 2147483200;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  overflow: hidden;
+  border-radius: 0;
+  border: 0;
+  padding: 0;
+  background: rgb(249 249 249);
+  box-shadow: none;
+  animation: none;
+}
+.designPricing_close {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  z-index: 3;
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: rgb(17 17 17);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.designPricing_scroll { height: 100%; overflow: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.designPricing_scroll::-webkit-scrollbar { display: none; }
+.designPricing_loading { min-height: 320px; display: grid; place-items: center; }
+.designPricing_loading span {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 3px solid rgb(17 17 17 / 8%);
+  border-top-color: rgb(255 138 46);
+  animation: designPricing_spin .8s linear infinite;
+}
+@keyframes designPricing_spin { to { transform: rotate(360deg); } }
+html[data-app-theme=dark] .designPricing_panel { background: rgb(15 16 17); }
+html[data-app-theme=dark] .designPricing_close { color: whitesmoke; }
+html[data-app-theme=dark] .designPricing_close:hover { color: white; }
+html[data-app-theme=dark] .designPricing_loading span { border-color: rgb(255 255 255 / 12%); border-top-color: rgb(255 138 46); }
+@media (max-width: 768px) {
+  .designPricing_close { top: 12px; right: 14px; width: 32px; height: 32px; border-radius: 999px; font-size: 20px; background: rgb(17 17 17 / 6%); }
+  html[data-app-theme=dark] .designPricing_close { background: rgb(255 255 255 / 10%); border: 1px solid rgb(255 255 255 / 12%); }
+}

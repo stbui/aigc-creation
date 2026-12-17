@@ -17,14 +17,13 @@ import {
   Layers,
   LayoutTemplate,
   Plus,
-  Save,
+  Palette,
   Search,
   Shapes,
   Sparkles,
   Trash2,
   Type as TypeIcon,
   Upload,
-  Wallpaper,
   WandSparkles,
   X,
 } from 'lucide-react';
@@ -43,7 +42,6 @@ import {
 } from './constants';
 import type {
   BackgroundPreset,
-  DesignBoard,
   DesignLayer,
   DesignTemplate,
   SavedDraft,
@@ -67,29 +65,10 @@ const RAIL_ICONS: Record<string, typeof Plus> = {
   elements: Shapes,
   text: TypeIcon,
   photos: ImageIcon,
-  background: Wallpaper,
+  background: Palette,
   magic: Sparkles,
   mine: FolderOpen,
 };
-
-function useElementWidth<T extends HTMLElement>() {
-  const ref = useRef<T | null>(null);
-  const [width, setWidth] = useState(123);
-  useEffect(() => {
-    const node = ref.current;
-    if (!node) return;
-    const measure = () => {
-      const value = node.getBoundingClientRect().width;
-      if (value > 40) setWidth(value);
-    };
-    measure();
-    if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(measure);
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
-  return [ref, width] as const;
-}
 
 export function TemplateThumb({
   template,
@@ -102,62 +81,60 @@ export function TemplateThumb({
 }) {
   const width = Number(template.width) || 1242;
   const height = Number(template.height) || 2208;
-  const [canvasRef, measuredWidth] = useElementWidth<HTMLDivElement>();
-  const [imageState, setImageState] = useState<'loading' | 'ready' | 'failed'>(
-    template.backgroundImage ? 'loading' : 'ready',
-  );
-  useEffect(() => {
-    setImageState(template.backgroundImage ? 'loading' : 'ready');
-  }, [template.backgroundImage]);
-  const scale = (cardWidth ?? measuredWidth) / Math.max(1, width);
+  const [loaded, setLoaded] = useState<{ src: string; state: 'ready' | 'failed' } | null>(null);
+  const src = template.backgroundImage;
+  const imageState = !src ? 'ready' : loaded?.src === src ? loaded.state : 'loading';
+  const previewWidth = compact ? compactDimensions(template).width : Math.max(60, Number(cardWidth) || 123);
   return (
     <div
-      ref={canvasRef}
       className="designStudio_templateThumbCanvas"
-      style={{ aspectRatio: `${width} / ${height}`, height: compact ? '100%' : 'auto' }}
+      style={{
+        aspectRatio: `${width} / ${height}`,
+        height: compact ? '100%' : 'auto',
+        backgroundColor: template.backgroundColor || '#ffffff',
+      }}
       aria-busy={imageState === 'loading'}
     >
-      {template.backgroundImage ? (
+      {src && imageState !== 'failed' ? (
         <img
-          src={template.backgroundImage}
+          key={src}
+          src={src}
           alt=""
           loading="lazy"
           decoding="async"
           style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
-          onLoad={() => setImageState('ready')}
-          onError={() => setImageState('failed')}
+          onLoad={() => setLoaded({ src, state: 'ready' })}
+          onError={() => setLoaded({ src, state: 'failed' })}
         />
       ) : null}
-      {imageState === 'loading' ? <span className="designStudio_templateThumbLoading" /> : null}
+      {imageState === 'loading' ? <span aria-hidden="true" className="designStudio_templateThumbLoading" /> : null}
       {imageState === 'failed' ? (
         <span className="designStudio_templateThumbFailed">预览暂不可用</span>
       ) : null}
       <div
         className="designStudio_templateThumbInner"
-        aria-hidden={imageState !== 'ready'}
+        hidden={imageState !== 'ready'}
         style={{
-          visibility: imageState === 'ready' ? 'visible' : 'hidden',
           width,
           height,
-          transform: `scale(${scale})`,
+          transform: `scale(${previewWidth / width})`,
           transformOrigin: 'top left',
           pointerEvents: 'none',
-          backgroundColor: template.backgroundColor || '#ffffff',
         }}
       >
-        {(template.layers || []).map((layer) =>
-          layer.visible === false ? null : (
-            <TemplateThumbLayer key={layer.id} layer={layer} />
-          ),
-        )}
+        {(template.layers || []).map((layer, index) => {
+          if (layer.visible === false) return null;
+          const kind = layer.type === 'shape' ? 's' : layer.type === 'image' && layer.src ? 'i' : 't';
+          return <TemplateThumbLayer key={`${template.id}-${kind}-${index}`} layer={layer} />;
+        })}
       </div>
       {template.badge ? (
-        <>
-          <span className="designStudio_templateCrownCorner" />
-          <span className="designStudio_templateCrownDot">
-            <Crown size={compact ? 9 : 10} />
-          </span>
-        </>
+        <span
+          className={compact ? 'designStudio_templateCrownDot' : 'designStudio_templateCrownCorner'}
+          title={template.badge}
+        >
+          <Crown size={compact ? 9 : 10} />
+        </span>
       ) : null}
     </div>
   );
@@ -166,28 +143,27 @@ export function TemplateThumb({
 function TemplateThumbLayer({ layer }: { layer: DesignLayer }) {
   const style: React.CSSProperties = {
     position: 'absolute',
-    left: layer.x,
-    top: layer.y,
-    width: layer.width,
-    height: layer.height,
-    transform: `rotate(${layer.rotation || 0}deg) scale(${layer.flipX ? -1 : 1}, ${layer.flipY ? -1 : 1})`,
-    opacity: layer.opacity ?? 1,
-    pointerEvents: 'none',
+    left: Number(layer.x) || 0,
+    top: Number(layer.y) || 0,
+    width: Number(layer.width) || 200,
+    height: Number(layer.height) || 60,
+    transform: Number(layer.rotation) ? `rotate(${Number(layer.rotation)}deg)` : undefined,
+    opacity: Number.isFinite(Number(layer.opacity)) ? Number(layer.opacity) : 1,
   };
   if (layer.type === 'shape') {
     return (
       <div
         style={{
           ...style,
-          backgroundColor: layer.fill,
-          border: layer.stroke && layer.strokeWidth ? `${layer.strokeWidth}px solid ${layer.stroke}` : undefined,
-          borderRadius: layer.shapeKind === 'circle' ? '9999px' : layer.borderRadius,
+          backgroundColor: layer.fill || 'transparent',
+          border: layer.stroke && layer.strokeWidth > 0 ? `${layer.strokeWidth}px solid ${layer.stroke}` : undefined,
+          borderRadius: layer.shapeKind === 'circle' ? '9999px' : `${Number(layer.borderRadius || 0)}px`,
           boxSizing: 'border-box',
         }}
       />
     );
   }
-  if (layer.type === 'image') {
+  if (layer.type === 'image' && layer.src) {
     return (
       <img
         src={layer.src}
@@ -195,7 +171,7 @@ function TemplateThumbLayer({ layer }: { layer: DesignLayer }) {
         style={{
           ...style,
           objectFit: (layer.objectFit as React.CSSProperties['objectFit']) || 'contain',
-          borderRadius: layer.borderRadius,
+          borderRadius: `${Number(layer.borderRadius || 0)}px`,
         }}
       />
     );
@@ -207,20 +183,20 @@ function TemplateThumbLayer({ layer }: { layer: DesignLayer }) {
         display: 'flex',
         alignItems: 'center',
         justifyContent:
-          layer.textAlign === 'left' ? 'flex-start' : layer.textAlign === 'right' ? 'flex-end' : 'center',
+          layer.writingMode === 'vertical-rl' ? 'center' :
+            layer.textAlign === 'left' ? 'flex-start' : layer.textAlign === 'right' ? 'flex-end' : 'center',
         fontFamily: layer.fontFamily,
-        fontSize: layer.fontSize,
-        fontWeight: layer.fontWeight,
-        fontStyle: layer.fontStyle,
-        textDecoration: layer.textDecoration,
-        color: layer.color,
-        backgroundColor: layer.backgroundColor && layer.backgroundColor !== 'transparent' ? layer.backgroundColor : 'transparent',
-        borderRadius: layer.borderRadius,
-        padding: `${layer.paddingY || 0}px ${layer.paddingX || 0}px`,
+        fontSize: Number(layer.fontSize) || 48,
+        fontWeight: layer.fontWeight || 700,
+        color: layer.color || '#18181b',
+        backgroundColor: layer.backgroundColor && layer.backgroundColor !== 'transparent' ? layer.backgroundColor : undefined,
+        borderRadius: layer.borderRadius ? `${Number(layer.borderRadius)}px` : undefined,
+        padding: `${Number(layer.paddingY || 0)}px ${Number(layer.paddingX || 0)}px`,
         textAlign: (layer.textAlign as React.CSSProperties['textAlign']) || 'center',
-        writingMode: layer.writingMode as React.CSSProperties['writingMode'],
-        letterSpacing: layer.letterSpacing,
-        lineHeight: layer.lineHeight,
+        writingMode: (layer.writingMode || 'horizontal-tb') as React.CSSProperties['writingMode'],
+        letterSpacing: `${Number(layer.letterSpacing || 0)}px`,
+        pointerEvents: 'none',
+        lineHeight: layer.lineHeight || 1.25,
         overflow: 'hidden',
         whiteSpace: 'pre-wrap',
         wordBreak: 'break-word',
@@ -291,7 +267,6 @@ export function ResourceDrawer(props: ResourceDrawerProps) {
   );
   const [magicTarget, setMagicTarget] = useState<'background' | 'layer'>('background');
   const [uploads, setUploads] = useState<Array<{ id: string; name: string; src: string }>>([]);
-  const [magicOpen, setMagicOpen] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const searchFileRef = useRef<HTMLInputElement | null>(null);
   const backgroundFileRef = useRef<HTMLInputElement | null>(null);
@@ -324,7 +299,10 @@ export function ResourceDrawer(props: ResourceDrawerProps) {
     if (collapsed || activeTab !== 'templates') return;
     const measure = () => {
       const width = gridRef.current?.getBoundingClientRect().width || 0;
-      if (width > 40) setGridWidth(Math.max(80, (width - 10) / 2));
+      if (width > 40) {
+        const next = Math.max(80, (width - 10) / 2);
+        setGridWidth((current) => Math.abs(current - next) > 0.25 ? next : current);
+      }
     };
     measure();
     if (typeof ResizeObserver === 'undefined') return;
@@ -432,7 +410,6 @@ export function ResourceDrawer(props: ResourceDrawerProps) {
                 else {
                   onChangeTab(item.id);
                   if (collapsed) onToggleCollapse();
-                  setMagicOpen(false);
                 }
               }}
             >
@@ -914,7 +891,7 @@ export function ResourceDrawer(props: ResourceDrawerProps) {
               <div className="designStudio_drawerScrollBody">
                 <div className="designStudio_drawerTitle">我的设计工程</div>
                 <button type="button" className="designStudio_primaryDrawerBtn" onClick={onSaveCurrentDraft}>
-                  <Save size={15} />
+                  <Plus size={15} />
                   <span>保存当前作品到草稿箱</span>
                 </button>
                 <div className="designStudio_draftsStack">

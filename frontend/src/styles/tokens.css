@@ -14,6 +14,13 @@
  */
 
 :root {
+  --vs-page: #f7f7f5;
+  --vs-panel: #f5f6f7;
+  --vs-chip: #eff0f2;
+  --vs-ink: #171719;
+  --vs-blue: #008fdb;
+  --vs-blue-bg: #e7f4ff;
+  --vs-sale: #ff4061;
   /* ═════════ 1.1 几何与阴影（Primitive） ═════════ */
   /* 卡片悬浮专用阴影：柔和大弥散（8px/24px），刻意区别于 --shadow-1/2 的紧凑投影。
      语义专指「卡片 hover 抬起」，与档位无关；卡片态改用它，不要归并进 --shadow-2。 */
@@ -494,4 +501,11 @@
 
   /* 奇境收尾的缎金高光（auth.css 标题装饰消费） */
   --fw-sash-hi: #f0d79a; /* 亮缎金·腰带受光面 / 飘带高光 */
+
+  /* ═════════ 3.11 证件照制作（idp-*） ═════════ */
+  /* 证件照底色是业务数据色（与源站证件照底色一致），只由 id-photo 底色选项消费。 */
+  --idp-bg-white: #ffffff;
+  --idp-bg-blue: #438edb;
+  --idp-bg-red: #d64541;
+  --idp-bg-gray: #d9d9d9;
 }

@@ -88,7 +88,9 @@ export interface DesignTemplate {
   width: number;
   height: number;
   backgroundColor: string;
+  backgroundColorOpacity?: number;
   backgroundImage: string;
+  backgroundImageOpacity?: number;
   layers: DesignLayer[];
 }
 
@@ -174,7 +176,7 @@ export interface OcrItem {
 }
 
 export interface LayeringResult {
-  layers: Array<Partial<DesignLayer> & { type?: DesignLayerType }>;
+  layers: Array<{ label?: string; url: string }>;
   zipUrl?: string;
   psdUrl?: string;
   width?: number;

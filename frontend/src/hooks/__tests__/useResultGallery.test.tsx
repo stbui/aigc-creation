@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { listPageMock } = vi.hoisted(() => ({ listPageMock: vi.fn() }));
@@ -49,6 +49,39 @@ describe('useResultGallery', () => {
       '/uploads/in-4.png',
       '/uploads/in-5.png',
     ]);
+  });
+
+  it('轮询重签同一产出的 signedUrl 时沿用旧地址，避免图片被反复中止', async () => {
+    const task = (signature: string) => ({
+      id: 'task-3',
+      capability: 'free_create',
+      status: 'succeeded',
+      params: {},
+      inputAssets: [],
+      outputAsset: {
+        id: 'out-3',
+        sourceUrl: '/uploads/out-3.png',
+        signedUrl: `https://cdn.example/a.png?Expires=4102444800&Signature=${signature}`,
+        format: 'png',
+      },
+    });
+    listPageMock.mockResolvedValueOnce({ items: [task('aaa')] });
+
+    const { result } = renderHook(() =>
+      useResultGallery({ capability: 'free_create', token: 'test-token' }),
+    );
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    const first = result.current.items[0];
+    expect(first?.url).toBe('https://cdn.example/a.png?Expires=4102444800&Signature=aaa');
+
+    listPageMock.mockResolvedValueOnce({ items: [task('bbb')] });
+    await act(async () => {
+      await result.current.reload();
+    });
+
+    expect(result.current.items[0]).toBe(first);
+    expect(result.current.items[0]?.url).toBe(first?.url);
   });
 
   it('任务成功但产出地址缺失时保留失败格，不静默丢弃模块', async () => {

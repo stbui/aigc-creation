@@ -9,30 +9,32 @@ import {
   ArrowDown,
   ArrowUp,
   Check,
-  CheckCheck,
+  Sparkles,
   ChevronDown,
-  CircleHelp,
+  CircleQuestionMark,
   Copy,
   Eye,
   EyeOff,
   Grid3X3,
   Layers,
   Lock,
-  Magnet,
+  LayoutGrid,
   Minus,
   Plus,
   RotateCw,
   Trash2,
-  Unlock,
+  LockOpen,
   WandSparkles,
   X,
 } from 'lucide-react';
+import { StudioDemos } from './StudioDemos';
 import { CROP_RATIOS, HANDLE_CURSORS, ZOOM_LEVELS } from './constants';
-import type { BackgroundCrop, DesignBoard, DesignLayer } from './types';
+import type { BackgroundCrop, DesignLayer } from './types';
 import type { DesignEditor } from './hooks';
 import { cropRectForRatio, filterCss } from './utils';
 
 interface StageProps {
+  theme: 'light' | 'dark';
   editor: DesignEditor;
   onQuickAiEditLayer: () => void;
   onQuickWatermarkFreeExport: () => void;
@@ -63,6 +65,7 @@ interface StageSession {
 }
 
 export function Stage({
+  theme,
   editor,
   onQuickAiEditLayer,
   onQuickWatermarkFreeExport,
@@ -176,7 +179,8 @@ export function Stage({
           event.stopPropagation();
         }
         triggerRef.current = current;
-        setOpenPopover((prev) => (prev === id ? '' : id));
+        if (event.type === 'keydown') setOpenPopover(id);
+        else setOpenPopover((prev) => (prev === id ? '' : id));
       },
     [],
   );
@@ -238,11 +242,9 @@ export function Stage({
     kind: 'move' | 'resize' | 'rotate',
     dir = '',
   ) => {
-    if (spacePressed || layer.locked || maskMode.active || cropState.active) return;
-    if (selectedLayerId !== layer.id) {
-      event.stopPropagation();
-      setSelectedLayerId(layer.id);
-    }
+    if (spacePressed || layer.locked || maskMode.active || cropState.active || editingText === layer.id) return;
+    event.stopPropagation();
+    setSelectedLayerId(layer.id);
     const closest = (event.currentTarget as HTMLElement).closest<HTMLElement>(
       '[data-layer-box="1"], [data-selection-box="1"]',
     );
@@ -438,12 +440,7 @@ export function Stage({
     return target.toDataURL('image/png');
   };
 
-  const showSelectionBox =
-    selectedLayer &&
-    selectedLayer.visible !== false &&
-    !editingText &&
-    !maskMode.active &&
-    !cropState.active;
+  const showQuickBar = selectedLayer && !editingText && !maskMode.active && !cropState.active;
 
   return (
     <section
@@ -657,7 +654,7 @@ export function Stage({
                           borderRadius: `${layer.borderRadius || 0}px`,
                           padding: `${layer.paddingY || 0}px ${layer.paddingX || 0}px`,
                           textAlign: layer.textAlign as React.CSSProperties['textAlign'],
-                          writingMode: layer.writingMode as React.CSSProperties['writingMode'],
+                          writingMode: (layer.writingMode || 'horizontal-tb') as React.CSSProperties['writingMode'],
                           letterSpacing: `${layer.letterSpacing || 0}px`,
                           lineHeight: layer.lineHeight || 1.25,
                         }}
@@ -676,7 +673,7 @@ export function Stage({
                           borderRadius: `${layer.borderRadius || 0}px`,
                           padding: `${layer.paddingY || 0}px ${layer.paddingX || 0}px`,
                           textAlign: layer.textAlign as React.CSSProperties['textAlign'],
-                          writingMode: layer.writingMode as React.CSSProperties['writingMode'],
+                          writingMode: (layer.writingMode || 'horizontal-tb') as React.CSSProperties['writingMode'],
                           letterSpacing: `${layer.letterSpacing || 0}px`,
                           lineHeight: layer.lineHeight || 1.25,
                           justifyContent:
@@ -696,7 +693,7 @@ export function Stage({
                 </div>
               );
             })}
-            {showSelectionBox && selectedLayer ? (
+            {showQuickBar && selectedLayer && selectedLayer.visible !== false ? (
               <div
                 data-selection-box="1"
                 style={{
@@ -743,7 +740,7 @@ export function Stage({
             {snap.v !== null ? <div className="designStudio_snapGuideVertical" style={{ left: snap.v }} /> : null}
             {snap.h !== null ? <div className="designStudio_snapGuideHorizontal" style={{ top: snap.h }} /> : null}
           </div>
-          {showSelectionBox && selectedLayer ? (
+          {showQuickBar && selectedLayer ? (
             <div
               className="designStudio_layerQuickBar"
               data-testid="design-layer-quick-bar"
@@ -802,7 +799,7 @@ export function Stage({
                 title={selectedLayer.locked ? '解锁' : '锁定'}
                 onClick={() => toggleLayerLocked(selectedLayer.id)}
               >
-                {selectedLayer.locked ? <Unlock size={13} /> : <Lock size={13} />}
+                {selectedLayer.locked ? <Lock size={13} /> : <LockOpen size={13} />}
               </button>
               <button
                 type="button"
@@ -956,7 +953,7 @@ export function Stage({
                   className="designStudio_cropConfirmBtn"
                   onClick={() => onSubmitMask(buildMaskDataUrl())}
                 >
-                  <CheckCheck size={13} />
+                  <Check size={13} />
                   <span>{aiBusy ? '处理中...' : '生成效果'}</span>
                 </button>
                 <button type="button" className="designStudio_cropCancelBtn" onClick={cancelMask}>
@@ -1143,7 +1140,7 @@ export function Stage({
                                 updateLayer(layer.id, { locked: !layer.locked });
                               }}
                             >
-                              {layer.locked ? <Unlock size={12} /> : <Lock size={12} />}
+                              {layer.locked ? <Lock size={12} /> : <LockOpen size={12} />}
                             </button>
                             <button
                               type="button"
@@ -1189,7 +1186,7 @@ export function Stage({
               onClick={setPopoverTrigger('overview')}
               onKeyDown={setPopoverTrigger('overview')}
             >
-              <Grid3X3 size={15} />
+              <LayoutGrid size={15} />
             </button>
             <div className="designStudio_popoverAnchor">
               <button
@@ -1280,7 +1277,7 @@ export function Stage({
               onClick={() => setSnapEnabled((value) => !value)}
               title="智能居中对齐辅助线"
             >
-              <Magnet size={14} />
+              <Grid3X3 size={14} />
             </button>
           </div>
           <button
@@ -1289,7 +1286,7 @@ export function Stage({
             onClick={onQuickWatermarkFreeExport}
             title="当前版本无官方水印，点击立即导出高清 PNG"
           >
-            <CheckCheck size={13} />
+            <Sparkles size={13} />
             <span>无水印高清导出</span>
           </button>
         </div>
@@ -1360,12 +1357,11 @@ export function Stage({
               ) : null}
             </div>
             <span className="designStudio_capsuleDivider" />
+            <StudioDemos theme={theme} />
             <div className="designStudio_popoverAnchor">
               <button
                 type="button"
-                className={`designStudio_capsuleSegmentBtn ${
-                  openPopover === 'help' ? 'designStudio_capsuleSegmentBtnActive' : ''
-                }`}
+                className="designStudio_capsuleSegmentBtn"
                 {...{
                   'aria-expanded': openPopover === 'help',
                   'aria-controls': openPopover === 'help' ? 'design-help' : undefined,
@@ -1375,7 +1371,7 @@ export function Stage({
                 onKeyDown={setPopoverTrigger('help')}
                 title="快捷键与操作指南"
               >
-                <CircleHelp size={15} />
+                <CircleQuestionMark size={15} />
               </button>
               {openPopover === 'help' ? (
                 <div {...popoverProps('help', '快捷操作')} className="designStudio_helpPopover">
@@ -1386,7 +1382,7 @@ export function Stage({
                     ['平移画布', '空格 + 拖拽'],
                     ['撤销 / 重做', '⌘Z / ⌘⇧Z'],
                     ['复制图层', '⌘D / 悬浮条'],
-                    ['微调选中层', '方向键 1px'],
+                    ['方向键微调', '↑ ↓ ← → (1px)'],
                     ['删除选中层', 'Delete / Backspace'],
                   ].map(([label, key]) => (
                     <div key={label} className="designStudio_helpItem">

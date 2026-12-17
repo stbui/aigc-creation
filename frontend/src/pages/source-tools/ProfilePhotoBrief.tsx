@@ -12,9 +12,13 @@ import { PRO_EXTRA_MAX_LENGTH, PRO_EXTRA_PLACEHOLDER } from './pro-styles';
 export function ProfilePhotoBrief({
   value,
   onChange,
+  placeholder = PRO_EXTRA_PLACEHOLDER,
+  maxLength = PRO_EXTRA_MAX_LENGTH,
 }: {
   value: string;
   onChange: (value: string) => void;
+  placeholder?: string;
+  maxLength?: number;
 }) {
   const [zoomOpen, setZoomOpen] = useState(false);
   const zoomTextareaRef = useRef<HTMLTextAreaElement>(null);
@@ -28,8 +32,8 @@ export function ProfilePhotoBrief({
         <textarea
           className="profile-brief-textarea"
           aria-label="补充要求"
-          maxLength={PRO_EXTRA_MAX_LENGTH}
-          placeholder={PRO_EXTRA_PLACEHOLDER}
+          maxLength={maxLength}
+          placeholder={placeholder}
           value={value}
           onChange={(event) => onChange(event.target.value)}
         />
@@ -39,7 +43,7 @@ export function ProfilePhotoBrief({
             放大编辑
           </button>
           <div className="profile-brief-meta">
-            <span className="profile-brief-count">{value.length}/{PRO_EXTRA_MAX_LENGTH}</span>
+            <span className="profile-brief-count">{value.length}/{maxLength}</span>
             <button
               type="button"
               className="profile-brief-clear"
@@ -79,13 +83,13 @@ export function ProfilePhotoBrief({
             ref={zoomTextareaRef}
             className="profile-zoom-textarea"
             aria-label="补充要求（放大编辑）"
-            maxLength={PRO_EXTRA_MAX_LENGTH}
-            placeholder={PRO_EXTRA_PLACEHOLDER}
+            maxLength={maxLength}
+            placeholder={placeholder}
             value={value}
             onChange={(event) => onChange(event.target.value)}
           />
           <div className="profile-zoom-foot">
-            <span className="profile-zoom-count">{value.length}/{PRO_EXTRA_MAX_LENGTH}</span>
+            <span className="profile-zoom-count">{value.length}/{maxLength}</span>
             <div className="profile-zoom-actions">
               <button
                 type="button"

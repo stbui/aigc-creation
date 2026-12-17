@@ -39,7 +39,7 @@ const DRAFTS_KEY = ['aifantas', 'design', 'studio', 'drafts', 'v1'].join('_');
 const INITIAL_TITLE = '12.10 世界人权日 · 商业海报';
 
 export function useDesignEditor(userId?: string) {
-  const storageKey = `${userId ? 'user:' : 'guest'}`;
+  const storageKey = userId ? `user:${userId}` : 'guest';
   const storage = useMemo<Storage | null>(() => {
     if (typeof window === 'undefined') return null;
     try {
@@ -50,7 +50,7 @@ export function useDesignEditor(userId?: string) {
   }, [userId]);
 
   const [projectTitle, setProjectTitle] = useState(INITIAL_TITLE);
-  const [boards, setBoards] = useState<DesignBoard[]>(() => [boardFromTemplate(TEMPLATES[0])]);
+  const [boards, setBoards] = useState<DesignBoard[]>(() => [boardFromTemplate()]);
   const [activeBoardIndex, setActiveBoardIndex] = useState(0);
   const [selectedLayerId, setSelectedLayerId] = useState('');
   const [activeTool, setActiveTool] = useState<DesignToolId>('templates');
@@ -125,14 +125,12 @@ export function useDesignEditor(userId?: string) {
 
   const updateBoard = useCallback(
     (updater: (board: DesignBoard) => DesignBoard, opts: UpdateOptions = {}) => {
-      const record = opts.recordHistory !== false;
-      if (record) pushHistory();
-      const next = boardsRef.current.map((board, index) =>
-        index === activeIndexRef.current ? updater(board) : board,
-      );
-      setBoardsAndRef(next);
+      // 文件读取和 AI 请求沿用发起时的画板索引，内容取写回时的最新版本。
+      const artboards = boardsRef.current;
+      if (opts.recordHistory !== false) pushHistory({ artboards, activeBoardIndex });
+      setBoardsAndRef(artboards.map((board, index) => index === activeBoardIndex ? updater(board) : board));
     },
-    [pushHistory, setBoardsAndRef],
+    [activeBoardIndex, pushHistory, setBoardsAndRef],
   );
 
   const updateArtboard = useCallback(
@@ -160,12 +158,12 @@ export function useDesignEditor(userId?: string) {
   const undo = useCallback(() => {
     if (!history.length) return;
     const target = history[history.length - 1];
+    const current = snapshot();
     setHistory(history.slice(0, -1));
-    setFuture((prev) => [snapshot(), ...prev].slice(0, 24));
+    setFuture((prev) => [current, ...prev.slice(0, 24)]);
     setBoardsAndRef(target.artboards);
     activeIndexRef.current = target.activeBoardIndex;
     setActiveBoardIndex(target.activeBoardIndex);
-    activeIndexRef.current = target.activeBoardIndex;
     setSelectedLayerId('');
   }, [history, snapshot, setBoardsAndRef]);
 
@@ -173,7 +171,8 @@ export function useDesignEditor(userId?: string) {
     if (!future.length) return;
     const target = future[0];
     setFuture(future.slice(1));
-    setHistory((prev) => [...prev.slice(-24), snapshot()]);
+    const current = snapshot();
+    setHistory((prev) => [...prev.slice(-24), current]);
     setBoardsAndRef(target.artboards);
     activeIndexRef.current = target.activeBoardIndex;
     setActiveBoardIndex(target.activeBoardIndex);
@@ -229,11 +228,11 @@ export function useDesignEditor(userId?: string) {
     const observer = new ResizeObserver(onResize);
     observer.observe(viewport);
     return () => observer.disconnect();
-  }, [fitZoom, activeBoard?.id, activeBoard?.width, activeBoard?.height]);
+  }, [fitZoom, activeBoard]);
 
   useEffect(() => {
     if (!storage) {
-      setHydrated(true);
+      setAutosave('本地读取失败，未覆盖原稿');
       return;
     }
     try {
@@ -244,7 +243,7 @@ export function useDesignEditor(userId?: string) {
           activeBoardIndex?: number;
           projectTitle?: string;
         };
-        if (Array.isArray(parsed.artboards) && parsed.artboards.length) {
+        if (Array.isArray(parsed?.artboards) && parsed.artboards.length) {
           boardsRef.current = parsed.artboards;
           setBoards(parsed.artboards);
           const index = Math.max(
@@ -261,10 +260,10 @@ export function useDesignEditor(userId?: string) {
         const parsedDrafts = JSON.parse(draftRaw);
         if (Array.isArray(parsedDrafts)) setSavedDrafts(parsedDrafts);
       }
+      setHydrated(true);
     } catch {
       setAutosave('本地读取失败，未覆盖原稿');
     }
-    setHydrated(true);
   }, [storage, storageKey]);
 
   useEffect(() => {
@@ -288,7 +287,6 @@ export function useDesignEditor(userId?: string) {
       setSelectedLayerId('');
       userZoomedRef.current = false;
       setZoom(fitZoom(next));
-      setActiveTool('templates');
       showToast(`已切换模板：${template.title}`);
     },
     [fitZoom, showToast, updateBoard],
@@ -328,13 +326,13 @@ export function useDesignEditor(userId?: string) {
   const addImageLayer = useCallback(
     async (src: string, name = '图片图层', width?: number, height?: number) => {
       if (!src) return;
-      const size = await imageSize(src, width, height);
-      const board = activeBoardRef.current;
+      const size = width && height ? { width, height } : await imageSize(src);
+      const board = activeBoard;
       const bw = board.width || 1242;
       const bh = board.height || 2208;
       const baseWidth = Math.round(0.65 * bw);
       const w = Math.min(baseWidth, Math.max(160, size.width));
-      const h = Math.round(w / (size.width / Math.max(1, size.height)));
+      const h = Math.round(w / Math.max(0.1, size.width / Math.max(1, size.height)));
       const layer = normalizeLayer(
         {
           type: 'image',
@@ -350,7 +348,7 @@ export function useDesignEditor(userId?: string) {
       updateBoard((current) => ({ ...current, layers: [...(current.layers || []), layer] }));
       setSelectedLayerId(layer.id);
     },
-    [updateBoard],
+    [activeBoard, updateBoard],
   );
 
   const addAssetElement = useCallback(
@@ -362,18 +360,15 @@ export function useDesignEditor(userId?: string) {
 
   const uploadBackgroundImage = useCallback(
     async (file: File) => {
-      try {
-        const dataUrl = await chooseFileAsDataUrl(file);
-        updateBoard((board) => ({
-          ...board,
-          backgroundImage: dataUrl,
-          backgroundImageOpacity: 100,
-          backgroundCrop: null,
-        }));
-        showToast('已更新画板背景图');
-      } catch {
-        showToast('背景图读取失败，请重试');
-      }
+      const dataUrl = await chooseFileAsDataUrl(file).catch(() => '');
+      if (!dataUrl) return;
+      updateBoard((board) => ({
+        ...board,
+        backgroundImage: dataUrl,
+        backgroundImageOpacity: 100,
+        backgroundCrop: null,
+      }));
+      showToast('已更新画板背景图');
     },
     [showToast, updateBoard],
   );
@@ -391,60 +386,43 @@ export function useDesignEditor(userId?: string) {
     [updateBoard],
   );
 
-  const addBlankBoard = useCallback(() => {
-    const board = blankBoard(
-      activeBoardRef.current.width,
-      activeBoardRef.current.height,
-      `画板 ${boardsRef.current.length + 1}`,
-    );
-    updateBoard(() => board);
-    setSelectedLayerId('');
-  }, [updateBoard]);
+  // 画板列表操作与载入草稿不写入图层编辑的撤销栈。
+  // 底部画板菜单重置选层；检查器的复制和删除只切换画板索引。
+  const appendBoard = useCallback((board: DesignBoard, origin: 'stage' | 'inspector') => {
+    const index = boardsRef.current.length;
+    setBoardsAndRef([...boardsRef.current, board]);
+    activeIndexRef.current = index;
+    setActiveBoardIndex(index);
+    if (origin === 'stage') setSelectedLayerId('');
+  }, [setBoardsAndRef]);
 
   const addNewBoard = useCallback(() => {
-    pushHistory();
-    const board = blankBoard(
-      activeBoardRef.current.width,
-      activeBoardRef.current.height,
-      `画板 ${boardsRef.current.length + 1}`,
-    );
-    const next = [...boardsRef.current, board];
-    setBoardsAndRef(next);
-    activeIndexRef.current = next.length - 1;
-    setActiveBoardIndex(next.length - 1);
-    setSelectedLayerId('');
-  }, [pushHistory, setBoardsAndRef]);
+    const { width, height } = activeBoardRef.current;
+    appendBoard(blankBoard(width, height, `画板 ${boardsRef.current.length + 1}`), 'stage');
+  }, [appendBoard]);
 
-  const duplicateBoard = useCallback(() => {
-    pushHistory();
-    const copy = cloneBoard(activeBoardRef.current);
-    const next = [...boardsRef.current, copy];
-    setBoardsAndRef(next);
-    activeIndexRef.current = next.length - 1;
-    setActiveBoardIndex(next.length - 1);
-    setSelectedLayerId('');
-  }, [pushHistory, setBoardsAndRef]);
+  const duplicateBoard = useCallback((origin: 'stage' | 'inspector' = 'stage') => {
+    appendBoard(cloneBoard(activeBoardRef.current), origin);
+  }, [appendBoard]);
 
   const selectBoard = useCallback((index: number) => {
-    const safe = Math.max(0, Math.min(boardsRef.current.length - 1, index));
-    activeIndexRef.current = safe;
-    setActiveBoardIndex(safe);
+    activeIndexRef.current = index;
+    setActiveBoardIndex(index);
     setSelectedLayerId('');
   }, []);
 
   const deleteBoard = useCallback(
-    (index: number) => {
+    (index: number, origin: 'stage' | 'inspector' = 'stage') => {
       if (boardsRef.current.length <= 1) return;
-      pushHistory();
       const next = boardsRef.current.filter((_, i) => i !== index);
       setBoardsAndRef(next);
       const current = activeIndexRef.current;
       const safe = Math.max(0, Math.min(next.length - 1, current >= index ? current - 1 : current));
       activeIndexRef.current = safe;
       setActiveBoardIndex(safe);
-      setSelectedLayerId('');
+      if (origin === 'stage') setSelectedLayerId('');
     },
-    [pushHistory, setBoardsAndRef],
+    [setBoardsAndRef],
   );
 
   const duplicateLayer = useCallback(
@@ -498,7 +476,6 @@ export function useDesignEditor(userId?: string) {
   );
 
   const saveDraft = useCallback(() => {
-    if (!storage) return;
     const draft: SavedDraft = {
       id: uid('draft'),
       title: projectTitle || activeBoardRef.current.name,
@@ -509,6 +486,7 @@ export function useDesignEditor(userId?: string) {
     };
     const next = [draft, ...savedDrafts.slice(0, 14)];
     setSavedDrafts(next);
+    if (!storage) return showToast('保存失败，工程仅保留在当前页面。');
     try {
       storage.setItem(`${DRAFTS_KEY}:${storageKey}`, JSON.stringify(next));
       showToast(userId ? '已保存到本地工程列表' : '工程仅保存在本标签页');
@@ -520,7 +498,6 @@ export function useDesignEditor(userId?: string) {
   const loadDraft = useCallback(
     (draft: SavedDraft) => {
       if (!Array.isArray(draft.artboards) || !draft.artboards.length) return;
-      pushHistory();
       setBoardsAndRef(draft.artboards);
       activeIndexRef.current = 0;
       setActiveBoardIndex(0);
@@ -528,7 +505,7 @@ export function useDesignEditor(userId?: string) {
       setSelectedLayerId('');
       showToast(`已载入工程：${draft.title}`);
     },
-    [pushHistory, setBoardsAndRef, showToast],
+    [setBoardsAndRef, showToast],
   );
 
   const deleteDraft = useCallback(
@@ -548,7 +525,6 @@ export function useDesignEditor(userId?: string) {
     const template = TEMPLATES.find((item) => item.id === activeBoardRef.current.templateId) || TEMPLATES[0];
     const next = boardFromTemplate(template);
     updateBoard(() => next);
-    setSelectedLayerId('');
     showToast('画板已重置');
   }, [showToast, updateBoard]);
 
@@ -642,11 +618,8 @@ export function useDesignEditor(userId?: string) {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const onKey = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null;
-      if (target) {
-        const tag = target.tagName;
-        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable) return;
-      }
+      const tag = (event.target as Element | null)?.tagName?.toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
       const meta = event.metaKey || event.ctrlKey;
       if (meta && event.key.toLowerCase() === 'z') {
         event.preventDefault();
@@ -654,9 +627,9 @@ export function useDesignEditor(userId?: string) {
         else undo();
         return;
       }
-      if (meta && event.key.toLowerCase() === 'd') {
+      if (meta && event.key.toLowerCase() === 'd' && selectedRef.current) {
         event.preventDefault();
-        if (selectedRef.current) duplicateLayer(selectedRef.current);
+        duplicateLayer(selectedRef.current);
         return;
       }
       if (event.key === 'Delete' || event.key === 'Backspace') {
@@ -677,11 +650,10 @@ export function useDesignEditor(userId?: string) {
         const layer = (activeBoardRef.current.layers || []).find((item) => item.id === selectedRef.current);
         if (!layer || layer.locked) return;
         const step = event.shiftKey ? 10 : 1;
-        updateLayer(
-          layer.id,
-          { x: layer.x + arrows[event.key][0] * step, y: layer.y + arrows[event.key][1] * step },
-          { recordHistory: false },
-        );
+        updateLayer(layer.id, {
+          x: layer.x + arrows[event.key][0] * step,
+          y: layer.y + arrows[event.key][1] * step,
+        });
       }
     };
     window.addEventListener('keydown', onKey);
@@ -691,21 +663,14 @@ export function useDesignEditor(userId?: string) {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const onPaste = (event: ClipboardEvent) => {
-      const items = event.clipboardData?.items;
-      if (!items) return;
-      for (const item of Array.from(items)) {
-        if (item.type.startsWith('image/')) {
-          const file = item.getAsFile();
-          if (!file) continue;
-          event.preventDefault();
-          const reader = new FileReader();
-          reader.onload = () => {
-            if (reader.result) void addImageLayer(String(reader.result), '粘贴图片');
-          };
-          reader.readAsDataURL(file);
-          break;
-        }
-      }
+      const file = Array.from(event.clipboardData?.items ?? [])
+        .find((item) => item.type.startsWith('image/'))?.getAsFile();
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (reader.result) void addImageLayer(String(reader.result), '粘贴图片');
+      };
+      reader.readAsDataURL(file);
     };
     window.addEventListener('paste', onPaste);
     return () => window.removeEventListener('paste', onPaste);
@@ -718,8 +683,7 @@ export function useDesignEditor(userId?: string) {
     const onEscape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
       if (document.querySelector('[data-testid="design-studio-root"] [aria-haspopup][aria-expanded="true"]')) return;
-      setCropState({ active: false });
-      if (!maskMode.active) setMobilePanel('');
+      setMobilePanel('');
     };
     media.addEventListener?.('change', onBreakpoint);
     window.addEventListener('keydown', onEscape);
@@ -727,7 +691,7 @@ export function useDesignEditor(userId?: string) {
       media.removeEventListener?.('change', onBreakpoint);
       window.removeEventListener('keydown', onEscape);
     };
-  }, [maskMode.active]);
+  }, []);
 
   const dropImageFiles = useCallback(
     (files: File[]) => {
@@ -805,7 +769,6 @@ export function useDesignEditor(userId?: string) {
     addImageLayer,
     uploadBackgroundImage,
     applyBackgroundPreset,
-    addBlankBoard,
     addNewBoard,
     duplicateBoard,
     deleteBoard,

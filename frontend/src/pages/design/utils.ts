@@ -72,7 +72,8 @@ export function normalizeLayer(input: LayerPatch = {}, index = 0): DesignLayer {
   };
 }
 
-export function boardFromTemplate(template: DesignTemplate): DesignBoard {
+export function boardFromTemplate(input?: DesignTemplate | null): DesignBoard {
+  const template = input || TEMPLATES[0];
   return {
     id: uid('board'),
     templateId: template.id,
@@ -81,9 +82,13 @@ export function boardFromTemplate(template: DesignTemplate): DesignBoard {
     width: Number(template.width) || 1242,
     height: Number(template.height) || 2208,
     backgroundColor: template.backgroundColor || '#ffffff',
-    backgroundColorOpacity: template.backgroundImage ? 0 : 100,
+    backgroundColorOpacity: Number.isFinite(Number(template.backgroundColorOpacity))
+      ? Number(template.backgroundColorOpacity)
+      : template.backgroundImage ? 0 : 100,
     backgroundImage: template.backgroundImage || '',
-    backgroundImageOpacity: 100,
+    backgroundImageOpacity: Number.isFinite(Number(template.backgroundImageOpacity))
+      ? Number(template.backgroundImageOpacity)
+      : 100,
     backgroundFlipX: false,
     backgroundFlipY: false,
     backgroundCrop: null,
@@ -120,11 +125,12 @@ export function blankBoard(width = 1242, height = 2208, name = '新画板'): Des
           type: 'text',
           name: '标题文案',
           text: '双击编辑海报标题',
-          x: Math.round(0.1 * w),
-          y: Math.round(0.2 * h),
-          width: Math.round(0.8 * w),
+          // 标题按传入尺寸排版，不跟随画板的最小尺寸修正。
+          x: Math.round(0.1 * width),
+          y: Math.round(0.2 * height),
+          width: Math.round(0.8 * width),
           height: 120,
-          fontSize: Math.max(36, Math.round(0.065 * w)),
+          fontSize: Math.max(36, Math.round(0.065 * width)),
           fontWeight: 700,
           color: '#18181b',
           textAlign: 'center',
@@ -236,12 +242,8 @@ export function chooseFileAsDataUrl(file: File): Promise<string> {
   });
 }
 
-export function imageSize(src: string, fallbackWidth?: number, fallbackHeight?: number) {
+export function imageSize(src: string) {
   return new Promise<{ width: number; height: number }>((resolve) => {
-    if (fallbackWidth && fallbackHeight) {
-      resolve({ width: fallbackWidth, height: fallbackHeight });
-      return;
-    }
     const img = new Image();
     img.onload = () => resolve({ width: img.naturalWidth || 800, height: img.naturalHeight || 800 });
     img.onerror = () => resolve({ width: 800, height: 800 });

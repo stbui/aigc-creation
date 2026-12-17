@@ -57,6 +57,18 @@ export default defineConfig(({ mode }) => {
       port,
       strictPort: true,
       proxy: {
+        '^/tryon-catalog(/filters)?[?]': {
+          target: 'https://pdftools.doubaocha.com',
+          changeOrigin: true,
+          rewrite: path => path.replace('/tryon-catalog', '/api/v1/ecom-ai/model-assets'),
+          configure(proxy) {
+            proxy.on('proxyReq', (outgoing) => {
+              for (const name of outgoing.getHeaderNames()) {
+                if (name !== 'host' && name !== 'accept') outgoing.removeHeader(name);
+              }
+            });
+          },
+        },
         '/api': {
           target: apiProxy,
           changeOrigin: true,

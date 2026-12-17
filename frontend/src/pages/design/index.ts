@@ -1,3 +1,1 @@
-import './style.css';
-
-export { DesignPage } from './page';
+export { DesignPage, preloadDesign } from './DesignRoute';

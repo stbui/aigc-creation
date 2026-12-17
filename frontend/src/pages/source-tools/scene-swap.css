@@ -1,0 +1,58 @@
+.scene-options, .scene-bottom {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+  font-size:12px;
+  color:var(--source-muted);
+}
+.scene-options { margin-bottom:8px; }
+.scene-options > span { width:56px; }
+.scene-options button, .scene-bottom button {
+  padding:0 12px;
+  height:30px;
+  border:1px solid var(--border);
+  border-radius:var(--radius-pill);
+  color:var(--source-ink);
+  font-size:13px;
+}
+.scene-options button[aria-pressed=true] {
+  border-color:var(--brand);
+  background:var(--brand-bg);
+  color:var(--text-brand-1);
+  font-weight:600;
+}
+.rt .scene-library header { justify-content:flex-start; gap:20px; }
+.scene-library header button[aria-pressed=true] { color:var(--brand); box-shadow:0 2px var(--brand); }
+.scene-library header button:last-child { margin-left:auto; font-size:22px; }
+.scene-library > p, .scene-library .scene-options { margin:12px 18px 0; font-size:13px; }
+.scene-library .scene-options { margin-bottom:6px; }
+.scene-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:12px; }
+.scene-grid > div { position:relative; }
+.scene-grid button:first-child {
+  width:100%;
+  border:2px solid transparent;
+  border-radius:var(--radius-card);
+  overflow:hidden;
+  font-size:13px;
+  line-height:32px;
+}
+.scene-grid button:first-child[aria-pressed=true] { border-color:var(--brand); color:var(--text-brand-1); }
+.scene-grid img { width:100%; aspect-ratio:3/4; object-fit:cover; background:var(--surface-soft); }
+.scene-grid button:last-child {
+  position:absolute;
+  top:8px;
+  right:8px;
+  background:var(--card-bg);
+  color:var(--text-muted);
+  border-radius:50%;
+  width:26px;
+  height:26px;
+}
+.scene-grid button:last-child[aria-pressed=true] { color:var(--danger-text); }
+.scene-bottom { padding:14px 18px; border-top:1px solid var(--border); }
+.scene-bottom span { margin-right:auto; }
+.scene-bottom button:last-child { background:var(--brand); color:var(--on-brand); }
+@media(max-width:900px) {
+  .rt .rt-result .scene-library { position:fixed; inset:0; }
+}

@@ -5,7 +5,7 @@ import { prepareGuestSession } from './support/guest-session';
  * 工作台 / 我的作品 / 素材库复原回归。
  *
  * 这一组用例守的是三页的**公开入口与游客语义**：
- *   - 工作台固定 14 卡（含上线后的 AI 带货图文与写真模板），游客不请求统计接口；
+ *   - 工作台展示全站工具目录（全部可见能力 + source-tools，按分组图文列表），游客不请求统计接口；
  *   - 我的作品游客直接看到筛选器与空态，不出现登录墙；
  *   - 素材库 `/asset-library` 与 `/library` 都能直达，游客不请求私有素材接口；
  *   - 390 下三页无横向溢出。
@@ -16,21 +16,19 @@ import { prepareGuestSession } from './support/guest-session';
 const UI = process.env.ADMIN_UI ?? 'http://localhost:5100';
 const API = process.env.E2E_API ?? 'http://localhost:4100';
 
+/** 工作台工具目录必须包含的能力与 source-tools 代表项（全量目录的一部分）。 */
 const WORKBENCH_TITLES = [
   '商品主图',
   '商品详情图',
   '爆款复刻',
   '自由创作',
   '局部重绘',
-  '智能扩图',
   '一键抠图',
-  '去除水印',
-  '图片翻译',
-  '产品精修',
-  '商品换色',
-  '旋转角度',
   'AI 带货图文',
   '写真模板',
+  '真人图试衣',
+  '证件照制作',
+  'AI 万能改图',
 ];
 
 const GUEST_PROMO_DISMISS_KEY = 'huojue-guest-promo-dismissed-v1';
@@ -104,15 +102,17 @@ async function registerUser(request: APIRequestContext) {
 }
 
 test.describe('工作台复原', () => {
-  test('游客态固定 14 卡、顺序正确、不请求统计接口，卡片可进入工具页', async ({ page }) => {
+  test('游客态展示全站工具目录、含能力与 source-tools、不请求统计接口，卡片可进入工具页', async ({ page }) => {
     await skipGuestPromo(page);
     const statsRequests = trackApi(page, '/api/v1/stats/overview');
     await page.goto(`${UI}/workbench`);
 
     const cards = page.getByTestId('workbench-tool-card');
-    await expect(cards).toHaveCount(14);
+    // 分组齐全：3 个后端能力组 + 3 个 source-tools 组
+    await expect(page.getByTestId('workbench-tool-group')).toHaveCount(6);
     const titles = await page.getByTestId('workbench-tool-title').allTextContents();
-    expect(titles).toEqual(WORKBENCH_TITLES);
+    expect(titles).toEqual(expect.arrayContaining(WORKBENCH_TITLES));
+    await expect(cards.filter({ hasText: '一键代言图' }).first()).toBeVisible();
     await expect(page.getByTestId('workbench-login-prompt')).toHaveCount(3);
     await expect(page.getByTestId('workbench-login-prompt').getByRole('button').first()).toContainText('登录查看');
 
@@ -217,9 +217,10 @@ test.describe('三页移动端复原', () => {
     }
 
     await page.goto(`${UI}/workbench`);
-    await expect(page.getByTestId('workbench-tool-card')).toHaveCount(14);
+    await expect(page.getByTestId('workbench-tool-card').first()).toBeVisible();
     const columns = await page
       .getByTestId('workbench-tool-grid')
+      .first()
       .evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(' ').length);
     expect(columns).toBe(1);
 

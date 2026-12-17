@@ -11,33 +11,36 @@ import {
   AlignLeft,
   AlignRight,
   ArrowDown,
-  ArrowLeftRight,
+  SquareCenterlineDashedHorizontal,
   ArrowUp,
-  Baseline,
+  TextCursorInput,
   Bold,
   Check,
   ChevronDown,
   ChevronLeft,
+  Copy,
   CopyPlus,
   Crown,
   Download,
   Eraser,
-  Frame,
+  Crop,
   Italic,
-  Layers3,
+  Layers2,
   Lock,
-  Maximize2,
+  Expand,
   MoreHorizontal,
   PaintRoller,
-  PenTool,
+  FileCodeCorner,
   RotateCcw,
   Scissors,
   SlidersHorizontal,
   Sparkles,
   Trash2,
   Underline,
-  Unlock,
+  LockOpen,
+  Upload,
   WandSparkles,
+  ZoomIn,
   Image as ImageIcon,
 } from 'lucide-react';
 import {
@@ -48,6 +51,7 @@ import {
   SIZE_PRESETS,
 } from './data';
 import { ASPECT_RATIOS, LAYER_TYPE_LABELS, TRANSLATE_LANGS } from './constants';
+import { StudioPopover } from './StudioPopover';
 import type { DesignEditor } from './hooks';
 import type {
   DesignAdjustments,
@@ -101,7 +105,6 @@ function InspectorSelect({
 }) {
   const id = useId();
   const triggerRef = useRef<HTMLButtonElement | null>(null);
-  const listRef = useRef<HTMLDivElement | null>(null);
   const [activeIndex, setActiveIndex] = useState(-1);
   const open = activeIndex >= 0;
   const selectedIndex = options.findIndex((option) => option.value === value);
@@ -114,20 +117,6 @@ function InspectorSelect({
     return () => cancelAnimationFrame(frame);
   }, [activeIndex, id, open]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onOutside = (event: Event) => {
-      if (listRef.current?.contains(event.target as Node) || triggerRef.current?.contains(event.target as Node)) return;
-      setActiveIndex(-1);
-    };
-    document.addEventListener('pointerdown', onOutside, true);
-    document.addEventListener('focusin', onOutside, true);
-    return () => {
-      document.removeEventListener('pointerdown', onOutside, true);
-      document.removeEventListener('focusin', onOutside, true);
-    };
-  }, [open]);
-
   const commit = (index: number) => {
     if (index !== selectedIndex) onChange(options[index].value);
     setActiveIndex(-1);
@@ -135,7 +124,7 @@ function InspectorSelect({
   };
 
   return (
-    <div style={{ position: 'relative', minWidth: 0 }}>
+    <>
       <button
         ref={triggerRef}
         type="button"
@@ -186,28 +175,14 @@ function InspectorSelect({
         <ChevronDown size={14} aria-hidden="true" />
       </button>
       {open ? (
-        <div
-          ref={listRef}
+        <StudioPopover
+          anchor={triggerRef}
           id={id}
           role="listbox"
-          aria-label={label}
-          onMouseDown={(event) => event.preventDefault()}
-          style={{
-            position: 'absolute',
-            top: 'calc(100% + 5px)',
-            left: 0,
-            right: 0,
-            zIndex: 80,
-            minWidth: 138,
-            padding: 5,
-            borderRadius: 'var(--app-popover-radius)',
-            border: '1px solid var(--app-popover-border)',
-            background: 'var(--app-popover-bg)',
-            color: 'var(--app-popover-text)',
-            boxShadow: 'var(--app-popover-shadow)',
-            overflowY: 'auto',
-            overscrollBehavior: 'contain',
-          }}
+          label={label}
+          gap={5}
+          padding={5}
+          onClose={() => setActiveIndex(-1)}
         >
           {options.map((option, index) => (
             <button
@@ -233,9 +208,9 @@ function InspectorSelect({
               {index === selectedIndex ? <Check size={14} aria-hidden="true" /> : null}
             </button>
           ))}
-        </div>
+        </StudioPopover>
       ) : null}
-    </div>
+    </>
   );
 }
 
@@ -247,7 +222,6 @@ function ColorPicker({
   onChange: (patch: { backgroundColor?: string; backgroundColorOpacity?: number }) => void;
 }) {
   const triggerRef = useRef<HTMLButtonElement | null>(null);
-  const containerRef = useRef<HTMLDivElement | null>(null);
   const id = useId();
   const [open, setOpen] = useState(false);
   const close = () => {
@@ -258,7 +232,7 @@ function ColorPicker({
     onChange(value ? { backgroundColor: value, backgroundColorOpacity: 100 } : { backgroundColorOpacity: 0 });
     close();
   };
-  const onKey = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+  const onKey = (event: React.KeyboardEvent<HTMLElement>) => {
     if (event.key === 'Escape') {
       event.preventDefault();
       close();
@@ -266,7 +240,7 @@ function ColorPicker({
     event.stopPropagation();
   };
   return (
-    <div className="designStudio_popoverAnchor" ref={containerRef}>
+    <div className="designStudio_popoverAnchor">
       <button
         ref={triggerRef}
         type="button"
@@ -283,60 +257,67 @@ function ColorPicker({
         <span className="designStudio_splitColorRightChecker" />
       </button>
       {open ? (
-        <div
+        <StudioPopover
+          anchor={triggerRef}
           id={id}
           role="dialog"
-          aria-label="背景色"
-          className="designStudio_colorPalettePopover"
-          style={{ padding: 10, overflowY: 'auto' }}
-          onKeyDown={(event) => onKey(event as unknown as React.KeyboardEvent<HTMLButtonElement>)}
-          onBlur={(event) => {
-            if (
-              event.relatedTarget &&
-              event.relatedTarget !== triggerRef.current &&
-              !event.currentTarget.contains(event.relatedTarget as Node)
-            ) {
-              setOpen(false);
-            }
-          }}
+          label="背景色"
+          placement="top-end"
+          width={196}
+          gap={6}
+          padding={10}
+          onClose={() => setOpen(false)}
         >
-          <div className="designStudio_colorPopoverGrid">
-            {BRAND_COLORS.colors.map((item, index) => (
-              <button
-                key={item.id}
-                type="button"
-                autoFocus={index === 0}
-                className="designStudio_paletteDotBtn"
-                style={{ backgroundColor: item.hex, border: '1px solid var(--app-popover-border)' }}
-                aria-label={item.label}
-                title={item.label}
-                onClick={() => choose(item.hex)}
-              />
-            ))}
-          </div>
           <div
-            className="designStudio_colorPopoverFooter"
-            style={{ borderTop: '1px solid var(--app-popover-border)' }}
+            onKeyDown={onKey}
+            onBlur={(event) => {
+              if (
+                event.relatedTarget &&
+                event.relatedTarget !== triggerRef.current &&
+                !event.currentTarget.contains(event.relatedTarget as Node)
+              ) {
+                setOpen(false);
+              }
+            }}
           >
-            <label className="designStudio_customColorPickLabel">
-              <span>自选色</span>
-              <input
-                type="color"
-                value={color}
-                className="designStudio_miniNativeColor"
-                onChange={(event) => onChange({ backgroundColor: event.target.value, backgroundColorOpacity: 100 })}
-              />
-            </label>
-            <button
-              type="button"
-              className="designStudio_textLinkBtn"
-              style={{ color: 'var(--app-popover-text)' }}
-              onClick={() => choose(null)}
+            <div className="designStudio_colorPopoverGrid">
+              {BRAND_COLORS.colors.map((item, index) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  autoFocus={index === 0}
+                  className="designStudio_paletteDotBtn"
+                  style={{ backgroundColor: item.hex, border: '1px solid var(--app-popover-border)' }}
+                  aria-label={item.label}
+                  title={item.label}
+                  onClick={() => choose(item.hex)}
+                />
+              ))}
+            </div>
+            <div
+              className="designStudio_colorPopoverFooter"
+              style={{ borderTop: '1px solid var(--app-popover-border)' }}
             >
-              设透明
-            </button>
+              <label className="designStudio_customColorPickLabel">
+                <span>自选色</span>
+                <input
+                  type="color"
+                  value={color}
+                  className="designStudio_miniNativeColor"
+                  onChange={(event) => onChange({ backgroundColor: event.target.value, backgroundColorOpacity: 100 })}
+                />
+              </label>
+              <button
+                type="button"
+                className="designStudio_textLinkBtn"
+                style={{ color: 'var(--app-popover-text)' }}
+                onClick={() => choose(null)}
+              >
+                设透明
+              </button>
+            </div>
           </div>
-        </div>
+        </StudioPopover>
       ) : null}
     </div>
   );
@@ -348,17 +329,17 @@ const ACTION_META: Array<{
   Icon: typeof SlidersHorizontal;
   badge?: string;
 }> = [
-  { id: 'crop', label: '裁剪', Icon: Frame },
+  { id: 'crop', label: '裁剪', Icon: Crop },
   { id: 'ai_cutout', label: 'AI 抠图', Icon: Scissors },
   { id: 'tone', label: '调色', Icon: SlidersHorizontal },
   { id: 'filter', label: '滤镜', Icon: Sparkles },
   { id: 'ai_edit', label: 'AI 改图', Icon: WandSparkles, badge: 'New' },
   { id: 'ai_erase', label: 'AI 消除', Icon: Eraser },
-  { id: 'ai_upscale', label: 'AI 变清晰', Icon: Sparkles },
-  { id: 'ai_expand', label: 'AI 扩图', Icon: Maximize2 },
-  { id: 'ai_text', label: 'AI 改字', Icon: Baseline },
-  { id: 'ai_layering', label: '图文分层', Icon: Layers3 },
-  { id: 'vectorize', label: '转矢量', Icon: PenTool },
+  { id: 'ai_upscale', label: 'AI 变清晰', Icon: ZoomIn },
+  { id: 'ai_expand', label: 'AI 扩图', Icon: Expand },
+  { id: 'ai_text', label: 'AI 改字', Icon: TextCursorInput },
+  { id: 'ai_layering', label: '图文分层', Icon: Layers2 },
+  { id: 'vectorize', label: '转矢量', Icon: FileCodeCorner },
   { id: 'more', label: '更多', Icon: MoreHorizontal },
 ];
 
@@ -381,13 +362,12 @@ function SliderRow({
   label,
   min,
   max,
-  step = 1,
+  step,
   value,
   onChange,
   display,
   input,
   ariaLabel,
-  percentBase,
 }: {
   label: ReactNode;
   min: number;
@@ -398,11 +378,8 @@ function SliderRow({
   display?: ReactNode;
   input?: boolean;
   ariaLabel?: string;
-  percentBase?: { offset: number; span: number };
 }) {
-  const pct = percentBase
-    ? Math.max(0, Math.min(100, ((value - percentBase.offset) / percentBase.span) * 100))
-    : Math.max(0, Math.min(100, ((value - min) / Math.max(1, max - min)) * 100));
+  const pct = input ? value : Math.max(0, Math.min(100, ((value - min) / Math.max(1, max - min)) * 100));
   return (
     <div className="designStudio_sliderRow">
       {label}
@@ -415,14 +392,13 @@ function SliderRow({
         style={{ ['--slider-pct' as string]: `${pct}%` }}
         onChange={(event) => onChange(Number(event.target.value))}
         className="designStudio_sliderInput"
-        aria-label={ariaLabel}
       />
       {input ? (
         <input
           type="number"
           min={0}
           max={100}
-          value={Math.round(value)}
+          value={value}
           onChange={(event) => onChange(Math.max(0, Math.min(100, Number(event.target.value) || 0)))}
           className="designStudio_sliderValInput"
           aria-label={ariaLabel}
@@ -476,7 +452,6 @@ export function Inspector(props: InspectorProps) {
     removeBackgroundImage,
     startCrop,
     startBrushMask,
-    setMaskBrushSize,
     showToast,
   } = editor;
 
@@ -603,7 +578,10 @@ export function Inspector(props: InspectorProps) {
     if (activeTool === 'ai_cutout') {
       return (
         <div className="designStudio_subPanelCard">
-          <p className="designStudio_inspectorHint">
+          <div className="designStudio_subPanelHeader">
+            <span>AI 智能抠图</span>
+          </div>
+          <p className="designStudio_subPanelHint">
             精准识别主体轮廓并剥离背景，输出透明 PNG 插入画布。
           </p>
           <button
@@ -621,6 +599,9 @@ export function Inspector(props: InspectorProps) {
     if (activeTool === 'ai_edit') {
       return (
         <div className="designStudio_subPanelCard">
+          <div className="designStudio_subPanelHeader">
+            <span>AI 改图</span>
+          </div>
           <textarea
             rows={3}
             value={editPrompt}
@@ -642,7 +623,7 @@ export function Inspector(props: InspectorProps) {
               className="designStudio_inspectorPrimaryBtn"
               onClick={() => onRunAiAction('ai_edit', { prompt: editPrompt })}
             >
-              <Sparkles size={14} />
+              <WandSparkles size={14} />
               <span>{aiBusy ? '生成中...' : '立即 AI 改图'}</span>
             </button>
           </div>
@@ -652,7 +633,10 @@ export function Inspector(props: InspectorProps) {
     if (activeTool === 'ai_erase') {
       return (
         <div className="designStudio_subPanelCard">
-          <p className="designStudio_inspectorHint">
+          <div className="designStudio_subPanelHeader">
+            <span>AI 消除</span>
+          </div>
+          <p className="designStudio_subPanelHint">
             可在画布涂抹需要去除的杂物/水印，或直接文字描述消除对象。
           </p>
           <input
@@ -707,7 +691,7 @@ export function Inspector(props: InspectorProps) {
             className="designStudio_inspectorPrimaryBtn"
             onClick={() => onRunUpscale(upscaleScale)}
           >
-            <Sparkles size={14} />
+            <ZoomIn size={14} />
             <span>{aiBusy ? '放大处理中...' : `开始 ${upscaleScale}× AI 变清晰`}</span>
           </button>
         </div>
@@ -744,17 +728,19 @@ export function Inspector(props: InspectorProps) {
             className="designStudio_inspectorPrimaryBtn"
             onClick={() => onRunAiAction('ai_expand', { aspectRatio: expandRatio, prompt: expandPrompt })}
           >
-            <Maximize2 size={14} />
+            <Expand size={14} />
             <span>{aiBusy ? '扩图中...' : `扩图至 ${expandRatio}`}</span>
           </button>
         </div>
       );
     }
     if (activeTool === 'ai_text') {
-      const hasEdits = items.some((item, index) => (ocrEdits[index] ?? item.text ?? '') !== (item.text ?? ''));
       return (
         <div className="designStudio_subPanelCard">
-          <p className="designStudio_inspectorHint">
+          <div className="designStudio_subPanelHeader">
+            <span>AI 识别与改字</span>
+          </div>
+          <p className="designStudio_subPanelHint">
             识别画面或底图上的所有文字，支持原地 AI 重绘改字或转为可拖拽编辑文字层。
           </p>
           <button
@@ -763,7 +749,7 @@ export function Inspector(props: InspectorProps) {
             className="designStudio_inspectorPrimaryBtn"
             onClick={() => onRunTextOcr('')}
           >
-            <Baseline size={14} />
+            <TextCursorInput size={14} />
             <span>{aiBusy ? '识别中...' : '识别画面文字'}</span>
           </button>
           {items.length ? (
@@ -781,33 +767,36 @@ export function Inspector(props: InspectorProps) {
                   />
                 </div>
               ))}
+              <div className="designStudio_subPanelBtnRow">
+                <button
+                  type="button"
+                  disabled={aiBusy}
+                  className="designStudio_inspectorSecondaryBtn"
+                  onClick={() => onConvertOcrToTextLayers(items, ocrEdits)}
+                >
+                  转为文字层
+                </button>
+                <button
+                  type="button"
+                  disabled={aiBusy}
+                  className="designStudio_inspectorPrimaryBtn"
+                  onClick={() => onApplyTextRepaint(items, ocrEdits)}
+                >
+                  AI 原位改字
+                </button>
+              </div>
             </div>
           ) : null}
-          <div className="designStudio_subPanelBtnRow">
-            <button
-              type="button"
-              disabled={!items.length}
-              className="designStudio_inspectorSecondaryBtn"
-              onClick={() => onConvertOcrToTextLayers(items, ocrEdits)}
-            >
-              转为文字层
-            </button>
-            <button
-              type="button"
-              disabled={!items.length || !hasEdits || aiBusy}
-              className="designStudio_inspectorPrimaryBtn"
-              onClick={() => onApplyTextRepaint(items, ocrEdits)}
-            >
-              AI 原位改字
-            </button>
-          </div>
         </div>
       );
     }
     if (activeTool === 'ai_layering') {
       return (
         <div className="designStudio_subPanelCard">
-          <p className="designStudio_inspectorHint">
+          <div className="designStudio_subPanelHeader">
+            <span>AI 图文分层</span>
+          </div>
+          <p className="designStudio_subPanelHint">
             将海报智能拆分为透明主体层、背景层与装饰元素层，支持导出 PSD 与素材包。
           </p>
           <div className="designStudio_chipRow">
@@ -828,7 +817,7 @@ export function Inspector(props: InspectorProps) {
             className="designStudio_inspectorPrimaryBtn"
             onClick={() => onRunLayerDecompose(layerCount)}
           >
-            <Layers3 size={14} />
+            <Layers2 size={14} />
             <span>{aiBusy ? 'AI 分层拆解中...' : '一键 AI 图文分层'}</span>
           </button>
           {layeringResult?.layers?.length ? (
@@ -852,6 +841,9 @@ export function Inspector(props: InspectorProps) {
     if (activeTool === 'vectorize') {
       return (
         <div className="designStudio_subPanelCard">
+          <div className="designStudio_subPanelHeader">
+            <span>转矢量 (SVG 矢量化)</span>
+          </div>
           <SliderRow
             label={<span className="designStudio_sliderLabel">色阶精细度</span>}
             min={3}
@@ -866,12 +858,12 @@ export function Inspector(props: InspectorProps) {
             className="designStudio_inspectorPrimaryBtn"
             onClick={() => onRunVectorize(vectorLevels)}
           >
-            <Scissors size={14} />
+            <FileCodeCorner size={14} />
             <span>生成 SVG 矢量图</span>
           </button>
           {vectorResult?.dataUrl ? (
             <div className="designStudio_vectorResultBox">
-              <img src={vectorResult.dataUrl} alt="SVG 矢量预览" className="designStudio_vectorPreviewImg" />
+              <img src={vectorResult.dataUrl} alt="SVG Preview" className="designStudio_vectorPreviewImg" />
               <div className="designStudio_subPanelBtnRow">
                 <button
                   type="button"
@@ -897,6 +889,9 @@ export function Inspector(props: InspectorProps) {
     if (activeTool === 'more') {
       return (
         <div className="designStudio_subPanelCard">
+          <div className="designStudio_subPanelHeader">
+            <span>更多高级工具</span>
+          </div>
           <div className="designStudio_moreToolsStack">
             <button
               type="button"
@@ -954,7 +949,10 @@ export function Inspector(props: InspectorProps) {
           >
             <PaintRoller size={15} />
           </button>
-          <button type="button" className="designStudio_iconActionBtn" title="复制当前画板" onClick={duplicateBoard}>
+          <button type="button" className="designStudio_iconActionBtn" title="复制当前画板" onClick={() => {
+            duplicateBoard('inspector');
+            showToast('已复制当前画板');
+          }}>
             <CopyPlus size={15} />
           </button>
           <button
@@ -962,7 +960,7 @@ export function Inspector(props: InspectorProps) {
             className="designStudio_iconActionBtn"
             title="删除画板"
             disabled={boards.length <= 1}
-            onClick={() => deleteBoard(editor.activeBoardIndex)}
+            onClick={() => deleteBoard(editor.activeBoardIndex, 'inspector')}
           >
             <Trash2 size={15} />
           </button>
@@ -983,23 +981,22 @@ export function Inspector(props: InspectorProps) {
               className={cx('designStudio_sizeActionBtn', sizePanel === 'resize' && 'designStudio_sizeActionBtnActive')}
               onClick={() => setSizePanel((prev) => (prev === 'resize' ? '' : 'resize'))}
             >
-              <Maximize2 size={13} />
-              <span>调整尺寸</span>
+              调整尺寸
             </button>
             <button
               type="button"
               className={cx('designStudio_sizeActionBtn', sizePanel === 'extend' && 'designStudio_sizeActionBtnActive')}
               onClick={() => setSizePanel((prev) => (prev === 'extend' ? '' : 'extend'))}
             >
-              <Crown size={13} className="designStudio_crownGoldIcon" />
               <span>尺寸延展</span>
+              <Crown size={13} className="designStudio_crownGoldIcon" />
             </button>
           </div>
           {sizePanel === 'resize' ? (
             <div className="designStudio_subPanelCard">
               <div className="designStudio_twoInputRow">
                 <label className="designStudio_compactField">
-                  宽
+                  <span>宽度</span>
                   <input
                     type="number"
                     min={100}
@@ -1010,7 +1007,7 @@ export function Inspector(props: InspectorProps) {
                   />
                 </label>
                 <label className="designStudio_compactField">
-                  高
+                  <span>高度</span>
                   <input
                     type="number"
                     min={100}
@@ -1086,9 +1083,7 @@ export function Inspector(props: InspectorProps) {
           ) : null}
         </div>
         <div className="designStudio_inspectorSection">
-          <div className="designStudio_sectionHeaderRow">
-            <span className="designStudio_sectionMiniLabel">背景图</span>
-          </div>
+          <div className="designStudio_sectionMiniLabel">背景图</div>
           <div className="designStudio_bgPreviewCard">
             {artboard?.backgroundImage ? (
               <div
@@ -1106,7 +1101,7 @@ export function Inspector(props: InspectorProps) {
             )}
             <div className="designStudio_bgCardToolbar">
               <button type="button" className="designStudio_tinyBgToolBtn" title="水平翻转" onClick={flipBackground}>
-                <ArrowLeftRight size={13} />
+                <SquareCenterlineDashedHorizontal size={13} />
               </button>
               <button
                 type="button"
@@ -1114,7 +1109,7 @@ export function Inspector(props: InspectorProps) {
                 title="替换背景图"
                 onClick={() => bgInputRef.current?.click()}
               >
-                <ImageIcon size={13} />
+                <Upload size={13} />
               </button>
               <button
                 type="button"
@@ -1177,6 +1172,7 @@ export function Inspector(props: InspectorProps) {
           <div className="designStudio_bgColorHeaderRow">
             <span className="designStudio_sectionMiniLabel">背景色</span>
             <ColorPicker
+              key={artboard.id}
               color={artboard?.backgroundColor || '#ffffff'}
               onChange={(patch) => updateArtboard(patch)}
             />
@@ -1211,7 +1207,7 @@ export function Inspector(props: InspectorProps) {
               title={layer.locked ? '解锁图层' : '锁定图层'}
               onClick={() => updateLayer(layer.id, { locked: !layer.locked })}
             >
-              {layer.locked ? <Unlock size={15} /> : <Lock size={15} />}
+              {layer.locked ? <Lock size={15} /> : <LockOpen size={15} />}
             </button>
             <button
               type="button"
@@ -1219,7 +1215,7 @@ export function Inspector(props: InspectorProps) {
               title="复制图层"
               onClick={() => duplicateLayer(layer.id)}
             >
-              <CopyPlus size={15} />
+              <Copy size={15} />
             </button>
             <button
               type="button"
@@ -1236,9 +1232,7 @@ export function Inspector(props: InspectorProps) {
           {layer.type === 'text' ? (
             <>
               <div className="designStudio_inspectorSection">
-                <div className="designStudio_inspectorSectionHeader">
-                  <span className="designStudio_sectionMiniLabel">文本内容</span>
-                </div>
+                <div className="designStudio_sectionMiniLabel">文本内容（可直接在画布双击编辑）</div>
                 <textarea
                   rows={3}
                   value={layer.text}
@@ -1247,10 +1241,9 @@ export function Inspector(props: InspectorProps) {
                 />
               </div>
               <div className="designStudio_inspectorSection">
-                <div className="designStudio_inspectorSectionHeader">
-                  <span className="designStudio_sectionMiniLabel">字体与排版</span>
-                </div>
+                <div className="designStudio_sectionMiniLabel">字体与排版</div>
                 <InspectorSelect
+                  key={layer.id}
                   label="字体"
                   value={layer.fontFamily}
                   options={FONT_OPTIONS.map((font) => ({ value: font.value, label: font.label }))}
@@ -1258,7 +1251,7 @@ export function Inspector(props: InspectorProps) {
                 />
                 <div className="designStudio_twoInputRow">
                   <label className="designStudio_compactField">
-                    字号
+                    <span>字号</span>
                     <input
                       type="number"
                       min={10}
@@ -1271,7 +1264,7 @@ export function Inspector(props: InspectorProps) {
                     />
                   </label>
                   <label className="designStudio_compactField">
-                    颜色
+                    <span>颜色</span>
                     <input
                       type="color"
                       value={layer.color || '#18181b'}
@@ -1375,9 +1368,7 @@ export function Inspector(props: InspectorProps) {
           ) : null}
           {layer.type === 'image' ? (
             <div className="designStudio_inspectorSection">
-              <div className="designStudio_inspectorSectionHeader">
-                <span className="designStudio_sectionMiniLabel">图片操作</span>
-              </div>
+              <div className="designStudio_sectionMiniLabel">图片操作</div>
               <div className="designStudio_toolActionMatrix">
                 {layerActions.map(({ id, label, Icon, badge }) => (
                   <button
@@ -1402,12 +1393,10 @@ export function Inspector(props: InspectorProps) {
           ) : null}
           {layer.type === 'shape' ? (
             <div className="designStudio_inspectorSection">
-              <div className="designStudio_inspectorSectionHeader">
-                <span className="designStudio_sectionMiniLabel">形状外观</span>
-              </div>
+              <div className="designStudio_sectionMiniLabel">形状外观</div>
               <div className="designStudio_twoInputRow">
                 <label className="designStudio_compactField">
-                  填充色
+                  <span>填充色</span>
                   <input
                     type="color"
                     value={layer.fill && layer.fill !== 'transparent' ? layer.fill : '#18181b'}
@@ -1416,7 +1405,7 @@ export function Inspector(props: InspectorProps) {
                   />
                 </label>
                 <label className="designStudio_compactField">
-                  圆角
+                  <span>圆角</span>
                   <input
                     type="number"
                     min={0}
@@ -1444,7 +1433,7 @@ export function Inspector(props: InspectorProps) {
                 className="designStudio_inspectorSecondaryBtn"
                 onClick={() => updateLayer(layer.id, { flipX: !layer.flipX })}
               >
-                <ArrowLeftRight size={13} />
+                <SquareCenterlineDashedHorizontal size={13} />
                 <span>水平翻转</span>
               </button>
               <button
@@ -1466,9 +1455,7 @@ export function Inspector(props: InspectorProps) {
             </div>
           </div>
           <div className="designStudio_inspectorSection">
-            <div className="designStudio_inspectorSectionHeader">
-              <span className="designStudio_sectionMiniLabel">位置与尺寸 (px)</span>
-            </div>
+            <div className="designStudio_sectionMiniLabel">位置与尺寸 (px)</div>
             <div className="designStudio_fourGridInputs">
               {[
                 ['X', 'x'],
@@ -1476,23 +1463,24 @@ export function Inspector(props: InspectorProps) {
                 ['W', 'width'],
                 ['H', 'height'],
               ].map(([label, key]) => (
-                <input
-                  key={key}
-                  type="number"
-                  min={key === 'width' || key === 'height' ? 20 : undefined}
-                  value={Math.round(Number(layer[key as keyof DesignLayer]) || 0)}
-                  onChange={(event) => {
-                    const value = Number(event.target.value) || 0;
-                    updateLayer(
-                      layer.id,
-                      key === 'width' || key === 'height'
-                        ? { [key]: Math.max(20, value) }
-                        : { [key]: value },
-                    );
-                  }}
-                  className="designStudio_inspectorInput"
-                  aria-label={label}
-                />
+                <label key={key} className="designStudio_compactField">
+                  <span>{label}</span>
+                  <input
+                    type="number"
+                    min={key === 'width' || key === 'height' ? 20 : undefined}
+                    value={Math.round(Number(layer[key as keyof DesignLayer]) || 0)}
+                    onChange={(event) => {
+                      const value = Number(event.target.value) || 0;
+                      updateLayer(
+                        layer.id,
+                        key === 'width' || key === 'height'
+                          ? { [key]: Math.max(20, value) }
+                          : { [key]: value },
+                      );
+                    }}
+                    className="designStudio_inspectorInput"
+                  />
+                </label>
               ))}
             </div>
           </div>

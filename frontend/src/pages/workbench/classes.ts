@@ -4,7 +4,7 @@
  * 2026-11-30 去手写 CSS：页面不再有 `.css` 文件，`.wb-*` 选择器改为本文件常量。
  * 原样式表里大量「第一套规则 + 覆盖层」的重复（线上实拍对拍遗留）已合并为单份，
  * 响应式断点按 docs/design/standards/responsive-layout.md §4.1 阶梯：
- * 工具网格 6 → 5 / 3 / 2 / 1，指标 6 → 5 / 3 / 2 / 1，间距 16 / 12 / 8 / 8。
+ * 工具导航图文列表 2 → 1（≤900），间距 16 / 12。
  *
  * 页面根用负边距逃出 `.app-content` 的内边距（与 landing / 我的作品同一套四档值），
  * 因此不需要 `:has(> .workbench-content)` 这条父选择器规则。
@@ -26,33 +26,42 @@ export const WB_HERO_TITLE =
 export const WB_HERO_SUB =
   'm-0 mt-6 text-[17px] leading-[31px] text-[color:var(--text-muted)] max-[640px]:mt-3 max-[640px]:max-w-[230px] max-[640px]:text-xs max-[640px]:leading-5';
 
-/* ── 工具网格 ───────────────────────────────────────────────────────── */
-export const WB_TOOL_SECTION = 'mb-4';
+/* ── 工具导航列表 ───────────────────────────────────────────────────── */
+export const WB_TOOL_SECTION = 'mb-4 flex flex-col gap-8';
+
+export const WB_TOOL_GROUP = 'flex flex-col gap-3';
+
+export const WB_TOOL_GROUP_HEAD = 'flex flex-wrap items-baseline gap-x-3 gap-y-1';
+
+export const WB_TOOL_GROUP_LABEL =
+  'm-0 text-base leading-6 font-semibold text-[color:var(--text-strong)]';
+
+export const WB_TOOL_GROUP_DESC = 'text-xs leading-5 text-[color:var(--text-desc)]';
 
 export const WB_TOOL_GRID =
-  'grid grid-cols-[repeat(6,minmax(0,1fr))] gap-4 max-[1200px]:grid-cols-[repeat(5,minmax(0,1fr))] max-[900px]:grid-cols-[repeat(3,minmax(0,1fr))] max-[900px]:gap-3 max-[640px]:grid-cols-[repeat(2,minmax(0,1fr))] max-[640px]:gap-2 max-[480px]:grid-cols-1';
+  'grid grid-cols-[repeat(2,minmax(0,1fr))] gap-4 max-[900px]:grid-cols-1 max-[640px]:gap-3';
 
 export const WB_TOOL_CARD =
-  'relative min-w-0 cursor-pointer overflow-hidden rounded-[var(--radius-panel)] border-0 bg-[var(--card-bg)] p-0 text-left font-[inherit] text-[color:var(--wb-text)] no-underline transition-[box-shadow,transform] duration-150 ease-out hover:not-disabled:shadow-[var(--shadow-2)] disabled:cursor-not-allowed disabled:opacity-60 [&:hover:not(:disabled)_img]:scale-[1.06] [&:hover:not(:disabled)_.wb-tool-title_strong]:text-[color:var(--brand)]';
+  'group flex w-full min-w-0 cursor-pointer items-center gap-4 overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--card-bg)] p-3 text-left font-[inherit] text-[color:var(--wb-text)] no-underline transition-[box-shadow,border-color] duration-150 ease-out hover:not-disabled:border-[var(--border-brand)] hover:not-disabled:shadow-[var(--shadow-2)] disabled:cursor-not-allowed disabled:opacity-60 [&:hover:not(:disabled)_img]:scale-[1.04] [&:hover:not(:disabled)_strong]:text-[color:var(--brand)] max-[640px]:gap-3';
 
-export const WB_TOOL_VISUAL =
-  'grid aspect-[2/1] place-items-center overflow-hidden bg-[var(--wb-visual-bg)] text-[color:var(--text-desc)] [&_img]:block [&_img]:size-full [&_img]:object-cover [&_img]:transition-transform [&_img]:duration-[250ms]';
+export const WB_TOOL_THUMB =
+  'grid h-[104px] w-[168px] flex-[0_0_168px] place-items-center overflow-hidden rounded-[var(--radius-control)] bg-[var(--wb-visual-bg)] text-[color:var(--text-desc)] max-[640px]:h-[88px] max-[640px]:w-[132px] max-[640px]:flex-[0_0_132px] [&_img]:block [&_img]:size-full [&_img]:object-cover [&_img]:transition-transform [&_img]:duration-[250ms]';
 
 export const WB_TOOL_VISUAL_EMPTY = 'bg-[var(--wb-visual-empty)]';
 
 export const WB_TOOL_ICON =
-  'absolute bottom-[88px] left-[15px] z-2 grid size-10 place-items-center rounded-[var(--radius-control)] bg-[var(--card-bg)] shadow-[var(--shadow-1)]';
+  'grid size-7 flex-[0_0_28px] place-items-center overflow-hidden rounded-[var(--radius-control)] bg-[var(--surface)] [&_img]:size-full [&_img]:object-contain';
 
-export const WB_TOOL_COPY = 'box-border h-[108px] px-4 pt-10 pb-6';
+export const WB_TOOL_COPY = 'flex min-w-0 flex-1 flex-col justify-center gap-2';
 
 export const WB_TOOL_TITLE =
-  'flex min-w-0 items-center gap-1 [&_strong]:min-w-0 [&_strong]:overflow-hidden [&_strong]:text-sm [&_strong]:leading-4 [&_strong]:font-semibold [&_strong]:text-ellipsis [&_strong]:whitespace-nowrap [&_strong]:text-[color:var(--text-strong)] [&_strong]:transition-colors [&_strong]:duration-[250ms]';
+  'flex min-w-0 items-center gap-2 [&_strong]:min-w-0 [&_strong]:overflow-hidden [&_strong]:text-sm [&_strong]:leading-5 [&_strong]:font-semibold [&_strong]:text-ellipsis [&_strong]:whitespace-nowrap [&_strong]:text-[color:var(--text-strong)] [&_strong]:transition-colors [&_strong]:duration-[250ms]';
 
 export const WB_TOOL_TITLE_EM =
   'flex-none rounded-[var(--radius-control)] bg-[var(--wb-badge-bg)] px-1 py-px text-xs leading-[14px] font-medium text-[color:var(--card-bg)] not-italic';
 
 export const WB_TOOL_DESC =
-  'mt-2 block overflow-hidden text-xs leading-5 text-ellipsis whitespace-nowrap text-[color:var(--text-desc)]';
+  'block overflow-hidden text-xs leading-5 text-ellipsis whitespace-nowrap text-[color:var(--text-desc)]';
 
 /* ── 数据区 ─────────────────────────────────────────────────────────── */
 export const WB_DATA_LAYOUT =

@@ -28,6 +28,12 @@ export const WORKBENCH_ART: Record<string, { image: string; icon: string }> = {
 };
 
 /**
+ * 全站工具目录中与侧栏同源的 source-tools 分组。
+ * 工作台工具区复用这份配置，避免维护第二份工具清单。
+ */
+export { SOURCE_TOOL_GROUPS } from '../source-tools/constants';
+
+/**
  * 数据面板 6 格指标 (线上实拍 `.wb-dashboard-stats` 为 repeat(6) 六格)。
  * 全部取自真实统计接口, 无占位数字。
  */

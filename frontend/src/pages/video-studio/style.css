@@ -1,0 +1,241 @@
+.vs-frame {
+  --page-bg: var(--vs-page);
+  --surface-soft: var(--vs-panel);
+  --surface: var(--vs-chip);
+  --text-strong: var(--vs-ink);
+  --wb-text: var(--text-strong);
+  --text-body: var(--wb-text-body);
+  --text-desc: var(--wb-text-muted);
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  background: var(--page-bg);
+  color: var(--text-strong);
+  font-size: 14px;
+  overflow: hidden;
+}
+.vs-frame[data-dark='true'] {
+  --page-bg: var(--vs-ink);
+  --surface-soft: var(--text-2);
+  --surface: var(--text-3);
+  --card-bg: var(--text-1);
+  --text-strong: var(--on-brand);
+  --text-desc: var(--border);
+  --text-body: var(--border);
+  --text-muted: var(--border);
+}
+.vs-frame button {
+  cursor: pointer;
+}
+.vs-frame a {
+  color: inherit;
+  text-decoration: none;
+}
+.vs-actions svg,
+.vs-gift svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.5;
+  flex: none;
+}
+.vs-actions,
+.vs-gift {
+  position: absolute;
+  right: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  z-index: 2;
+}
+.vs-actions {
+  top: 14px;
+}
+.vs-actions > *,
+.vs-gift {
+  background: var(--card-bg);
+  border-radius: 12px;
+  box-shadow: var(--shadow-1);
+  border: 1px solid var(--border-soft);
+  padding: 0 12px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.vs-actions button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.vs-actions button:first-child svg {
+  width: 14px;
+}
+.vs-actions div svg {
+  color: var(--vs-blue);
+  fill: currentColor;
+}
+.vs-actions > button:last-child,
+.vs-gift button:nth-last-child(2) {
+  color: var(--card-bg);
+  background: var(--text-strong);
+  padding: 0 16px;
+}
+.vs-frame .vs-gift {
+  bottom: 16px;
+  right: 16px;
+  height: 42px;
+  border-radius: 30px;
+  padding: 4px 12px;
+  box-shadow: var(--shadow-3);
+}
+.vs-gift button:nth-last-child(2) {
+  height: 30px;
+  border-radius: 22px;
+}
+.vs-gift a {
+  color: var(--text-muted);
+  font-weight: 400;
+  font-size: 12px;
+}
+.vs-gift > svg {
+  color: var(--vs-sale);
+}
+.vs-columns {
+  display: grid;
+  grid-template-columns: clamp(440px, 34vw, 488px) minmax(0, 1fr);
+  height: 100%;
+  grid-template-rows: minmax(0, 1fr);
+}
+.vs-columns > div {
+  background: var(--card-bg);
+  border-right: 1px solid var(--border-soft);
+}
+.vs-modes {
+  display: flex;
+  align-items: stretch;
+  gap: 14px;
+  padding: 0 18px;
+  height: 50px;
+  flex: none;
+  border-bottom: 1px solid var(--border-soft);
+  overflow: auto;
+  white-space: nowrap;
+}
+.vs-modes button {
+  padding: 4px 0 0;
+  border-bottom: 2px solid transparent;
+  font-size: 14px;
+}
+.vs-modes [aria-selected='true'] {
+  border-bottom-color: var(--text-strong);
+}
+.vs-scroll,
+.vs-frame [data-template-scroll],
+.vs-subjects,
+.vs-modes {
+  scrollbar-width: none;
+}
+.vs-subjects button:last-child {
+  position: sticky;
+  right: 0;
+  background: var(--card-bg);
+  margin-left: auto;
+}
+.vs-controls > div:first-of-type > button:first-child:before {
+  content: '☷';
+}
+.vs-frame #video-template-library {
+  container-type: inline-size;
+}
+.vs-cards {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@container (min-width: 1120px) {
+  .vs-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container (min-width:1000px) {
+  .vs-frame #video-template-library > div:first-child {
+    padding-top: 12px;
+  }
+}
+@media (max-width: 900px) {
+  .vs-frame {
+    display: block;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+  .vs-frame .vs-actions,
+  .vs-frame .vs-gift {
+    display: none;
+  }
+  .vs-columns {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+  }
+  .vs-frame .vs-modes {
+    height: 43px;
+    padding: 0 12px;
+    gap: 10px;
+  }
+  .vs-modes button {
+    font-size: 12px;
+    padding: 0;
+  }
+  .vs-scroll > div:first-child p {
+    font-size: 12px;
+  }
+  .vs-frame .vs-controls button {
+    font-size: 12px;
+    padding-inline: 6px;
+    min-width: 0;
+    gap: 3px;
+  }
+  .vs-frame .vs-controls > div {
+    gap: 4px;
+  }
+  .vs-frame .vs-controls > div:first-of-type > button:first-child:before {
+    display: none;
+  }
+}
+.vs-controls {
+  gap: 3px;
+  white-space: nowrap;
+}
+.vs-controls > div:first-of-type > button {
+  padding-inline: 11px;
+}
+.vs-frame .vs-scroll > div:first-child p {
+  letter-spacing: -0.2px;
+}
+.vs-frame .vs-scroll > div:first-child button:first-child svg:first-child {
+  background: var(--text-strong);
+  border-radius: 50%;
+  color: var(--card-bg);
+  width: 18px;
+  height: 18px;
+  padding: 2px;
+}
+.vs-frame .vs-scroll > div:first-child button:first-child {
+  padding-block: 0;
+}
+.vs-frame .vs-scroll > div:first-child strong {
+  line-height: 22px;
+}
+.vs-frame .vs-scroll > div:first-child {
+  padding-block: 11px;
+}
+.vs-frame .vs-scroll > div:nth-child(2) > button {
+  border-color: transparent;
+}
+.vs-frame .vs-scroll > div:nth-child(2) > button strong {
+  font-size: 14px;
+}

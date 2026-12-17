@@ -55,7 +55,7 @@ test.describe('左侧菜单复原', () => {
 
     expect(
       await page.getByTestId('app-sidebar').locator('button[data-testid=app-sidebar-section-toggle]').allTextContents(),
-    ).toEqual(['AI视频', '电商生图', 'AI修图', '数据中心']);
+    ).toEqual(['视频生成', '电商设计', '平面设计', '数据中心']);
     expect(
       await page
         .getByTestId('app-sidebar')
@@ -157,7 +157,7 @@ test.describe('左侧菜单复原', () => {
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto(`${UI}/workbench`, { waitUntil: 'networkidle' });
 
-    const toggle = page.getByTestId('app-sider-wrap').getByRole('button', { name: 'AI修图' });
+    const toggle = page.getByTestId('app-sider-wrap').getByRole('button', { name: '平面设计' });
     const section = toggle.locator('xpath=..');
     const panelId = await toggle.getAttribute('aria-controls');
     expect(panelId).toBeTruthy();
@@ -206,9 +206,9 @@ test.describe('左侧菜单复原', () => {
     await page.getByRole('button', { name: '打开导航菜单' }).click();
     const drawer = page.locator('[data-slot=sheet-content]');
     await expect(drawer).toBeVisible();
-    await expect(drawer.getByRole('button', { name: /AI视频|电商生图|AI修图|数据中心/ })).toHaveCount(4);
+    await expect(drawer.getByRole('button', { name: /视频生成|电商设计|平面设计|数据中心/ })).toHaveCount(4);
     await expect(drawer.locator('[data-testid=app-sidebar-item]')).toHaveCount(21);
-    await expect(drawer.getByText('AI视频', { exact: true })).toBeVisible();
+    await expect(drawer.getByText('视频生成', { exact: true })).toBeVisible();
     await expect(drawer.getByText('图生视频', { exact: true })).toBeVisible();
     await expect(drawer.getByText('产品建议', { exact: true })).toBeAttached();
     await expect(drawer.getByText('联系客服', { exact: true })).toBeAttached();

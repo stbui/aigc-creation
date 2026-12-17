@@ -51,6 +51,7 @@
 | [`web/landing-design.md`](design/web/landing-design.md) | `/` 营销首页：首屏、场景与工具入口、使用流程、套餐、案例、底部行动区 |
 | [`web/login-design.md`](design/web/login-design.md) | `/login`、登录弹窗、扫码登录入口 |
 | [`web/library-design.md`](design/web/library-design.md) | `/library`（别名 `/asset-library`） |
+| [视频生成与复刻](design/web/video-studio-design.md) | /video-studio |
 | [`web/packages-design.md`](design/web/packages-design.md) | `/packages` 积分商城：`/vip` 的套餐与积分策略基准 + 本站现状对照（档位与积分包已对齐，充值赠送 / 子账号 / 滚存为待立项功能） |
 
 ### 3.2 跨端规范
