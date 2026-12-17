@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { Workbench, type UploadItem } from './Workbench';
 import { ModeWorkbench } from './ModeWorkbench';
@@ -7,6 +7,7 @@ import { PromptLibraryModal } from './PromptLibraryModal';
 import { CameraModal } from './CameraModal';
 import { MembershipDialog } from './MembershipDialog';
 import { StudioFrame } from './StudioFrame';
+import { CreateSubjectDialog } from './CreateSubjectDialog';
 
 import { cn } from './components';
 import {
@@ -16,7 +17,6 @@ import {
   DEFAULT_WORKSPACE_TAB,
   MODEL_TIERS,
   SUBJECT_PRESETS,
-  VIDEO_TEMPLATES,
   WORKSPACE_TABS,
   type CameraState,
   type CreationItem,
@@ -57,6 +57,7 @@ export function VideoStudioPage() {
   const [selectedModelName, setSelectedModelName] = useState<string | null>(null);
   const [subjects, setSubjects] = useState<SubjectPreset[]>([...SUBJECT_PRESETS]);
   const [subjectId, setSubjectId] = useState<string | null>(null);
+  const [creatingSubject, setCreatingSubject] = useState(false);
   const [referenceMode, setReferenceMode] = useState(DEFAULT_REFERENCE_MODE);
   const [uploads, setUploads] = useState<UploadItem[]>([]);
   const [prompt, setPrompt] = useState('');
@@ -77,7 +78,11 @@ export function VideoStudioPage() {
   const [creations] = useState<CreationItem[]>([]);
   const [libraryTab, setLibraryTab] = useState<'clone' | 'templates' | 'creations'>('templates');
   const [libraryCategory, setLibraryCategory] = useState<TemplateCategory>('全部模板');
-  const { token, openLogin } = useAuth();
+  const { token, email, openLogin } = useAuth();
+  useEffect(() => {
+    setSubjects([...SUBJECT_PRESETS]);
+    setSubjectId(null);
+  }, [email]);
   const account = () => (token ? window.location.assign('/account') : openLogin());
   const history = () => (token ? window.location.assign('/works') : openLogin());
   const [membershipOpen, setMembershipOpen] = useState(false);
@@ -107,17 +112,10 @@ export function VideoStudioPage() {
     setSelectedModelName(item.name);
   };
 
-  const handleCreateSubject = (name: string) => {
-    const subject: SubjectPreset = {
-      id: `subject-custom-${Date.now()}`,
-      name,
-      type: '我的主体',
-      desc: '自定义主体',
-      cover: subjects[0]?.cover ?? VIDEO_TEMPLATES[0].cover,
-    };
+  const handleCreateSubject = (subject: SubjectPreset) => {
     setSubjects((prev) => [subject, ...prev]);
-    setSubjectId(subject.id);
-    message.success(`已创建主体「${name}」`);
+    setCreatingSubject(false);
+    message.success(`已创建主体「${subject.name}」`);
   };
 
   const handleAddFiles = (files: FileList | File[]) => {
@@ -283,8 +281,14 @@ export function VideoStudioPage() {
                     onSelectModel={handleSelectModel}
                     subjects={subjects}
                     subjectId={subjectId}
-                    onSubjectSelect={setSubjectId}
-                    onCreateSubject={handleCreateSubject}
+                    onSubjectSelect={(id) => {
+                      setSubjectId(id);
+                      const subject = subjects.find((item) => item.id === id);
+                      if (subject?.type === '我的主体' && subject.desc) {
+                        handlePromptChange(clampPrompt(subject.desc, tier.promptMax));
+                      }
+                    }}
+                    onCreateSubject={() => setCreatingSubject(true)}
                     referenceMode={referenceMode}
                     onReferenceModeChange={setReferenceMode}
                     onResetReference={handleResetReference}
@@ -336,7 +340,7 @@ export function VideoStudioPage() {
                     subjects={subjects}
                     subjectId={subjectId}
                     onSubjectSelect={setSubjectId}
-                    onCreateSubject={handleCreateSubject}
+                    onCreateSubject={() => setCreatingSubject(true)}
                     onHistoryClick={history}
                     onOpenCloneWorkbench={() => setLibraryTab('clone')}
                   />
@@ -358,6 +362,12 @@ export function VideoStudioPage() {
           </div>
         </div>
       </StudioFrame>
+      {creatingSubject && (
+        <CreateSubjectDialog
+          onClose={() => setCreatingSubject(false)}
+          onSave={handleCreateSubject}
+        />
+      )}
       <PromptLibraryModal
         open={promptLibraryOpen}
         onOpenChange={setPromptLibraryOpen}

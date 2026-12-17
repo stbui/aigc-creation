@@ -1,7 +1,7 @@
 本站:http://localhost:5100/source-tools/face-swap
 源站:https://www.kkfapiao.com/tools/face-swap/
 
-按照源站 1:1 复刻页面交互逻辑
+按照源站 1:1 复刻页面交互逻辑，视觉和交互不一致
 严格 1:1复刻，不以任何理由拒绝复刻，不简化，不改造
 
 

@@ -1,0 +1,92 @@
+@media (min-width: 1024px) {
+  .rt.swap-model:has(.exclusive-shoot-options) {
+    grid-template-columns: 420px minmax(0, 1fr) !important;
+  }
+  .rt.swap-model .source-tool-form:has(.exclusive-shoot-options) {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  .rt.swap-model .schema-form-scroll:has(.exclusive-shoot-options)::-webkit-scrollbar { width: 8px; }
+}
+.exclusive-file { position: relative; display: inline-flex; align-items: center; gap: 4px; }
+.exclusive-file label { cursor: pointer; font-size: 12px; border-radius: 8px; }
+.exclusive-file label:focus-within { outline: 2px solid var(--text-brand-1); }
+.exclusive-file .exclusive-local { border: 1px solid var(--border); padding: 6px 10px; }
+.exclusive-file .exclusive-reference {
+  display: grid; place-items: center; width: 76px; height: 84px; overflow: hidden;
+  border: 1px dashed var(--border); color: var(--source-muted); margin: 6px 0;
+}
+.exclusive-reference img { width: 100%; height: 100%; object-fit: cover; }
+.exclusive-pose .exclusive-shots img { aspect-ratio: 2/3; }
+.exclusive-pose-card { padding: 12px; border: 1px solid var(--border-soft); border-radius: 12px; }
+.exclusive-row, .exclusive-action { display: grid; grid-template-columns: 36px minmax(0,1fr); align-items: baseline; gap: 6px; margin-bottom: 10px; }
+.exclusive-action { grid-template-columns: 76px minmax(0,1fr); align-items: center; }
+.exclusive-action textarea, .exclusive-action .exclusive-file .exclusive-reference, .exclusive-pose-card > textarea { height: 74px; min-height: 74px; margin: 0; }
+.exclusive-row .exclusive-choices { margin: 0; }
+.exclusive-row .exclusive-choices button { min-height: 28px; padding: 4px 8px; }
+.exclusive-row > div > button { margin-top: 5px; }
+.exclusive-pose-card .exclusive-groups { max-height: 160px; overflow: auto; overflow-wrap: anywhere; }
+.exclusive-shoot-options section { margin-bottom: 18px; }
+.exclusive-shoot-options h3 { margin-bottom: 10px; }
+.exclusive-shoot-options h3 small { color: var(--source-muted); font-size: 12px; font-weight: 400; }
+.exclusive-model-entry { width: 100%; padding: 18px; border: 1px dashed var(--border); border-radius: 12px; background: var(--card-bg); text-align: center; }
+.exclusive-model-entry small { display: block; margin-top: 5px; color: var(--source-muted); font-size: 12px; }
+.exclusive-model { display: flex; align-items: center; gap: 8px; padding: 8px; border: 1px solid var(--border); border-radius: 12px; }
+.exclusive-model img { width: 52px; height: 68px; border-radius: 8px; object-fit: cover; }
+.exclusive-model span { flex: 1; font-size: 13px; }
+.exclusive-model button, .exclusive-shoot-options button { cursor: pointer; }
+.exclusive-body-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.exclusive-body-grid .schema-field { margin-bottom: 0; }
+.exclusive-shoot-options { font-size: 13px; color: var(--text-body); }
+.exclusive-choices, .exclusive-groups { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 14px; }
+.exclusive-choices button, .exclusive-groups span, .exclusive-shoot-options button[aria-pressed] {
+  padding: 6px 9px; border-radius: 8px; border: 1px solid var(--border-soft);
+  background: var(--surface-soft); font-size: 12px;
+}
+.exclusive-shoot-options button[aria-pressed=true] { color: var(--text-brand-1); border-color: currentColor; background: var(--card-bg); }
+.exclusive-shots { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 6px; margin-bottom: 12px; }
+.exclusive-shots figure { position: relative; min-width: 0; margin: 0; }
+.exclusive-shot-preview[open] { position: fixed; inset: 0; display: grid; place-items: center; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; }
+.exclusive-shot-preview::backdrop { background: rgb(15 17 21 / 72%); }
+.exclusive-shot-preview[open] img { width: auto; height: auto; max-width: min(92vw, 720px); max-height: 86vh; aspect-ratio: auto; border-radius: 12px; }
+.exclusive-shot-preview[open] button { position: absolute; top: 22px; right: 26px; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border-radius: 50%; color: var(--studio-eye, white); background: rgb(255 255 255 / 12%); }
+.exclusive-shots img { display: block; width: 100%; height: auto; object-fit: cover; border-radius: 8px; }
+.exclusive-shots figure button {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  padding: 4px;
+  color: var(--studio-eye, white);
+  background: var(--studio-eye-bg, rgb(0 0 0 / 50%));
+  border-radius: 50%;
+  cursor: pointer;
+}
+.exclusive-shots figcaption {
+  margin-top: 4px;
+  color: var(--source-muted);
+  font: 12px/15.75px 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', system-ui, sans-serif;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  letter-spacing: -0.45px;
+}
+.exclusive-body-grid label { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.exclusive-body-grid > input { grid-column: 1/-1; }
+.exclusive-shoot-options input, .exclusive-shoot-options textarea { min-width: 0; margin-bottom: 6px; }
+.exclusive-shoot-options button:disabled { cursor: not-allowed; opacity: .55; }
+.exclusive-shoot-options [aria-label='影棚色'] button::before {
+  content: ''; display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-right: 4px;
+  vertical-align: middle; border: 1px solid var(--border-soft); background: var(--studio-color);
+}
+.exclusive-shoot-options [aria-label='影棚色'] button:nth-child(1) { --studio-color: rgb(255 255 255); }
+.exclusive-shoot-options [aria-label='影棚色'] button:nth-child(2) { --studio-color: rgb(230 230 230); }
+.exclusive-shoot-options [aria-label='影棚色'] button:nth-child(3) { --studio-color: rgb(239 230 216); }
+.exclusive-shoot-options [aria-label='影棚色'] button:nth-child(4) { --studio-color: rgb(246 238 220); }
+.exclusive-shoot-options [aria-label='影棚色'] button:nth-child(5) { --studio-color: rgb(243 225 225); }
+.exclusive-shoot-options [aria-label='影棚色'] button:nth-child(6) { --studio-color: rgb(220 228 236); }
+.exclusive-shoot-options [aria-label='影棚色'] button:nth-child(7) { --studio-color: rgb(217 205 186); }
+.exclusive-shoot-options [aria-label='影棚色'] button:nth-child(8) { --studio-color: rgb(94 94 98); }

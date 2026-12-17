@@ -7,7 +7,7 @@ export const SCHEMA_TOOLS_POD: Record<string, SchemaTool> = {
     title:"图案裁剪",
     help:"上传带图案的商品图或印花图，选专项品类（T恤 / 马克杯 / 圆形亚克力等），一键裁成干净可投产的平面图稿",
     uploads:[
-    {"id":"u1","label":"上传带图案的商品图","required":true,"max":1,"tips":["请上传清晰且能够尽量展示商品全貌的图片","建议上传多角度商品图，以获得更理想的结果","jpg、png、webp 格式，不支持上传 gif","图片分辨率小于 4096×4096，大小不超过 10MB","支持 JPG / PNG / WebP，单张 ≤10MB、≤36MP"],"samples":[{"name":"pod-printed-1","url":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/sample/printed-1.webp"},{"name":"pod-printed-2","url":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/sample/printed-2.webp"},{"name":"pod-printed-3","url":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/sample/printed-3.webp"},{"name":"pod-printed-4","url":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/sample/printed-4.webp"},{"name":"pod-printed-5","url":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/sample/printed-5.webp"},{"name":"pod-printed-6","url":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/sample/printed-6.png"}]}
+    {"id":"u1","label":"上传带图案的商品图","required":true,"max":10,"tips":["请上传清晰且能够尽量展示商品全貌的图片","建议上传多角度商品图，以获得更理想的结果","jpg、png、webp 格式，不支持上传 gif","图片分辨率小于 4096×4096，大小不超过 10MB","支持 JPG / PNG / WebP，单张 ≤10MB、≤36MP"],"samples":[{"name":"pod-printed-1","url":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/sample/printed-1.webp"},{"name":"pod-printed-2","url":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/sample/printed-2.webp"},{"name":"pod-printed-3","url":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/sample/printed-3.webp"},{"name":"pod-printed-4","url":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/sample/printed-4.webp"},{"name":"pod-printed-5","url":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/sample/printed-5.webp"},{"name":"pod-printed-6","url":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/sample/printed-6.png"}]}
     ],
     sections:[
   {
@@ -19,7 +19,7 @@ export const SCHEMA_TOOLS_POD: Record<string, SchemaTool> = {
   {
     id:"s2", title:"补充描述",
     fields:[
-      {id:"printcrop-f1",kind:"textarea",label:"补充描述",defaultValue:"",placeholder:"如：只留杯壁图案、去掉杯把和底座",maxLength:500,aiWrite:"按可印区域居中裁成干净矩形图稿，保留完整图案边缘，不变形。"},
+      {id:"printcrop-f1",kind:"textarea",label:"补充描述",defaultValue:"",placeholder:"如：只留杯壁图案、去掉杯把和底座",maxLength:500},
     ],
   }
     ],
@@ -36,7 +36,7 @@ export const SCHEMA_TOOLS_POD: Record<string, SchemaTool> = {
   {
     id:"s1", title:"提取方式",
     fields:[
-      {id:"patternextract-f0",kind:"tiles",label:"提取方式",required:true,options:[{"label":"本地精确提取像素级","desc":"在浏览器本地按像素分离印花，免费、不耗点数、不改动图案细节。适合纯色底或已框选到只剩印花的图。"},{"label":"AI 智能提取","desc":"由 AI 理解图案并重绘成独立图稿，可处理曲面、褶皱遮挡与复杂底纹，会消耗点数。"}]},
+      {id:"patternextract-f0",kind:"tiles",label:"提取方式",required:true,defaultValue:"本地精确提取",options:[{"label":"本地精确提取",badge:"像素级","desc":"在浏览器本地按像素分离印花，免费、不耗点数、不改动图案细节。适合纯色底或已框选到只剩印花的图。"},{"label":"AI 智能提取","desc":"由 AI 理解图案并重绘成独立图稿，可处理曲面、褶皱遮挡与复杂底纹，会消耗点数。"}]},
     ],
   },
   {
@@ -46,21 +46,23 @@ export const SCHEMA_TOOLS_POD: Record<string, SchemaTool> = {
     ],
   },
   {
-    id:"pattern-extract-box", title:"框选印花区域", hint:"拖拽框选到只剩印花那块，分离更干净；调节容差控制残留底色与细节保留。", visibleWhen:{"field":"提取方式","values":["本地精确提取像素级"]},
+    id:"pattern-extract-box", title:"框选印花区域", hint:"产品实拍照请拖拽框选到只剩印花那块，分离才干净；已是纯色底印花图可不框、直接用整图。透明底最通用", visibleWhen:{"field":"提取方式","values":["本地精确提取"]},
     fields:[
-      {id:"patternextract-x-100",kind:"mask",label:"框选印花区域",required:true,visibleWhen:{"field":"提取方式","values":["本地精确提取像素级"]}},
-      {id:"patternextract-x50",kind:"number",label:"分离容差",hint:"残留底色 → 调小；印花细节被吃掉 → 调大",defaultValue:1,placeholder:"1.00",min:0,max:5,step:0.1,visibleWhen:{"field":"提取方式","values":["本地精确提取像素级"]}},
+      {id:"patternextract-x-100",kind:"mask",label:"框选印花区域",required:false,visibleWhen:{"field":"提取方式","values":["本地精确提取"]}},
     ],
+  },
+  {
+    id:"pattern-extract-tolerance", title:"分离容差", hint:"残留底色 → 调小；印花细节被吃掉 → 调大", visibleWhen:{"field":"提取方式","values":["本地精确提取"]},
+    fields:[{id:"patternextract-x50",kind:"number",label:"分离容差",defaultValue:1,placeholder:"1.00",min:0.6,max:1.5,step:0.05,visibleWhen:{"field":"提取方式","values":["本地精确提取"]}}],
   },
   {
     id:"s3", title:"输出底色",
     fields:[
-      {id:"patternextract-f2",kind:"pills",label:"输出底色",required:true,defaultValue:"白底",visibleWhen:{"field":"提取方式","values":["本地精确提取像素级"]},options:[{"label":"白底"},{"label":"透明底"},{"label":"原色背景"}]},
+      {id:"patternextract-f2",kind:"pills",label:"输出底色",required:true,defaultValue:"白底",visibleWhen:{"field":"提取方式","values":["本地精确提取"]},options:[{"label":"白底"},{"label":"透明底"},{"label":"原色背景"}]},
     ],
   }
     ],
     outputs:{},
-    submitCredit:"本地·免费",
   },
   "allover-extract": {
     slug:"allover-extract",
@@ -91,7 +93,7 @@ export const SCHEMA_TOOLS_POD: Record<string, SchemaTool> = {
   {
     id:"s4", title:"补充描述",
     fields:[
-      {id:"alloverextract-f3",kind:"textarea",label:"补充描述",defaultValue:"",placeholder:"如：接缝处的花纹按左右对称补全、去掉领口的 logo、底色统一成米白",maxLength:500,aiWrite:"完整保留重复单元，底色按原面料色调校正，去除褶皱与阴影。"},
+      {id:"alloverextract-f3",kind:"textarea",label:"补充描述",defaultValue:"",placeholder:"如：接缝处的花纹按左右对称补全、去掉领口的 logo、底色统一成米白",maxLength:500},
     ],
   }
     ],
@@ -123,7 +125,7 @@ export const SCHEMA_TOOLS_POD: Record<string, SchemaTool> = {
   {
     id:"s3", title:"文字内容", required:true, hint:"要贴到商品上的文字，会逐字照写，最多 60 字。",
     fields:[
-      {id:"materialbond-f2",kind:"text",label:"文字内容",required:true,defaultValue:"",placeholder:"请输入要贴合到商品上的文字",visibleWhen:{"field":"贴合模式","values":["文字贴合","图案 + 文字"]}},
+      {id:"materialbond-f2",kind:"text",label:"文字内容",required:true,defaultValue:"",placeholder:"请输入要贴合到商品上的文字",maxLength:60,visibleWhen:{"field":"贴合模式","values":["文字贴合","图案 + 文字"]}},
     ],
   },
   {
@@ -183,7 +185,7 @@ export const SCHEMA_TOOLS_POD: Record<string, SchemaTool> = {
   {
     id:"s5", title:"补充描述", hint:"四条边会自动对齐，可直接用于面料 / 满印生产。",
     fields:[
-      {id:"seamlesspattern-f4",kind:"textarea",label:"补充描述",defaultValue:"",placeholder:"如：底色改成米白、只保留花朵、加一点小圆点点缀",maxLength:500,aiWrite:"四条边自动对齐，单元之间间距均匀，适合满印印花面料生产。"},
+      {id:"seamlesspattern-f4",kind:"textarea",label:"补充描述",defaultValue:"",placeholder:"如：底色改成米白、只保留花朵、加一点小圆点点缀",maxLength:500},
     ],
   }
     ],
@@ -200,13 +202,13 @@ export const SCHEMA_TOOLS_POD: Record<string, SchemaTool> = {
   {
     id:"s1", title:"设计描述", required:true, hint:"输出的是印花设计稿本身（干净底），不是商品效果图；要看上身效果请用「印花效果图」。",
     fields:[
-      {id:"printdesign-f0",kind:"textarea",label:"设计描述",required:true,defaultValue:"",placeholder:"描述你想要的印花：题材、氛围、构图、颜色\n示例：\"一只戴墨镜的柴犬冲浪，复古夏日海报感，橙蓝撞色，圆形徽章构图\"",maxLength:800,aiWrite:"一只戴墨镜的柴犬冲浪，复古夏日海报感，橙蓝撞色，圆形徽章构图，干净底色。",aiWriteNeedsUpload:false},
+      {id:"printdesign-f0",kind:"textarea",label:"设计描述",required:true,defaultValue:"",placeholder:"描述你想要的印花：题材、氛围、构图、颜色\n示例：\"一只戴墨镜的柴犬冲浪，复古夏日海报感，橙蓝撞色，圆形徽章构图\"",maxLength:800},
     ],
   },
   {
     id:"s2", title:"灵感题材",
     fields:[
-      {id:"printdesign-f1",kind:"cards",label:"灵感题材",options:[{"label":"动物图腾","image":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/design/animal.webp"},{"label":"花卉植物","image":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/design/floral.webp"},{"label":"复古徽章","image":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/design/retro.webp"},{"label":"抽象几何","image":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/design/geometry.webp"},{"label":"可爱卡通","image":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/design/kawaii.webp"},{"label":"街头潮流","image":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/design/street.webp"},{"label":"节日主题","image":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/design/holiday.webp"},{"label":"自然户外","image":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/design/nature.webp"}]},
+      {id:"printdesign-f1",kind:"cards",allowDeselect:true,label:"灵感题材",options:[{"label":"动物图腾","image":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/design/animal.webp"},{"label":"花卉植物","image":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/design/floral.webp"},{"label":"复古徽章","image":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/design/retro.webp"},{"label":"抽象几何","image":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/design/geometry.webp"},{"label":"可爱卡通","image":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/design/kawaii.webp"},{"label":"街头潮流","image":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/design/street.webp"},{"label":"节日主题","image":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/design/holiday.webp"},{"label":"自然户外","image":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/design/nature.webp"}]},
     ],
   },
   {
@@ -230,7 +232,7 @@ export const SCHEMA_TOOLS_POD: Record<string, SchemaTool> = {
   {
     id:"s6", title:"承印品类", hint:"选了品类，构图会按该品类的可印区域来安排。",
     fields:[
-      {id:"printdesign-f5",kind:"cards",label:"承印品类",options:[{"label":"T恤","image":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/mockup/tshirt.webp"},{"label":"卫衣","image":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/mockup/hoodie.webp"},{"label":"马克杯","image":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/mockup/mug.webp"},{"label":"抱枕","image":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/mockup/pillow.webp"},{"label":"帆布袋","image":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/mockup/tote.webp"},{"label":"手机壳","image":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/mockup/phonecase.webp"},{"label":"装饰画","image":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/mockup/poster.webp"},{"label":"挂钟","image":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/mockup/wallclock.webp"},{"label":"铁皮画","image":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/mockup/metalsign.webp"},{"label":"毛毯","image":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/mockup/blanket.webp"},{"label":"鼠标垫","image":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/mockup/mousepad.webp"},{"label":"袜子","image":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/mockup/socks.webp"}]},
+      {id:"printdesign-f5",kind:"cards",allowDeselect:true,label:"承印品类",options:[{"label":"T恤","image":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/mockup/tshirt.webp"},{"label":"卫衣","image":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/mockup/hoodie.webp"},{"label":"马克杯","image":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/mockup/mug.webp"},{"label":"抱枕","image":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/mockup/pillow.webp"},{"label":"帆布袋","image":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/mockup/tote.webp"},{"label":"手机壳","image":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/mockup/phonecase.webp"},{"label":"装饰画","image":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/mockup/poster.webp"},{"label":"挂钟","image":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/mockup/wallclock.webp"},{"label":"铁皮画","image":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/mockup/metalsign.webp"},{"label":"毛毯","image":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/mockup/blanket.webp"},{"label":"鼠标垫","image":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/mockup/mousepad.webp"},{"label":"袜子","image":"https://img-oss.kkfapiao.com/pdftools/design/assets/pod/mockup/socks.webp"}]},
     ],
   }
     ],

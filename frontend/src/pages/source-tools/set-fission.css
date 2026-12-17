@@ -1,0 +1,17 @@
+.fission-row, .fission-checks, .fission-spots { display: flex; align-items: center; gap: 8px; }
+.fission-row { justify-content: space-between; font-size: 13px; }
+.fission-row small, .fission-row button { color: var(--text-brand-1); font-size: 12px; }
+.fission-poses h4, .fission-scene h4 { margin: 10px 0 4px; font-size: 13px; font-weight: 600; }
+.fission-options.rt-camera { margin-bottom: 8px; }
+.fission-options[data-preview=true] > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fission-options[data-preview=true] button:nth-child(odd) [role=tooltip] { left: 0; transform: none; }
+.fission-options[data-preview=true] button:nth-child(even) [role=tooltip] { left: auto; right: 0; transform: none; }
+.fission-options[data-layout=true] > div, .fission-scene .fission-options > div { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.fission-options[data-layout=true] button { flex-direction: column; padding: 6px; }
+.fission-options[data-layout=true] img { aspect-ratio: 1; object-fit: contain; margin: 0; }
+.fission-checks { gap: 20px; font-size: 13px; }
+.fission-checks input { accent-color: var(--brand); }
+.fission-scene p { margin-top: 8px; }
+.fission-spots { flex-wrap: wrap; }
+.fission-spots button { border: 1px solid var(--border); padding: 6px 10px; border-radius: var(--radius-control); font-size: 12px; }
+.fission-spots button[aria-pressed=true] { background: var(--brand-bg); color: var(--text-brand-1); border-color: var(--brand); }

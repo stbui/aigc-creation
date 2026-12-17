@@ -17,3 +17,4 @@ export {
   Textarea,
   cn,
 } from '../../ui';
+export { AssetLibraryModal } from '../../components/AssetLibraryModal';

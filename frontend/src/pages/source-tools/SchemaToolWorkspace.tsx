@@ -12,6 +12,72 @@ import { allSchemaFields } from './schema-logic';
 import type { SourceToolConfig } from './types';
 
 function SchemaToolGuide({ tool }: { tool: SchemaTool }) {
+  if (tool.slug === 'print-crop') {
+    return (
+      <div className="source-tool-guide schema-guide print-crop-guide">
+        <div className="print-crop-guide-card">
+          <h2>图案裁剪 · 按品类可印区域，裁成干净图稿</h2>
+          <div className="print-crop-guide-flow" aria-label="处理流程">
+            <span>商品原图</span><i aria-hidden="true">→</i><span className="is-active">AI 处理</span><i aria-hidden="true">→</i><span>专业成片</span>
+          </div>
+          <ol className="print-crop-guide-steps">
+            <li>01 上传带图案的商品图</li>
+            <li>02 选择专项品类</li>
+            <li>03 开始生成</li>
+          </ol>
+          <div className="print-crop-guide-poster">
+            <img src="https://img-oss.kkfapiao.com/pdftools/design/assets/pod/preview/print-crop.webp" alt="图案裁剪" />
+            <p>按品类可印区域，裁成干净图稿</p>
+          </div>
+        </div>
+        <p className="print-crop-guide-summary">上传带图案的商品图或印花图，选专项品类，一键裁成干净可投产的平面图稿</p>
+      </div>
+    );
+  }
+  if (tool.slug === 'pattern-extract') {
+    return (
+      <div className="source-tool-guide schema-guide print-crop-guide pattern-extract-guide">
+        <div className="print-crop-guide-card">
+          <h2>印花提取 · 图案与印花一键提取</h2>
+          <div className="print-crop-guide-flow" aria-label="处理流程"><span>商品原图</span><i aria-hidden="true">→</i><span className="is-active">AI 处理</span><i aria-hidden="true">→</i><span>专业成片</span></div>
+          <ol className="print-crop-guide-steps"><li>01 上传带图案的商品图</li><li>02 选择提取方式</li><li>03 提取印花</li></ol>
+          <div className="print-crop-guide-poster"><img src="https://img-oss.kkfapiao.com/pdftools/design/assets/pod/preview/pattern-extract.webp" alt="印花提取" /><p>图案与印花一键提取，自由复用</p></div>
+        </div>
+        <p className="print-crop-guide-summary">上传带图案的商品图，一键提取图案与印花，去掉商品本体，方便自由复用</p>
+      </div>
+    );
+  }
+  if (tool.slug === 'allover-extract') {
+    return (
+      <div className="source-tool-guide schema-guide print-crop-guide pattern-extract-guide allover-extract-guide">
+        <div className="print-crop-guide-card">
+          <h2>满印提取 · 还原成完整平铺花纹</h2>
+          <div className="print-crop-guide-flow" aria-label="处理流程"><span>商品原图</span><i aria-hidden="true">→</i><span className="is-active">AI 处理</span><i aria-hidden="true">→</i><span>专业成片</span></div>
+          <ol className="print-crop-guide-steps"><li>01 上传满印商品图</li><li>02 选择提取范围与输出形态</li><li>03 开始生成</li></ol>
+          <div className="print-crop-guide-poster"><img src="https://img-oss.kkfapiao.com/pdftools/design/assets/pod/preview/allover-extract.webp" alt="满印提取" /><p>满印商品图，还原成完整平铺花纹</p></div>
+        </div>
+        <p className="print-crop-guide-summary">上传满印（全幅印花）商品图，去掉商品形状、褶皱与阴影，还原成完整平铺花纹 / 可拼接单元花</p>
+      </div>
+    );
+  }
+  const printDesign = tool.slug === 'print-design';
+  if (printDesign || tool.slug === 'seamless-pattern') {
+    const headline = printDesign ? '无需上传，一句话直出原创印花' : '单个图案，秒变无缝四方连续';
+    return (
+      <div className="source-tool-guide schema-guide">
+        <h2>{tool.title} · {headline}</h2>
+        <p>商品原图 → AI 处理 → 专业成片</p>
+        <ol className="grid grid-cols-3 gap-2 text-sm">
+          <li>01 {printDesign ? '填写设计描述' : '上传图案 / 印花'}</li>
+          <li>02 {printDesign ? '选择题材 / 配色 / 工艺' : '选择排列方式与疏密'}</li>
+          <li>03 开始生成</li>
+        </ol>
+        <img className="w-full rounded-xl" src={'https://img-oss.kkfapiao.com/pdftools/design/assets/pod/preview/' + tool.slug + '.webp'} alt={tool.title} />
+        <h3>{headline}</h3>
+        <p>{printDesign ? '无需上传，描述题材与风格（也可选灵感题材），一键生成可商用的原创印花设计稿' : tool.help}</p>
+      </div>
+    );
+  }
   const fields = allSchemaFields(tool);
   const fieldCount = fields.length;
   const conditionalCount = fields.filter((field) => field.visibleWhen || field.disabledWhen).length;
@@ -146,14 +212,32 @@ function SchemaToolGuide({ tool }: { tool: SchemaTool }) {
   );
 }
 
+function SchemaOutput({ tool }: { tool: SchemaTool }) {
+  const [activeTab, setActiveTab] = useState<'demo' | 'results'>('demo');
+  return (
+    <OutputTabsPane
+      compact={tool.slug === 'pattern-extract' || tool.slug === 'allover-extract'}
+      demoLabel={(['pattern-extract', 'allover-extract'] as string[]).includes(tool.slug) ? 'AI创作结果' : undefined}
+      resultLabel={(['pattern-extract', 'allover-extract'] as string[]).includes(tool.slug) ? '教程视频' : undefined}
+      value={activeTab}
+      onChange={setActiveTab}
+      generationCount={0}
+      demo={<SchemaToolGuide tool={tool} />}
+      results={<ToolEmptyState title="效果图预览" desc={`${tool.title}尚未生成内容。完成左侧配置后，可在此查看结果。`} />}
+    />
+  );
+}
+
 export function SchemaToolWorkspace(props: { config: SourceToolConfig; tool: SchemaTool }) {
-  if (['real-tryon', 'swap-model', 'face-swap', 'scene-swap'].includes(props.tool.slug)) return <RealTryon tool={props.tool} />;
+  if (props.tool.slug === 'lookbook') {
+    return <RealTryon tool={props.tool}><SchemaOutput tool={props.tool} /></RealTryon>;
+  }
+  if (['real-tryon', 'swap-model', 'face-swap', 'scene-swap', 'garment-set', 'scene-match', 'set-fission', 'garment-recolor', 'body-adjust', 'change-pose', 'camera-lens', 'shoe-tryon', 'exclusive-shoot'].includes(props.tool.slug)) return <RealTryon tool={props.tool} />;
   return <GenericWorkspace {...props} />;
 }
 
 function GenericWorkspace({ config, tool }: { config: SourceToolConfig; tool: SchemaTool }) {
   const state = useSchemaToolState(tool);
-  const [activeTab, setActiveTab] = useState<'demo' | 'results'>('demo');
   const [resetKey, setResetKey] = useState(0);
   const onReset = () => {
     state.reset();
@@ -173,6 +257,7 @@ function GenericWorkspace({ config, tool }: { config: SourceToolConfig; tool: Sc
     <SplitPanel
       title={config.name}
       showTitle={false}
+      paneWidth={['print-crop', 'pattern-extract', 'allover-extract'].includes(tool.slug) ? 420 : undefined}
       className="source-tool-workspace schema-tool-workspace"
       pane={(
         <SchemaToolForm
@@ -196,13 +281,7 @@ function GenericWorkspace({ config, tool }: { config: SourceToolConfig; tool: Sc
         />
       )}
     >
-      <OutputTabsPane
-        value={activeTab}
-        onChange={setActiveTab}
-        generationCount={0}
-        demo={<SchemaToolGuide tool={tool} />}
-        results={<ToolEmptyState title="效果图预览" desc={`${tool.title}尚未生成内容。完成左侧配置后，可在此查看结果。`} />}
-      />
+      <SchemaOutput tool={tool} />
     </SplitPanel>
   );
 }

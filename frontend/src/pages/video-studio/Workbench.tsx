@@ -18,17 +18,7 @@ import {
   X,
 } from 'lucide-react';
 
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  Input,
-  cn,
-} from './components';
+import { cn } from './components';
 import { ModelPanel } from './ModelPanel';
 import { ParamsPopover } from './ParamsPopover';
 import { StoryboardEditor } from './StoryboardEditor';
@@ -69,7 +59,7 @@ interface WorkbenchProps {
   subjects: readonly SubjectPreset[];
   subjectId: string | null;
   onSubjectSelect: (id: string | null) => void;
-  onCreateSubject: (name: string) => void;
+  onCreateSubject: () => void;
   referenceMode: string;
   onReferenceModeChange: (id: string) => void;
   onResetReference: () => void;
@@ -165,9 +155,7 @@ export function Workbench(props: WorkbenchProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const mirrorRef = useRef<HTMLDivElement>(null);
   const [engineCollapsed, setEngineCollapsed] = useState(false);
-  const [createOpen, setCreateOpen] = useState(false);
   const [galleryOpen, setGalleryOpen] = useState(false);
-  const [newSubjectName, setNewSubjectName] = useState('');
   const [mentionOpen, setMentionOpen] = useState(false);
 
   const modelName = tier.modelName;
@@ -177,14 +165,6 @@ export function Workbench(props: WorkbenchProps) {
   const refMode = currentMode(referenceMode);
   const totalPrice = tier.price * params.count;
   const totalMemberPrice = tier.memberPrice * params.count;
-
-  const submitCreateSubject = () => {
-    const name = newSubjectName.trim();
-    if (!name) return;
-    onCreateSubject(name);
-    setNewSubjectName('');
-    setCreateOpen(false);
-  };
 
   const onDrop = (event: DragEvent<HTMLDivElement>) => {
     event.preventDefault();
@@ -298,7 +278,7 @@ export function Workbench(props: WorkbenchProps) {
           <button
             type="button"
             className="grid w-[56px] shrink-0 cursor-pointer justify-items-center gap-1 border-0 bg-transparent p-0"
-            onClick={() => setCreateOpen(true)}
+            onClick={onCreateSubject}
           >
             <span className="grid size-10 place-items-center rounded-full border border-dashed border-[var(--border-hover)] bg-[var(--surface)] text-[color:var(--text-desc)]">
               <Plus size={16} aria-hidden />
@@ -355,7 +335,7 @@ export function Workbench(props: WorkbenchProps) {
       <div className="flex flex-col shrink-0 gap-2 min-[901px]:grow rounded-[16px] border border-[var(--border-soft)] bg-[var(--surface-soft)] px-3 py-[10px]">
         {/* 快捷指令 + 参考模式（第一排为快捷提示词注入，第二排为真实参考模式） */}
         <div className="grid min-w-0 grid-cols-1 gap-2">
-          <div className="flex min-h-[32px] items-center gap-1 pb-1">
+          <div className="flex h-8 items-center gap-1 pb-1">
             <div className="flex min-w-0 gap-1.5 overflow-x-auto [scrollbar-width:none]">
               {QUICK_COMMANDS.map((command) => (
                 <button
@@ -489,7 +469,7 @@ export function Workbench(props: WorkbenchProps) {
         {customStoryboardOpen ? (
           <StoryboardEditor shots={shots} onChange={onShotsChange} onCancel={onCloseStoryboard} />
         ) : (
-          <div className="relative h-[clamp(76px,calc(100vh-801px),360px)] min-h-[76px] max-h-[360px]">
+          <div className="vs-prompt relative min-h-[76px]">
               {prompt && (
                 <div
                   ref={mirrorRef}
@@ -599,7 +579,8 @@ export function Workbench(props: WorkbenchProps) {
                   <ChevronRight size={13} aria-hidden />
                 </button>
               </div>
-              <div className="flex items-center gap-1.5">
+              <span className="h-3.5 w-px bg-[var(--border)]" aria-hidden />
+              <div className="flex items-center gap-2">
                 <IconButton label="预制提示词模板库" onClick={onOpenPromptLibrary}>
                   <Lightbulb size={16} aria-hidden />
                 </IconButton>
@@ -614,7 +595,7 @@ export function Workbench(props: WorkbenchProps) {
       </div>
 
       {/* 合规说明 + 字数 */}
-      <div className="flex shrink-0 items-center justify-between gap-2 px-1 py-0.5 text-[11.5px] leading-[18px] text-[color:var(--text-muted)]">
+      <div className="flex shrink-0 items-center justify-between gap-2 text-xs leading-[18px] text-[color:var(--text-muted)]">
         <span className="flex items-center gap-1.5">
           <Info size={12} aria-hidden />
           内容由AI生成，请遵守平台规范合理使用
@@ -693,51 +674,10 @@ export function Workbench(props: WorkbenchProps) {
         onSelect={onSubjectSelect}
         onCreate={() => {
           setGalleryOpen(false);
-          setCreateOpen(true);
+          onCreateSubject();
         }}
       />
 
-      {/* 创建主体弹窗 */}
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="w-[min(420px,calc(100vw-32px))] max-w-none sm:max-w-[420px]">
-          <DialogHeader>
-            <DialogTitle className="text-sm font-bold text-[color:var(--wb-text)]">创建主体</DialogTitle>
-            <DialogDescription className="text-xs text-[color:var(--text-desc)]">
-              输入主体名称，创建后可复用为主体参考。
-            </DialogDescription>
-          </DialogHeader>
-          <Input
-            value={newSubjectName}
-            onChange={(event) => setNewSubjectName(event.target.value)}
-            placeholder="主体名称"
-            aria-label="主体名称"
-            className="h-9 text-xs"
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') submitCreateSubject();
-            }}
-          />
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-8 text-xs"
-              onClick={() => setCreateOpen(false)}
-            >
-              取消
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              className="h-8 text-xs"
-              disabled={!newSubjectName.trim()}
-              onClick={submitCreateSubject}
-            >
-              创建
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </section>
   );
 }

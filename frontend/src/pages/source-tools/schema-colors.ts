@@ -1,4 +1,4 @@
-/** 目标站服饰换色色库（16 组 / 156 色），仅本地选择，不调用接口。 */
+/** 目标站服饰换色色库（16 组 / 172 色），仅本地选择，不调用接口。 */
 
 export interface ColorGroup { name: string; colors: { name: string; hex: string }[] }
 
@@ -15,6 +15,7 @@ export const COLOR_GROUPS: ColorGroup[] = [
     { name: "雾黄色", hex: "#dbb960" },
     { name: "橄榄油色", hex: "#ad8d30" },
     { name: "琥珀绿", hex: "#9f873f" },
+    { name: "青金色", hex: "#b49b57" },
   ] },
   { name: "橘黄色", colors: [
     { name: "深草黄", hex: "#ecd6a3" },
@@ -27,6 +28,7 @@ export const COLOR_GROUPS: ColorGroup[] = [
     { name: "金光色", hex: "#de9e36" },
     { name: "蜜黄色", hex: "#cc9350" },
     { name: "琥珀金", hex: "#bc8e48" },
+    { name: "苏丹褐", hex: "#a96d35" },
   ] },
   { name: "橙色", colors: [
     { name: "苹果花色", hex: "#e4c4a7" },
@@ -38,6 +40,7 @@ export const COLOR_GROUPS: ColorGroup[] = [
     { name: "橙褐色", hex: "#e5761f" },
     { name: "浅咖啡色", hex: "#a9806a" },
     { name: "皮革褐", hex: "#935635" },
+    { name: "棕褐色", hex: "#6e493b" },
   ] },
   { name: "橙红色", colors: [
     { name: "桃白色", hex: "#fbd1bb" },
@@ -49,6 +52,7 @@ export const COLOR_GROUPS: ColorGroup[] = [
     { name: "橘色", hex: "#f79256" },
     { name: "胡萝卜色", hex: "#f86a38" },
     { name: "橙红色", hex: "#e74d3a" },
+    { name: "铜色", hex: "#ad6b4e" },
   ] },
   { name: "红色", colors: [
     { name: "山茱萸粉", hex: "#f6d6d8" },
@@ -60,6 +64,7 @@ export const COLOR_GROUPS: ColorGroup[] = [
     { name: "火红", hex: "#d12631" },
     { name: "巴贝多樱桃色", hex: "#ae1932" },
     { name: "浆果红", hex: "#b34a5e" },
+    { name: "火砖色", hex: "#a04e42" },
   ] },
   { name: "紫红色", colors: [
     { name: "极光粉", hex: "#e680aa" },
@@ -71,6 +76,7 @@ export const COLOR_GROUPS: ColorGroup[] = [
     { name: "银莲花色", hex: "#862c4d" },
     { name: "深紫红色", hex: "#603e4f" },
     { name: "勃艮第酒红", hex: "#653b47" },
+    { name: "丁香粉", hex: "#eab0ce" },
   ] },
   { name: "紫色", colors: [
     { name: "淡薰衣草紫", hex: "#dba4cc" },
@@ -82,6 +88,7 @@ export const COLOR_GROUPS: ColorGroup[] = [
     { name: "洋李色", hex: "#5c3960" },
     { name: "黑紫", hex: "#4c2d4c" },
     { name: "薄纱紫", hex: "#c693c7" },
+    { name: "淡紫雾色", hex: "#d5c9dd" },
   ] },
   { name: "蓝紫色", colors: [
     { name: "薰衣草紫", hex: "#747ca8" },
@@ -93,6 +100,7 @@ export const COLOR_GROUPS: ColorGroup[] = [
     { name: "宇宙紫", hex: "#503f57" },
     { name: "夜蓝", hex: "#312f48" },
     { name: "雾色丁香", hex: "#bcb8c9" },
+    { name: "蓝鹭", hex: "#9fabd2" },
   ] },
   { name: "蓝色", colors: [
     { name: "牵牛花蓝", hex: "#bad1e1" },
@@ -107,6 +115,7 @@ export const COLOR_GROUPS: ColorGroup[] = [
     { name: "石洗蓝", hex: "#7683a0" },
     { name: "深靛蓝", hex: "#374051" },
     { name: "花冠蓝", hex: "#51718f" },
+    { name: "蓝铃草色", hex: "#92b5d9" },
   ] },
   { name: "蓝绿色", colors: [
     { name: "海湾灰", hex: "#a7c4bd" },
@@ -119,6 +128,7 @@ export const COLOR_GROUPS: ColorGroup[] = [
     { name: "海港蓝", hex: "#006f7a" },
     { name: "潮水绿", hex: "#006b64" },
     { name: "天青蓝", hex: "#066b8b" },
+    { name: "河蓝色", hex: "#3bb3d0" },
   ] },
   { name: "绿色", colors: [
     { name: "猫眼石绿", hex: "#c6e2da" },
@@ -134,6 +144,7 @@ export const COLOR_GROUPS: ColorGroup[] = [
     { name: "绿豆灰", hex: "#708c66" },
     { name: "暗绿色", hex: "#335045" },
     { name: "云杉绿", hex: "#486e69" },
+    { name: "烟灰绿", hex: "#84958d" },
   ] },
   { name: "黄绿色", colors: [
     { name: "菊苣色", hex: "#d8d37d" },
@@ -148,6 +159,7 @@ export const COLOR_GROUPS: ColorGroup[] = [
     { name: "草地绿", hex: "#6d9654" },
     { name: "草蜢绿", hex: "#707c43" },
     { name: "橄榄绿", hex: "#575447" },
+    { name: "墨绿色", hex: "#6d7356" },
   ] },
   { name: "卡其色", colors: [
     { name: "牡蛎白", hex: "#d7ceb3" },
@@ -161,6 +173,7 @@ export const COLOR_GROUPS: ColorGroup[] = [
     { name: "暗金色", hex: "#846d3d" },
     { name: "咖喱色", hex: "#bc9c69" },
     { name: "面包色", hex: "#bfa57e" },
+    { name: "新麦色", hex: "#dab77e" },
   ] },
   { name: "黑色", colors: [
     { name: "龙葵紫", hex: "#3f3949" },
@@ -169,6 +182,7 @@ export const COLOR_GROUPS: ColorGroup[] = [
     { name: "暗军蓝", hex: "#32353d" },
     { name: "乌黑", hex: "#353635" },
     { name: "陨石色", hex: "#353335" },
+    { name: "酱黑色", hex: "#2c2f32" },
   ] },
   { name: "白色", colors: [
     { name: "亮白", hex: "#ffffff" },
@@ -178,6 +192,7 @@ export const COLOR_GROUPS: ColorGroup[] = [
     { name: "冬白色", hex: "#f2edd8" },
     { name: "香雪球", hex: "#f1eeed" },
     { name: "蓝晕色", hex: "#d6dfdc" },
+    { name: "水洗白", hex: "#e1e8e3" },
   ] },
   { name: "灰色", colors: [
     { name: "鸽羽色", hex: "#aeaaa5" },
@@ -190,6 +205,7 @@ export const COLOR_GROUPS: ColorGroup[] = [
     { name: "炭灰色", hex: "#6a6a6a" },
     { name: "暴雨灰", hex: "#5e6b73" },
     { name: "素影灰", hex: "#6a6b71" },
+    { name: "建筑灰", hex: "#abb1b3" },
   ] },
 ];
 

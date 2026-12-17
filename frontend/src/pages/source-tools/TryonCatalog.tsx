@@ -44,9 +44,9 @@ const advanced = {
   eyewear: '眼镜',
   hat: '帽子',
 };
-type Model = { id: string; catalog: string; name: string; src: string; style: string; cat: string };
+export type Model = { id: string; catalog: string; name: string; src: string; style: string; cat: string };
 const key = (item: Model) => item.catalog + '::' + item.id;
-function readList(tab: string): Model[] {
+export function readList(tab: string): Model[] {
   try {
     const items = JSON.parse(localStorage.getItem('tryon:' + tab) || '[]');
     return Array.isArray(items) ? items.filter((item) => item?.id && item.src) : [];
@@ -54,7 +54,7 @@ function readList(tab: string): Model[] {
     return [];
   }
 }
-async function load<T>(
+export async function load<T>(
   path: string,
   params: Record<string, string>,
   signal: AbortSignal,
@@ -70,9 +70,14 @@ async function load<T>(
   if (!response.ok || !result.success) throw new Error('加载失败');
   return result.data;
 }
-export function TryonCatalog({ close, pick }: { close: () => void; pick: (item: Model) => void }) {
+export function TryonCatalog({ close, pick, directPick = false, initialCategory = 'ai_models' }: {
+  initialCategory?: keyof typeof categories;
+  directPick?: boolean;
+  close: () => void;
+  pick: (item: Model) => void;
+}) {
   const [tab, setTab] = useState('模特库');
-  const [category, setCategory] = useState('ai_models');
+  const [category, setCategory] = useState<string>(initialCategory);
   const [menu, setMenu] = useState('');
   const [hasMore, setHasMore] = useState(false);
   const [more, setMore] = useState(false);
@@ -81,7 +86,15 @@ export function TryonCatalog({ close, pick }: { close: () => void; pick: (item: 
   const [term, setTerm] = useState('');
   const [query, setQuery] = useState('');
   const [favorites, setFavorites] = useState(() => readList('我的模特'));
-  const [recent] = useState(() => readList('最近使用'));
+  const [recent, setRecent] = useState(() => readList('最近使用'));
+  useEffect(() => {
+    function sync(event: StorageEvent) {
+      if (!event.key || event.key === 'tryon:我的模特') setFavorites(readList('我的模特'));
+      if (!event.key || event.key === 'tryon:最近使用') setRecent(readList('最近使用'));
+    }
+    window.addEventListener('storage', sync);
+    return () => window.removeEventListener('storage', sync);
+  }, []);
   const [preview, setPreview] = useState<Model>();
   const [items, setItems] = useState<Model[]>([]);
   const [total, setTotal] = useState(0);
@@ -114,7 +127,7 @@ export function TryonCatalog({ close, pick }: { close: () => void; pick: (item: 
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) void next();
       },
-      { rootMargin: '240px' },
+      { root: sentinel.current?.parentElement, rootMargin: '0px 0px 240px' },
     );
     let page = 1;
     let loading = false;
@@ -137,11 +150,22 @@ export function TryonCatalog({ close, pick }: { close: () => void; pick: (item: 
           signal,
         );
         if (signal.aborted) return;
-        setItems((current) => [...current, ...data.list]);
+        setItems((current) => {
+          const merged = new Map(current.map(model => [key(model), model]));
+          for (const model of data.list) merged.set(key(model), model);
+          return Array.from(merged.values());
+        });
         setTotal(data.total);
         setHasMore(data.hasMore);
         page++;
-        if (data.hasMore && sentinel.current) observer.observe(sentinel.current);
+        if (data.hasMore && data.list.length && sentinel.current) {
+          if (directPick && page === 2) {
+            loading = false;
+            await next();
+          } else {
+            observer.observe(sentinel.current);
+          }
+        }
       } catch {
         if (!signal.aborted) setError(true);
       } finally {
@@ -150,6 +174,7 @@ export function TryonCatalog({ close, pick }: { close: () => void; pick: (item: 
       }
     }
     setError(false);
+    setHasMore(false);
     setItems([]);
     setTotal(0);
     void next();
@@ -157,7 +182,7 @@ export function TryonCatalog({ close, pick }: { close: () => void; pick: (item: 
       controller.abort();
       observer.disconnect();
     };
-  }, [catalog, filters, query, retry, tab]);
+  }, [catalog, filters, query, retry, tab, directPick]);
   function save(name: string, list: Model[]) {
     try {
       localStorage.setItem('tryon:' + name, JSON.stringify(list));
@@ -179,7 +204,8 @@ export function TryonCatalog({ close, pick }: { close: () => void; pick: (item: 
     };
     const escape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
-      if (preview) setPreview(undefined);
+      if (menu) setMenu('');
+      else if (preview) setPreview(undefined);
       else close();
     };
     document.addEventListener('mousedown', dismiss);
@@ -189,7 +215,7 @@ export function TryonCatalog({ close, pick }: { close: () => void; pick: (item: 
       document.removeEventListener('mousedown', dismiss);
       window.removeEventListener('keydown', escape);
     };
-  }, [preview, close]);
+  }, [preview, close, menu]);
   function renderFilters(fields: Record<string, string>) {
     return Object.entries(fields).map(([id, label]) => {
       const selected = filters[id] || '';
@@ -244,9 +270,9 @@ export function TryonCatalog({ close, pick }: { close: () => void; pick: (item: 
   }
   const extraCount = Object.keys(advanced).filter((id) => filters[id]).length;
   return (
-    <section className="stlib" aria-label="选择模特">
+    <section className="stlib" aria-label={directPick ? 'AI模特库' : '选择模特'}>
       <header className="stlib-head">
-        <strong>选择模特</strong>
+        <strong>{directPick ? 'AI模特库' : '选择模特'}</strong>
         <button autoFocus aria-label="关闭" onClick={close}>
           <X size={18} />
         </button>
@@ -320,7 +346,7 @@ export function TryonCatalog({ close, pick }: { close: () => void; pick: (item: 
             return (
               <article className="stlib-card" key={key(item)}>
                 <div className="rt-thumb">
-                  <button className="stlib-card-pick" onClick={() => setPreview(item)}>
+                  <button className="stlib-card-pick" onClick={() => directPick ? choose(item) : setPreview(item)}>
                     <img src={item.src} alt={item.name} loading="lazy" />
 
                   </button>
@@ -329,7 +355,7 @@ export function TryonCatalog({ close, pick }: { close: () => void; pick: (item: 
                   </button>
                   <button
                     className="stlib-favorite"
-                    aria-label="收藏"
+                    aria-label={liked ? '取消收藏' : '收藏'}
                     aria-pressed={liked}
                     onClick={() => {
                       const list = liked

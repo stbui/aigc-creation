@@ -1,5 +1,8 @@
 import { useState } from 'react';
-import { Maximize2, Minus, Plus, Sparkles } from 'lucide-react';
+import { Eye, Maximize, Maximize2, Minus, Plus, Sparkles } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { PrintDesignWriter } from './PrintDesignWriter';
+import { ImageLightbox } from '~/components/ImageLightbox';
 import {
   Button,
   Dialog,
@@ -10,6 +13,7 @@ import {
   Input,
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -82,6 +86,7 @@ function OptionButton({ kind, option, selected, onClick }: {
           style={option.color ? { background: option.color } : undefined}
         />
       )}
+      {option.badge && <span className="schema-option-badge">{option.badge}</span>}
       <span className="schema-option-body">
         <span className="schema-option-name">{option.label}</span>
         {option.desc && <span className="schema-option-desc">{option.desc}</span>}
@@ -91,8 +96,9 @@ function OptionButton({ kind, option, selected, onClick }: {
 }
 
 function SchemaTextarea({
-  field, value, disabled, hasImages, onChange,
+  field, value, disabled, hasImages, onChange, values,
 }: {
+  values: SchemaValues;
   field: SchemaField;
   value: string;
   disabled: boolean;
@@ -100,6 +106,7 @@ function SchemaTextarea({
   onChange: (value: string) => void;
 }) {
   const [enlarged, setEnlarged] = useState(false);
+  const printDesign = field.id === 'printdesign-f0';
   const needsUpload = field.aiWriteNeedsUpload !== false;
   const aiDisabled = disabled || !field.aiWrite || (needsUpload && !hasImages);
   const maxLength = field.maxLength ?? 500;
@@ -117,6 +124,7 @@ function SchemaTextarea({
       />
       <div className="schema-textarea-foot">
         <div className="schema-textarea-actions">
+          {printDesign && <PrintDesignWriter values={values} onChange={onChange} maxLength={maxLength} />}
           {field.aiWrite && (
             <button
               type="button"
@@ -153,14 +161,11 @@ function SchemaTextarea({
             <Maximize2 aria-hidden="true" />
             放大编辑
           </button>
-          <button
-            type="button"
-            className="schema-text-action"
-            disabled={disabled || value.length === 0}
-            onClick={() => onChange('')}
-          >
-            清空
-          </button>
+          {!printDesign && (
+            <button type="button" className="schema-text-action" disabled={disabled || value.length === 0} onClick={() => onChange('')}>
+              清空
+            </button>
+          )}
         </div>
       </div>
       <span className="schema-counter">{value.length}/{maxLength}</span>
@@ -169,7 +174,7 @@ function SchemaTextarea({
         <DialogContent className="schema-zoom-dialog">
           <DialogHeader>
             <DialogTitle>{field.label}</DialogTitle>
-            <DialogDescription>在本地放大编辑当前文本，不调用模型、不建单。</DialogDescription>
+            <DialogDescription className={printDesign ? 'sr-only' : undefined}>在本地放大编辑当前文本，不调用模型、不建单。</DialogDescription>
           </DialogHeader>
           <Textarea
             className="schema-zoom-textarea"
@@ -196,6 +201,7 @@ export function SchemaFieldControl({
   tool, field, value, values, error, maskImageUrl, hasImages, hideLabel, onChange,
 }: Props) {
   const [colorOpen, setColorOpen] = useState(false);
+  const [previewIndex, setPreviewIndex] = useState<number | null>(null);
   const [colorGroup, setColorGroup] = useState('全部');
   const options = filterFieldOptions(tool, field, values);
   const disabled = isFieldDisabled(tool, field, values);
@@ -254,15 +260,38 @@ export function SchemaFieldControl({
             role="group"
             aria-label={field.label}
           >
-            {options.map((option) => (
-              <OptionButton
-                key={option.label}
-                kind={field.kind}
-                option={option}
-                selected={angleSet.length && option.label === '正侧背一套' ? allAngles : isSelected(value, option)}
-                onClick={() => toggleOption(option)}
-              />
-            ))}
+            {options.map((option, index) => {
+              const choice = (
+                <OptionButton
+                  key={option.label}
+                  kind={field.kind}
+                  option={option}
+                  selected={angleSet.length && option.label === '正侧背一套' ? allAngles : isSelected(value, option)}
+                  onClick={() => toggleOption(option)}
+                />
+              );
+              if (!option.image || (field.id !== 'seamlesspattern-f0' && tool.slug !== 'print-design')) return choice;
+              return (
+                <div key={option.label} className="relative min-w-0">
+                  {choice}
+                  <Button type="button" size="icon" variant="secondary" className="absolute top-1 right-1 size-6"
+                    title="查看大图" aria-label={`查看大图：${option.label}`} onClick={() => setPreviewIndex(index)}>
+                    <Eye aria-hidden="true" />
+                  </Button>
+                </div>
+              );
+            })}
+            {previewIndex !== null && createPortal(
+              <ImageLightbox
+                ariaLabel={field.label + '预览'}
+                items={options.map(({ label, image }) => ({
+                  id: label, assetId: label, url: image!, alt: label, meta: [label],
+                }))}
+                index={previewIndex}
+                onIndexChange={setPreviewIndex}
+                onClose={() => setPreviewIndex(null)}
+              />, document.body,
+            )}
             {options.length === 0 && <p className="schema-hint">当前分类下暂无选项，切换分类查看其他模板。</p>}
           </div>
           {field.multiple && selectedCount > 0 && (
@@ -292,6 +321,7 @@ export function SchemaFieldControl({
                 disabled={disabled}
                 onClick={() => onChange(option.label)}
               >
+                {tool.slug === 'lookbook' && option.label === '自动比例' && <Maximize size={18} aria-hidden="true" />}
                 {box && (
                   <span className="schema-ratio-icon" aria-hidden="true">
                     <span style={{ width: `${box[0]}px`, height: `${box[1]}px` }} />
@@ -310,9 +340,11 @@ export function SchemaFieldControl({
             <SelectValue placeholder={`请选择${field.label}`} />
           </SelectTrigger>
           <SelectContent>
-            {choices.map((choice) => (
-              <SelectItem key={choice} value={choice}>{choice}</SelectItem>
-            ))}
+            <SelectGroup>
+              {choices.map((choice) => (
+                <SelectItem key={choice} value={choice}>{choice}</SelectItem>
+              ))}
+            </SelectGroup>
           </SelectContent>
         </Select>
       )}
@@ -349,6 +381,7 @@ export function SchemaFieldControl({
 
       {field.kind === 'textarea' && (
         <SchemaTextarea
+          values={values}
           field={field}
           value={String(value ?? '')}
           disabled={disabled}
@@ -358,22 +391,39 @@ export function SchemaFieldControl({
       )}
 
       {field.kind === 'number' && (
-        <Input
-          className="schema-input"
-          type="number"
-          inputMode="decimal"
-          value={value === undefined || value === '' ? '' : String(value)}
-          placeholder={field.placeholder}
-          min={field.min}
-          max={field.max}
-          step={field.step ?? 1}
-          disabled={disabled}
-          aria-label={field.label}
-          onChange={(event) => {
-            const raw = event.target.value;
-            onChange(raw === '' ? '' : Number(raw));
-          }}
-        />
+        field.id === 'patternextract-x50' ? (
+          <div className="schema-tolerance">
+            <input
+              className="schema-tolerance-range"
+              type="range"
+              min={field.min}
+              max={field.max}
+              step={field.step ?? 1}
+              value={value === undefined || value === '' ? String(field.defaultValue ?? field.min ?? 0) : String(value)}
+              disabled={disabled}
+              aria-label={field.label}
+              onChange={(event) => onChange(Number(event.target.value))}
+            />
+            <output className="schema-tolerance-value">{Number(value ?? field.defaultValue ?? 0).toFixed(2)}</output>
+          </div>
+        ) : (
+          <Input
+            className="schema-input"
+            type="number"
+            inputMode="decimal"
+            value={value === undefined || value === '' ? '' : String(value)}
+            placeholder={field.placeholder}
+            min={field.min}
+            max={field.max}
+            step={field.step ?? 1}
+            disabled={disabled}
+            aria-label={field.label}
+            onChange={(event) => {
+              const raw = event.target.value;
+              onChange(raw === '' ? '' : Number(raw));
+            }}
+          />
+        )
       )}
 
       {field.kind === 'stepper' && (

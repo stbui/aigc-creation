@@ -14,6 +14,17 @@
  */
 
 :root {
+  --lookbook-action: #2f6bff;
+  --lookbook-highlight: #ff4061;
+  --lookbook-tint: #edf4ff;
+  --lookbook-rose: #fff5f7;
+  --lookbook-mark: linear-gradient(105deg, #c5cbff, #ffdaf8);
+  --lookbook-muted: #6b7280;
+  --lookbook-subtle: #98a2b3;
+  --lookbook-panel: #f3f4f6;
+  --garment-picker-default: #5b8cff;
+  --recolor-picker-default: #ff6b8a;
+  --recolor-spectrum: conic-gradient(#f66, #fc6, #6d9, #6cf, #96f, #f6c, #f66);
   --vs-page: #f7f7f5;
   --vs-panel: #f5f6f7;
   --vs-chip: #eff0f2;

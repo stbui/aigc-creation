@@ -70,6 +70,7 @@ const modelTools = [
   ['change-pose', '模特换姿势', '为同一模特生成多组姿势与构图。'],
   ['camera-lens', '相机镜头', '用摄影参数重新组织机位、景别和光线。'],
   ['shoe-tryon', '鞋靴试穿', '把鞋靴商品自然替换到模特脚上。'],
+  ['exclusive-shoot', '专属模特套拍', '选专属模特，上传 1～5 款服装，一次批量出正侧背 × 手势的整组商拍图。'],
 ] as const;
 
 const podTools = [

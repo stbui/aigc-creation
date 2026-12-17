@@ -42,20 +42,23 @@ export const backgroundsList = [
 // Store files separately so favorites can reference uploads without duplicating image data.
 export interface SavedScene { id: string; name: string; file: File }
 
-export function sceneFiles(owner: string, additions?: SavedScene[]): Promise<SavedScene[]> {
+export function sceneFiles(owner: string, additions?: SavedScene[], removeId?: string): Promise<SavedScene[]> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open('huojue-scene-swap', 1);
     request.onupgradeneeded = () => request.result.createObjectStore('uploads');
     request.onerror = () => reject(request.error);
     request.onsuccess = () => {
       const db = request.result;
-      const transaction = db.transaction('uploads', additions ? 'readwrite' : 'readonly');
+      const transaction = db.transaction('uploads', additions || removeId ? 'readwrite' : 'readonly');
       const store = transaction.objectStore('uploads');
       const read = store.get(owner);
       let items: SavedScene[] = [];
       read.onsuccess = () => {
         items = read.result ?? [];
-        if (additions) {
+        if (removeId) {
+          items = items.filter(item => item.id !== removeId);
+          store.put(items, owner);
+        } else if (additions) {
           items = [...additions, ...items].slice(0, 100);
           store.put(items, owner);
         }

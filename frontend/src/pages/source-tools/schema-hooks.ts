@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SOURCE_IMAGE_ACCEPT, SOURCE_IMAGE_MAX_BYTES } from './constants';
-import { allSchemaFields, updatePoseOptions, applyCascadeReset, applyRatioPreset, createSchemaValues, schemaMissingSteps, validateSchema } from './schema-logic';
+import { uploadLimit, allSchemaFields, updatePoseOptions, applyCascadeReset, applyRatioPreset, createSchemaValues, schemaMissingSteps, validateSchema } from './schema-logic';
 import { addSessionAssets } from './schema-assets';
 import type {
   SchemaErrors,
@@ -11,7 +11,7 @@ import type {
   SchemaValues,
 } from './schema-types';
 
-function isAcceptedImage(file: File) {
+export function isAcceptedImage(file: File) {
   return SOURCE_IMAGE_ACCEPT.split(',').includes(file.type) && file.size <= SOURCE_IMAGE_MAX_BYTES;
 }
 
@@ -81,7 +81,8 @@ export function useSchemaToolState(tool: SchemaTool) {
     const existing = imagesRef.current[slotId] ?? [];
     if (saved && existing.some(image => image.id === saved.id)) return;
     const replacing = slot.max === 1;
-    const room = replacing ? 1 : Math.max(0, slot.max - existing.length);
+    const limit = uploadLimit(tool, slot, valuesRef.current);
+    const room = replacing ? 1 : Math.max(0, limit - existing.length);
     const accepted = valid.slice(0, room);
     if (accepted.length) addSessionAssets(accepted);
     const added: SchemaImage[] = accepted.map((file) => {
@@ -95,29 +96,30 @@ export function useSchemaToolState(tool: SchemaTool) {
     }
     const error = valid.length !== all.length
       ? '请选择 10MB 以内的 JPG、PNG 或 WebP 图片'
-      : valid.length > room ? `最多添加 ${slot.max} 张${slot.label}，已保留可添加的图片` : undefined;
+      : valid.length > room && tool.slug !== 'shoe-tryon' ? `最多添加 ${limit} 张${slot.label}，已保留可添加的图片` : undefined;
     setErrors((current) => {
       const next = { ...current };
       if (error) next[`upload-${slotId}`] = error;
       else delete next[`upload-${slotId}`];
       return next;
     });
-  }, [commitImages, revoke, tool.uploads]);
+  }, [commitImages, revoke, tool]);
 
   const addSample = useCallback((slotId: string, sample: { name: string; url: string }) => {
     const slot = tool.uploads.find((item) => item.id === slotId);
     if (!slot) return;
     const existing = imagesRef.current[slotId] ?? [];
     if (existing.some((entry) => entry.url === sample.url)) return;
-    if (slot.max > 1 && existing.length >= slot.max) {
-      setErrors((current) => ({ ...current, [`upload-${slotId}`]: `最多添加 ${slot.max} 张，请先移除图片` }));
+    const limit = uploadLimit(tool, slot, valuesRef.current);
+    if (slot.max > 1 && existing.length >= limit) {
+      setErrors((current) => ({ ...current, [`upload-${slotId}`]: `最多添加 ${limit} 张，请先移除图片` }));
       return;
     }
     if (slot.max === 1) existing.forEach((image) => revoke(image.url));
     const image: SchemaImage = { id: crypto.randomUUID(), name: sample.name, url: sample.url, sample: true };
     commitImages({ ...imagesRef.current, [slotId]: slot.max === 1 ? [image] : [...existing, image] });
     clearSlotError(slotId);
-  }, [clearSlotError, commitImages, revoke, tool.uploads]);
+  }, [clearSlotError, commitImages, revoke, tool]);
 
   /** 从静态模特库 / 人脸库选用（远程 URL，不占本地预览对象）。 */
   const selectLibraryImage = useCallback((slotId: string, item: { id: string; name: string; url: string }) => {
@@ -133,7 +135,7 @@ export function useSchemaToolState(tool: SchemaTool) {
     const image: SchemaImage = { id: `library-${slotId}-${item.id}`, name: item.name, url: item.url, sample: true };
     commitImages({ ...imagesRef.current, [slotId]: slot.max === 1 ? [image] : [...existing, image] });
     clearSlotError(slotId);
-  }, [clearSlotError, commitImages, revoke, tool.uploads]);
+  }, [clearSlotError, commitImages, revoke, tool]);
 
   const removeImage = useCallback((slotId: string, id: string) => {
     const list = imagesRef.current[slotId] ?? [];

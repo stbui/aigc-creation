@@ -1,0 +1,33 @@
+.pose-config, .pose-library, .pose-grid, .pose-styles { font-size:13px; }
+.pose-config small { color:var(--source-muted); font-size:12px; }
+.pose-frame, .pose-styles { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:8px 0 14px; }
+.pose-frame button, .pose-styles button, .pose-picker, .pose-smart {
+  border:1px solid var(--border); border-radius:10px; padding:12px; text-align:left; background:var(--card-bg);
+}
+.pose-frame small, .pose-smart small, .pose-picker small { display:block; margin:4px 0; }
+.pose-smart { display:flex; align-items:center; background:var(--brand-bg); padding-right:20px; }
+.pose-smart span { flex:1; margin-right:16px; }
+.pose-smart img { width:42px; height:66px; object-fit:cover; margin-left:-15px; border-radius:6px; transform:rotate(-9deg); }
+.pose-smart img:nth-child(3) { transform:translateY(-4px); }
+.pose-smart img:last-child { transform:rotate(9deg); }
+.pose-row { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:8px 0 14px; }
+.pose-row button,.pose-upload { font-size:12px; padding:6px 10px; border:1px solid var(--border); border-radius:var(--radius-pill); cursor:pointer; }
+.pose-picker { width:100%; text-align:center; border-style:dashed; }
+.pose-row [aria-pressed=true], .pose-frame [aria-pressed=true], .pose-styles [aria-checked=true], .pose-library header [aria-pressed=true], .pose-grid [aria-pressed=true] {
+  color:var(--text-brand-1); background:var(--brand-bg); border-color:var(--brand);
+}
+.pose-styles { max-height:55vh; overflow:auto; }
+.pose-config .pose-styles button { display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; }
+.pose-styles button::before { content:'☐ '; }
+.pose-styles [aria-checked=true]::before { content:'☑ '; }
+.rt .pose-library header { justify-content:flex-start; gap:18px; }
+.pose-library header button:last-child { margin-left:auto; font-size:20px; }
+.pose-library .pose-row { margin:10px 16px 0; }
+.pose-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(118px,1fr)); gap:12px; overflow:auto; max-height:60vh; }
+.pose-library .pose-grid { overflow:visible; max-height:none; }
+.pose-grid article { position:relative; min-width:0; }
+.pose-grid img { display:block; width:100%; aspect-ratio:3/4; object-fit:cover; border-radius:8px; }
+.pose-grid article button:first-child { width:100%; padding:3px; border:2px solid transparent; border-radius:10px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.pose-grid article button:first-child[aria-pressed=true] { border-color:var(--brand); }
+.pose-grid article button:last-child { position:absolute; right:8px; top:8px; width:28px; height:28px; border-radius:50%; background:var(--card-bg); font-size:18px; }
+.pose-config .rt-images img { cursor:pointer; }

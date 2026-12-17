@@ -26,12 +26,17 @@ import {
   type ModeWorkbenchProps,
 } from './modeShared';
 
-export function ImageMode({ subjects, subjectId, onSubjectSelect, onHistoryClick }: ModeWorkbenchProps) {
+export function ImageMode({ subjects, subjectId, onSubjectSelect, onCreateSubject, onHistoryClick }: ModeWorkbenchProps) {
   const { message } = useApp();
   const [engineCollapsed, setEngineCollapsed] = useState(false);
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [refMode, setRefMode] = useState('主体一致性');
   const [prompt, setPrompt] = useState('');
+  const selectSubject = (id: string | null) => {
+    onSubjectSelect(id);
+    const subject = subjects.find((item) => item.id === id);
+    if (subject?.type === '我的主体' && subject.desc) setPrompt(subject.desc);
+  };
   const [polishError, setPolishError] = useState<string | null>(null);
   const [resolution, setResolution] = useState('1K');
   const [ratio, setRatio] = useState('16:9');
@@ -107,7 +112,8 @@ export function ImageMode({ subjects, subjectId, onSubjectSelect, onHistoryClick
         <SubjectStrip
           subjects={subjects}
           subjectId={subjectId}
-          onSubjectSelect={onSubjectSelect}
+          onSubjectSelect={selectSubject}
+          onCreateSubject={onCreateSubject}
           onOpenGallery={() => setGalleryOpen(true)}
         />
 
@@ -232,8 +238,11 @@ export function ImageMode({ subjects, subjectId, onSubjectSelect, onHistoryClick
         onOpenChange={setGalleryOpen}
         subjects={subjects}
         selectedId={subjectId}
-        onSelect={onSubjectSelect}
-        onCreate={() => message.info('请在「创建主体」中新建')}
+        onSelect={selectSubject}
+        onCreate={() => {
+          setGalleryOpen(false);
+          onCreateSubject();
+        }}
       />
       <PromptLibraryModal
         open={promptLibraryOpen}

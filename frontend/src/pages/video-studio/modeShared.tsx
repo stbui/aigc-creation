@@ -9,7 +9,7 @@ export interface SharedModeProps {
   subjects: readonly SubjectPreset[];
   subjectId: string | null;
   onSubjectSelect: (id: string | null) => void;
-  onCreateSubject: (name: string) => void;
+  onCreateSubject: () => void;
   onHistoryClick: () => void;
   onOpenCloneWorkbench: () => void;
 }
@@ -225,19 +225,21 @@ export function SubjectStrip({
   subjects,
   subjectId,
   onSubjectSelect,
+  onCreateSubject,
   onOpenGallery,
 }: {
   subjects: readonly SubjectPreset[];
   subjectId: string | null;
   onSubjectSelect: (id: string | null) => void;
   onOpenGallery: () => void;
+  onCreateSubject: () => void;
 }) {
   return (
     <div className="flex gap-2.5 overflow-x-auto pb-1" aria-label="创建主体">
       <button
         type="button"
         className="grid w-[56px] shrink-0 cursor-pointer justify-items-center gap-1 border-0 bg-transparent p-0"
-        onClick={onOpenGallery}
+        onClick={onCreateSubject}
       >
         <span className="grid size-10 place-items-center rounded-full border border-dashed border-[var(--border-hover)] bg-[var(--surface)] text-[color:var(--text-desc)]">
           <Plus size={16} aria-hidden />

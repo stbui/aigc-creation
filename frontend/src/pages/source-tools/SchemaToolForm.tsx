@@ -50,6 +50,7 @@ export function SchemaToolForm({
   onChange, onFiles, onSample, onPickLibrary, onRemove, onMove, onReset, onGenerate,
 }: Props) {
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({});
+  const [resetVersion, setResetVersion] = useState(0);
   const firstImage = images[tool.uploads[0]?.id]?.[0];
   const hasImages = tool.uploads.some((slot) => isUploadVisible(tool, slot, values) && images[slot.id]?.length);
   const totalImages = schemaOutputCount(tool, values, images);
@@ -91,7 +92,17 @@ export function SchemaToolForm({
   const sectionUploads = (title?: string) => visibleUploads.filter((slot) => slot.section && slot.section === title);
 
   return (
-    <aside className="source-tool-form schema-form" key={resetKey}>
+    <aside className="source-tool-form schema-form" data-tool={tool.slug} key={resetKey}>
+      {(['print-crop', 'pattern-extract', 'allover-extract'] as string[]).includes(tool.slug) && (
+        <header className="schema-source-header">
+          <h1>
+            {tool.title} <button type="button" aria-label="教程说明" title={tool.help}>?</button>
+          </h1>
+          <Button variant="ghost" size="sm" onClick={() => { setOpenSections({}); setResetVersion((version) => version + 1); onReset(); }}>
+            + 新建任务
+          </Button>
+        </header>
+      )}
       <div className="source-tool-form-scroll schema-form-scroll">
         {mode && (
           <section className="tryon-mode" aria-label="生成模式">
@@ -110,13 +121,15 @@ export function SchemaToolForm({
             <p className="schema-hint" aria-live="polite">{mode.options?.find((item) => item.label === values[mode.id])?.desc}</p>
           </section>
         )}
-        {!mode && <div className="schema-form-actions">
-          <span className="schema-form-caption">{tool.help}</span>
-          <Button variant="ghost" size="sm" onClick={() => { setOpenSections({}); onReset(); }}>
-            <RotateCcw aria-hidden="true" />
-            重置配置
-          </Button>
-        </div>}
+        {!mode && !(['print-crop', 'pattern-extract', 'allover-extract'] as string[]).includes(tool.slug) && (
+          <div className="schema-form-actions">
+            <span className="schema-form-caption">{tool.help}</span>
+            <Button variant="ghost" size="sm" onClick={() => { setOpenSections({}); setResetVersion((version) => version + 1); onReset(); }}>
+              <RotateCcw aria-hidden="true" />
+              重置配置
+            </Button>
+          </div>
+        )}
 
         {tool.flow && tool.flow.length > 0 && (
           <div className="schema-flow" aria-label="创作流程">
@@ -132,7 +145,7 @@ export function SchemaToolForm({
 
         {topUploads.map((slot) => (
           <SchemaUploadBlock
-            key={slot.id}
+            key={`${slot.id}-${resetVersion}`}
             slot={slot}
             tryOn={tryOn}
             images={images[slot.id] ?? []}
@@ -149,6 +162,8 @@ export function SchemaToolForm({
           const fields = section.fields.filter((field) => isFieldVisible(tool, field, values));
           if (!fields.length && !sectionUploads(section.title).length) return null;
           const collapsed = Boolean(section.collapsible) && !openSections[section.id];
+          const printDesign = tool.slug === 'print-design';
+          const printCrop = tool.slug === 'print-crop';
           const dynamicSummary = section.summaryFields
             ?.map((label) => section.fields.find((item) => item.label === label))
             .map((field) => field ? String(values[field.id] ?? '') : '')
@@ -160,9 +175,10 @@ export function SchemaToolForm({
                 <div className="schema-section-title-row">
                   <h3 className="schema-section-title">
                     {section.title}
+                    {((printDesign && fields[0]?.allowDeselect) || ((printCrop || tool.slug === 'allover-extract') && section.title === '补充描述')) && <span className="schema-hint">（非必填）</span>}
                     {section.required && <i className="schema-required" aria-hidden="true"> *</i>}
                   </h3>
-                  {section.hint && !collapsed && <p className="schema-hint">{section.hint}</p>}
+              {!printDesign && section.hint && !collapsed && tool.slug !== 'pattern-extract' && <p className="schema-hint">{section.hint}</p>}
                 </div>
               )}
               {!section.title && section.hint && !collapsed && <p className="schema-hint">{section.hint}</p>}
@@ -198,12 +214,14 @@ export function SchemaToolForm({
                   onChange={(value) => onChange(field.id, value)}
                 />
               ))}
+              {printDesign && section.title && section.hint && !collapsed && <p className="schema-hint">{section.hint}</p>}
+              {tool.slug === 'pattern-extract' && section.hint && !collapsed && <p className="schema-hint schema-pattern-section-hint">{section.hint}</p>}
               {!collapsed && errors[`section-${section.id}`] && (
                 <p className="schema-error" role="alert" data-invalid="true">{errors[`section-${section.id}`]}</p>
               )}
               {!collapsed && sectionUploads(section.title).map((slot) => (
                 <SchemaUploadBlock
-                  key={slot.id}
+                  key={`${slot.id}-${resetVersion}`}
                   slot={slot}
                   images={images[slot.id] ?? []}
                   error={errors[`upload-${slot.id}`]}
@@ -223,9 +241,9 @@ export function SchemaToolForm({
           <SectionCard className={CARD} contentClassName="schema-section-content">
             <div className="schema-section-title-row">
               {!tryOn && <h3 className="schema-section-title">输出配置</h3>}
-              {outputHint && <p className="schema-hint">{outputHint}</p>}
+              {tool.slug !== 'seamless-pattern' && tool.slug !== 'allover-extract' && outputHint && <p className="schema-hint">{outputHint}</p>}
             </div>
-            {outputFields.map((field) => (
+            {outputFields.flatMap((field) => [
               <SchemaFieldControl
                 key={field.id}
                 tool={tool}
@@ -234,9 +252,15 @@ export function SchemaToolForm({
                 values={values}
                 hasImages={hasImages}
                 onChange={(value) => onChange(field.id, value)}
-              />
-            ))}
-            {!tryOn && <div className="schema-output-summary" role="status">
+              />,
+              tool.slug === 'allover-extract' && field.id === OUTPUT_KEYS.count && outputHint && (
+                <p key="allover-total" className="schema-hint schema-output-total">{outputHint}</p>
+              ),
+              tool.slug === 'seamless-pattern' && field.id === OUTPUT_KEYS.count && outputHint && (
+                <p key="motif-total" className="schema-hint">{outputHint}</p>
+              ),
+            ])}
+            {!tryOn && tool.slug !== 'allover-extract' && <div className="schema-output-summary" role="status">
               <span>共计 {totalImages} 张</span>
               {tool.outputs.resolution
                 ? <span>{pointsPerImage} 点/张 · 本地估算 {totalPoints} 点</span>
@@ -255,10 +279,10 @@ export function SchemaToolForm({
         )}
       </div>
       <div className="source-tool-submit">
-        <ToolSubmitBar
+          <ToolSubmitBar
           submitting={submitting}
           disabled={!canSubmit}
-          label={tool.slug === 'pod-title'
+            label={tool.slug === 'pattern-extract' ? '✦ 用作结果' : tool.slug === 'pod-title'
             ? `✦ 生成 ${String(values[OUTPUT_KEYS.count] ?? '8')} 条标题`
             : tool.slug === 'ai-cutout'
               ? `✦ 开始抠图 ${totalImages} 张`
@@ -266,7 +290,11 @@ export function SchemaToolForm({
           creditLabel={tool.slug === 'ai-cutout' && tool.submitCredit === '3 点数'
             ? `预估 ${totalPoints} 点数`
             : tool.submitCredit ?? (tool.outputs.resolution ? `${totalPoints} 点数` : undefined)}
-          hint={missingSteps.length > 0 ? (
+            hint={tool.slug === 'pattern-extract' ? undefined : tool.slug === 'allover-extract' && missingSteps.length > 0 ? (
+            <span className="schema-missing-steps">
+              <span>请先上传商品图</span>
+            </span>
+          ) : missingSteps.length > 0 ? (
             <span className="schema-missing-steps">
               <strong>还需完成 {missingSteps.length} 步</strong>
               <span>{missingSteps.slice(0, 3).map((step, index) => `${index + 1}. ${step}`).join('  ')}{missingSteps.length > 3 ? ' …' : ''}</span>

@@ -1,0 +1,10 @@
+.rt .lens-config h3, .lens-config label { display:flex; gap:8px; align-items:baseline; flex-wrap:wrap; font-size:13px; }
+.lens-config small { display:block; font-size:12px; color:var(--source-muted); }
+.lens-config h3 small:last-child { margin-left:auto; font-weight:400; }
+.lens-config [role=listbox] { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.lens-config [role=option] { display:flex; min-height:40px; border:1px solid var(--border); border-radius:10px; background:var(--card-bg); }
+.lens-config [aria-selected=true] { background:var(--text-strong); color:var(--card-bg); border-color:var(--text-strong); font-weight:600; }
+.lens-config button { background:none; border:none; color:inherit; padding:6px 12px; font-size:13px; cursor:pointer; }
+.lens-config button:first-child { flex:1; text-align:left; }
+.lens-config button:last-child:hover { opacity:.65; }
+.lens-config label { margin:14px 0; flex-wrap:nowrap; }

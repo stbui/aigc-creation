@@ -28,6 +28,8 @@ const TRIGGER = [
 ].join(' ');
 
 export interface OutputTabsPaneProps {
+  /** 目标站工具页使用的轻量顶部文字页签。 */
+  compact?: boolean;
   value: OutputTab;
   onChange: (tab: OutputTab) => void;
   /** 页签角标：按生成次数计，与下方批次行数一致 */
@@ -41,6 +43,7 @@ export interface OutputTabsPaneProps {
    * 故传「创作灵感」。结果页签名站内有统一口径，不开放覆盖。
    */
   demoLabel?: string;
+  resultLabel?: string;
   /** tablist 的可访问名称 */
   ariaLabel?: string;
 }
@@ -51,7 +54,9 @@ export function OutputTabsPane({
   generationCount,
   demo,
   results,
+  compact = false,
   demoLabel = '功能示例',
+  resultLabel = '创作结果',
   ariaLabel = '右侧面板',
 }: OutputTabsPaneProps) {
   return (
@@ -64,13 +69,13 @@ export function OutputTabsPane({
         <TabsList
           variant="line"
           aria-label={ariaLabel}
-          className="h-auto! gap-1 self-start rounded-full! border border-[var(--border-soft)] bg-muted p-1"
+          className={compact ? 'source-output-tabs' : 'h-auto! gap-1 self-start rounded-full! border border-[var(--border-soft)] bg-muted p-1'}
         >
-          <TabsTrigger value="demo" className={TRIGGER}>
+          <TabsTrigger value="demo" className={compact ? 'source-output-tab' : TRIGGER}>
             {demoLabel}
           </TabsTrigger>
-          <TabsTrigger value="results" className={TRIGGER}>
-            创作结果
+          <TabsTrigger value="results" className={compact ? 'source-output-tab' : TRIGGER}>
+            {resultLabel}
             {generationCount > 0 && (
               <span className="rounded-full bg-brand-bg px-1.5 text-xs leading-4 font-bold text-brand group-data-[state=active]/tab:bg-brand group-data-[state=active]/tab:text-card">
                 {generationCount}

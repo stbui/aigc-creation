@@ -53,3 +53,6 @@
 .rt-camera img {width:100%;max-height:180px;object-fit:contain;margin-bottom:6px}
 .rt-camera button:nth-child(4n+1) [role=tooltip] {left:0;transform:none}
 .rt-camera button:nth-child(4n) [role=tooltip] {left:auto;right:0;transform:none}
+.rt .shoe-view-tabs { display:flex; gap:8px; margin-bottom:10px; }
+.rt .shoe-view-tabs button { min-height:32px; padding:5px 10px; border:1px solid var(--border); border-radius:var(--radius-pill); background:var(--card-bg); font-size:12px; }
+.rt .shoe-view-tabs button[aria-pressed=true] { background:var(--brand-bg); color:var(--text-brand-1); border-color:var(--brand); font-weight:600; }

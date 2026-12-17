@@ -307,22 +307,22 @@ function TemplateCard({
         </button>
       </div>
       <div className="flex flex-col gap-[3px] px-0.5">
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2.5 min-[901px]:justify-between">
           <strong
-            className="truncate text-[13.5px] leading-[18px] font-semibold text-[color:var(--wb-text)]"
+            className="truncate text-[13.5px] leading-[1.35] font-[560] text-[color:var(--wb-text)]"
             title={template.title}
           >
             {template.title}
           </strong>
           <span
-            className="truncate text-[11.5px] leading-[18px] text-[color:var(--text-muted)]"
+            className="truncate text-xs leading-[19px] text-[color:var(--text-muted)] min-[901px]:max-w-[60%] min-[901px]:shrink-0"
             title={template.model}
           >
             {template.model}
           </span>
         </div>
         <p
-          className="m-0 line-clamp-1 text-xs leading-[17px] text-[color:var(--text-muted)]"
+          className="m-0 line-clamp-1 text-xs leading-[1.45] text-[color:var(--text-muted)]"
           title={template.prompt}
         >
           {template.prompt}

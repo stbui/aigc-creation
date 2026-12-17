@@ -85,7 +85,7 @@ function ImageMarks({ imageUrl, mode, onMarksChange, regionLabel }: Parameters<t
     }
   }
   return (
-    <div className="source-tool-annotation-shell">
+    <div className={`source-tool-annotation-shell${mode === "text-region" ? " source-tool-annotation-shell--extract" : ""}`}>
       {imageUrl ? (
         <div className="source-tool-annotation-stage" style={{ width: 'fit-content', maxWidth: '100%', height: 'auto', minHeight: 0, aspectRatio: 'auto', marginInline: 'auto', padding: 0, touchAction: 'none' }}
           onPointerDown={begin} onPointerMove={move} onPointerUp={end} onPointerCancel={cancel} onLostPointerCapture={cancel}>
@@ -99,7 +99,8 @@ function ImageMarks({ imageUrl, mode, onMarksChange, regionLabel }: Parameters<t
             {box && <rect x={box.left} y={box.top} width={box.width} height={box.height} />}
           </svg>}
         </div>
-      ) : <div className="source-tool-annotation-canvas" aria-label="局部标记画布"><span>先添加图片，再在预览区域标记</span></div>}
+      ) : <div className="source-tool-annotation-canvas" aria-label="局部标记画布"><span>{regionLabel === '印花' ? '请先在上方上传印花商品图' : '先添加图片，再在预览区域标记'}</span></div>}
+      {mode === "text-region" && <div className="source-tool-annotation-preview" aria-label="提取预览"><span>—</span></div>}
       {failed && <p role="alert">图片加载失败，请更换图片后重新标记。</p>}
       <div className="source-tool-annotation-controls" style={{ flexWrap: 'wrap' }}>
         <p role="status">{painting ? `已标记 ${count} 笔` : marks.box ? `已框选${regionLabel}区域` : `拖动框选${regionLabel}区域`}</p>

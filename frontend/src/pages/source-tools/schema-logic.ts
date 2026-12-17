@@ -54,6 +54,10 @@ export function conditionMatches(tool: SchemaTool, condition: SchemaCondition | 
   return condition.values.includes(String(value ?? ''));
 }
 
+export function uploadLimit(tool: SchemaTool, slot: SchemaUpload, values: SchemaValues) {
+  return tool.slug === 'shoe-tryon' && slot.id === 'u1' && values['shoetryon-f0'] !== '多视角图' ? 1 : slot.max;
+}
+
 export function isUploadVisible(tool: SchemaTool, slot: SchemaUpload, values: SchemaValues): boolean {
   return conditionMatches(tool, slot.visibleWhen, values);
 }
@@ -146,6 +150,7 @@ export function applyCascadeReset(tool: SchemaTool, values: SchemaValues, change
     const labels = field.cascade.map[String(value ?? '')];
     if (!labels) continue;
     const current = next[field.id];
+    if (field.id === 'scenematch-spot' && Array.isArray(current)) continue;
     if (Array.isArray(current)) next[field.id] = current.filter((item) => labels.includes(item));
     else if (typeof current === 'string' && current && !labels.includes(current)) next[field.id] = '';
   }
@@ -183,6 +188,10 @@ export function validateSchema(tool: SchemaTool, images: SchemaImages, values: S
     const count = images[slot.id]?.length ?? 0;
     const min = slot.min ?? 1;
     if (slot.required && count < min) {
+      if (tool.slug === 'lookbook' && slot.id === 'u1') {
+        errors[`upload-${slot.id}`] = '请先上传商品图';
+        continue;
+      }
       errors[`upload-${slot.id}`] = min > 1 ? `请至少添加 ${min} 张${slot.label}` : tool.slug === 'real-tryon' && slot.picker === 'model' ? '请先选择模特图' : `请先${uploadActionLabel(slot.label)}`;
     }
   }
@@ -191,6 +200,8 @@ export function validateSchema(tool: SchemaTool, images: SchemaImages, values: S
     for (const field of section.fields) {
       if (!isFieldVisible(tool, field, values) || isFieldDisabled(tool, field, values)) continue;
       const value = values[field.id];
+      // 框选区域依赖已上传的图片；源站在空上传态只提示上传，不提前提示框选。
+      if (field.kind === 'mask' && !Object.values(images).some((items) => items.length > 0)) continue;
       if (field.required && fieldIsEmpty(field, value)) {
         errors[field.id] = field.kind === 'mask'
           ? `请先标记${field.label}`
@@ -250,6 +261,10 @@ export function validateSchema(tool: SchemaTool, images: SchemaImages, values: S
     });
     if (!filled) errors['tool-require-one'] = tool.requireOneOf.message;
   }
+  if (tool.slug === 'shoe-tryon') {
+    if (!images.u1?.length) errors['upload-u1'] = '请先上传鞋子图';
+    if (!images.u2?.length) errors['upload-u2'] = '请先选择模特参考图';
+  }
   if (tool.slug === 'face-swap') {
     if (!images.u1?.length) errors['upload-u1'] = '请先上传原模特图';
     if (!images.u2?.length) errors['upload-u2'] = '请先选择目标人脸';
@@ -259,6 +274,60 @@ export function validateSchema(tool: SchemaTool, images: SchemaImages, values: S
     if (schemaTotalImages(tool, values, images) > 30) {
       errors[OUTPUT_KEYS.count] = '单次最多生成 30 张，请减少原图、人脸或生成张数';
     }
+  }
+  if (tool.slug === 'camera-lens' && schemaTotalImages(tool, values, images) > 30) {
+    errors[OUTPUT_KEYS.count] = '单次最多生成 30 张，请减少原图或生成张数';
+  }
+  if (tool.slug === 'change-pose') {
+    if (values['changepose-f3'] === '文字换姿' && !textPoseCount(values)) {
+      errors['changepose-desc'] = '请先添加至少一组目标姿势';
+    }
+    if (schemaTotalImages(tool, values, images) > 30) {
+      errors[OUTPUT_KEYS.count] = '单次最多生成 30 张，请减少模特图、姿势组数或每组张数';
+    }
+  }
+  if (tool.slug === 'exclusive-shoot') {
+    if (!images.u2?.length) errors['upload-u2'] = '请先选择专属模特';
+    for (const field of [...tool.sections[2].fields, tool.sections[3].fields[0]]) {
+      const mode = values[field.id];
+      const textKey = field.id + '-text';
+      const imageKey = field.id + '-image';
+      if (mode === '文字描述' && !String(values[textKey] ?? '').trim()) errors[textKey] = '请填写' + field.label + '描述';
+      if ((mode === '参考图取' || mode === '参考图匹配') && !images[imageKey]?.length) errors[imageKey] = '请上传' + field.label + '参考图';
+      if (mode === '场景库' && !selectionCount(values['exclusive-scenes'])) errors[field.id] = '请选择场景';
+    }
+  }
+  if (tool.slug === 'exclusive-shoot' && schemaTotalImages(tool, values, images) > 60) {
+    errors[OUTPUT_KEYS.count] = '单次最多生成 60 张，请减少款数、机位、手势或每组张数';
+  }
+  if (tool.slug === 'body-adjust') {
+    if (!selectionCount(values['bodyadjust-f0'])) errors['bodyadjust-f0'] = '请先选择整体身材';
+    if (schemaTotalImages(tool, values, images) > 30) {
+      errors[OUTPUT_KEYS.count] = '单次最多生成 30 张，请减少模特图数量、身材档数或每组张数';
+    }
+  }
+  if (tool.slug === 'garment-recolor') {
+    if (!selectionCount(values['garmentrecolor-f0'])) errors['garmentrecolor-f0'] = '请先添加替换颜色';
+    if (schemaTotalImages(tool, values, images) > 30) {
+      errors[OUTPUT_KEYS.count] = '单次最多生成 30 张，请减少模特图、颜色或生成张数';
+    }
+  }
+  if (tool.slug === 'set-fission') {
+    if (!selectionCount(values['setfission-f0'])) errors['setfission-f0'] = '请至少选择一个裂变方向';
+    if (schemaTotalImages(tool, values, images) > 30) {
+      errors[OUTPUT_KEYS.count] = '单次最多生成 30 张，请减少模特图、裂变方向或生成张数';
+    }
+  }
+  if (tool.slug === 'scene-match') {
+    if (values['scenematch-f0'] === '自行选择' && !selectionCount(values['scenematch-spot'])) {
+      errors['scenematch-spot'] = '请至少选择一个细分点位';
+    }
+    if (schemaTotalImages(tool, values, images) > 30) {
+      errors[OUTPUT_KEYS.count] = '单次最多生成 30 张，请减少款式图或生成张数';
+    }
+  }
+  if (tool.slug === 'garment-set' && schemaTotalImages(tool, values, images) > 30) {
+    errors[OUTPUT_KEYS.count] = '单次最多生成 30 张，请减少拍摄角度或生成张数';
   }
   if (tool.slug === 'scene-swap' && schemaTotalImages(tool, values, images) > 30) {
     errors[OUTPUT_KEYS.count] = '单次最多生成 30 张，请减少模特图、场景图或生成张数';
@@ -283,7 +352,8 @@ export function firstErrorField(errors: SchemaErrors): string | undefined {
   return Object.keys(errors)[0];
 }
 
-export function schemaPointsPerImage(values: SchemaValues): number {
+export function schemaPointsPerImage(values: SchemaValues, tool?: SchemaTool): number {
+  if (tool?.slug === 'shoe-tryon') return values[OUTPUT_KEYS.resolution] === '1K' ? 3 : 4;
   const model = String(values[OUTPUT_KEYS.model] ?? '模型2.0');
   const resolution = String(values[OUTPUT_KEYS.resolution] ?? '1K');
   return SCHEMA_POINTS[model]?.[resolution] ?? 3;
@@ -302,9 +372,19 @@ function poseGroups(tool: SchemaTool, values: SchemaValues, images: SchemaImages
     return Math.max(1, slot ? images[slot.id]?.length ?? 0 : 0);
   }
   if (mode !== '文字换姿') return 4;
-  const angles = selectionCount(read('快捷角度'));
-  const gestures = selectionCount(read('快捷手势'));
-  return Math.max(1, angles) * Math.max(1, gestures);
+  return Math.max(1, textPoseCount(values));
+}
+
+export function textPoseCount(values: SchemaValues) {
+  const angles = selectionCount(values['changepose-f1']);
+  const gestures = selectionCount(values['changepose-f2']);
+  const chips = values['pose-chips'];
+  const quick = Array.isArray(chips) ? chips.length : angles * gestures || angles + gestures;
+  return quick + String(values['changepose-desc'] ?? '').split(/[\n|｜]/).filter(line => line.trim()).length;
+}
+
+function poseStyles(values: SchemaValues) {
+  return values['changepose-f4'] ? selectionCount(values['pose-styles']) : 0;
 }
 
 export function updatePoseOptions(tool: SchemaTool, values: SchemaValues, field: SchemaField): SchemaValues {
@@ -331,14 +411,43 @@ function batchOutput(tool: SchemaTool, values: SchemaValues, images: SchemaImage
   return { total: inputs * perItem, formula: `${inputLabel} × 每张生成 ${perItem} 张` };
 }
 
+export function exclusiveGroups(values: SchemaValues) {
+  const cameras = values['exclusive-camera'];
+  const selected = values['exclusive-gesture'];
+  if (!Array.isArray(cameras) || !cameras.length || !Array.isArray(selected)) return [];
+  const custom = String(values['exclusive-custom'] ?? '').split('\n').map(line => line.trim()).filter(Boolean);
+  const gestures = [...selected, ...Array.from(new Set(custom)).slice(0, 6)];
+  if (!gestures.length) return [];
+  if (values['exclusive-combo'] === '一一配对') {
+    return Array.from({ length: Math.max(cameras.length, gestures.length) }, (_, i) =>
+      cameras[i % cameras.length] + '·' + gestures[i % gestures.length]);
+  }
+  return cameras.flatMap(camera => gestures.map(gesture => camera + '·' + gesture));
+}
+
 export function schemaTotalImages(tool: SchemaTool, values: SchemaValues, images: SchemaImages = {}): number {
   const batch = batchOutput(tool, values, images);
   if (batch) return batch.total;
   const base = Math.max(1, Number(values[OUTPUT_KEYS.count] ?? 1) || 1);
+  if (tool.slug === 'body-adjust') {
+    return base * Math.max(1, images.u1?.length ?? 0) * Math.max(1, selectionCount(values['bodyadjust-f0']));
+  }
+  if (tool.slug === 'garment-recolor') {
+    return base * Math.max(1, images.u1?.length ?? 0) * Math.max(1, selectionCount(values['garmentrecolor-f0']));
+  }
+  if (tool.slug === 'set-fission') {
+    return base * Math.max(1, images.u1?.length ?? 0) * Math.max(1, selectionCount(values['setfission-f0']));
+  }
+  if (tool.slug === 'garment-set') {
+    return base * Math.max(1, selectionCount(values['garmentset-f0']));
+  }
+  if (tool.slug === 'print-crop') {
+    return base * Math.max(1, images.u1?.length ?? 0);
+  }
   if (tool.slug === 'face-swap' || tool.slug === 'scene-swap') {
     return base * Math.max(1, images.u1?.length ?? 0) * Math.max(1, images.u2?.length ?? 0);
   }
-  if (tool.slug === 'swap-model') return base * Math.max(1, images.u1?.length ?? 0);
+  if (tool.slug === 'swap-model' || tool.slug === 'scene-match' || tool.slug === 'camera-lens') return base * Math.max(1, images.u1?.length ?? 0);
   const multiplier = visibleFields(tool, values)
     .filter((field) => field.multiple && /裂变方向|裂变选择|目标版式|目标画风|主题风格库|目标语言|承印品类|商品底色/.test(field.label))
     .reduce((product, field) => {
@@ -346,11 +455,20 @@ export function schemaTotalImages(tool: SchemaTool, values: SchemaValues, images
       const length = Array.isArray(value) ? value.length : 0;
       return product * Math.max(1, length);
     }, 1);
-  if (tool.slug === 'change-pose') return base * Math.max(1, images.u1?.length ?? 0) * poseGroups(tool, values, images);
+  if (tool.slug === 'change-pose') return base * Math.max(1, images.u1?.length ?? 0) * poseGroups(tool, values, images) * Math.max(1, poseStyles(values));
+  if (tool.slug === 'exclusive-shoot') {
+    const garments = images.u1?.length ?? 0;
+    const groups = exclusiveGroups(values).length;
+    return garments * groups * base;
+  }
   if (tool.slug === 'allover-extract') {
     const shape = visibleFields(tool, values).find((field) => field.label === '输出形态');
     const perSet = shape && values[shape.id] === '平铺 + 单元' ? 2 : 1;
-    return base * perSet;
+    const sources = Math.max(1, images.u1?.length ?? 0);
+    return sources * base * perSet;
+  }
+  if (tool.slug === 'material-bond' || tool.slug === 'seamless-pattern') {
+    return Math.max(1, images.u1?.length ?? 0) * base;
   }
   if (tool.slug === 'skin-design') {
     const source = visibleFields(tool, values).find((field) => field.label === '创作来源');
@@ -365,7 +483,7 @@ export function schemaTotalImages(tool: SchemaTool, values: SchemaValues, images
 }
 
 export function resolvePoints(tool: SchemaTool, values: SchemaValues, images: SchemaImages = {}): number {
-  return schemaTotalImages(tool, values, images) * schemaPointsPerImage(values);
+  return schemaTotalImages(tool, values, images) * schemaPointsPerImage(values, tool);
 }
 
 export function schemaOutputCount(tool: SchemaTool, values: SchemaValues, images: SchemaImages = {}): number {
@@ -374,20 +492,51 @@ export function schemaOutputCount(tool: SchemaTool, values: SchemaValues, images
 
 /** 目标站式张数公式（当前覆盖印花效果图的品类 × 底色单元）。 */
 export function schemaTotalHint(tool: SchemaTool, values: SchemaValues, images: SchemaImages = {}): string | undefined {
-  if (tool.slug === 'real-tryon') return `共计 ${schemaTotalImages(tool, values, images)} 张`;
+  if (tool.slug === 'seamless-pattern') {
+    const motifs = images.u1?.length ?? 0;
+    if (motifs < 2) return undefined;
+    return `=${motifs} 张图案 × 每张 ${values[OUTPUT_KEYS.count]} 套 = 共 ${schemaTotalImages(tool, values, images)} 张`;
+  }
+  if (tool.slug === 'garment-recolor') {
+    const models = Math.max(1, images.u1?.length ?? 0);
+    const colors = Math.max(1, selectionCount(values['garmentrecolor-f0']));
+    if (models === 1 && colors === 1) return undefined;
+    return `${models} 张模特图 × ${colors} 个颜色 × 每色 ${values[OUTPUT_KEYS.count]} 张 = 共 ${schemaTotalImages(tool, values, images)} 张`;
+  }
+  if (tool.slug === 'set-fission') {
+    const models = Math.max(1, images.u1?.length ?? 0);
+    const directions = Math.max(1, selectionCount(values['setfission-f0']));
+    return `${models} 张模特图 × ${directions} 个裂变方向 × 每方向 ${values[OUTPUT_KEYS.count]} 张 = 共 ${schemaTotalImages(tool, values, images)} 张`;
+  }
+  if (tool.slug === 'real-tryon' || tool.slug === 'shoe-tryon') return `共计 ${schemaTotalImages(tool, values, images)} 张`;
   const batch = batchOutput(tool, values, images);
   if (batch) return `${batch.formula}，共 ${batch.total} 张`;
   if (tool.slug === 'change-pose') {
     const groups = poseGroups(tool, values, images);
     const perGroup = Math.max(1, Number(values[OUTPUT_KEYS.count]) || 1);
     const models = Math.max(1, images.u1?.length ?? 0);
-    return `${models} 张模特图 × ${groups} 组姿势 × 每组 ${perGroup} 张 = 共 ${models * groups * perGroup} 张`;
+    const styles = poseStyles(values);
+    return (models > 1 ? models + ' 张模特图 × ' : '') + groups + ' 组姿势' +
+      (styles ? ' × ' + styles + ' 种风格' : '') + ' × 每组 ' + perGroup + ' 张 = 共 ' + schemaTotalImages(tool, values, images) + ' 张';
+  }
+  if (tool.slug === 'exclusive-shoot') {
+    const garments = images.u1?.length ?? 0;
+    const groups = exclusiveGroups(values).length;
+    return garments + ' 款 × ' + groups + ' 组 × 每组 ' + values[OUTPUT_KEYS.count] + ' 张 = ' + schemaTotalImages(tool, values, images) + ' 张';
+  }
+  if (tool.slug === 'camera-lens' && images.u1?.length > 1) {
+    return images.u1.length + ' 张原图 × 每张 ' + values[OUTPUT_KEYS.count] + ' 张 = 共 ' + schemaTotalImages(tool, values, images) + ' 张';
+  }
+  if (tool.slug === 'print-crop') {
+    const sources = Math.max(1, images.u1?.length ?? 0);
+    return sources + ' 张商品图 × 每套 ' + values[OUTPUT_KEYS.count] + ' 张 = 共 ' + schemaTotalImages(tool, values, images) + ' 张';
   }
   if (tool.slug === 'allover-extract') {
     const shape = visibleFields(tool, values).find((field) => field.label === '输出形态');
     const perSet = shape && values[shape.id] === '平铺 + 单元' ? 2 : 1;
+    const sources = Math.max(1, images.u1?.length ?? 0);
     const count = Math.max(1, Number(values[OUTPUT_KEYS.count] ?? 1) || 1);
-    return `=${count} 套 × 每套 ${perSet} 张（平铺${perSet > 1 ? ' + 单元' : '花纹图'}） = 共 ${count * perSet} 张`;
+    return `${sources} 张商品图 × ${count} 套 × 每套 ${perSet} 张（平铺${perSet > 1 ? ' + 单元' : '花纹图'}） = 共 ${sources * count * perSet} 张`;
   }
   if (tool.slug === 'print-mockup') {
     const category = visibleFields(tool, values).find((field) => field.label === '承印品类');

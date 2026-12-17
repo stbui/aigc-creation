@@ -1,0 +1,48 @@
+.match-chips, .match-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.match-head button, .match-chips button {
+  font-size: 13px;
+  padding: 6px 12px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border);
+  background: var(--card-bg);
+}
+.match-head button:first-of-type { margin-left: auto; }
+.match-head button { color: var(--text-brand-1); padding: 4px 8px; }
+.match-head button[aria-pressed=true], .match-chips button[aria-pressed=true] {
+  color: var(--text-brand-1);
+  background: var(--brand-bg);
+  border-color: var(--brand);
+}
+.match-chips + p, .match-words .match-chips { margin-top: 10px; }
+.match-categories { max-height: 124px; overflow-y: auto; padding: 2px; }
+.match-categories button { font-weight: 600; }
+.match-categories b {
+  margin-left: 5px;
+  padding: 1px 5px;
+  border-radius: var(--radius-pill);
+  color: var(--on-brand);
+  background: var(--brand);
+}
+.match-categories + p {
+  padding: 10px 12px;
+  border-radius: var(--radius-control);
+  color: var(--text-brand-1);
+  background: var(--brand-bg);
+  font-size: 13px;
+  font-weight: 700;
+}
+.match-note textarea { min-height: 120px; }
+.rt .match-words header { justify-content: flex-start; gap: 20px; }
+.match-words header button[aria-pressed=true] { color: var(--text-brand-1); box-shadow: 0 2px var(--brand); }
+.match-words header button:last-child { margin-left: auto; font-size: 20px; }
+.match-words .stlib-body section { margin-bottom: 24px; }
+.match-words .stlib-body > button { color: var(--text-brand-1); margin-bottom: 12px; }
+.match-words .match-chips span { display: flex; min-width: 0; overflow-wrap: anywhere; }
+@media(max-width:900px) {
+  .rt .rt-result .match-words { position: fixed; inset: 0; }
+}

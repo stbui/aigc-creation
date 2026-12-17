@@ -62,14 +62,17 @@ export function SchemaUploadBlock({
         : library;
   const visibleTips = tipsOpen ? slot.tips : slot.tips.slice(0, 1);
   const selectedUrls = new Set(images.map((image) => image.url));
+  const sourcePrintCrop = slot.id === 'u1' && slot.label === '上传带图案的商品图' && slot.max === 10;
+  const sourcePatternExtract = slot.id === 'u1' && slot.label === '上传带图案的商品图' && slot.max === 1;
+  const sourcePodExtract = sourcePrintCrop || sourcePatternExtract;
 
   const channels = (
-      <div className="schema-upload-channels" data-model={tryOn && slot.picker === 'model' ? true : undefined}>
+      <div className={`schema-upload-channels${sourcePatternExtract ? ' source-pattern-extract-channels' : ''}`} data-model={tryOn && slot.picker === 'model' ? true : undefined}>
         <button type="button" onClick={() => localInputRef.current?.click()}>+ 本地上传</button>
-        <button type="button" disabled={tryOn && slot.picker !== 'model'} onClick={() => setLibraryOpen(true)}>从素材库导入</button>
+        <button type="button" disabled={sourcePodExtract || (tryOn && slot.picker !== 'model')} onClick={() => setLibraryOpen(true)}>从素材库导入</button>
         {tryOn ? (
           <button type="button" disabled title="即将开放">手机上传</button>
-        ) : <button type="button" onClick={() => mobileInputRef.current?.click()}>手机上传</button>}
+        ) : <button type="button" disabled={sourcePodExtract} onClick={() => mobileInputRef.current?.click()}>手机上传</button>}
       </div>
   );
   const tipsBlock = slot.tips.length > 0 && (
@@ -92,14 +95,14 @@ export function SchemaUploadBlock({
   };
 
   return (
-    <SectionCard className={`${CARD} source-tool-upload-block${inline ? ' schema-upload-inline' : ''}`} contentClassName="source-tool-upload-content">
+    <SectionCard className={`${CARD} source-tool-upload-block${sourcePatternExtract ? ' source-pattern-extract-upload' : ''}${inline ? ' schema-upload-inline' : ''}`} contentClassName="source-tool-upload-content">
       <ImageUploadHeader
         title={slot.label}
         required={slot.required}
         count={tryOn && !images.length ? undefined : `${images.length}/${slot.max}`}
       />
       {!tryOn && slot.max > 1 && <span className="schema-multi-badge">支持多图（最多 {slot.max} 张）</span>}
-      {!tryOn && <p className="source-tool-help">{slot.description || `最多可上传 ${slot.max} 张${slot.label}，单张不超过 10MB`}</p>}
+      {!tryOn && !sourcePodExtract && <p className="source-tool-help">{slot.description || `最多可上传 ${slot.max} 张${slot.label}，单张不超过 10MB`}</p>}
 
       {!(tryOn && slot.picker === 'model') && channels}
       <input
@@ -198,9 +201,8 @@ export function SchemaUploadBlock({
       )}
 
       {tryOn && slot.picker === 'model' && channels}
-      {!tryOn && tipsBlock}
       {slot.samples.length > 0 && (
-        <div className="schema-samples">
+        <div className={`schema-samples${sourcePodExtract ? ' schema-samples--source-print-crop' : ''}${sourcePatternExtract ? ' schema-samples--source-pattern-extract' : ''}`}>
           <div className="schema-samples-head">
             <span className="schema-samples-label">推荐示例</span>
             <button type="button" className="schema-samples-toggle" aria-label={samplesOpen ? '隐藏推荐示例' : '展开推荐示例'} onClick={() => setSamplesOpen((open) => !open)}>
@@ -226,6 +228,8 @@ export function SchemaUploadBlock({
           )}
         </div>
       )}
+
+      {!tryOn && tipsBlock}
 
       {tryOn && tipsBlock}
       {error && <p className="source-tool-error" role="alert">{error}</p>}
